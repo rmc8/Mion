@@ -9,6 +9,7 @@ export const zhHant: Messages = {
 		playlists: '播放清單',
 		stats: '統計',
 		settings: '設定',
+		menu: '選單',
 		search: '搜尋'
 	},
 	common: {
@@ -38,7 +39,8 @@ export const zhHant: Messages = {
 		signIn: '登入',
 		signOut: '登出',
 		signedInAs: '目前已登入',
-		notSignedIn: '尚未登入'
+		notSignedIn: '尚未登入',
+		mfaCode: '驗證碼',
 	},
 	home: {
 		subtitle: '自架 Podcast 伺服器',
@@ -63,6 +65,15 @@ export const zhHant: Messages = {
 		tabSearch: '搜尋',
 		tabCharts: '排行榜',
 		tabRss: 'RSS 網址',
+
+		shared: '已分享',
+
+		shareWithAll: '與所有使用者分享',
+		unshare: '取消共用',
+
+		shareUpdated: '已更新分享設定',
+		tabPodcastIndex: 'Podcast Index',
+		youtubeHint: '也支援 YouTube 頻道、播放清單和影片網址',
 		chartsEmpty: '目前無法取得此地區的排行榜',
 		chartsSubtitle: '依國家／地區與分類瀏覽熱門節目',
 		genreLabel: '分類',
@@ -117,7 +128,13 @@ export const zhHant: Messages = {
 		unfavorite: '取消最愛',
 		favorites: '最愛',
 		showMore: '顯示更多',
-		showLess: '收合'
+		showLess: '收合',
+		minDuration: '最短長度（秒）',
+		maxDuration: '最長長度（秒）',
+		excludeKeywords: '排除關鍵字',
+		excludeKeywordsPlaceholder: '以逗號分隔',
+		autoCleanupDays: '自動清理（天）',
+		keepLatest: '保留最新數量',
 	},
 	episode: {
 		backToShow: '返回節目頁面',
@@ -127,6 +144,22 @@ export const zhHant: Messages = {
 		episodeNumber: '單集',
 		jumpToTimestamp: '跳至此時間播放',
 		moreActions: '更多操作',
+
+		selectAll: '全選',
+
+		clearSelection: '清除',
+
+		bulkSelected: '已選取',
+
+		bulkMarkPlayed: '標為已播放',
+
+		bulkMarkUnplayed: '標為未播放',
+
+		bulkQueue: '加入佇列',
+
+		bulkDeleteDownloads: '刪除下載',
+
+		bulkDone: '已套用批次操作',
 		viewDetails: '檢視詳情',
 		saveOffline: '離線儲存',
 		removeOffline: '移除離線檔案',
@@ -166,7 +199,13 @@ export const zhHant: Messages = {
 		namePlaceholder: '新播放清單名稱',
 		create: '建立',
 		enqueueAll: '全部加入佇列',
-		empty: '尚無播放清單'
+		empty: '尚無播放清單',
+		savedTitle: '已儲存的搜尋',
+		savedEmpty: '尚無儲存的搜尋',
+		queueSaved: '將結果加入佇列',
+		saveSearch: '儲存搜尋',
+		searchNamePlaceholder: '搜尋名稱…',
+		savedSearchSaved: '已儲存',
 	},
 	stats: {
 		title: '收聽統計',
@@ -224,10 +263,52 @@ export const zhHant: Messages = {
 		sectionAccount: '帳號與 API 金鑰',
 		sectionStorage: '資料與儲存空間',
 		appearance: '外觀主題',
+		accent: '強調色',
+		accentNeutral: '中性',
+		accentBlue: '藍色',
+		accentGreen: '綠色',
+		accentPurple: '紫色',
+		accentOrange: '橘色',
+		accentRose: '玫瑰色',
 		themeLight: '淺色',
 		themeDark: '深色',
 		themeSystem: '跟隨系統',
 		toggleTheme: '切換主題',
+
+		role: '角色',
+
+		density: '版面密度',
+
+		densityComfortable: '寬鬆',
+
+		densityCompact: '緊湊',
+		fontFamily: '字型',
+		fontSans: '無襯線',
+		fontSystem: '系統',
+		fontSerif: '襯線',
+		fontMono: '等寬',
+		cornerRadius: '圓角',
+		radiusDefault: '預設',
+		radiusRounded: '圓潤',
+		radiusSquare: '直角',
+		fontScale: '字級',
+		scaleSmall: '小',
+		scaleDefault: '預設',
+		scaleLarge: '大',
+
+		themePresets: '主題預設',
+
+		presetNamePlaceholder: '預設名稱',
+
+		savePreset: '儲存預設',
+
+		applyPreset: '套用',
+
+		deletePreset: '刪除',
+
+		presetSaved: '已儲存預設',
+
+		presetEmpty: '尚未儲存任何預設',
 		language: '顯示語言',
 		playbackSpeed: '預設播放速度',
 		autoPlayNext: '自動播放下一集',
@@ -298,8 +379,57 @@ export const zhHant: Messages = {
 		transcriptionLanguage: '語言代碼（選填）',
 		transcriptionLocalBinary: '本機執行檔（whisper-cli）',
 		transcriptionLocalModel: '本機模型路徑（whisper.cpp ggml）',
+		embeddingTitle: '嵌入（語意搜尋）',
+		embeddingProvider: '嵌入提供者',
+		embeddingDisabled: '已停用',
+		embeddingApiKey: 'API 金鑰',
+		embeddingApiKeySet: '已儲存金鑰——留空則維持不變',
+		embeddingApiKeyPlaceholder: '輸入 API 金鑰',
+		embeddingClearKey: '清除金鑰',
+		embeddingBaseUrl: '基礎 URL',
+		embeddingModel: '嵌入模型',
+		testEmbedding: '測試嵌入',
+		embeddingTestSucceeded: '嵌入測試成功',
+		ragTitle: '問答 (RAG)',
+		ragProvider: '回答提供者',
+		ragApiKey: 'API 金鑰',
+		ragApiKeySet: '已儲存金鑰——留空則維持不變',
+		ragApiKeyPlaceholder: '輸入 API 金鑰',
+		ragClearKey: '清除金鑰',
+		ragBaseUrl: '基礎 URL',
+		ragModel: '聊天模型',
+		semanticIndex: '語意索引',
+		semanticChunks: '區塊',
+		semanticEpisodes: '已建立索引的單集',
+		semanticNeedsReindex: '需要重建索引',
+		semanticUpToDate: '已是最新',
+		semanticReindex: '重建索引',
+		semanticReindexDone: '語意索引已重建',
+		semanticReindexFailed: '無法重建語意索引',
 		testTranscription: '測試設定',
 		transcriptionTestSucceeded: '轉錄設定有效',
+		accentCustom: '自訂',
+		skipAds: '略過廣告片段',
+		downloadedFeed: '已下載單集 RSS',
+		downloadedFeedDescription: '使用專用權杖建立已下載單集的個人訂閱源',
+		generateFeedUrl: '產生訂閱源 URL',
+		mfa: '雙因素驗證',
+		mfaDescription: '使用TOTP驗證器應用程式與復原代碼保護登入',
+		mfaEnable: '啟用MFA',
+		mfaDisable: '停用MFA',
+		mfaCode: '6位驗證碼',
+		mfaRecoveryCodes: '復原代碼（僅顯示一次）',
+		mfaSecret: '設定密鑰',
+		mfaScanHint: '將此密鑰加入驗證器應用程式',
+		mfaEnabled: 'MFA已啟用',
+		mfaNotEnabled: 'MFA未啟用',
+		profileIcon: '頭像',
+		profileIconHint: 'PNG、JPEG、WebP 或 GIF，最大 5 MB。圖片會自動縮小。',
+		uploadIcon: '上傳圖片',
+		removeIcon: '移除頭像',
+		profileIconInvalid: '請選擇 PNG、JPEG、WebP 或 GIF 圖片',
+		profileUpdated: '個人資料已更新',
+		mfaDisablePassword: '確認密碼以停用',
 	},
 	player: {
 		ready: '播放器就緒',
@@ -313,6 +443,15 @@ export const zhHant: Messages = {
 		nextInQueue: '佇列下一集',
 		expand: '展開播放器',
 		nowPlaying: '現正播放',
+		preview: '預覽',
+
+		cast: '投放',
+
+		castStop: '停止投放',
+
+		casting: '投放中',
+
+		castFailed: '無法開始投放',
 		upNext: '即將播放',
 		tabQueue: '佇列',
 		tabNotes: '簡介',
@@ -334,7 +473,23 @@ export const zhHant: Messages = {
 		searching: '搜尋中…',
 		empty: '沒有符合的逐字稿段落',
 		prompt: '輸入要搜尋的詞或詞組',
-		resultsCount: '筆結果'
+		resultsCount: '筆結果',
+		tabTranscripts: '逐字稿',
+		tabSemantic: '語意',
+		askTitle: '向資料庫提問',
+		askPlaceholder: '就你的 Podcast 提出問題…',
+		askButton: '提問',
+		askNoContext: '找不到可用於回答的相關片段',
+		semanticFallback: '已回退到關鍵字搜尋',
+		modeHybrid: '混合',
+		modeSemantic: '語意',
+		modeKeyword: '關鍵字',
+		tabLibrary: '資料庫',
+		libraryPlaceholder: '搜尋節目與單集…',
+		libraryPrompt: '輸入要搜尋資料庫的詞或詞組',
+		libraryEmpty: '沒有符合的節目或單集',
+		podcasts: '節目',
+		episodes: '單集',
 	},
 	errors: {
 		UNAUTHORIZED: '需要驗證身分',
@@ -352,6 +507,12 @@ export const zhHant: Messages = {
 		TRANSCRIPTION_NOT_CONFIGURED: '尚未設定語音轉錄',
 		TRANSCRIPTION_FAILED: '語音轉錄失敗',
 		TRANSCRIPT_FETCH_FAILED: '無法載入逐字稿',
-		NETWORK_ERROR: '網路連線錯誤'
+		RAG_NOT_CONFIGURED: '語意搜尋與問答尚未設定',
+		RAG_FAILED: '無法產生回答',
+		EMBEDDING_FAILED: '無法計算嵌入向量',
+		SEMANTIC_REINDEX_FAILED: '無法重建搜尋索引',
+		NETWORK_ERROR: '網路連線錯誤',
+		MFA_REQUIRED: '需要驗證碼',
+		INVALID_MFA_CODE: '驗證碼無效'
 	}
 };

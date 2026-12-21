@@ -16,6 +16,8 @@ pub struct Podcast {
     pub language: Option<String>,
     #[default]
     pub explicit: bool,
+    #[default]
+    pub is_shared: bool,
     pub moved_to_url: Option<String>,
     pub etag: Option<String>,
     pub last_modified: Option<String>,

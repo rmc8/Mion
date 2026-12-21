@@ -16,7 +16,7 @@ use crate::http::handlers::{
 };
 use crate::models::{
     Episode, EpisodeTranscript, FavoriteEpisode, FavoritePodcast, PlaybackPosition, Playlist, PlaylistItem, Podcast,
-    Subscription, User,
+    User,
 };
 use crate::services::transcript as transcript_service;
 
@@ -279,6 +279,31 @@ fn tool_definitions() -> Value {
             }
         },
         {
+            "name": "semantic_search",
+            "description": "Semantic/hybrid transcript search across accessible podcasts using embeddings (falls back to keyword search).",
+            "inputSchema": {
+                "type": "object",
+                "required": ["q"],
+                "properties": {
+                    "q": { "type": "string", "description": "Natural-language query." },
+                    "mode": { "type": "string", "enum": ["hybrid", "semantic", "keyword"], "description": "Search mode (default hybrid)." },
+                    "limit": { "type": "integer", "minimum": 1, "maximum": 100 }
+                }
+            }
+        },
+        {
+            "name": "ask_library",
+            "description": "Answer a question from the user's transcripts with timestamped citations (RAG).",
+            "inputSchema": {
+                "type": "object",
+                "required": ["question"],
+                "properties": {
+                    "question": { "type": "string", "description": "Question to answer from the library." },
+                    "limit": { "type": "integer", "minimum": 1, "maximum": 12 }
+                }
+            }
+        },
+        {
             "name": "get_episode_transcript",
             "description": "Get the stored transcript for an episode, fetching a Podcasting 2.0 transcript when available.",
             "inputSchema": {
@@ -345,6 +370,8 @@ async fn call_tool(user: User, mion: Section<Mion>, name: &str, args: &Value) ->
         "list_playlists" => tool_list_playlists(&user).await,
         "get_playlist" => tool_get_playlist(&user, args).await,
         "search_transcripts" => tool_search_transcripts(&user, args).await,
+        "semantic_search" => tool_semantic_search(&user, mion, args).await,
+        "ask_library" => tool_ask_library(&user, mion, args).await,
         "get_episode_transcript" => tool_get_episode_transcript(&user, mion, args).await,
         other => Err(format!("Unknown tool: {other}")),
     }
@@ -362,6 +389,39 @@ async fn tool_search_transcripts(user: &User, args: &Value) -> Result<Value, Str
         .await
         .map_err(|err| err.to_string())?;
     Ok(tool_text(&json!({ "results": items, "total": total }), false))
+}
+
+async fn tool_semantic_search(user: &User, mion: Section<Mion>, args: &Value) -> Result<Value, String> {
+    let q = args
+        .get("q")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| "Missing required string parameter: q".to_string())?;
+    let mode = args.get("mode").and_then(Value::as_str).unwrap_or("hybrid");
+    let limit = args.get("limit").and_then(Value::as_u64).unwrap_or(20).clamp(1, 100);
+    let payload = crate::services::semantic::search_for_user(user, &mion, q, mode, limit, 0)
+        .await
+        .map_err(|err| err.to_string())?;
+    Ok(tool_text(&payload, false))
+}
+
+async fn tool_ask_library(user: &User, mion: Section<Mion>, args: &Value) -> Result<Value, String> {
+    let question = args
+        .get("question")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| "Missing required string parameter: question".to_string())?;
+    let limit = args.get("limit").and_then(Value::as_u64).unwrap_or(8).clamp(1, 12);
+    match crate::services::semantic::ask(user, &mion, question, limit).await {
+        Ok(payload) => Ok(tool_text(&payload, false)),
+        Err(
+            crate::services::semantic::AskError::BadRequest(message)
+            | crate::services::semantic::AskError::NotConfigured(message)
+            | crate::services::semantic::AskError::Upstream(message),
+        ) => Ok(tool_text(&json!({ "error": message }), true)),
+    }
 }
 
 async fn tool_get_episode_transcript(user: &User, mion: Section<Mion>, args: &Value) -> Result<Value, String> {
@@ -398,6 +458,9 @@ async fn tool_get_episode_transcript(user: &User, mion: Section<Mion>, args: &Va
             let row = transcripts::save_transcript(episode.id, "podcast_transcript", None, &parsed)
                 .await
                 .map_err(|err| err.to_string())?;
+            if let Err(err) = crate::services::semantic::index_episode_transcript(&mion, &row).await {
+                tracing::debug!(episode_id = episode.id, error = %err, "Skipped semantic indexing");
+            }
             Ok(tool_text(&transcripts::transcript_payload(episode.id, &row), false))
         }
         Err(err) => Ok(tool_text(&json!({ "error": err.to_string() }), true)),
@@ -411,12 +474,9 @@ async fn tool_list_podcasts(user: &User, args: &Value) -> Result<Value, String> 
         .map(|s| s.trim().to_lowercase())
         .filter(|s| !s.is_empty());
 
-    let subs = Subscription::query()
-        .filter(Subscription::user_id.eq(user.id) & Subscription::deleted_at.is_null())
-        .get()
+    let podcast_ids: Vec<u64> = crate::services::access::accessible_podcast_ids(user.id)
         .await
         .map_err(|e| e.to_string())?;
-    let podcast_ids: Vec<u64> = subs.into_iter().map(|s| s.podcast_id).collect();
     if podcast_ids.is_empty() {
         return Ok(tool_text(&json!([]), false));
     }
@@ -460,12 +520,9 @@ async fn tool_list_podcasts(user: &User, args: &Value) -> Result<Value, String> 
 }
 
 async fn tool_list_episodes(user: &User, args: &Value) -> Result<Value, String> {
-    let subs = Subscription::query()
-        .filter(Subscription::user_id.eq(user.id) & Subscription::deleted_at.is_null())
-        .get()
+    let sub_ids: Vec<u64> = crate::services::access::accessible_podcast_ids(user.id)
         .await
         .map_err(|e| e.to_string())?;
-    let sub_ids: Vec<u64> = subs.into_iter().map(|s| s.podcast_id).collect();
     if sub_ids.is_empty() {
         return Ok(tool_text(&json!([]), false));
     }
@@ -583,14 +640,9 @@ async fn tool_get_episode(user: &User, args: &Value) -> Result<Value, String> {
     let Some(ep) = Episode::find(episode_id).await.map_err(|e| e.to_string())? else {
         return Err("Episode not found".to_string());
     };
-    let subscribed = Subscription::first_where(
-        Subscription::user_id.eq(user.id)
-            & Subscription::podcast_id.eq(ep.podcast_id)
-            & Subscription::deleted_at.is_null(),
-    )
-    .await
-    .map_err(|e| e.to_string())?
-    .is_some();
+    let subscribed = crate::services::access::can_access_podcast(user.id, ep.podcast_id)
+        .await
+        .map_err(|e| e.to_string())?;
     if !subscribed {
         return Err("Episode not found".to_string());
     }

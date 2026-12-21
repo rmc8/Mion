@@ -6,8 +6,10 @@
 :root {
 	--radius: 0.625rem;
 	--font-sans-stack:
-		'Inter Variable', 'Noto Sans JP Variable', 'Noto Sans SC Variable', 'Noto Sans KR Variable',
-		ui-sans-serif, system-ui, sans-serif;
+		'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Hiragino Kaku Gothic ProN',
+		'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Apple SD Gothic Neo',
+		'Malgun Gothic', 'PingFang SC', 'Microsoft YaHei', 'PingFang TC', 'Microsoft JhengHei',
+		sans-serif;
 	--font-mono-stack:
 		'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 	--background: oklch(1 0 0);
@@ -51,29 +53,106 @@
 	--ring: oklch(0.556 0 0);
 }
 
+:root[data-accent='blue'] {
+	--primary: oklch(0.55 0.17 250);
+	--primary-foreground: oklch(0.985 0 0);
+	--ring: oklch(0.62 0.14 250);
+}
+
+:root[data-accent='blue'].dark {
+	--primary: oklch(0.72 0.14 250);
+	--primary-foreground: oklch(0.18 0.03 250);
+	--ring: oklch(0.64 0.13 250);
+}
+
+:root[data-accent='green'] {
+	--primary: oklch(0.52 0.14 155);
+	--primary-foreground: oklch(0.985 0 0);
+	--ring: oklch(0.62 0.12 155);
+}
+
+:root[data-accent='green'].dark {
+	--primary: oklch(0.72 0.13 155);
+	--primary-foreground: oklch(0.18 0.03 155);
+	--ring: oklch(0.64 0.12 155);
+}
+
+:root[data-accent='purple'] {
+	--primary: oklch(0.55 0.18 300);
+	--primary-foreground: oklch(0.985 0 0);
+	--ring: oklch(0.64 0.15 300);
+}
+
+:root[data-accent='purple'].dark {
+	--primary: oklch(0.73 0.15 300);
+	--primary-foreground: oklch(0.18 0.03 300);
+	--ring: oklch(0.66 0.14 300);
+}
+
+:root[data-accent='orange'] {
+	--primary: oklch(0.60 0.17 55);
+	--primary-foreground: oklch(0.985 0 0);
+	--ring: oklch(0.68 0.15 55);
+}
+
+:root[data-accent='orange'].dark {
+	--primary: oklch(0.76 0.14 70);
+	--primary-foreground: oklch(0.18 0.03 60);
+	--ring: oklch(0.70 0.14 65);
+}
+
+:root[data-accent='rose'] {
+	--primary: oklch(0.56 0.20 10);
+	--primary-foreground: oklch(0.985 0 0);
+	--ring: oklch(0.64 0.17 10);
+}
+
+:root[data-accent='rose'].dark {
+	--primary: oklch(0.72 0.16 10);
+	--primary-foreground: oklch(0.18 0.03 10);
+	--ring: oklch(0.66 0.15 10);
+}
+
 :root[lang='ja'] {
 	--font-sans-stack:
-		'Inter Variable', 'Noto Sans JP Variable', 'Noto Sans SC Variable', 'Noto Sans KR Variable',
-		ui-sans-serif, system-ui, sans-serif;
+		'Inter Variable', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo',
+		'Noto Sans CJK JP', ui-sans-serif, system-ui, sans-serif;
 }
 
 :root[lang='zh-Hans'],
 :root[lang='zh'] {
 	--font-sans-stack:
-		'Inter Variable', 'Noto Sans SC Variable', 'Noto Sans TC Variable', 'Noto Sans JP Variable',
-		'Noto Sans KR Variable', ui-sans-serif, system-ui, sans-serif;
+		'Inter Variable', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC',
+		ui-sans-serif, system-ui, sans-serif;
 }
 
 :root[lang='zh-Hant'] {
 	--font-sans-stack:
-		'Inter Variable', 'Noto Sans TC Variable', 'Noto Sans SC Variable', 'Noto Sans JP Variable',
-		'Noto Sans KR Variable', ui-sans-serif, system-ui, sans-serif;
+		'Inter Variable', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans CJK TC', ui-sans-serif,
+		system-ui, sans-serif;
 }
 
 :root[lang='ko'] {
 	--font-sans-stack:
-		'Inter Variable', 'Noto Sans KR Variable', 'Noto Sans JP Variable', 'Noto Sans SC Variable',
-		ui-sans-serif, system-ui, sans-serif;
+		'Inter Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', ui-sans-serif,
+		system-ui, sans-serif;
+}
+
+:root[data-font='system'] {
+	--font-sans-stack:
+		system-ui, -apple-system, 'Segoe UI', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI',
+		'Noto Sans CJK JP', 'Apple SD Gothic Neo', 'Malgun Gothic', 'PingFang SC', 'Microsoft YaHei',
+		'PingFang TC', 'Microsoft JhengHei', sans-serif;
+}
+
+:root[data-font='serif'] {
+	--font-sans-stack:
+		'Georgia Pro', Georgia, 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', 'Songti SC',
+		'SimSun', serif;
+}
+
+:root[data-font='mono'] {
+	--font-sans-stack: var(--font-mono-stack);
 }
 
 @theme inline {
@@ -110,6 +189,43 @@
 	body {
 		@apply bg-background font-sans text-foreground antialiased;
 	}
+}
+
+:root[data-density='compact'] {
+	--radius: 0.5rem;
+}
+
+:root[data-density='compact'] body {
+	font-size: 0.875rem;
+	line-height: 1.4;
+}
+
+:root[data-density='compact'] .py-4 {
+	padding-block: 0.75rem;
+}
+
+:root[data-density='compact'] .gap-8 {
+	gap: 1.25rem;
+}
+
+:root[data-density='compact'] .gap-4 {
+	gap: 0.75rem;
+}
+
+:root[data-radius='rounded'] {
+	--radius: 0.875rem;
+}
+
+:root[data-radius='square'] {
+	--radius: 0.125rem;
+}
+
+:root[data-scale='small'] {
+	font-size: 14px;
+}
+
+:root[data-scale='large'] {
+	font-size: 18px;
 }
 
 .quiet-scrollbar {

@@ -1,0 +1,33 @@
+# syntax=docker/dockerfile:1.7
+
+# Lightweight runtime image using prebuilt artifacts from GitHub Actions.
+# Expects build context containing:
+#   - mion-server (Linux binary matching TARGETARCH)
+#   - static/     (built SvelteKit SPA files)
+FROM ubuntu:24.04 AS runtime
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates libssl3 tzdata
+
+WORKDIR /app
+RUN mkdir -p /app/data/db /app/data/media/.tmp /app/static \
+    && chown -R 1000:1000 /app
+
+COPY --chown=1000:1000 mion-server /app/mion-server
+COPY --chown=1000:1000 static /app/static
+
+USER 1000:1000
+EXPOSE 8000
+
+ENV HOST=0.0.0.0
+ENV PORT=8000
+ENV SERVER_HOST=0.0.0.0
+ENV SERVER_PORT=8000
+ENV DB_CONNECTION=sqlite
+ENV DATABASE_URL=sqlite:///app/data/db/mion.sqlite?mode=rwc&journal_mode=wal&synchronous=normal&busy_timeout=5000
+ENV DATA_DIR=/app/data
+ENV MEDIA_DIR=/app/data/media
+ENV STATIC_DIR=/app/static
+
+CMD ["sh", "-c", "/app/mion-server migrate --force && exec /app/mion-server"]

@@ -265,7 +265,7 @@ dependencies = [
 
 [[package]]
 name = "backend"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "axum",
  "base64",
@@ -274,6 +274,7 @@ dependencies = [
  "feed-rs",
  "futures-util",
  "hex",
+ "hmac",
  "http",
  "ipnet",
  "laravel-rust",
@@ -284,6 +285,7 @@ dependencies = [
  "reqwest",
  "serde",
  "serde_json",
+ "sha1",
  "sha2",
  "thiserror",
  "tokio",

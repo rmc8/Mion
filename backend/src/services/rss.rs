@@ -68,6 +68,14 @@ pub struct ParsedEpisode {
     pub transcript_url: Option<String>,
     pub transcript_type: Option<String>,
     pub transcript_language: Option<String>,
+    pub chapters_url: Option<String>,
+    pub chapters_type: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+struct ChaptersMeta {
+    url: String,
+    media_type: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -217,7 +225,112 @@ pub fn parse_feed_bytes(bytes: &[u8]) -> Result<ParsedFeed, FeedError> {
             }
         }
     }
+    let chapters = extract_chapters_map(bytes);
+    if !chapters.is_empty() {
+        for episode in &mut parsed.episodes {
+            if let Some(meta) = chapters.get(&episode.guid) {
+                episode.chapters_url = Some(meta.url.clone());
+                episode.chapters_type = meta.media_type.clone();
+            }
+        }
+    }
     Ok(parsed)
+}
+
+/// Extracts Podcasting 2.0 `<podcast:chapters>` elements keyed by item guid/id.
+fn extract_chapters_map(bytes: &[u8]) -> HashMap<String, ChaptersMeta> {
+    use quick_xml::Reader;
+    use quick_xml::events::Event;
+
+    let mut reader = Reader::from_reader(bytes);
+    let mut buf = Vec::new();
+    let mut map = HashMap::new();
+    let mut in_item = false;
+    let mut guid: Option<String> = None;
+    let mut capture_guid = false;
+    let mut candidate: Option<ChaptersMeta> = None;
+
+    loop {
+        match reader.read_event_into(&mut buf) {
+            Ok(Event::Eof) | Err(_) => break,
+            Ok(Event::Start(e)) => match e.local_name().as_ref() {
+                b"item" | b"entry" => {
+                    in_item = true;
+                    guid = None;
+                    candidate = None;
+                }
+                b"guid" | b"id" if in_item => capture_guid = true,
+                b"chapters" if in_item => candidate = chapters_meta(&e, reader.decoder()),
+                _ => {}
+            },
+            Ok(Event::Empty(e)) => {
+                if in_item
+                    && e.local_name().as_ref() == b"chapters"
+                    && let Some(meta) = chapters_meta(&e, reader.decoder())
+                {
+                    candidate = Some(meta);
+                }
+            }
+            Ok(Event::Text(e)) if capture_guid => {
+                if let Ok(text) = e.unescape() {
+                    let trimmed = text.trim();
+                    if !trimmed.is_empty() {
+                        guid.get_or_insert_with(String::new).push_str(trimmed);
+                    }
+                }
+            }
+            Ok(Event::CData(e)) if capture_guid => {
+                let raw = e.into_inner();
+                let text = String::from_utf8_lossy(&raw);
+                let trimmed = text.trim();
+                if !trimmed.is_empty() {
+                    guid.get_or_insert_with(String::new).push_str(trimmed);
+                }
+            }
+            Ok(Event::End(e)) => match e.local_name().as_ref() {
+                b"guid" | b"id" => capture_guid = false,
+                b"item" | b"entry" => {
+                    in_item = false;
+                    capture_guid = false;
+                    if let Some(key) = guid.take()
+                        && !key.trim().is_empty()
+                        && let Some(meta) = candidate.take()
+                    {
+                        map.insert(key.trim().to_string(), meta);
+                    }
+                    candidate = None;
+                }
+                _ => {}
+            },
+            _ => {}
+        }
+        buf.clear();
+    }
+    map
+}
+
+fn chapters_meta(e: &quick_xml::events::BytesStart<'_>, decoder: quick_xml::Decoder) -> Option<ChaptersMeta> {
+    let mut url = None;
+    let mut media_type = None;
+    for attr in e.attributes().flatten() {
+        let Ok(value) = attr.decode_and_unescape_value(decoder) else {
+            continue;
+        };
+        let value = value.trim();
+        if value.is_empty() {
+            continue;
+        }
+        match attr.key.local_name().as_ref() {
+            b"url" => url = Some(value.to_string()),
+            b"type" => media_type = Some(value.to_string()),
+            _ => {}
+        }
+    }
+    let url = url?;
+    if Url::parse(&url).is_err() {
+        return None;
+    }
+    Some(ChaptersMeta { url, media_type })
 }
 
 /// Extracts Podcasting 2.0 `<podcast:transcript>` elements keyed by the item's `<guid>`/`<id>`.
@@ -400,7 +513,10 @@ fn normalize_feed(feed: Feed) -> ParsedFeed {
 }
 
 fn normalize_entry(entry: Entry) -> Option<ParsedEpisode> {
-    let (audio_url, media_type, file_size_bytes) = extract_audio_enclosure(&entry)?;
+    let (audio_url, media_type, file_size_bytes) = match extract_audio_enclosure(&entry) {
+        Some(enclosure) => enclosure,
+        None => extract_youtube_entry(&entry)?,
+    };
 
     let title = entry
         .title
@@ -451,7 +567,30 @@ fn normalize_entry(entry: Entry) -> Option<ParsedEpisode> {
         transcript_url: None,
         transcript_type: None,
         transcript_language: None,
+        chapters_url: None,
+        chapters_type: None,
     })
+}
+
+fn extract_youtube_entry(entry: &Entry) -> Option<(String, Option<String>, Option<i64>)> {
+    let mut video_id = entry
+        .id
+        .trim()
+        .strip_prefix("yt:video:")
+        .filter(|id| id.len() == 11)
+        .map(ToOwned::to_owned);
+    if video_id.is_none() {
+        video_id = entry
+            .links
+            .iter()
+            .find_map(|link| crate::services::youtube::video_id_from_youtube_url(&link.href));
+    }
+    let video_id = video_id?;
+    Some((
+        format!("https://www.youtube.com/watch?v={video_id}"),
+        Some("video/youtube".to_string()),
+        None,
+    ))
 }
 
 fn extract_audio_enclosure(entry: &Entry) -> Option<(String, Option<String>, Option<i64>)> {
@@ -462,21 +601,25 @@ fn extract_audio_enclosure(entry: &Entry) -> Option<(String, Option<String>, Opt
         }
     }
 
+    let mut video_candidate: Option<(String, Option<String>, Option<i64>)> = None;
     for media in &entry.media {
         for content in &media.content {
-            let is_audio = content
-                .content_type
-                .as_ref()
-                .is_some_and(|mime| mime.to_string().starts_with("audio/"));
-            if is_audio && let Some(url) = &content.url {
-                let size = content.size.and_then(|len| i64::try_from(len).ok());
-                let mime = content.content_type.as_ref().map(ToString::to_string);
+            let Some(url) = &content.url else {
+                continue;
+            };
+            let size = content.size.and_then(|len| i64::try_from(len).ok());
+            let mime = content.content_type.as_ref().map(ToString::to_string);
+            let lower = mime.as_deref().unwrap_or_default().to_ascii_lowercase();
+            if lower.starts_with("audio/") {
                 return Some((url.to_string(), mime, size));
+            }
+            if video_candidate.is_none() && lower.starts_with("video/") {
+                video_candidate = Some((url.to_string(), mime, size));
             }
         }
     }
 
-    None
+    video_candidate
 }
 
 fn fallback_guid(audio_url: &str, title: &str) -> String {
@@ -627,6 +770,43 @@ mod tests {
         let feed = parse_feed_bytes(xml.as_bytes()).expect("valid rss should parse");
         assert_eq!(feed.episodes.len(), 1);
         assert_eq!(feed.episodes[0].audio_url, "https://cdn.example.com/ep2.mp3");
+    }
+
+    #[test]
+    fn parse_feed_bytes_should_support_video_enclosures_and_youtube_atom() {
+        let rss = r#"<?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+          <channel>
+            <title>Video Show</title>
+            <item>
+              <guid>vid-1</guid>
+              <title>Video Episode</title>
+              <media:content url="https://cdn.example.com/ep.mp4" type="video/mp4" />
+            </item>
+          </channel>
+        </rss>"#;
+        let feed = parse_feed_bytes(rss.as_bytes()).expect("valid rss should parse");
+        assert_eq!(feed.episodes.len(), 1);
+        assert_eq!(feed.episodes[0].audio_url, "https://cdn.example.com/ep.mp4");
+        assert_eq!(feed.episodes[0].media_type.as_deref(), Some("video/mp4"));
+
+        let atom = r#"<?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns="http://www.w3.org/2005/Atom">
+          <title>Channel</title>
+          <entry>
+            <id>yt:video:dQw4w9WgXcQ</id>
+            <yt:videoId>dQw4w9WgXcQ</yt:videoId>
+            <title>Episode</title>
+            <link rel="alternate" href="https://www.youtube.com/watch?v=dQw4w9WgXcQ" />
+          </entry>
+        </feed>"#;
+        let feed = parse_feed_bytes(atom.as_bytes()).expect("valid atom should parse");
+        assert_eq!(feed.episodes.len(), 1);
+        assert_eq!(
+            feed.episodes[0].audio_url,
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        );
+        assert_eq!(feed.episodes[0].media_type.as_deref(), Some("video/youtube"));
     }
 
     #[test]

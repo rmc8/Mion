@@ -8,7 +8,8 @@ import { withBase } from './lib/api/base';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
 const SHELL_CACHE = `mion-shell-${version}`;
-const PRECACHE_ASSETS = [...build, ...files];
+const FONT_PATTERN = /\.(?:woff2?|ttf|otf)$/i;
+const PRECACHE_ASSETS = [...build, ...files].filter((asset) => !FONT_PATTERN.test(asset));
 
 sw.addEventListener('install', (event) => {
 	event.waitUntil(
@@ -60,7 +61,7 @@ sw.addEventListener('fetch', (event) => {
 		caches.match(request).then(async (cached) => {
 			if (cached) return cached;
 			const response = await fetch(request);
-			if (response.ok && PRECACHE_ASSETS.includes(url.pathname)) {
+			if (response.ok && (FONT_PATTERN.test(url.pathname) || PRECACHE_ASSETS.includes(url.pathname))) {
 				const cache = await caches.open(SHELL_CACHE);
 				void cache.put(request, response.clone());
 			}

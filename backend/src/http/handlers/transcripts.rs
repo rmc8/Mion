@@ -12,7 +12,7 @@ use tokio::fs;
 
 use crate::config::mion::Mion;
 use crate::http::handlers::server_settings;
-use crate::models::{Episode, EpisodeFile, EpisodeTranscript, Podcast, Subscription, User};
+use crate::models::{Episode, EpisodeFile, EpisodeTranscript, Podcast, User};
 use crate::services::downloader::{self, DownloadError};
 use crate::services::transcript::{
     self, ParsedTranscript, Provider, TranscriptError, TranscriptSegment, build_snippet, snippet_start_time,
@@ -39,23 +39,13 @@ fn with_total_header(mut response: Response, total: u64) -> Response {
     response
 }
 
-/// Finds an episode only when the user has an active subscription to its podcast.
+/// Finds an episode only when the user can access its podcast.
 ///
 /// # Errors
 ///
 /// Returns a database error if the lookup fails.
 pub async fn accessible_episode(user_id: u64, episode_id: u64) -> laravel::Result<Option<Episode>> {
-    let Some(episode) = Episode::find(episode_id).await? else {
-        return Ok(None);
-    };
-    let subscribed = Subscription::first_where(
-        Subscription::user_id.eq(user_id)
-            & Subscription::podcast_id.eq(episode.podcast_id)
-            & Subscription::deleted_at.is_null(),
-    )
-    .await?
-    .is_some();
-    Ok(subscribed.then_some(episode))
+    crate::services::access::accessible_episode(user_id, episode_id).await
 }
 
 /// Serializes a stored transcript row for API and MCP responses.
@@ -110,6 +100,12 @@ pub async fn save_transcript(
             segments: segments.as_deref(),
         })
         .await
+    }
+}
+
+async fn index_saved_transcript(mion: &Mion, row: &EpisodeTranscript) {
+    if let Err(err) = crate::services::semantic::index_episode_transcript(mion, row).await {
+        tracing::debug!(episode_id = row.episode_id, error = %err, "Skipped semantic indexing");
     }
 }
 
@@ -287,6 +283,7 @@ pub async fn show(
                 ..parsed
             };
             let row = save_transcript(episode.id, "podcast_transcript", None, &parsed).await?;
+            index_saved_transcript(&mion, &row).await;
             Ok(Json(json!({ "transcript": transcript_payload(episode.id, &row) })).into_response())
         }
         Err(err) => {
@@ -308,6 +305,16 @@ pub async fn transcribe(
     let Some(episode) = accessible_episode(user.id, id).await? else {
         return Ok(ApiError::not_found("Episode not found.").into_response());
     };
+    if !user.can_use_media_tools() {
+        return Ok(ApiError::forbidden("Guest accounts cannot transcribe media.").into_response());
+    }
+    if episode
+        .media_type
+        .as_deref()
+        .is_some_and(|mime| mime.to_ascii_lowercase().starts_with("video/"))
+    {
+        return Ok(ApiError::bad_request("Transcription is not supported for video episodes.").into_response());
+    }
 
     let settings = server_settings::load_settings(&mion).await;
     let config = server_settings::transcription_config(&settings);
@@ -385,7 +392,51 @@ pub async fn transcribe(
         "transcription"
     };
     let row = save_transcript(episode.id, source, Some(provider.as_str()), &parsed).await?;
+    index_saved_transcript(&mion, &row).await;
     Ok(Json(json!({ "transcript": transcript_payload(episode.id, &row) })).into_response())
+}
+
+/// Uses SQLite FTS5 (trigram) or PostgreSQL trigram substring search for queries of three or more characters.
+/// Returns `None` when the caller should fall back to `LIKE`.
+async fn matching_transcript_ids(needle: &str) -> laravel::Result<Option<Vec<u64>>> {
+    if needle.chars().count() < 3 {
+        return Ok(None);
+    }
+    let connection = match laravel::db::default_connection() {
+        Ok(connection) => connection,
+        Err(_) => return Ok(None),
+    };
+
+    let rows = match connection.driver() {
+        laravel::db::Driver::Sqlite => {
+            let quoted = format!("\"{}\"", needle.replace('"', "\"\""));
+            connection
+                .query("SELECT rowid AS id FROM episode_transcripts_fts WHERE episode_transcripts_fts MATCH ?")
+                .bind(quoted)
+                .select()
+                .await?
+        }
+        laravel::db::Driver::Postgres => {
+            let escaped = needle.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
+            connection
+                .query(
+                    "SELECT id FROM episode_transcripts \
+                     WHERE content ILIKE $1 ESCAPE E'\\\\'",
+                )
+                .bind(format!("%{escaped}%"))
+                .select()
+                .await?
+        }
+        laravel::db::Driver::MySql | laravel::db::Driver::MariaDb => return Ok(None),
+    };
+    let mut ids = Vec::with_capacity(rows.len());
+    for row in rows {
+        let id: i64 = row.try_get("id")?;
+        if let Ok(id) = u64::try_from(id) {
+            ids.push(id);
+        }
+    }
+    Ok(Some(ids))
 }
 
 /// Searches transcript text across the user's subscribed podcasts.
@@ -399,11 +450,7 @@ pub async fn run_search(user_id: u64, query: &str, limit: u64, offset: u64) -> l
         return Ok((Vec::new(), 0));
     }
 
-    let subs = Subscription::query()
-        .filter(Subscription::user_id.eq(user_id) & Subscription::deleted_at.is_null())
-        .get()
-        .await?;
-    let podcast_ids: Vec<u64> = subs.iter().map(|sub| sub.podcast_id).collect();
+    let podcast_ids: Vec<u64> = crate::services::access::accessible_podcast_ids(user_id).await?;
     if podcast_ids.is_empty() {
         return Ok((Vec::new(), 0));
     }
@@ -417,11 +464,23 @@ pub async fn run_search(user_id: u64, query: &str, limit: u64, offset: u64) -> l
         return Ok((Vec::new(), 0));
     }
 
-    let transcripts = EpisodeTranscript::query()
-        .filter(EpisodeTranscript::content.contains(needle))
-        .order_by(EpisodeTranscript::updated_at.desc())
-        .get()
-        .await?;
+    let transcripts = match matching_transcript_ids(needle).await? {
+        Some(ids) if ids.is_empty() => Vec::new(),
+        Some(ids) => {
+            EpisodeTranscript::query()
+                .filter(EpisodeTranscript::id.is_in(ids))
+                .order_by(EpisodeTranscript::updated_at.desc())
+                .get()
+                .await?
+        }
+        None => {
+            EpisodeTranscript::query()
+                .filter(EpisodeTranscript::content.contains(needle))
+                .order_by(EpisodeTranscript::updated_at.desc())
+                .get()
+                .await?
+        }
+    };
 
     let mut matches: Vec<(Episode, EpisodeTranscript)> = transcripts
         .into_iter()

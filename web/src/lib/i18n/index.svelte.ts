@@ -1,83 +1,62 @@
 import { en, type Messages } from './messages/en';
-import { ja } from './messages/ja';
-import { de } from './messages/de';
-import { zhHans } from './messages/zh-Hans';
-import { fr } from './messages/fr';
-import { es } from './messages/es';
-import { ko } from './messages/ko';
-import { ptBR } from './messages/pt-BR';
-import { zhHant } from './messages/zh-Hant';
-import { it } from './messages/it';
-import { ru } from './messages/ru';
 
-export type Locale =
-	| 'ja'
-	| 'en'
-	| 'de'
-	| 'zh-Hans'
-	| 'zh-Hant'
-	| 'fr'
-	| 'es'
-	| 'ko'
-	| 'pt-BR'
-	| 'it'
-	| 'ru';
+import { LOCALES, RTL_LOCALES, resolveBrowserLocale, type Locale } from './locale';
 
-export const LOCALES: readonly { code: Locale; label: string }[] = [
-	{ code: 'ja', label: '日本語' },
-	{ code: 'en', label: 'English' },
-	{ code: 'de', label: 'Deutsch' },
-	{ code: 'zh-Hans', label: '简体中文' },
-	{ code: 'zh-Hant', label: '繁體中文' },
-	{ code: 'fr', label: 'Français' },
-	{ code: 'es', label: 'Español' },
-	{ code: 'ko', label: '한국어' },
-	{ code: 'pt-BR', label: 'Português (BR)' },
-	{ code: 'it', label: 'Italiano' },
-	{ code: 'ru', label: 'Русский' }
-];
+export { LOCALES, type Locale };
 
 const STORAGE_KEY = 'mion-locale';
-const DICTIONARIES: Record<Locale, Messages> = {
-	ja,
-	en,
-	de,
-	'zh-Hans': zhHans,
-	'zh-Hant': zhHant,
-	fr,
-	es,
-	ko,
-	'pt-BR': ptBR,
-	it,
-	ru
+
+const LOADERS: Record<Locale, () => Promise<Messages>> = {
+	en: async () => en,
+	ja: async () => (await import('./messages/ja')).ja,
+	de: async () => (await import('./messages/de')).de,
+	'zh-Hans': async () => (await import('./messages/zh-Hans')).zhHans,
+	'zh-Hant': async () => (await import('./messages/zh-Hant')).zhHant,
+	fr: async () => (await import('./messages/fr')).fr,
+	es: async () => (await import('./messages/es')).es,
+	ko: async () => (await import('./messages/ko')).ko,
+	'pt-BR': async () => (await import('./messages/pt-BR')).ptBR,
+	it: async () => (await import('./messages/it')).it,
+	ru: async () => (await import('./messages/ru')).ru,
+	nl: async () => (await import('./messages/nl')).nl,
+	pl: async () => (await import('./messages/pl')).pl,
+	tr: async () => (await import('./messages/tr')).tr,
+	vi: async () => (await import('./messages/vi')).vi,
+	id: async () => (await import('./messages/id')).id,
+	th: async () => (await import('./messages/th')).th,
+	hi: async () => (await import('./messages/hi')).hi,
+	uk: async () => (await import('./messages/uk')).uk,
+	ar: async () => (await import('./messages/ar')).ar
 };
 
+const loaded = $state<Partial<Record<Locale, Messages>>>({ en });
+const pending = new Map<Locale, Promise<void>>();
+let localeRequest = 0;
+
 function isLocale(value: string | null): value is Locale {
-	return value !== null && value in DICTIONARIES;
+	return value !== null && Object.prototype.hasOwnProperty.call(LOADERS, value);
 }
 
 function detectInitialLocale(): Locale {
-	if (typeof window === 'undefined') return 'ja';
 	try {
 		const saved = localStorage.getItem(STORAGE_KEY);
 		if (isLocale(saved)) return saved;
 	} catch {
 		// ignore storage errors
 	}
-	const nav = navigator.language.toLowerCase();
-	if (nav.startsWith('ja')) return 'ja';
-	if (nav.startsWith('de')) return 'de';
-	if (nav.startsWith('zh-tw') || nav.startsWith('zh-hk') || nav.startsWith('zh-mo') || nav.startsWith('zh-hant')) {
-		return 'zh-Hant';
-	}
-	if (nav.startsWith('zh')) return 'zh-Hans';
-	if (nav.startsWith('fr')) return 'fr';
-	if (nav.startsWith('es')) return 'es';
-	if (nav.startsWith('ko')) return 'ko';
-	if (nav.startsWith('pt')) return 'pt-BR';
-	if (nav.startsWith('it')) return 'it';
-	if (nav.startsWith('ru')) return 'ru';
-	return 'en';
+	const languages =
+		navigator.languages && navigator.languages.length > 0
+			? navigator.languages
+			: navigator.language
+				? [navigator.language]
+				: [];
+	return resolveBrowserLocale(languages);
+}
+
+function applyDocumentLocale(locale: Locale) {
+	if (typeof document === 'undefined') return;
+	document.documentElement.lang = locale;
+	document.documentElement.dir = RTL_LOCALES.has(locale) ? 'rtl' : 'ltr';
 }
 
 export const i18n = $state<{ locale: Locale }>({
@@ -85,13 +64,37 @@ export const i18n = $state<{ locale: Locale }>({
 });
 
 if (typeof document !== 'undefined') {
-	document.documentElement.lang = i18n.locale;
+	applyDocumentLocale(i18n.locale);
 }
 
-export function setLocale(next: Locale) {
+export async function ensureLocale(locale: Locale): Promise<void> {
+	if (loaded[locale]) return;
+	let promise = pending.get(locale);
+	if (!promise) {
+		promise = LOADERS[locale]()
+			.then((dictionary) => {
+				loaded[locale] = dictionary;
+			})
+			.finally(() => {
+				pending.delete(locale);
+			});
+		pending.set(locale, promise);
+	}
+	await promise;
+}
+
+export async function setLocale(next: Locale) {
+	if (!isLocale(next)) return;
+	const request = ++localeRequest;
+	try {
+		await ensureLocale(next);
+	} catch {
+		return;
+	}
+	if (request !== localeRequest) return;
 	i18n.locale = next;
 	if (typeof document !== 'undefined') {
-		document.documentElement.lang = next;
+		applyDocumentLocale(next);
 	}
 	try {
 		localStorage.setItem(STORAGE_KEY, next);
@@ -101,7 +104,7 @@ export function setLocale(next: Locale) {
 }
 
 export function messages(): Messages {
-	return DICTIONARIES[i18n.locale];
+	return loaded[i18n.locale] ?? en;
 }
 
 export function translateError(code?: string): string {

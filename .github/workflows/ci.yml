@@ -37,6 +37,41 @@ jobs:
       # Optional PostgreSQL support must keep compiling.
       - run: cargo check --features postgres
 
+  postgres:
+    name: Backend (PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: mion
+          POSTGRES_PASSWORD: mion
+          POSTGRES_DB: mion_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend -> target
+      - run: |
+          mkdir -p /tmp/mion-static
+          printf '<!doctype html><title>Mion</title>' > /tmp/mion-static/index.html
+          cargo test --features postgres --all-targets
+        env:
+          DB_CONNECTION: pgsql
+          DATABASE_URL: postgres://mion:mion@127.0.0.1:5432/mion_test
+          STATIC_DIR: /tmp/mion-static
+
   web:
     name: Web (SvelteKit)
     runs-on: ubuntu-latest
@@ -57,8 +92,35 @@ jobs:
       - run: pnpm check
       - run: pnpm test
       - run: pnpm build
+      - run: pnpm perf:budget
       # Sub-path deployment must keep building.
       - run: BASE_PATH=/podcast pnpm build
+
+  e2e:
+    name: E2E (Playwright)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend -> target
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: cargo build --manifest-path ../backend/Cargo.toml
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
 
   docker:
     name: Docker image
@@ -72,6 +134,23 @@ jobs:
           context: .
           file: docker/Dockerfile
           push: false
+          load: true
           tags: mion:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Smoke test fresh container
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'docker rm -f mion-ci >/dev/null 2>&1 || true' EXIT
+          docker run -d --name mion-ci \
+            -e APP_KEY="base64:$(openssl rand -base64 32)" \
+            -p 18000:8000 mion:ci
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18000/api/v1/setup/status | grep -q '"needs_setup":true'; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs mion-ci
+          exit 1

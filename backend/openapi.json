@@ -35,7 +35,8 @@
           "id": { "type": "integer", "format": "int64" },
           "name": { "type": "string" },
           "email": { "type": "string", "format": "email" },
-          "role": { "type": "string", "enum": ["admin", "user"] }
+          "role": { "type": "string", "enum": ["admin", "manager", "user", "guest"] },
+          "avatar": { "type": ["string", "null"] }
         }
       },
       "ApiKeyInfo": {
@@ -359,6 +360,21 @@
           "snippet": { "type": "string" },
           "start_time": { "type": "number" }
         }
+      },
+      "SemanticCitation": {
+        "type": "object",
+        "properties": {
+          "index": { "type": "integer" },
+          "episode_id": { "type": "integer", "format": "int64" },
+          "podcast_id": { "type": "integer", "format": "int64" },
+          "podcast_title": { "type": ["string", "null"] },
+          "episode_title": { "type": "string" },
+          "start_time": { "type": "number" },
+          "end_time": { "type": ["number", "null"] },
+          "snippet": { "type": "string" },
+          "score": { "type": "number" },
+          "source": { "type": "string" }
+        }
       }
     }
   },
@@ -417,10 +433,56 @@
         }
       }
     },
+    "/auth/profile": {
+      "patch": {
+        "summary": "Update the current user's profile icon (empty string clears it)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "avatar": { "type": "string", "description": "PNG, JPEG, WebP, or GIF data URL under 400 KB, or an empty string to clear" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated user",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } }
+          },
+          "400": { "description": "Avatar format or size is invalid" }
+        }
+      }
+    },
     "/auth/password": {
       "patch": {
         "summary": "Change current user password",
         "responses": { "200": { "description": "Password updated" } }
+      }
+    },
+    "/users/{id}": {
+      "patch": {
+        "summary": "Update a user's role (admin/manager/user/guest) or disabled state (admin only)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "role": { "type": "string", "enum": ["admin", "manager", "user", "guest"] },
+                  "disabled": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Updated user" }, "400": { "description": "Invalid role or last admin protection" }, "403": { "description": "Administrator privileges required" } }
       }
     },
     "/invites": {
@@ -470,8 +532,20 @@
         }
       },
       "post": {
-        "summary": "Subscribe to a podcast RSS feed",
-        "responses": { "200": { "description": "Subscribed podcast" } }
+        "summary": "Subscribe to a podcast RSS feed (RSS/Atom, Podcast Index URL, or YouTube channel/playlist/video URL)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["rss_url"],
+                "properties": { "rss_url": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Subscribed podcast" } }
       }
     },
     "/podcasts/search": {
@@ -499,9 +573,29 @@
     },
     "/podcasts/preview": {
       "get": {
-        "summary": "Preview an RSS feed without subscribing",
+        "summary": "Preview an RSS or YouTube feed URL without subscribing",
         "parameters": [{ "name": "rss_url", "in": "query", "required": true, "schema": { "type": "string" } }],
         "responses": { "200": { "description": "Feed preview metadata and recent episodes" } }
+      }
+    },
+    "/podcasts/podcastindex/config": {
+      "get": {
+        "summary": "Check whether Podcast Index credentials are configured",
+        "responses": { "200": { "description": "{ enabled: boolean }" } }
+      }
+    },
+    "/podcasts/podcastindex/search": {
+      "get": {
+        "summary": "Search podcasts through the Podcast Index API",
+        "parameters": [
+          { "name": "q", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "maximum": 50 } }
+        ],
+        "responses": {
+          "200": { "description": "Podcast Index search results" },
+          "400": { "description": "Empty query or Podcast Index is not configured" },
+          "502": { "description": "Upstream Podcast Index error" }
+        }
       }
     },
     "/podcasts/{id}": {
@@ -857,11 +951,11 @@
     },
     "/settings/server": {
       "get": {
-        "summary": "Get server settings including transcription configuration (admin only; API key is masked)",
+        "summary": "Get server settings including transcription, embedding, and RAG configuration (admin only; API keys are masked)",
         "responses": { "200": { "description": "Server settings" } }
       },
       "patch": {
-        "summary": "Update server settings, webhook, and transcription configuration (admin only)",
+        "summary": "Update server settings, webhook, transcription, embedding, and RAG configuration (admin only)",
         "responses": { "200": { "description": "Updated server settings" } }
       }
     },
@@ -877,6 +971,351 @@
         "responses": {
           "200": { "description": "Configuration is valid" },
           "400": { "description": "Configuration is incomplete or invalid" }
+        }
+      }
+    },
+    "/settings/embedding/test": {
+      "post": {
+        "summary": "Validate the stored embedding configuration (admin only)",
+        "responses": {
+          "200": { "description": "Embedding provider reachable" },
+          "400": { "description": "Configuration incomplete or invalid" },
+          "502": { "description": "Embedding provider failed (EMBEDDING_FAILED)" }
+        }
+      }
+    },
+
+    "/library/bulk": {
+      "post": {
+        "summary": "Bulk episode actions: mark_played, mark_unplayed, queue_append, queue_play_next, delete_downloads",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["action", "episode_ids"],
+                "properties": {
+                  "action": { "type": "string", "enum": ["mark_played", "mark_unplayed", "queue_append", "queue_play_next", "delete_downloads"] },
+                  "episode_ids": { "type": "array", "items": { "type": "integer" }, "maxItems": 200 }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "{ action, processed, skipped_episode_ids }" } }
+      }
+    },
+    "/library/m3u": {
+      "get": {
+        "summary": "Export latest accessible episodes as an M3U8 playlist for Mopidy/Kodi (rotates the player token)",
+        "responses": { "200": { "description": "M3U8 playlist" } }
+      }
+    },
+    "/podcasts/{id}/sharing": {
+      "patch": {
+        "summary": "Mark a podcast as part of the shared library (admin or manager only)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["shared"],
+                "properties": { "shared": { "type": "boolean" } }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "{ id, is_shared }" }, "403": { "description": "Library manager privileges required" } }
+      }
+    },
+    "/podcasts/{id}/m3u": {
+      "get": {
+        "summary": "Export a podcast's latest episodes as an M3U8 playlist",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "M3U8 playlist" } }
+      }
+    },
+    "/playlists/{id}/m3u": {
+      "get": {
+        "summary": "Export a playlist as an M3U8 playlist",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "M3U8 playlist" } }
+      }
+    },
+    "/queue/m3u": {
+      "get": {
+        "summary": "Export the current queue as an M3U8 playlist",
+        "responses": { "200": { "description": "M3U8 playlist" } }
+      }
+    },
+    "/cast/sessions": {
+      "post": {
+        "summary": "Create a Chromecast session token and media URL for an accessible episode",
+        "parameters": [{ "name": "episode_id", "in": "query", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "Cast media URL, token, metadata and Content-Type" },
+          "400": { "description": "YouTube episodes cannot be cast directly" },
+          "404": { "description": "Episode not found" }
+        }
+      }
+    },
+    "/cast/media/{id}": {
+      "get": {
+        "summary": "Stream episode media to a Cast receiver using a signed query token (Range/HEAD supported)",
+        "security": [],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "token", "in": "query", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Media stream or redirect" }, "206": { "description": "Partial media" }, "403": { "description": "Invalid or expired cast token" } }
+      }
+    },
+    "/players/{token}/media/{episode_id}": {
+      "get": {
+        "summary": "Stream episode media using a rotating player playlist token (Range/HEAD supported)",
+        "security": [],
+        "parameters": [
+          { "name": "token", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "episode_id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "Media stream or redirect" }, "206": { "description": "Partial media" }, "404": { "description": "Media not found" } }
+      }
+    },
+    "/library/search": {
+      "get": {
+        "summary": "Search subscribed podcasts and episodes by title and description",
+        "parameters": [
+          { "name": "q", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 10 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching subscribed podcasts and episodes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["podcasts", "episodes"],
+                  "properties": {
+                    "podcasts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["id", "title"],
+                        "properties": {
+                          "id": { "type": "integer" },
+                          "title": { "type": "string" },
+                          "author": { "type": ["string", "null"] },
+                          "image_url": { "type": ["string", "null"] },
+                          "description_plain": { "type": ["string", "null"] }
+                        }
+                      }
+                    },
+                    "episodes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["id", "podcast_id", "title"],
+                        "properties": {
+                          "id": { "type": "integer" },
+                          "podcast_id": { "type": "integer" },
+                          "podcast_title": { "type": ["string", "null"] },
+                          "title": { "type": "string" },
+                          "image_url": { "type": ["string", "null"] },
+                          "published_at": { "type": ["string", "null"] },
+                          "duration_seconds": { "type": ["integer", "null"] },
+                          "description_plain": { "type": ["string", "null"] }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/podcasts/{id}/nfo": {
+      "get": {
+        "summary": "Export a subscribed podcast as Kodi-compatible tvshow.nfo",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "XML tvshow.nfo document", "content": { "application/xml": { "schema": { "type": "string" } } } },
+          "404": { "description": "Podcast not found or not subscribed" }
+        }
+      }
+    },
+    "/episodes/{id}/stream-url": {
+      "get": {
+        "summary": "Get a fresh player stream URL for one accessible episode (rotates the player token)",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "{ episode_id, url }" },
+          "404": { "description": "Episode not found" }
+        }
+      }
+    },
+    "/episodes/{id}/nfo": {
+      "get": {
+        "summary": "Export an accessible episode as Kodi-compatible episode.nfo",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "XML episode.nfo document", "content": { "application/xml": { "schema": { "type": "string" } } } },
+          "404": { "description": "Episode not found or not subscribed" }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "summary": "Clear the web authentication cookie",
+        "security": [],
+        "responses": { "204": { "description": "Logged out" } }
+      }
+    },
+    "/auth/mfa": {
+      "get": {
+        "summary": "Get MFA enrollment status for the current user",
+        "responses": { "200": { "description": "MFA status" } }
+      }
+    },
+    "/auth/mfa/setup": {
+      "post": {
+        "summary": "Start TOTP enrollment and return the shared secret",
+        "responses": { "200": { "description": "Secret and otpauth URL" }, "409": { "description": "MFA already enabled" } }
+      }
+    },
+    "/auth/mfa/enable": {
+      "post": {
+        "summary": "Confirm a TOTP code, enable MFA, and return recovery codes",
+        "responses": { "200": { "description": "MFA enabled with recovery codes" }, "400": { "description": "Invalid code or setup missing" } }
+      }
+    },
+    "/auth/mfa/disable": {
+      "post": {
+        "summary": "Disable MFA after confirming the account password",
+        "responses": { "200": { "description": "MFA disabled" }, "400": { "description": "Incorrect password" } }
+      }
+    },
+    "/saved-searches": {
+      "get": {
+        "summary": "List saved library searches",
+        "responses": { "200": { "description": "Saved searches", "content": { "application/json": { "schema": { "type": "array", "items": { "type": "object" } } } } } }
+      },
+      "post": {
+        "summary": "Save a library search",
+        "responses": { "201": { "description": "Saved search created" } }
+      }
+    },
+    "/saved-searches/{id}": {
+      "delete": {
+        "summary": "Delete a saved search",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "204": { "description": "Deleted" } }
+      }
+    },
+    "/saved-searches/{id}/queue": {
+      "post": {
+        "summary": "Queue matching episodes from a saved search",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Enqueue result" } }
+      }
+    },
+    "/episodes/{id}/skip-segments": {
+      "get": {
+        "summary": "List skip segments from ad chapters and SponsorBlock (source: chapters or sponsorblock)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Skip segments" } }
+      }
+    },
+    "/feeds/downloaded/token": {
+      "post": {
+        "summary": "Issue (and rotate) a dedicated token and URL for the downloaded-episodes RSS feed",
+        "responses": { "200": { "description": "Feed URL" } }
+      }
+    },
+    "/feeds/downloaded/{filename}": {
+      "get": {
+        "summary": "Downloaded-episodes RSS feed authenticated by feed token",
+        "parameters": [{ "name": "filename", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "RSS feed" }, "404": { "description": "Feed not found" } }
+      }
+    },
+    "/feeds/downloaded/{filename}/media/{episode_id}": {
+      "get": {
+        "summary": "Stream a downloaded episode using the feed token",
+        "parameters": [
+          { "name": "filename", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "episode_id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "Audio stream or redirect" }, "404": { "description": "Feed or episode not found" } }
+      }
+    },
+    "/semantic/search": {
+      "get": {
+        "summary": "Search transcripts with semantic, keyword, or hybrid retrieval",
+        "parameters": [
+          { "name": "q", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "mode", "in": "query", "schema": { "type": "string", "enum": ["keyword", "semantic", "hybrid"], "default": "hybrid" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 } },
+          { "name": "offset", "in": "query", "schema": { "type": "integer", "minimum": 0, "default": 0 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search results with mode used, semantic availability and warnings (X-Total-Count header contains the total)"
+          }
+        }
+      }
+    },
+    "/semantic/ask": {
+      "post": {
+        "summary": "Ask a question about subscribed transcripts with RAG citations",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["question"],
+                "properties": {
+                  "question": { "type": "string" },
+                  "limit": { "type": "integer", "minimum": 1, "maximum": 20 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Generated answer with citations", "content": { "application/json": { "schema": { "type": "object", "properties": { "answer": { "type": "string" }, "citations": { "type": "array", "items": { "$ref": "#/components/schemas/SemanticCitation" } }, "model": { "type": "string" }, "semantic_available": { "type": "boolean" }, "warning": { "type": ["string", "null"] } } } } } },
+          "400": { "description": "Invalid question or RAG not configured (RAG_NOT_CONFIGURED)" },
+          "422": { "description": "Validation error" },
+          "502": { "description": "Answer provider failed (RAG_FAILED)" }
+        }
+      }
+    },
+    "/semantic/status": {
+      "get": {
+        "summary": "Get semantic search and RAG configuration status",
+        "responses": {
+          "200": { "description": "Vector backend, configured models, chunk counts and models exposed by the provider" }
+        }
+      }
+    },
+    "/semantic/reindex": {
+      "post": {
+        "summary": "Rebuild the transcript search index from stored transcripts (admin only)",
+        "responses": {
+          "200": { "description": "Reindex summary with indexed and failed episode counts" },
+          "400": { "description": "Reindex failed (SEMANTIC_REINDEX_FAILED)" }
         }
       }
     },

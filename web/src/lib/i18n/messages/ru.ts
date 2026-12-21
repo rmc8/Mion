@@ -9,6 +9,7 @@ export const ru: Messages = {
 		playlists: 'Плейлисты',
 		stats: 'Статистика',
 		settings: 'Настройки',
+		menu: 'Меню',
 		search: 'Поиск'
 	},
 	common: {
@@ -38,7 +39,8 @@ export const ru: Messages = {
 		signIn: 'Войти',
 		signOut: 'Выйти',
 		signedInAs: 'Вы вошли как',
-		notSignedIn: 'Не выполнен вход'
+		notSignedIn: 'Не выполнен вход',
+		mfaCode: 'Код подтверждения',
 	},
 	home: {
 		subtitle: 'Самостоятельно размещаемый сервер подкастов',
@@ -63,6 +65,15 @@ export const ru: Messages = {
 		tabSearch: 'Поиск',
 		tabCharts: 'Чарты',
 		tabRss: 'RSS URL',
+
+		shared: 'Общий доступ',
+
+		shareWithAll: 'Поделиться со всеми пользователями',
+		unshare: 'Прекратить общий доступ',
+
+		shareUpdated: 'Общий доступ обновлён',
+		tabPodcastIndex: 'Podcast Index',
+		youtubeHint: 'Также поддерживаются URL каналов, плейлистов и видео YouTube',
 		chartsEmpty: 'Чарты для этого региона недоступны',
 		chartsSubtitle: 'Популярные подкасты по странам и жанрам',
 		genreLabel: 'Жанр',
@@ -117,7 +128,13 @@ export const ru: Messages = {
 		unfavorite: 'Убрать из избранного',
 		favorites: 'Избранное',
 		showMore: 'Показать ещё',
-		showLess: 'Свернуть'
+		showLess: 'Свернуть',
+		minDuration: 'Мин. длительность (сек)',
+		maxDuration: 'Макс. длительность (сек)',
+		excludeKeywords: 'Исключаемые слова',
+		excludeKeywordsPlaceholder: 'через запятую',
+		autoCleanupDays: 'Автоочистка (дни)',
+		keepLatest: 'Хранить последних',
 	},
 	episode: {
 		backToShow: 'Назад к подкасту',
@@ -127,6 +144,22 @@ export const ru: Messages = {
 		episodeNumber: 'Выпуск',
 		jumpToTimestamp: 'Перейти к этому моменту',
 		moreActions: 'Другие действия',
+
+		selectAll: 'Выбрать все',
+
+		clearSelection: 'Сбросить',
+
+		bulkSelected: 'выбрано',
+
+		bulkMarkPlayed: 'Отметить прослушанным',
+
+		bulkMarkUnplayed: 'Отметить непрослушанным',
+
+		bulkQueue: 'Добавить в очередь',
+
+		bulkDeleteDownloads: 'Удалить загрузки',
+
+		bulkDone: 'Массовое действие выполнено',
 		viewDetails: 'Подробнее',
 		saveOffline: 'Сохранить офлайн',
 		removeOffline: 'Удалить офлайн-копию',
@@ -166,7 +199,13 @@ export const ru: Messages = {
 		namePlaceholder: 'Название нового плейлиста',
 		create: 'Создать',
 		enqueueAll: 'Все в очередь',
-		empty: 'Плейлистов пока нет'
+		empty: 'Плейлистов пока нет',
+		savedTitle: 'Сохранённые поиски',
+		savedEmpty: 'Сохранённых поисков пока нет',
+		queueSaved: 'Добавить результаты в очередь',
+		saveSearch: 'Сохранить поиск',
+		searchNamePlaceholder: 'Название поиска…',
+		savedSearchSaved: 'Сохранено',
 	},
 	stats: {
 		title: 'Статистика',
@@ -224,10 +263,52 @@ export const ru: Messages = {
 		sectionAccount: 'Аккаунт и API-ключи',
 		sectionStorage: 'Хранилище',
 		appearance: 'Тема оформления',
+		accent: 'Акцентный цвет',
+		accentNeutral: 'Нейтральный',
+		accentBlue: 'Синий',
+		accentGreen: 'Зелёный',
+		accentPurple: 'Фиолетовый',
+		accentOrange: 'Оранжевый',
+		accentRose: 'Розовый',
 		themeLight: 'Светлая',
 		themeDark: 'Тёмная',
 		themeSystem: 'Системная',
 		toggleTheme: 'Переключить тему',
+
+		role: 'Роль',
+
+		density: 'Плотность интерфейса',
+
+		densityComfortable: 'Просторная',
+
+		densityCompact: 'Компактная',
+		fontFamily: 'Шрифт',
+		fontSans: 'Без засечек',
+		fontSystem: 'Системный',
+		fontSerif: 'С засечками',
+		fontMono: 'Моноширинный',
+		cornerRadius: 'Скругление углов',
+		radiusDefault: 'По умолчанию',
+		radiusRounded: 'Скруглённое',
+		radiusSquare: 'Прямое',
+		fontScale: 'Размер шрифта',
+		scaleSmall: 'Мелкий',
+		scaleDefault: 'Обычный',
+		scaleLarge: 'Крупный',
+
+		themePresets: 'Пресеты темы',
+
+		presetNamePlaceholder: 'Название пресета',
+
+		savePreset: 'Сохранить пресет',
+
+		applyPreset: 'Применить',
+
+		deletePreset: 'Удалить',
+
+		presetSaved: 'Пресет сохранён',
+
+		presetEmpty: 'Сохранённых пресетов пока нет',
 		language: 'Язык интерфейса',
 		playbackSpeed: 'Скорость по умолчанию',
 		autoPlayNext: 'Автоматически воспроизводить следующий выпуск',
@@ -298,8 +379,57 @@ export const ru: Messages = {
 		transcriptionLanguage: 'Код языка (необязательно)',
 		transcriptionLocalBinary: 'Локальный бинарник (whisper-cli)',
 		transcriptionLocalModel: 'Путь к локальной модели (whisper.cpp ggml)',
+		embeddingTitle: 'Эмбеддинги (семантический поиск)',
+		embeddingProvider: 'Провайдер эмбеддингов',
+		embeddingDisabled: 'Отключено',
+		embeddingApiKey: 'API-ключ',
+		embeddingApiKeySet: 'Ключ сохранён — оставьте пустым, чтобы сохранить',
+		embeddingApiKeyPlaceholder: 'Введите API-ключ',
+		embeddingClearKey: 'Удалить ключ',
+		embeddingBaseUrl: 'Базовый URL',
+		embeddingModel: 'Модель эмбеддингов',
+		testEmbedding: 'Проверить эмбеддинги',
+		embeddingTestSucceeded: 'Проверка эмбеддингов успешна',
+		ragTitle: 'Вопросы и ответы (RAG)',
+		ragProvider: 'Провайдер ответов',
+		ragApiKey: 'API-ключ',
+		ragApiKeySet: 'Ключ сохранён — оставьте пустым, чтобы сохранить',
+		ragApiKeyPlaceholder: 'Введите API-ключ',
+		ragClearKey: 'Удалить ключ',
+		ragBaseUrl: 'Базовый URL',
+		ragModel: 'Модель чата',
+		semanticIndex: 'Семантический индекс',
+		semanticChunks: 'Фрагменты',
+		semanticEpisodes: 'Проиндексировано эпизодов',
+		semanticNeedsReindex: 'Требуется переиндексация',
+		semanticUpToDate: 'Актуально',
+		semanticReindex: 'Перестроить индекс',
+		semanticReindexDone: 'Семантический индекс перестроен',
+		semanticReindexFailed: 'Не удалось перестроить семантический индекс',
 		testTranscription: 'Проверить настройки',
 		transcriptionTestSucceeded: 'Настройки транскрипции корректны',
+		accentCustom: 'Свой цвет',
+		skipAds: 'Пропускать рекламные блоки',
+		downloadedFeed: 'RSS скачанных выпусков',
+		downloadedFeedDescription: 'Создайте личную ленту скачанных выпусков с отдельным токеном',
+		generateFeedUrl: 'Создать URL ленты',
+		mfa: 'Двухфакторная аутентификация',
+		mfaDescription: 'Защитите вход с помощью TOTP-приложения и кодов восстановления',
+		mfaEnable: 'Включить MFA',
+		mfaDisable: 'Отключить MFA',
+		mfaCode: '6-значный код',
+		mfaRecoveryCodes: 'Коды восстановления (показываются один раз)',
+		mfaSecret: 'Секрет настройки',
+		mfaScanHint: 'Добавьте этот секрет в приложение-аутентификатор',
+		mfaEnabled: 'MFA включена',
+		mfaNotEnabled: 'MFA не включена',
+		profileIcon: 'Значок профиля',
+		profileIconHint: 'PNG, JPEG, WebP или GIF до 5 МБ. Изображения уменьшаются автоматически.',
+		uploadIcon: 'Загрузить изображение',
+		removeIcon: 'Удалить значок',
+		profileIconInvalid: 'Выберите изображение PNG, JPEG, WebP или GIF',
+		profileUpdated: 'Профиль обновлён',
+		mfaDisablePassword: 'Подтвердите пароль для отключения',
 	},
 	player: {
 		ready: 'Плеер готов',
@@ -313,6 +443,15 @@ export const ru: Messages = {
 		nextInQueue: 'Далее в очереди',
 		expand: 'Развернуть плеер',
 		nowPlaying: 'Сейчас играет',
+		preview: 'Предпросмотр',
+
+		cast: 'Трансляция',
+
+		castStop: 'Остановить трансляцию',
+
+		casting: 'Трансляция',
+
+		castFailed: 'Не удалось начать трансляцию',
 		upNext: 'Далее',
 		tabQueue: 'Очередь',
 		tabNotes: 'Описание',
@@ -334,7 +473,23 @@ export const ru: Messages = {
 		searching: 'Поиск…',
 		empty: 'Подходящих фрагментов транскрипта нет',
 		prompt: 'Введите слово или фразу для поиска',
-		resultsCount: 'результатов'
+		resultsCount: 'результатов',
+		tabTranscripts: 'Транскрипты',
+		tabSemantic: 'Семантический',
+		askTitle: 'Спросить библиотеку',
+		askPlaceholder: 'Задайте вопрос о ваших подкастах…',
+		askButton: 'Спросить',
+		askNoContext: 'Не найдено подходящих фрагментов для ответа',
+		semanticFallback: 'Выполнен переход к поиску по ключевым словам',
+		modeHybrid: 'Гибридный',
+		modeSemantic: 'Семантический',
+		modeKeyword: 'Ключевое слово',
+		tabLibrary: 'Библиотека',
+		libraryPlaceholder: 'Поиск подкастов и выпусков…',
+		libraryPrompt: 'Введите слово или фразу для поиска в библиотеке',
+		libraryEmpty: 'Нет подходящих подкастов или выпусков',
+		podcasts: 'Подкасты',
+		episodes: 'Выпуски',
 	},
 	errors: {
 		UNAUTHORIZED: 'Требуется авторизация',
@@ -352,6 +507,12 @@ export const ru: Messages = {
 		TRANSCRIPTION_NOT_CONFIGURED: 'Транскрипция не настроена',
 		TRANSCRIPTION_FAILED: 'Не удалось выполнить транскрипцию',
 		TRANSCRIPT_FETCH_FAILED: 'Не удалось загрузить транскрипт',
-		NETWORK_ERROR: 'Ошибка сети'
+		RAG_NOT_CONFIGURED: 'Семантический поиск и ответы не настроены',
+		RAG_FAILED: 'Не удалось сформировать ответ',
+		EMBEDDING_FAILED: 'Не удалось вычислить эмбеддинги',
+		SEMANTIC_REINDEX_FAILED: 'Не удалось перестроить поисковый индекс',
+		NETWORK_ERROR: 'Ошибка сети',
+		MFA_REQUIRED: 'Требуется код подтверждения',
+		INVALID_MFA_CODE: 'Неверный код подтверждения'
 	}
 };

@@ -47,9 +47,29 @@
 	import VolumeXIcon from '@lucide/svelte/icons/volume-x';
 	import ChevronUpIcon from '@lucide/svelte/icons/chevron-up';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
+	import MarqueeText from '$lib/components/MarqueeText.svelte';
 	import HardDriveIcon from '@lucide/svelte/icons/hard-drive';
+	import CastIcon from '@lucide/svelte/icons/cast';
+	import { castAvailable, castState, startCast, stopCast } from '$lib/cast.svelte';
 
 	const t = $derived(messages());
+	const shortcutHints = $derived(
+		t.player.shortcutsHint
+			.split(/[、,]/)
+			.map((part) => part.trim())
+			.filter(Boolean)
+			.map((part) => {
+				const match = part.match(/^([A-Za-z←→[\]/\s-]+?)\s+(.+)$/);
+				if (!match) return { keys: [] as string[], label: part };
+				const keys = match[1]
+					.replace(/\s*\/\s*/g, '/')
+					.split('/')
+					.map((k) => k.trim())
+					.filter(Boolean);
+				return { keys, label: match[2].trim() };
+			})
+	);
+	const canCast = castAvailable();
 	const SLEEP_PRESETS = [15, 30, 45, 60];
 
 	let sheetOpen = $state(false);
@@ -169,8 +189,19 @@
 			void loadQueuePreview();
 		}
 	}
+
+	async function handleCastToggle() {
+		if (!player.current) return;
+		if (player.casting) {
+			stopCast();
+			return;
+		}
+		const ok = await startCast(player.current);
+		if (!ok) toast.error(t.player.castFailed);
+	}
 </script>
 
+{#if player.current}
 <footer class="fixed inset-x-0 bottom-0 bg-background/95 backdrop-blur">
 	<Separator />
 
@@ -199,7 +230,12 @@
 					aria-label={t.player.expand}
 				>
 					{#if player.current.image_url}
-						<img src={player.current.image_url} alt="" class="size-10 rounded object-cover" />
+						<img
+							src={player.current.image_url}
+							alt=""
+							decoding="async"
+							class="size-10 rounded object-cover"
+						/>
 					{:else}
 						<div class="size-10 rounded bg-secondary"></div>
 					{/if}
@@ -287,8 +323,23 @@
 				</div>
 			</div>
 
-			<!-- Right: speed, sleep timer, volume, expand -->
+			<!-- Right: cast, speed, sleep timer, volume, expand -->
 			<div class="flex shrink-0 items-center gap-1">
+				{#if canCast}
+					<Button
+						variant={player.casting ? 'secondary' : 'ghost'}
+						size={player.casting ? 'sm' : 'icon-sm'}
+						disabled={castState.loading}
+						onclick={() => void handleCastToggle()}
+						aria-label={player.casting ? t.player.castStop : t.player.cast}
+						title={player.casting ? t.player.castStop : t.player.cast}
+					>
+						<CastIcon data-icon={player.casting ? 'inline-start' : undefined} />
+						{#if player.casting}
+							<span class="hidden text-xs sm:inline">{t.player.casting}</span>
+						{/if}
+					</Button>
+				{/if}
 				<Popover.Root>
 					<Popover.Trigger>
 						{#snippet child({ props })}
@@ -439,6 +490,7 @@
 		{/if}
 	</div>
 </footer>
+{/if}
 
 <Sheet.Root open={sheetOpen} onOpenChange={handleSheetOpenChange}>
 	<Sheet.Content
@@ -447,7 +499,7 @@
 		class="inset-0 h-dvh w-screen max-w-none flex flex-col gap-0 overflow-hidden rounded-none border-0 p-0"
 	>
 		<div
-			class="flex h-full w-full flex-col overflow-y-auto"
+			class="flex h-full w-full flex-col overflow-y-auto lg:overflow-hidden"
 			style={artworkTint
 				? `background-image: radial-gradient(circle at 25% 20%, rgba(${artworkTint}, 0.22), transparent 55%), radial-gradient(circle at 80% 80%, rgba(${artworkTint}, 0.12), transparent 50%);`
 				: undefined}
@@ -476,35 +528,41 @@
 			</div>
 
 			{#if player.current}
-				<div class="mx-auto grid w-full max-w-5xl flex-1 grid-cols-1 gap-10 px-6 pt-4 pb-10 lg:grid-cols-12 lg:items-center lg:gap-14">
+				<div class="mx-auto grid w-full max-w-5xl flex-1 grid-cols-1 gap-8 px-6 py-4 lg:grid-cols-12 lg:items-center lg:gap-14 lg:py-6">
 					<!-- Left: Artwork + Title + Transport -->
-					<div class="flex flex-col items-center gap-6 lg:col-span-6">
+					<div class="flex flex-col items-center gap-4 lg:col-span-6 lg:gap-5">
 						{#if player.current.image_url}
 							<img
 								src={player.current.image_url}
 								alt=""
-								class="size-64 rounded-2xl object-cover shadow-md ring-1 ring-border/70 sm:size-72 lg:size-80"
+								loading="lazy"
+								decoding="async"
+								class="size-[min(16rem,36dvh)] rounded-2xl object-cover shadow-md ring-1 ring-border/70 sm:size-[min(18rem,38dvh)] lg:size-[min(20rem,38dvh)]"
 							/>
 						{:else}
-							<div class="size-64 rounded-2xl bg-secondary shadow-md ring-1 ring-border/70 sm:size-72 lg:size-80"></div>
+							<div class="size-[min(16rem,36dvh)] rounded-2xl bg-secondary shadow-md ring-1 ring-border/70 sm:size-[min(18rem,38dvh)] lg:size-[min(20rem,38dvh)]"></div>
 						{/if}
 
 						<div class="flex w-full max-w-md flex-col items-center gap-1.5 text-center">
-							<a
-								href={withBase(`/episodes/${player.current.id}`)}
-								onclick={() => (sheetOpen = false)}
-								class="text-balance text-xl leading-snug font-semibold tracking-tight hover:underline sm:text-2xl"
-							>
-								{player.current.title}
-							</a>
-							{#if player.current.podcast_title}
+							<MarqueeText text={player.current.title} class="text-center">
 								<a
-									href={withBase(`/podcasts/${player.current.podcast_id}`)}
+									href={withBase(`/episodes/${player.current.id}`)}
 									onclick={() => (sheetOpen = false)}
-									class="text-sm text-muted-foreground hover:text-foreground"
+									class="text-xl leading-snug font-semibold tracking-tight hover:underline sm:text-2xl"
 								>
-									{player.current.podcast_title}
+									{player.current.title}
 								</a>
+							</MarqueeText>
+							{#if player.current.podcast_title}
+								<MarqueeText text={player.current.podcast_title} class="text-center">
+									<a
+										href={withBase(`/podcasts/${player.current.podcast_id}`)}
+										onclick={() => (sheetOpen = false)}
+										class="text-sm text-muted-foreground hover:text-foreground"
+									>
+										{player.current.podcast_title}
+									</a>
+								</MarqueeText>
 							{/if}
 							{#if activeChapterIndex >= 0}
 								<span class="mt-0.5 max-w-full truncate text-xs text-muted-foreground">
@@ -734,7 +792,7 @@
 									{#if queueLoading}
 										<p class="text-sm text-muted-foreground">{t.common.loading}</p>
 									{:else if queueItems.length === 0}
-										<p class="border-t border-border py-6 text-sm text-muted-foreground">{t.player.queueEmpty}</p>
+										<p class="py-6 text-sm text-muted-foreground">{t.player.queueEmpty}</p>
 									{:else}
 										<ul class="divide-y divide-border border-y border-border">
 											{#each queueItems as item (item.id)}
@@ -748,7 +806,13 @@
 														class="flex min-w-0 flex-1 items-center gap-3 text-left"
 													>
 														{#if item.episode.image_url}
-															<img src={item.episode.image_url} alt="" class="size-10 shrink-0 rounded object-cover" />
+															<img
+																src={item.episode.image_url}
+																alt=""
+																loading="lazy"
+																decoding="async"
+																class="size-10 shrink-0 rounded object-cover"
+															/>
 														{:else}
 															<div class="size-10 shrink-0 rounded bg-secondary"></div>
 														{/if}
@@ -767,7 +831,7 @@
 									{#if notesLoading}
 										<p class="text-sm text-muted-foreground">{t.common.loading}</p>
 									{:else if !activeNotesText.trim()}
-										<p class="border-t border-border py-6 text-sm text-muted-foreground">{t.episode.noShowNotes}</p>
+										<p class="py-6 text-sm text-muted-foreground">{t.episode.noShowNotes}</p>
 									{:else}
 										<div class="whitespace-pre-wrap break-words text-sm leading-7 text-foreground/90">
 											{#each noteSegments as segment, index (index)}
@@ -798,7 +862,7 @@
 
 								<Tabs.Content value="chapters" class="mt-0">
 									{#if player.chapters.length === 0}
-										<p class="border-t border-border py-6 text-sm text-muted-foreground">{t.player.chaptersEmpty}</p>
+										<p class="py-6 text-sm text-muted-foreground">{t.player.chaptersEmpty}</p>
 									{:else}
 										<ul class="divide-y divide-border border-y border-border">
 											{#each player.chapters as chapter, index (index)}
@@ -831,9 +895,19 @@
 							</div>
 						</Tabs.Root>
 
-						<p class="mt-4 shrink-0 border-t border-border/60 pt-3 text-xs text-muted-foreground">
-							{t.player.shortcutsHint}
-						</p>
+						<div class="mt-4 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/60 pt-3 text-xs text-muted-foreground">
+							{#each shortcutHints as hint (hint.label)}
+								<span class="inline-flex items-center gap-1.5">
+									<span class="inline-flex items-center gap-1">
+										{#each hint.keys as key, ki (key)}
+											{#if ki > 0}<span class="text-muted-foreground/60">/</span>{/if}
+											<kbd class="inline-flex min-w-5 items-center justify-center rounded border border-border/80 bg-secondary/70 px-1.5 py-0.5 font-mono text-[11px] leading-none font-medium text-foreground/85 shadow-[0_1px_0_0_var(--border)]">{key}</kbd>
+										{/each}
+									</span>
+									<span>{hint.label}</span>
+								</span>
+							{/each}
+						</div>
 					</div>
 				</div>
 			{/if}

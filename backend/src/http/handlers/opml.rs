@@ -74,6 +74,9 @@ pub async fn import(
     mion: Section<Mion>,
     Valid(input): Valid<ImportOpmlRequest>,
 ) -> laravel::Result<Response> {
+    if !user.can_subscribe() {
+        return Ok(ApiError::forbidden("Guest accounts cannot subscribe to podcasts.").into_response());
+    }
     let urls = extract_opml_xml_urls(&input.opml);
     if urls.is_empty() {
         return Ok(ApiError::bad_request("No RSS feed URLs found in OPML.").into_response());

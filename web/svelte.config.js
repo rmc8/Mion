@@ -8,12 +8,12 @@ const base = rawBase ? `/${rawBase.replace(/^\/+|\/+$/g, '')}` : '';
 const config = {
 	preprocess: vitePreprocess(),
 	kit: {
-		paths: { base },
+		paths: { base, relative: false },
 		adapter: adapter({
 			pages: 'build',
 			assets: 'build',
 			fallback: 'index.html',
-			precompress: false,
+			precompress: true,
 			strict: true
 		})
 	}

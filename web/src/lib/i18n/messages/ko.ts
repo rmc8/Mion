@@ -9,6 +9,7 @@ export const ko: Messages = {
 		playlists: '플레이리스트',
 		stats: '통계',
 		settings: '설정',
+		menu: '메뉴',
 		search: '검색'
 	},
 	common: {
@@ -38,7 +39,8 @@ export const ko: Messages = {
 		signIn: '로그인',
 		signOut: '로그아웃',
 		signedInAs: '로그인됨',
-		notSignedIn: '로그인되지 않음'
+		notSignedIn: '로그인되지 않음',
+		mfaCode: '인증 코드',
 	},
 	home: {
 		subtitle: '셀프 호스팅 팟캐스트 서버',
@@ -63,6 +65,15 @@ export const ko: Messages = {
 		tabSearch: '검색',
 		tabCharts: '차트',
 		tabRss: 'RSS URL',
+
+		shared: '공유됨',
+
+		shareWithAll: '모든 사용자와 공유',
+		unshare: '공유 중지',
+
+		shareUpdated: '공유 설정을 업데이트했습니다',
+		tabPodcastIndex: 'Podcast Index',
+		youtubeHint: 'YouTube 채널, 재생목록, 동영상 URL도 지원합니다',
 		chartsEmpty: '이 지역의 차트를 불러올 수 없습니다',
 		chartsSubtitle: '국가·장르별 인기 팟캐스트',
 		genreLabel: '장르',
@@ -117,7 +128,13 @@ export const ko: Messages = {
 		unfavorite: '즐겨찾기 해제',
 		favorites: '즐겨찾기',
 		showMore: '더 보기',
-		showLess: '접기'
+		showLess: '접기',
+		minDuration: '최소 길이(초)',
+		maxDuration: '최대 길이(초)',
+		excludeKeywords: '제외 키워드',
+		excludeKeywordsPlaceholder: '쉼표로 구분',
+		autoCleanupDays: '자동 정리(일)',
+		keepLatest: '최신 개수 유지',
 	},
 	episode: {
 		backToShow: '프로그램으로 돌아가기',
@@ -127,6 +144,22 @@ export const ko: Messages = {
 		episodeNumber: '에피소드',
 		jumpToTimestamp: '이 위치로 이동',
 		moreActions: '더 보기',
+
+		selectAll: '모두 선택',
+
+		clearSelection: '선택 해제',
+
+		bulkSelected: '개 선택됨',
+
+		bulkMarkPlayed: '재생 완료로 표시',
+
+		bulkMarkUnplayed: '재생 안 함으로 표시',
+
+		bulkQueue: '대기열에 추가',
+
+		bulkDeleteDownloads: '다운로드 삭제',
+
+		bulkDone: '일괄 작업을 적용했습니다',
 		viewDetails: '상세 보기',
 		saveOffline: '오프라인 저장',
 		removeOffline: '오프라인 삭제',
@@ -166,7 +199,13 @@ export const ko: Messages = {
 		namePlaceholder: '새 플레이리스트 이름',
 		create: '만들기',
 		enqueueAll: '전체 추가',
-		empty: '플레이리스트가 없습니다'
+		empty: '플레이리스트가 없습니다',
+		savedTitle: '저장한 검색',
+		savedEmpty: '저장한 검색이 없습니다',
+		queueSaved: '결과를 대기열에 추가',
+		saveSearch: '검색 저장',
+		searchNamePlaceholder: '검색 이름…',
+		savedSearchSaved: '저장됨',
 	},
 	stats: {
 		title: '청취 통계',
@@ -224,10 +263,52 @@ export const ko: Messages = {
 		sectionAccount: '계정 및 API 키',
 		sectionStorage: '데이터 및 저장소',
 		appearance: '테마',
+		accent: '강조 색상',
+		accentNeutral: '중립',
+		accentBlue: '파랑',
+		accentGreen: '초록',
+		accentPurple: '보라',
+		accentOrange: '주황',
+		accentRose: '장미',
 		themeLight: '라이트',
 		themeDark: '다크',
 		themeSystem: '시스템',
 		toggleTheme: '테마 전환',
+
+		role: '역할',
+
+		density: '레이아웃 밀도',
+
+		densityComfortable: '여유롭게',
+
+		densityCompact: '컴팩트',
+		fontFamily: '글꼴',
+		fontSans: '산세리프',
+		fontSystem: '시스템',
+		fontSerif: '세리프',
+		fontMono: '고정폭',
+		cornerRadius: '모서리 둥글기',
+		radiusDefault: '기본',
+		radiusRounded: '둥글게',
+		radiusSquare: '각지게',
+		fontScale: '글자 크기',
+		scaleSmall: '작게',
+		scaleDefault: '기본',
+		scaleLarge: '크게',
+
+		themePresets: '테마 프리셋',
+
+		presetNamePlaceholder: '프리셋 이름',
+
+		savePreset: '프리셋 저장',
+
+		applyPreset: '적용',
+
+		deletePreset: '삭제',
+
+		presetSaved: '프리셋을 저장했습니다',
+
+		presetEmpty: '저장된 프리셋이 없습니다',
 		language: '표시 언어',
 		playbackSpeed: '기본 배속',
 		autoPlayNext: '다음 에피소드 자동 재생',
@@ -298,8 +379,57 @@ export const ko: Messages = {
 		transcriptionLanguage: '언어 코드(선택)',
 		transcriptionLocalBinary: '로컬 실행 파일(whisper-cli)',
 		transcriptionLocalModel: '로컬 모델 경로(whisper.cpp ggml)',
+		embeddingTitle: '임베딩 (의미 검색)',
+		embeddingProvider: '임베딩 제공자',
+		embeddingDisabled: '비활성화',
+		embeddingApiKey: 'API 키',
+		embeddingApiKeySet: '키가 저장됨 — 유지하려면 비워 두세요',
+		embeddingApiKeyPlaceholder: 'API 키 입력',
+		embeddingClearKey: '키 삭제',
+		embeddingBaseUrl: '기본 URL',
+		embeddingModel: '임베딩 모델',
+		testEmbedding: '임베딩 테스트',
+		embeddingTestSucceeded: '임베딩 테스트 성공',
+		ragTitle: '질의응답 (RAG)',
+		ragProvider: '답변 제공자',
+		ragApiKey: 'API 키',
+		ragApiKeySet: '키가 저장됨 — 유지하려면 비워 두세요',
+		ragApiKeyPlaceholder: 'API 키 입력',
+		ragClearKey: '키 삭제',
+		ragBaseUrl: '기본 URL',
+		ragModel: '채팅 모델',
+		semanticIndex: '의미 인덱스',
+		semanticChunks: '청크',
+		semanticEpisodes: '인덱싱된 에피소드',
+		semanticNeedsReindex: '재인덱싱 필요',
+		semanticUpToDate: '최신',
+		semanticReindex: '인덱스 재구축',
+		semanticReindexDone: '의미 인덱스 재구축 완료',
+		semanticReindexFailed: '의미 인덱스를 재구축할 수 없습니다',
 		testTranscription: '설정 테스트',
 		transcriptionTestSucceeded: '스크립트 변환 설정이 유효합니다',
+		accentCustom: '사용자 지정',
+		skipAds: '광고 구간 건너뛰기',
+		downloadedFeed: '다운로드한 에피소드 RSS',
+		downloadedFeedDescription: '전용 토큰으로 다운로드한 에피소드의 개인 피드를 만듭니다',
+		generateFeedUrl: '피드 URL 생성',
+		mfa: '2단계 인증',
+		mfaDescription: 'TOTP 인증 앱과 복구 코드로 로그인을 보호합니다',
+		mfaEnable: 'MFA 활성화',
+		mfaDisable: 'MFA 비활성화',
+		mfaCode: '6자리 코드',
+		mfaRecoveryCodes: '복구 코드(한 번만 표시)',
+		mfaSecret: '설정 시크릿',
+		mfaScanHint: '인증 앱에 이 시크릿을 추가하세요',
+		mfaEnabled: 'MFA가 활성화되어 있습니다',
+		mfaNotEnabled: 'MFA가 비활성화되어 있습니다',
+		profileIcon: '프로필 아이콘',
+		profileIconHint: 'PNG, JPEG, WebP, GIF(최대 5MB). 이미지는 자동으로 축소됩니다.',
+		uploadIcon: '이미지 업로드',
+		removeIcon: '아이콘 삭제',
+		profileIconInvalid: 'PNG, JPEG, WebP, GIF 이미지를 선택하세요',
+		profileUpdated: '프로필이 업데이트되었습니다',
+		mfaDisablePassword: '비활성화하려면 비밀번호 확인',
 	},
 	player: {
 		ready: '재생 대기 중',
@@ -313,6 +443,15 @@ export const ko: Messages = {
 		nextInQueue: '다음 에피소드',
 		expand: '플레이어 확대',
 		nowPlaying: '재생 중',
+		preview: '미리보기',
+
+		cast: '캐스트',
+
+		castStop: '캐스트 중지',
+
+		casting: '캐스트 중',
+
+		castFailed: '캐스트를 시작할 수 없습니다',
 		upNext: '다음 항목',
 		tabQueue: '대기열',
 		tabNotes: '노트',
@@ -334,7 +473,23 @@ export const ko: Messages = {
 		searching: '검색 중…',
 		empty: '일치하는 스크립트 구간이 없습니다',
 		prompt: '검색할 단어나 구를 입력하세요',
-		resultsCount: '건'
+		resultsCount: '건',
+		tabTranscripts: '스크립트',
+		tabSemantic: '의미 검색',
+		askTitle: '라이브러리에 질문하기',
+		askPlaceholder: '팟캐스트에 대해 질문하세요…',
+		askButton: '질문',
+		askNoContext: '답변에 사용할 관련 구간을 찾을 수 없습니다',
+		semanticFallback: '키워드 검색으로 대체했습니다',
+		modeHybrid: '하이브리드',
+		modeSemantic: '의미',
+		modeKeyword: '키워드',
+		tabLibrary: '라이브러리',
+		libraryPlaceholder: '팟캐스트 및 에피소드 검색…',
+		libraryPrompt: '라이브러리를 검색할 단어나 구를 입력하세요',
+		libraryEmpty: '일치하는 팟캐스트나 에피소드가 없습니다',
+		podcasts: '팟캐스트',
+		episodes: '에피소드',
 	},
 	errors: {
 		UNAUTHORIZED: '인증이 필요합니다',
@@ -352,6 +507,12 @@ export const ko: Messages = {
 		TRANSCRIPTION_NOT_CONFIGURED: '스크립트 변환이 설정되지 않았습니다',
 		TRANSCRIPTION_FAILED: '스크립트 변환에 실패했습니다',
 		TRANSCRIPT_FETCH_FAILED: '스크립트를 불러오지 못했습니다',
-		NETWORK_ERROR: '네트워크 오류'
+		RAG_NOT_CONFIGURED: '의미 검색과 질의응답이 설정되지 않았습니다',
+		RAG_FAILED: '답변을 생성할 수 없습니다',
+		EMBEDDING_FAILED: '임베딩을 계산할 수 없습니다',
+		SEMANTIC_REINDEX_FAILED: '검색 인덱스를 다시 만들 수 없습니다',
+		NETWORK_ERROR: '네트워크 오류',
+		MFA_REQUIRED: '인증 코드가 필요합니다',
+		INVALID_MFA_CODE: '인증 코드가 올바르지 않습니다'
 	}
 };

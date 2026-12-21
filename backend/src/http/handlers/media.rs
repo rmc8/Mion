@@ -10,7 +10,7 @@ use serde_json::json;
 use tokio::fs;
 
 use crate::config::mion::Mion;
-use crate::models::{Episode, EpisodeFile, Podcast, Subscription, User};
+use crate::models::{Episode, EpisodeFile, Podcast, User};
 use crate::services::downloader::{self, DownloadError};
 use crate::support::api_error::ApiError;
 use crate::support::media_storage::{MediaStorage, StorageError};
@@ -105,6 +105,16 @@ pub async fn download(
     let Some(episode) = find_accessible_episode(user.id, id).await? else {
         return Ok(ApiError::not_found("Episode not found.").into_response());
     };
+    if !user.can_use_media_tools() {
+        return Ok(ApiError::forbidden("Guest accounts cannot download media.").into_response());
+    }
+    if episode
+        .media_type
+        .as_deref()
+        .is_some_and(|mime| mime.eq_ignore_ascii_case("video/youtube"))
+    {
+        return Ok(ApiError::bad_request("YouTube episodes cannot be downloaded.").into_response());
+    }
 
     let storage = match media_storage(&mion) {
         Ok(storage) => storage,
@@ -188,27 +198,40 @@ pub async fn delete_download(
     mion: Section<Mion>,
     Params(id): Params<u64>,
 ) -> laravel::Result<Response> {
+    if !user.can_use_media_tools() {
+        return Ok(ApiError::forbidden("Guest accounts cannot delete downloads.").into_response());
+    }
     let Some(episode) = find_accessible_episode(user.id, id).await? else {
         return Ok(ApiError::not_found("Episode not found.").into_response());
     };
-
-    let Some(mut record) = active_episode_file(episode.id).await? else {
+    if !episode_exists_file(episode.id).await? {
         return Ok(ApiError::not_found("Downloaded file not found.").into_response());
-    };
+    }
+    match remove_episode_download(&mion, episode.id).await? {
+        Ok(true) => Ok(StatusCode::NO_CONTENT.into_response()),
+        Ok(false) => Ok(ApiError::not_found("Downloaded file not found.").into_response()),
+        Err(err) => Ok(err.into_response()),
+    }
+}
 
-    let storage = match media_storage(&mion) {
+/// Removes an active downloaded file record and its stored object.
+/// Returns `false` when no active download exists.
+pub(crate) async fn remove_episode_download(mion: &Mion, episode_id: u64) -> laravel::Result<Result<bool, ApiError>> {
+    let Some(mut record) = active_episode_file(episode_id).await? else {
+        return Ok(Ok(false));
+    };
+    let storage = match media_storage(mion) {
         Ok(storage) => storage,
-        Err(err) => return Ok(err.into_response()),
+        Err(err) => return Ok(Err(err)),
     };
     if let Err(err) = storage.delete(&record.local_path).await {
         tracing::warn!(error = %err, key = %record.local_path, "Failed to delete stored media object");
     }
-
     update!(record {
         deleted_at: laravel::now()
     })
     .await?;
-    Ok(StatusCode::NO_CONTENT.into_response())
+    Ok(Ok(true))
 }
 
 pub async fn stream_episode(
@@ -217,7 +240,16 @@ pub async fn stream_episode(
     Params(id): Params<u64>,
     request: Request,
 ) -> laravel::Result<Response> {
-    let Some(episode) = find_accessible_episode(user.id, id).await? else {
+    stream_episode_for_user(user.id, id, &mion, request).await
+}
+
+pub(crate) async fn stream_episode_for_user(
+    user_id: u64,
+    id: u64,
+    mion: &Mion,
+    request: Request,
+) -> laravel::Result<Response> {
+    let Some(episode) = find_accessible_episode(user_id, id).await? else {
         return Ok(ApiError::not_found("Episode not found.").into_response());
     };
 
@@ -225,7 +257,7 @@ pub async fn stream_episode(
         return Ok(Redirect::to(&episode.audio_url).into_response());
     };
 
-    let storage = match media_storage(&mion) {
+    let storage = match media_storage(mion) {
         Ok(storage) => storage,
         Err(err) => return Ok(err.into_response()),
     };
@@ -259,11 +291,7 @@ pub async fn stream_episode(
 }
 
 pub async fn storage_usage(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<serde_json::Value>> {
-    let subs = Subscription::query()
-        .filter(Subscription::user_id.eq(user.id) & Subscription::deleted_at.is_null())
-        .get()
-        .await?;
-    let podcast_ids: Vec<u64> = subs.iter().map(|sub| sub.podcast_id).collect();
+    let podcast_ids: Vec<u64> = crate::services::access::accessible_podcast_ids(user.id).await?;
     if podcast_ids.is_empty() {
         return Ok(Json(json!({ "total_bytes": 0, "podcasts": [] })));
     }
@@ -404,19 +432,11 @@ async fn serve_audio_object(context: ServeObject<'_>) -> laravel::Result<Respons
 }
 
 async fn find_accessible_episode(user_id: u64, episode_id: u64) -> laravel::Result<Option<Episode>> {
-    let Some(episode) = Episode::find(episode_id).await? else {
-        return Ok(None);
-    };
+    crate::services::access::accessible_episode(user_id, episode_id).await
+}
 
-    let subscribed = Subscription::first_where(
-        Subscription::user_id.eq(user_id)
-            & Subscription::podcast_id.eq(episode.podcast_id)
-            & Subscription::deleted_at.is_null(),
-    )
-    .await?
-    .is_some();
-
-    Ok(subscribed.then_some(episode))
+async fn episode_exists_file(episode_id: u64) -> laravel::Result<bool> {
+    Ok(active_episode_file(episode_id).await?.is_some())
 }
 
 async fn active_episode_file(episode_id: u64) -> laravel::Result<Option<EpisodeFile>> {

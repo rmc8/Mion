@@ -6,7 +6,6 @@ use laravel::http::{StatusCode, header};
 use laravel::model::create;
 use laravel::prelude::*;
 use rand::Rng;
-use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -16,10 +15,12 @@ use crate::config::mion::Mion;
 use crate::models::{ApiKey, User};
 use crate::support::api_error::ApiError;
 use crate::support::auth::{API_KEY_PREFIX, generate_token};
-use crate::support::ssrf;
+use crate::support::{http, ssrf};
 
 const OIDC_TIMEOUT: Duration = Duration::from_secs(10);
 const OIDC_STATE_TTL_SECS: u64 = 600;
+const MAX_OIDC_RESPONSE_BYTES: usize = 1024 * 1024;
+const USER_AGENT: &str = "Mion/0.1 (+https://github.com/rmc8/Mion)";
 
 #[derive(Debug, Deserialize)]
 struct DiscoveryDoc {
@@ -160,11 +161,7 @@ pub async fn callback(mion: Section<Mion>, Query(query): Query<CallbackQuery>) -
         return Ok(redirect_error("unsafe_oidc_endpoint"));
     }
 
-    let Ok(client) = Client::builder()
-        .timeout(OIDC_TIMEOUT)
-        .redirect(reqwest::redirect::Policy::none())
-        .build()
-    else {
+    let Ok(client) = http::build_client(mion.allow_private_urls, OIDC_TIMEOUT, USER_AGENT) else {
         return Ok(redirect_error("http_client_error"));
     };
 
@@ -195,7 +192,7 @@ pub async fn callback(mion: Section<Mion>, Query(query): Query<CallbackQuery>) -
         tracing::warn!(status = %resp.status(), "OIDC token exchange rejected");
         return Ok(redirect_error("token_exchange_rejected"));
     }
-    let Ok(token_bytes) = resp.bytes().await else {
+    let Ok(token_bytes) = http::read_limited_body(resp, MAX_OIDC_RESPONSE_BYTES, "OIDC token").await else {
         return Ok(redirect_error("invalid_token_response"));
     };
     let Ok(tokens) = serde_json::from_slice::<TokenResponse>(&token_bytes) else {
@@ -213,7 +210,7 @@ pub async fn callback(mion: Section<Mion>, Query(query): Query<CallbackQuery>) -
         tracing::warn!(status = %ui_resp.status(), "OIDC userinfo request rejected");
         return Ok(redirect_error("userinfo_rejected"));
     }
-    let Ok(ui_bytes) = ui_resp.bytes().await else {
+    let Ok(ui_bytes) = http::read_limited_body(ui_resp, MAX_OIDC_RESPONSE_BYTES, "OIDC userinfo").await else {
         return Ok(redirect_error("invalid_userinfo"));
     };
     let Ok(info) = serde_json::from_slice::<UserInfo>(&ui_bytes) else {
@@ -277,8 +274,13 @@ pub async fn callback(mion: Section<Mion>, Query(query): Query<CallbackQuery>) -
     })
     .await?;
 
-    let location = format!("/#oidc_token={}", token.plaintext);
-    Ok((StatusCode::FOUND, [(header::LOCATION, location)]).into_response())
+    let location = "/#oidc_token=session";
+    let response = (StatusCode::FOUND, [(header::LOCATION, location)]).into_response();
+    Ok(crate::http::handlers::auth::with_auth_cookie(
+        response,
+        &token.plaintext,
+        &mion,
+    ))
 }
 
 async fn fetch_discovery(mion: &Mion) -> Result<DiscoveryDoc, String> {
@@ -288,25 +290,26 @@ async fn fetch_discovery(mion: &Mion) -> Result<DiscoveryDoc, String> {
         .await
         .map_err(|e| e.to_string())?;
 
-    let client = Client::builder()
-        .timeout(OIDC_TIMEOUT)
-        .redirect(reqwest::redirect::Policy::none())
-        .build()
-        .map_err(|e| e.to_string())?;
+    let client = http::build_client(mion.allow_private_urls, OIDC_TIMEOUT, USER_AGENT).map_err(|e| e.to_string())?;
 
-    let resp = client
-        .get(&discovery_url)
-        .send()
-        .await
-        .map_err(|_| "Failed to reach OIDC discovery endpoint.".to_string())?;
+    let resp = client.get(&discovery_url).send().await.map_err(|err| {
+        tracing::warn!(error = %err, "failed to reach OIDC discovery endpoint");
+        "Failed to reach OIDC discovery endpoint.".to_string()
+    })?;
     if !resp.status().is_success() {
+        tracing::warn!(status = %resp.status(), "OIDC discovery endpoint returned non-success status");
         return Err("OIDC discovery endpoint returned an error.".to_string());
     }
-    let bytes = resp
-        .bytes()
+    let bytes = http::read_limited_body(resp, MAX_OIDC_RESPONSE_BYTES, "OIDC discovery")
         .await
-        .map_err(|_| "Failed to read OIDC discovery response.".to_string())?;
-    serde_json::from_slice::<DiscoveryDoc>(&bytes).map_err(|_| "Invalid OIDC discovery JSON.".to_string())
+        .map_err(|err| {
+            tracing::warn!(error = %err, "failed to read OIDC discovery response");
+            "Failed to read OIDC discovery response.".to_string()
+        })?;
+    serde_json::from_slice::<DiscoveryDoc>(&bytes).map_err(|err| {
+        tracing::warn!(error = %err, "invalid OIDC discovery JSON");
+        "Invalid OIDC discovery JSON.".to_string()
+    })
 }
 
 fn redirect_error(code: &str) -> Response {

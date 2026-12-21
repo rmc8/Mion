@@ -9,6 +9,7 @@ export const ja: Messages = {
 		playlists: 'プレイリスト',
 		stats: '統計',
 		settings: '設定',
+		menu: 'メニュー',
 		search: '検索'
 	},
 	common: {
@@ -38,7 +39,8 @@ export const ja: Messages = {
 		signIn: 'ログイン',
 		signOut: 'ログアウト',
 		signedInAs: 'ログイン中',
-		notSignedIn: '未ログイン'
+		notSignedIn: '未ログイン',
+		mfaCode: '認証コード',
 	},
 	home: {
 		subtitle: 'セルフホスト型ポッドキャストサーバー',
@@ -49,7 +51,7 @@ export const ja: Messages = {
 		noEpisodes: 'まだエピソードがありません。RSS フィードを購読してください',
 		playNext: '次に再生',
 		addToQueue: 'キュー追加',
-		download: 'DL',
+		download: 'ダウンロード',
 		downloaded: '保存済',
 		playToday: '今日の回をまとめて再生',
 		playLatest: '最新をまとめて再生',
@@ -63,6 +65,15 @@ export const ja: Messages = {
 		tabSearch: '検索',
 		tabCharts: 'ランキング',
 		tabRss: 'RSS URL',
+
+		shared: '共有',
+
+		shareWithAll: '共有する',
+		unshare: '共有を解除',
+
+		shareUpdated: '共有設定を更新しました',
+		tabPodcastIndex: 'Podcast Index',
+		youtubeHint: 'YouTubeのチャンネル・プレイリスト・動画URLにも対応しています',
 		chartsEmpty: 'この地域のランキングを取得できませんでした',
 		chartsSubtitle: '国別・ジャンル別のトップ番組',
 		genreLabel: 'ジャンル',
@@ -117,7 +128,13 @@ export const ja: Messages = {
 		unfavorite: 'お気に入り解除',
 		favorites: 'お気に入り',
 		showMore: 'もっと読む',
-		showLess: '折りたたむ'
+		showLess: '折りたたむ',
+		minDuration: '最短再生時間（秒）',
+		maxDuration: '最長再生時間（秒）',
+		excludeKeywords: '除外キーワード',
+		excludeKeywordsPlaceholder: 'カンマ区切り',
+		autoCleanupDays: '自動削除（日数）',
+		keepLatest: '最新の保持数',
 	},
 	episode: {
 		backToShow: '番組ページに戻る',
@@ -127,6 +144,22 @@ export const ja: Messages = {
 		episodeNumber: 'エピソード',
 		jumpToTimestamp: 'この位置から再生',
 		moreActions: 'その他の操作',
+
+		selectAll: 'すべて選択',
+
+		clearSelection: '選択解除',
+
+		bulkSelected: '件選択中',
+
+		bulkMarkPlayed: '再生済みにする',
+
+		bulkMarkUnplayed: '未再生にする',
+
+		bulkQueue: 'キューに追加',
+
+		bulkDeleteDownloads: 'ダウンロードを削除',
+
+		bulkDone: '一括操作を適用しました',
 		viewDetails: '詳細を見る',
 		saveOffline: '端末に保存',
 		removeOffline: '端末から削除',
@@ -166,7 +199,13 @@ export const ja: Messages = {
 		namePlaceholder: '新しいプレイリスト名',
 		create: '作成',
 		enqueueAll: '全件キュー追加',
-		empty: 'プレイリストはまだありません'
+		empty: 'プレイリストはまだありません',
+		savedTitle: '保存検索',
+		savedEmpty: '保存検索はまだありません',
+		queueSaved: '結果をキューに追加',
+		saveSearch: '検索を保存',
+		searchNamePlaceholder: '検索の名前…',
+		savedSearchSaved: '保存しました',
 	},
 	stats: {
 		title: '聴取統計',
@@ -224,10 +263,52 @@ export const ja: Messages = {
 		sectionAccount: 'アカウント・API キー',
 		sectionStorage: 'ストレージ',
 		appearance: '外観テーマ',
+		accent: 'アクセントカラー',
+		accentNeutral: 'ニュートラル',
+		accentBlue: 'ブルー',
+		accentGreen: 'グリーン',
+		accentPurple: 'パープル',
+		accentOrange: 'オレンジ',
+		accentRose: 'ローズ',
 		themeLight: 'ライト',
 		themeDark: 'ダーク',
 		themeSystem: 'システム',
 		toggleTheme: 'テーマ切替',
+
+		role: 'ロール',
+
+		density: 'レイアウト密度',
+
+		densityComfortable: 'ゆったり',
+
+		densityCompact: 'コンパクト',
+		fontFamily: 'フォント',
+		fontSans: 'サンセリフ',
+		fontSystem: 'システム',
+		fontSerif: 'セリフ',
+		fontMono: '等幅',
+		cornerRadius: '角丸',
+		radiusDefault: '標準',
+		radiusRounded: '大きめ',
+		radiusSquare: 'なし',
+		fontScale: '文字サイズ',
+		scaleSmall: '小',
+		scaleDefault: '標準',
+		scaleLarge: '大',
+
+		themePresets: 'テーマプリセット',
+
+		presetNamePlaceholder: 'プリセット名',
+
+		savePreset: 'プリセットを保存',
+
+		applyPreset: '適用',
+
+		deletePreset: '削除',
+
+		presetSaved: 'プリセットを保存しました',
+
+		presetEmpty: '保存されたプリセットはありません',
 		language: '表示言語',
 		playbackSpeed: '既定の再生速度',
 		autoPlayNext: '次のエピソードを連続再生',
@@ -298,8 +379,57 @@ export const ja: Messages = {
 		transcriptionLanguage: '言語コード（任意）',
 		transcriptionLocalBinary: 'ローカル実行ファイル（whisper-cli）',
 		transcriptionLocalModel: 'ローカルモデルのパス（whisper.cppのggml）',
+		embeddingTitle: '埋め込み（意味検索）',
+		embeddingProvider: '埋め込みプロバイダー',
+		embeddingDisabled: '無効',
+		embeddingApiKey: 'API キー',
+		embeddingApiKeySet: '保存済み（空欄なら変更しません）',
+		embeddingApiKeyPlaceholder: 'API キーを入力',
+		embeddingClearKey: 'キーを削除',
+		embeddingBaseUrl: 'ベース URL',
+		embeddingModel: '埋め込みモデル',
+		testEmbedding: '埋め込みをテスト',
+		embeddingTestSucceeded: '埋め込みのテストに成功しました',
+		ragTitle: '質問応答（RAG）',
+		ragProvider: '回答プロバイダー',
+		ragApiKey: 'API キー',
+		ragApiKeySet: '保存済み（空欄なら変更しません）',
+		ragApiKeyPlaceholder: 'API キーを入力',
+		ragClearKey: 'キーを削除',
+		ragBaseUrl: 'ベース URL',
+		ragModel: 'チャットモデル',
+		semanticIndex: '意味検索インデックス',
+		semanticChunks: 'チャンク',
+		semanticEpisodes: 'インデックス済みエピソード',
+		semanticNeedsReindex: '再インデックスが必要',
+		semanticUpToDate: '最新',
+		semanticReindex: 'インデックスを再構築',
+		semanticReindexDone: '意味検索インデックスを再構築しました',
+		semanticReindexFailed: '意味検索インデックスを再構築できませんでした',
 		testTranscription: '設定をテスト',
 		transcriptionTestSucceeded: '文字起こしの設定は有効です',
+		accentCustom: 'カスタム',
+		skipAds: '広告区間をスキップ',
+		downloadedFeed: 'ダウンロード済みRSS',
+		downloadedFeedDescription: '専用トークンでダウンロード済みエピソードの個人フィードを作成します',
+		generateFeedUrl: 'フィードURLを生成',
+		mfa: '二段階認証',
+		mfaDescription: 'TOTP認証アプリとリカバリコードでログインを保護します',
+		mfaEnable: '二段階認証を有効化',
+		mfaDisable: '二段階認証を無効化',
+		mfaCode: '6桁コード',
+		mfaRecoveryCodes: 'リカバリコード（一度だけ表示）',
+		mfaSecret: 'セットアップ用シークレット',
+		mfaScanHint: '認証アプリにこのシークレットを追加してください',
+		mfaEnabled: '二段階認証は有効です',
+		mfaNotEnabled: '二段階認証は無効です',
+		profileIcon: 'プロフィールアイコン',
+		profileIconHint: 'PNG・JPEG・WebP・GIF（5MBまで）。画像は自動で縮小されます。',
+		uploadIcon: '画像をアップロード',
+		removeIcon: 'アイコンを削除',
+		profileIconInvalid: 'PNG・JPEG・WebP・GIFの画像を選択してください',
+		profileUpdated: 'プロフィールを更新しました',
+		mfaDisablePassword: '無効化するにはパスワードを確認',
 	},
 	player: {
 		ready: '再生待機中',
@@ -313,6 +443,15 @@ export const ja: Messages = {
 		nextInQueue: '次のエピソードへ',
 		expand: 'プレイヤーを拡大',
 		nowPlaying: '再生中',
+		preview: 'プレビュー',
+
+		cast: 'キャスト',
+
+		castStop: 'キャストを停止',
+
+		casting: 'キャスト中',
+
+		castFailed: 'キャストを開始できませんでした',
 		upNext: '再生キュー',
 		tabQueue: 'キュー',
 		tabNotes: '概要',
@@ -334,7 +473,23 @@ export const ja: Messages = {
 		searching: '検索中…',
 		empty: '一致する文字起こしがありません',
 		prompt: '検索する語句を入力してください',
-		resultsCount: '件'
+		resultsCount: '件',
+		tabTranscripts: '文字起こし',
+		tabSemantic: '意味検索',
+		askTitle: 'ライブラリに質問',
+		askPlaceholder: 'ポッドキャストについて質問する…',
+		askButton: '質問',
+		askNoContext: '回答に使える関連箇所が見つかりませんでした',
+		semanticFallback: 'キーワード検索にフォールバックしました',
+		modeHybrid: 'ハイブリッド',
+		modeSemantic: '意味',
+		modeKeyword: 'キーワード',
+		tabLibrary: 'ライブラリ',
+		libraryPlaceholder: '番組・エピソードを検索…',
+		libraryPrompt: 'ライブラリを検索する語句を入力してください',
+		libraryEmpty: '一致する番組・エピソードがありません',
+		podcasts: '番組',
+		episodes: 'エピソード',
 	},
 	errors: {
 		UNAUTHORIZED: '認証が必要です',
@@ -352,6 +507,12 @@ export const ja: Messages = {
 		TRANSCRIPTION_NOT_CONFIGURED: '文字起こしが設定されていません',
 		TRANSCRIPTION_FAILED: '文字起こしに失敗しました',
 		TRANSCRIPT_FETCH_FAILED: '文字起こしを取得できませんでした',
-		NETWORK_ERROR: '通信エラーが発生しました'
+		RAG_NOT_CONFIGURED: '意味検索と質問応答が設定されていません',
+		RAG_FAILED: '回答を生成できませんでした',
+		EMBEDDING_FAILED: '埋め込みベクトルを計算できませんでした',
+		SEMANTIC_REINDEX_FAILED: '検索インデックスを再構築できませんでした',
+		NETWORK_ERROR: '通信エラーが発生しました',
+		MFA_REQUIRED: '認証コードが必要です',
+		INVALID_MFA_CODE: '認証コードが正しくありません'
 	}
 };

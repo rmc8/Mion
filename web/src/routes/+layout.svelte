@@ -1,15 +1,14 @@
 <script lang="ts">
 	import '@fontsource-variable/inter';
-	import '@fontsource-variable/noto-sans-jp';
-	import '@fontsource-variable/noto-sans-sc';
-	import '@fontsource-variable/noto-sans-tc';
-	import '@fontsource-variable/noto-sans-kr';
 	import '@fontsource-variable/jetbrains-mono';
 	import '../app.css';
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { Separator } from '$lib/components/ui/separator';
 	import { Button } from '$lib/components/ui/button';
+	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
+	import * as Sheet from '$lib/components/ui/sheet';
 	import { Toaster } from '$lib/components/ui/sonner';
 	import PlayerBar from '$lib/components/PlayerBar.svelte';
 	import { i18n, messages } from '$lib/i18n/index.svelte';
@@ -35,10 +34,17 @@
 	} from '$lib/stores/player.svelte';
 	import SunIcon from '@lucide/svelte/icons/sun';
 	import MoonIcon from '@lucide/svelte/icons/moon';
+	import UserIcon from '@lucide/svelte/icons/circle-user';
+	import LogOutIcon from '@lucide/svelte/icons/log-out';
+	import SettingsIcon from '@lucide/svelte/icons/settings';
+	import MenuIcon from '@lucide/svelte/icons/menu';
 	import { withBase } from '$lib/api/base';
+	import { isVideoMediaType } from '$lib/media';
 
 	let { children } = $props();
-	let audioEl = $state<HTMLAudioElement>();
+	let mediaEl = $state<HTMLVideoElement>();
+	let mobileNavOpen = $state(false);
+	const isVideoEpisode = $derived(player.current ? isVideoMediaType(player.current.media_type) : false);
 	const t = $derived(messages());
 
 	const navItems = $derived([
@@ -112,18 +118,15 @@
 		applyTheme(currentlyDark ? 'light' : 'dark');
 	}
 
+	async function signOut() {
+		await apiRequest('/api/v1/auth/logout', { method: 'POST' }).catch(() => {});
+		setAuthToken(null, null);
+		await goto(withBase('/'));
+	}
+
 	onMount(() => {
 		document.documentElement.lang = i18n.locale;
-		if (window.location.hash.startsWith('#oidc_token=')) {
-			const token = decodeURIComponent(window.location.hash.slice('#oidc_token='.length));
-			if (token) {
-				setAuthToken(token);
-			}
-			history.replaceState(null, '', window.location.pathname + window.location.search);
-		} else if (window.location.hash.startsWith('#oidc_error=')) {
-			history.replaceState(null, '', window.location.pathname + window.location.search);
-		}
-		if (audioEl) attachAudio(audioEl);
+		if (mediaEl) attachAudio(mediaEl);
 
 		if ('serviceWorker' in navigator && window.isSecureContext) {
 			void navigator.serviceWorker.register(withBase('/service-worker.js')).catch(() => {
@@ -164,14 +167,22 @@
 
 <svelte:window onkeydown={handleGlobalKeydown} />
 
-<audio
-	bind:this={audioEl}
-	preload="metadata"
-	onplay={() => (player.playing = true)}
-	onpause={() => (player.playing = false)}
-	ontimeupdate={handleTimeUpdate}
-	onended={() => void handleEnded()}
-></audio>
+<div
+	class={isVideoEpisode
+		? 'fixed right-4 bottom-24 z-20 w-56 overflow-hidden rounded-lg border border-border bg-black shadow-lg sm:w-72'
+		: 'hidden'}
+>
+	<video
+		bind:this={mediaEl}
+		preload="metadata"
+		playsinline
+		poster={player.current?.image_url ?? undefined}
+		onplay={() => (player.playing = true)}
+		onpause={() => (player.playing = false)}
+		ontimeupdate={handleTimeUpdate}
+		onended={() => void handleEnded()}
+	></video>
+</div>
 
 <div class="flex min-h-screen flex-col">
 	<header class="sticky top-0 z-10 bg-background/95 backdrop-blur">
@@ -182,7 +193,7 @@
 			</a>
 
 			<div class="flex min-w-0 items-center gap-3 sm:gap-5">
-				<nav class="flex items-center gap-3 overflow-x-auto text-sm sm:gap-5">
+				<nav class="hidden items-center gap-5 text-sm sm:flex">
 					{#each navItems as item (item.href)}
 						<a
 							class="whitespace-nowrap transition-colors {isActive(item.href)
@@ -204,6 +215,77 @@
 					<SunIcon class="hidden dark:block" />
 					<MoonIcon class="block dark:hidden" />
 				</Button>
+
+				{#if authStore.token}
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger>
+							<Button
+								variant="ghost"
+								size="icon-sm"
+								aria-label={authStore.user?.name ?? t.settings.sectionAccount}
+								class="overflow-hidden rounded-full"
+							>
+								{#if authStore.user?.avatar}
+									<img
+										src={authStore.user.avatar}
+										alt=""
+										class="size-full rounded-full object-cover"
+									/>
+								{:else}
+									<UserIcon />
+								{/if}
+							</Button>
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Content align="end" class="w-56">
+							{#if authStore.user}
+								<DropdownMenu.Label>
+									<div class="flex items-center gap-2 py-1">
+										<span
+											class="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-xs font-medium text-secondary-foreground"
+										>
+											{#if authStore.user.avatar}
+												<img
+													src={authStore.user.avatar}
+													alt=""
+													class="size-full object-cover"
+												/>
+											{:else}
+												{(authStore.user.name || authStore.user.email || '?')
+													.slice(0, 1)
+													.toUpperCase()}
+											{/if}
+										</span>
+										<span class="min-w-0">
+											<span class="block truncate text-sm font-medium text-foreground">
+												{authStore.user.name}
+											</span>
+											<span class="block truncate">{authStore.user.email}</span>
+										</span>
+									</div>
+								</DropdownMenu.Label>
+								<DropdownMenu.Separator />
+							{/if}
+							<DropdownMenu.Item onSelect={() => goto(withBase('/settings'))}>
+								<SettingsIcon />
+								{t.nav.settings}
+							</DropdownMenu.Item>
+							<DropdownMenu.Item variant="destructive" onSelect={() => void signOut()}>
+								<LogOutIcon />
+								{t.auth.signOut}
+							</DropdownMenu.Item>
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
+				{/if}
+
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					class="sm:hidden"
+					aria-label={t.nav.menu}
+					onclick={() => (mobileNavOpen = true)}
+				>
+					<MenuIcon />
+				</Button>
 			</div>
 		</div>
 		<Separator />
@@ -215,6 +297,31 @@
 
 	<PlayerBar />
 </div>
+
+<Sheet.Root bind:open={mobileNavOpen}>
+	<Sheet.Content side="left" class="w-64">
+		<Sheet.Header>
+			<Sheet.Title class="flex items-center gap-2 font-semibold tracking-tight">
+				<img class="brand-logo size-6" src={withBase('/mion.svg')} alt="" width="24" height="24" />
+				<span>Mion</span>
+			</Sheet.Title>
+			<Sheet.Description class="sr-only">{t.nav.menu}</Sheet.Description>
+		</Sheet.Header>
+		<nav class="flex flex-col gap-1 px-3 pb-4">
+			{#each navItems as item (item.href)}
+				<a
+					class="rounded-md px-3 py-2 text-sm transition-colors {isActive(item.href)
+						? 'bg-secondary font-medium text-foreground'
+						: 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'}"
+					href={withBase(item.href)}
+					onclick={() => (mobileNavOpen = false)}
+				>
+					{item.label}
+				</a>
+			{/each}
+		</nav>
+	</Sheet.Content>
+</Sheet.Root>
 
 <Toaster />
 

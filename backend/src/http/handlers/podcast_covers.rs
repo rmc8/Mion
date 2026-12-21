@@ -58,11 +58,11 @@ pub async fn show(mion: Section<Mion>, Params(podcast_id): Params<u64>) -> larav
         return Ok(ApiError::bad_request(err.to_string()).into_response());
     }
 
-    let client = match reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(10))
-        .redirect(reqwest::redirect::Policy::none())
-        .build()
-    {
+    let client = match crate::support::http::build_client(
+        mion.allow_private_urls,
+        std::time::Duration::from_secs(10),
+        "Mion/0.1 (+https://github.com/rmc8/Mion)",
+    ) {
         Ok(c) => c,
         Err(err) => {
             return Ok(
@@ -92,10 +92,18 @@ pub async fn show(mion: Section<Mion>, Params(podcast_id): Params<u64>) -> larav
         .into_response());
     };
 
-    let Ok(bytes) = resp.bytes().await else {
-        return Ok(ApiError::new(StatusCode::BAD_GATEWAY, "DOWNLOAD_FAILED", "Failed to read cover.").into_response());
+    let bytes = match crate::support::http::read_limited_body(resp, MAX_COVER_BYTES, "Cover image").await {
+        Ok(bytes) => bytes,
+        Err(_) => {
+            return Ok(ApiError::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "DOWNLOAD_REJECTED",
+                "Cover image size out of allowed bounds.",
+            )
+            .into_response());
+        }
     };
-    if bytes.is_empty() || bytes.len() > MAX_COVER_BYTES {
+    if bytes.is_empty() {
         return Ok(ApiError::new(
             StatusCode::UNPROCESSABLE_ENTITY,
             "DOWNLOAD_REJECTED",

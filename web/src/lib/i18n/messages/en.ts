@@ -7,6 +7,7 @@ export const en = {
 		playlists: 'Playlists',
 		stats: 'Stats',
 		settings: 'Settings',
+		menu: 'Menu',
 		search: 'Search'
 	},
 	common: {
@@ -36,7 +37,8 @@ export const en = {
 		signIn: 'Sign in',
 		signOut: 'Sign out',
 		signedInAs: 'Signed in as',
-		notSignedIn: 'Not signed in'
+		notSignedIn: 'Not signed in',
+		mfaCode: 'Authentication code',
 	},
 	home: {
 		subtitle: 'Self-hosted podcast server',
@@ -61,6 +63,15 @@ export const en = {
 		tabSearch: 'Search',
 		tabCharts: 'Charts',
 		tabRss: 'RSS URL',
+
+		shared: 'Shared',
+
+		shareWithAll: 'Share with all users',
+		unshare: 'Stop sharing',
+
+		shareUpdated: 'Sharing updated',
+		tabPodcastIndex: 'Podcast Index',
+		youtubeHint: 'YouTube channel, playlist, or video URLs are also supported',
 		chartsEmpty: 'No chart results available for this region',
 		chartsSubtitle: 'Top podcasts by country and genre',
 		genreLabel: 'Genre',
@@ -115,7 +126,13 @@ export const en = {
 		unfavorite: 'Unfavorite',
 		favorites: 'Favorites',
 		showMore: 'Show more',
-		showLess: 'Show less'
+		showLess: 'Show less',
+		minDuration: 'Min duration (sec)',
+		maxDuration: 'Max duration (sec)',
+		excludeKeywords: 'Exclude keywords',
+		excludeKeywordsPlaceholder: 'comma separated',
+		autoCleanupDays: 'Auto-cleanup (days)',
+		keepLatest: 'Keep latest',
 	},
 	episode: {
 		backToShow: 'Back to show',
@@ -125,6 +142,22 @@ export const en = {
 		episodeNumber: 'Episode',
 		jumpToTimestamp: 'Jump to timestamp',
 		moreActions: 'More actions',
+
+		selectAll: 'Select all',
+
+		clearSelection: 'Clear',
+
+		bulkSelected: 'selected',
+
+		bulkMarkPlayed: 'Mark played',
+
+		bulkMarkUnplayed: 'Mark unplayed',
+
+		bulkQueue: 'Add to queue',
+
+		bulkDeleteDownloads: 'Delete downloads',
+
+		bulkDone: 'Bulk action applied',
 		viewDetails: 'View details',
 		saveOffline: 'Save offline',
 		removeOffline: 'Remove offline copy',
@@ -164,7 +197,13 @@ export const en = {
 		namePlaceholder: 'New playlist name',
 		create: 'Create',
 		enqueueAll: 'Queue all',
-		empty: 'No playlists yet'
+		empty: 'No playlists yet',
+		savedTitle: 'Saved searches',
+		savedEmpty: 'No saved searches yet',
+		queueSaved: 'Queue results',
+		saveSearch: 'Save search',
+		searchNamePlaceholder: 'Name this search…',
+		savedSearchSaved: 'Saved',
 	},
 	stats: {
 		title: 'Stats',
@@ -222,10 +261,52 @@ export const en = {
 		sectionAccount: 'Account & API keys',
 		sectionStorage: 'Storage',
 		appearance: 'Appearance',
+		accent: 'Accent color',
+		accentNeutral: 'Neutral',
+		accentBlue: 'Blue',
+		accentGreen: 'Green',
+		accentPurple: 'Purple',
+		accentOrange: 'Orange',
+		accentRose: 'Rose',
 		themeLight: 'Light',
 		themeDark: 'Dark',
 		themeSystem: 'System',
 		toggleTheme: 'Toggle theme',
+
+		role: 'Role',
+
+		density: 'Layout density',
+
+		densityComfortable: 'Comfortable',
+
+		densityCompact: 'Compact',
+		fontFamily: 'Font',
+		fontSans: 'Sans',
+		fontSystem: 'System',
+		fontSerif: 'Serif',
+		fontMono: 'Mono',
+		cornerRadius: 'Corner radius',
+		radiusDefault: 'Default',
+		radiusRounded: 'Rounded',
+		radiusSquare: 'Square',
+		fontScale: 'Font size',
+		scaleSmall: 'Small',
+		scaleDefault: 'Default',
+		scaleLarge: 'Large',
+
+		themePresets: 'Theme presets',
+
+		presetNamePlaceholder: 'Preset name',
+
+		savePreset: 'Save preset',
+
+		applyPreset: 'Apply',
+
+		deletePreset: 'Delete',
+
+		presetSaved: 'Preset saved',
+
+		presetEmpty: 'No saved presets yet',
 		language: 'Language',
 		playbackSpeed: 'Default speed',
 		autoPlayNext: 'Auto-play next episode',
@@ -296,8 +377,57 @@ export const en = {
 		transcriptionLanguage: 'Language code (optional)',
 		transcriptionLocalBinary: 'Local binary (whisper-cli)',
 		transcriptionLocalModel: 'Local model path (whisper.cpp ggml)',
+		embeddingTitle: 'Embeddings (semantic search)',
+		embeddingProvider: 'Embedding provider',
+		embeddingDisabled: 'Disabled',
+		embeddingApiKey: 'API key',
+		embeddingApiKeySet: 'Key saved — leave blank to keep',
+		embeddingApiKeyPlaceholder: 'Enter API key',
+		embeddingClearKey: 'Clear key',
+		embeddingBaseUrl: 'Base URL',
+		embeddingModel: 'Embedding model',
+		testEmbedding: 'Test embedding',
+		embeddingTestSucceeded: 'Embedding test succeeded',
+		ragTitle: 'Q&A (RAG)',
+		ragProvider: 'Answer provider',
+		ragApiKey: 'API key',
+		ragApiKeySet: 'Key saved — leave blank to keep',
+		ragApiKeyPlaceholder: 'Enter API key',
+		ragClearKey: 'Clear key',
+		ragBaseUrl: 'Base URL',
+		ragModel: 'Chat model',
+		semanticIndex: 'Semantic index',
+		semanticChunks: 'Chunks',
+		semanticEpisodes: 'Episodes indexed',
+		semanticNeedsReindex: 'Reindex required',
+		semanticUpToDate: 'Up to date',
+		semanticReindex: 'Rebuild index',
+		semanticReindexDone: 'Semantic index rebuilt',
+		semanticReindexFailed: 'Could not rebuild the semantic index',
 		testTranscription: 'Test configuration',
 		transcriptionTestSucceeded: 'Transcription configuration is valid',
+		accentCustom: 'Custom',
+		skipAds: 'Skip ad segments',
+		downloadedFeed: 'Downloaded episodes RSS',
+		downloadedFeedDescription: 'Create a personal feed of downloaded episodes using a dedicated token',
+		generateFeedUrl: 'Generate feed URL',
+		mfa: 'Two-factor authentication',
+		mfaDescription: 'Protect sign-in with a TOTP authenticator app and recovery codes',
+		mfaEnable: 'Enable MFA',
+		mfaDisable: 'Disable MFA',
+		mfaCode: '6-digit code',
+		mfaRecoveryCodes: 'Recovery codes (shown once)',
+		mfaSecret: 'Setup secret',
+		mfaScanHint: 'Add this secret to your authenticator app',
+		mfaEnabled: 'MFA is enabled',
+		mfaNotEnabled: 'MFA is not enabled',
+		profileIcon: 'Profile icon',
+		profileIconHint: 'PNG, JPEG, WebP, or GIF up to 5 MB. Images are resized automatically.',
+		uploadIcon: 'Upload image',
+		removeIcon: 'Remove icon',
+		profileIconInvalid: 'Select a PNG, JPEG, WebP, or GIF image',
+		profileUpdated: 'Profile updated',
+		mfaDisablePassword: 'Confirm password to disable',
 	},
 	player: {
 		ready: 'Player ready',
@@ -311,6 +441,15 @@ export const en = {
 		nextInQueue: 'Next in queue',
 		expand: 'Expand player',
 		nowPlaying: 'Now playing',
+		preview: 'Preview',
+
+		cast: 'Cast',
+
+		castStop: 'Stop casting',
+
+		casting: 'Casting',
+
+		castFailed: 'Could not start casting',
 		upNext: 'Up next',
 		tabQueue: 'Queue',
 		tabNotes: 'Notes',
@@ -332,7 +471,23 @@ export const en = {
 		searching: 'Searching…',
 		empty: 'No matching transcript passages',
 		prompt: 'Enter a word or phrase to search transcripts',
-		resultsCount: 'results'
+		resultsCount: 'results',
+		tabTranscripts: 'Transcripts',
+		tabSemantic: 'Semantic',
+		askTitle: 'Ask your library',
+		askPlaceholder: 'Ask a question about your podcasts…',
+		askButton: 'Ask',
+		askNoContext: 'No relevant passages found to answer the question',
+		semanticFallback: 'Fell back to keyword search',
+		modeHybrid: 'Hybrid',
+		modeSemantic: 'Semantic',
+		modeKeyword: 'Keyword',
+		tabLibrary: 'Library',
+		libraryPlaceholder: 'Search podcasts and episodes…',
+		libraryPrompt: 'Enter a word or phrase to search your library',
+		libraryEmpty: 'No matching podcasts or episodes',
+		podcasts: 'Podcasts',
+		episodes: 'Episodes',
 	},
 	errors: {
 		UNAUTHORIZED: 'Authentication required',
@@ -350,7 +505,13 @@ export const en = {
 		TRANSCRIPTION_NOT_CONFIGURED: 'Transcription is not configured',
 		TRANSCRIPTION_FAILED: 'Transcription failed',
 		TRANSCRIPT_FETCH_FAILED: 'Could not load transcript',
-		NETWORK_ERROR: 'Network error'
+		RAG_NOT_CONFIGURED: 'Semantic search and Q&A are not configured',
+		RAG_FAILED: 'Could not generate an answer',
+		EMBEDDING_FAILED: 'Could not compute embeddings',
+		SEMANTIC_REINDEX_FAILED: 'Could not rebuild the search index',
+		NETWORK_ERROR: 'Network error',
+		MFA_REQUIRED: 'Authentication code required',
+		INVALID_MFA_CODE: 'Invalid authentication code',
 	}
 } as const;
 

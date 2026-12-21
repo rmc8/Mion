@@ -9,6 +9,7 @@ export const ptBR: Messages = {
 		playlists: 'Playlists',
 		stats: 'Estatísticas',
 		settings: 'Configurações',
+		menu: 'Menu',
 		search: 'Buscar'
 	},
 	common: {
@@ -38,7 +39,8 @@ export const ptBR: Messages = {
 		signIn: 'Entrar',
 		signOut: 'Sair',
 		signedInAs: 'Conectado como',
-		notSignedIn: 'Desconectado'
+		notSignedIn: 'Desconectado',
+		mfaCode: 'Código de autenticação',
 	},
 	home: {
 		subtitle: 'Servidor de podcasts auto-hospedado',
@@ -63,6 +65,15 @@ export const ptBR: Messages = {
 		tabSearch: 'Buscar',
 		tabCharts: 'Rankings',
 		tabRss: 'URL RSS',
+
+		shared: 'Compartilhado',
+
+		shareWithAll: 'Compartilhar com todos os usuários',
+		unshare: 'Parar de compartilhar',
+
+		shareUpdated: 'Compartilhamento atualizado',
+		tabPodcastIndex: 'Podcast Index',
+		youtubeHint: 'URLs de canais, playlists ou vídeos do YouTube também são aceitas',
 		chartsEmpty: 'Nenhum ranking disponível para esta região',
 		chartsSubtitle: 'Principais podcasts por país e gênero',
 		genreLabel: 'Gênero',
@@ -117,7 +128,13 @@ export const ptBR: Messages = {
 		unfavorite: 'Remover favorito',
 		favorites: 'Favoritos',
 		showMore: 'Mostrar mais',
-		showLess: 'Mostrar menos'
+		showLess: 'Mostrar menos',
+		minDuration: 'Duração mínima (s)',
+		maxDuration: 'Duração máxima (s)',
+		excludeKeywords: 'Palavras excluídas',
+		excludeKeywordsPlaceholder: 'separadas por vírgula',
+		autoCleanupDays: 'Limpeza automática (dias)',
+		keepLatest: 'Manter últimos',
 	},
 	episode: {
 		backToShow: 'Voltar ao programa',
@@ -127,6 +144,22 @@ export const ptBR: Messages = {
 		episodeNumber: 'Episódio',
 		jumpToTimestamp: 'Ir para este tempo',
 		moreActions: 'Mais ações',
+
+		selectAll: 'Selecionar tudo',
+
+		clearSelection: 'Limpar',
+
+		bulkSelected: 'selecionados',
+
+		bulkMarkPlayed: 'Marcar como reproduzido',
+
+		bulkMarkUnplayed: 'Marcar como não reproduzido',
+
+		bulkQueue: 'Adicionar à fila',
+
+		bulkDeleteDownloads: 'Excluir downloads',
+
+		bulkDone: 'Ação em massa aplicada',
 		viewDetails: 'Ver detalhes',
 		saveOffline: 'Salvar offline',
 		removeOffline: 'Remover cópia offline',
@@ -166,7 +199,13 @@ export const ptBR: Messages = {
 		namePlaceholder: 'Nome da nova playlist',
 		create: 'Criar',
 		enqueueAll: 'Enfileirar tudo',
-		empty: 'Nenhuma playlist ainda'
+		empty: 'Nenhuma playlist ainda',
+		savedTitle: 'Buscas salvas',
+		savedEmpty: 'Nenhuma busca salva',
+		queueSaved: 'Adicionar resultados à fila',
+		saveSearch: 'Salvar busca',
+		searchNamePlaceholder: 'Nome da busca…',
+		savedSearchSaved: 'Salvo',
 	},
 	stats: {
 		title: 'Estatísticas',
@@ -224,10 +263,52 @@ export const ptBR: Messages = {
 		sectionAccount: 'Conta e chaves de API',
 		sectionStorage: 'Armazenamento',
 		appearance: 'Aparência',
+		accent: 'Cor de destaque',
+		accentNeutral: 'Neutro',
+		accentBlue: 'Azul',
+		accentGreen: 'Verde',
+		accentPurple: 'Roxo',
+		accentOrange: 'Laranja',
+		accentRose: 'Rosa',
 		themeLight: 'Claro',
 		themeDark: 'Escuro',
 		themeSystem: 'Sistema',
 		toggleTheme: 'Alternar tema',
+
+		role: 'Função',
+
+		density: 'Densidade do layout',
+
+		densityComfortable: 'Confortável',
+
+		densityCompact: 'Compacta',
+		fontFamily: 'Fonte',
+		fontSans: 'Sem serifa',
+		fontSystem: 'Sistema',
+		fontSerif: 'Serifada',
+		fontMono: 'Mono',
+		cornerRadius: 'Raio dos cantos',
+		radiusDefault: 'Padrão',
+		radiusRounded: 'Arredondado',
+		radiusSquare: 'Quadrado',
+		fontScale: 'Tamanho da fonte',
+		scaleSmall: 'Pequeno',
+		scaleDefault: 'Padrão',
+		scaleLarge: 'Grande',
+
+		themePresets: 'Presets de tema',
+
+		presetNamePlaceholder: 'Nome do preset',
+
+		savePreset: 'Salvar preset',
+
+		applyPreset: 'Aplicar',
+
+		deletePreset: 'Excluir',
+
+		presetSaved: 'Preset salvo',
+
+		presetEmpty: 'Nenhum preset salvo ainda',
 		language: 'Idioma',
 		playbackSpeed: 'Velocidade padrão',
 		autoPlayNext: 'Reproduzir próximo episódio automaticamente',
@@ -298,8 +379,57 @@ export const ptBR: Messages = {
 		transcriptionLanguage: 'Código de idioma (opcional)',
 		transcriptionLocalBinary: 'Binário local (whisper-cli)',
 		transcriptionLocalModel: 'Caminho do modelo local (whisper.cpp ggml)',
+		embeddingTitle: 'Embeddings (busca semântica)',
+		embeddingProvider: 'Provedor de embeddings',
+		embeddingDisabled: 'Desativado',
+		embeddingApiKey: 'Chave de API',
+		embeddingApiKeySet: 'Chave salva — deixe em branco para manter',
+		embeddingApiKeyPlaceholder: 'Informe a chave de API',
+		embeddingClearKey: 'Limpar chave',
+		embeddingBaseUrl: 'URL base',
+		embeddingModel: 'Modelo de embeddings',
+		testEmbedding: 'Testar embeddings',
+		embeddingTestSucceeded: 'Teste de embeddings concluído',
+		ragTitle: 'Perguntas e respostas (RAG)',
+		ragProvider: 'Provedor de respostas',
+		ragApiKey: 'Chave de API',
+		ragApiKeySet: 'Chave salva — deixe em branco para manter',
+		ragApiKeyPlaceholder: 'Informe a chave de API',
+		ragClearKey: 'Limpar chave',
+		ragBaseUrl: 'URL base',
+		ragModel: 'Modelo de chat',
+		semanticIndex: 'Índice semântico',
+		semanticChunks: 'Trechos',
+		semanticEpisodes: 'Episódios indexados',
+		semanticNeedsReindex: 'Reindexação necessária',
+		semanticUpToDate: 'Atualizado',
+		semanticReindex: 'Reconstruir índice',
+		semanticReindexDone: 'Índice semântico reconstruído',
+		semanticReindexFailed: 'Não foi possível reconstruir o índice semântico',
 		testTranscription: 'Testar configuração',
 		transcriptionTestSucceeded: 'A configuração de transcrição é válida',
+		accentCustom: 'Personalizado',
+		skipAds: 'Pular trechos de anúncio',
+		downloadedFeed: 'RSS de episódios baixados',
+		downloadedFeedDescription: 'Crie um feed pessoal dos episódios baixados com um token dedicado',
+		generateFeedUrl: 'Gerar URL do feed',
+		mfa: 'Autenticação em dois fatores',
+		mfaDescription: 'Proteja o login com um app TOTP e códigos de recuperação',
+		mfaEnable: 'Ativar MFA',
+		mfaDisable: 'Desativar MFA',
+		mfaCode: 'Código de 6 dígitos',
+		mfaRecoveryCodes: 'Códigos de recuperação (mostrados uma vez)',
+		mfaSecret: 'Segredo de configuração',
+		mfaScanHint: 'Adicione este segredo ao seu app autenticador',
+		mfaEnabled: 'MFA está ativado',
+		mfaNotEnabled: 'MFA não está ativado',
+		profileIcon: 'Ícone de perfil',
+		profileIconHint: 'PNG, JPEG, WebP ou GIF até 5 MB. As imagens são redimensionadas automaticamente.',
+		uploadIcon: 'Enviar imagem',
+		removeIcon: 'Remover ícone',
+		profileIconInvalid: 'Selecione uma imagem PNG, JPEG, WebP ou GIF',
+		profileUpdated: 'Perfil atualizado',
+		mfaDisablePassword: 'Confirme a senha para desativar',
 	},
 	player: {
 		ready: 'Player pronto',
@@ -313,6 +443,15 @@ export const ptBR: Messages = {
 		nextInQueue: 'Próximo na fila',
 		expand: 'Expandir player',
 		nowPlaying: 'Reproduzindo agora',
+		preview: 'Prévia',
+
+		cast: 'Transmitir',
+
+		castStop: 'Parar transmissão',
+
+		casting: 'Transmitindo',
+
+		castFailed: 'Não foi possível iniciar a transmissão',
 		upNext: 'A seguir',
 		tabQueue: 'Fila',
 		tabNotes: 'Notas',
@@ -334,7 +473,23 @@ export const ptBR: Messages = {
 		searching: 'Buscando…',
 		empty: 'Nenhum trecho de transcrição correspondente',
 		prompt: 'Digite uma palavra ou frase para buscar',
-		resultsCount: 'resultados'
+		resultsCount: 'resultados',
+		tabTranscripts: 'Transcrições',
+		tabSemantic: 'Semântica',
+		askTitle: 'Pergunte à sua biblioteca',
+		askPlaceholder: 'Faça uma pergunta sobre seus podcasts…',
+		askButton: 'Perguntar',
+		askNoContext: 'Nenhum trecho relevante encontrado para responder',
+		semanticFallback: 'Recorreu à busca por palavras-chave',
+		modeHybrid: 'Híbrido',
+		modeSemantic: 'Semântico',
+		modeKeyword: 'Palavra-chave',
+		tabLibrary: 'Biblioteca',
+		libraryPlaceholder: 'Buscar podcasts e episódios…',
+		libraryPrompt: 'Digite uma palavra ou frase para buscar na biblioteca',
+		libraryEmpty: 'Nenhum podcast ou episódio correspondente',
+		podcasts: 'Podcasts',
+		episodes: 'Episódios',
 	},
 	errors: {
 		UNAUTHORIZED: 'Autenticação necessária',
@@ -352,6 +507,12 @@ export const ptBR: Messages = {
 		TRANSCRIPTION_NOT_CONFIGURED: 'A transcrição não está configurada',
 		TRANSCRIPTION_FAILED: 'Falha na transcrição',
 		TRANSCRIPT_FETCH_FAILED: 'Não foi possível carregar a transcrição',
-		NETWORK_ERROR: 'Erro de rede'
+		RAG_NOT_CONFIGURED: 'A busca semântica e as respostas não estão configuradas',
+		RAG_FAILED: 'Não foi possível gerar uma resposta',
+		EMBEDDING_FAILED: 'Não foi possível calcular os embeddings',
+		SEMANTIC_REINDEX_FAILED: 'Não foi possível reconstruir o índice de busca',
+		NETWORK_ERROR: 'Erro de rede',
+		MFA_REQUIRED: 'Código de autenticação obrigatório',
+		INVALID_MFA_CODE: 'Código de autenticação inválido'
 	}
 };

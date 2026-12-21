@@ -1,0 +1,76 @@
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
+
+const root = fileURLToPath(new URL('../build/', import.meta.url));
+
+const LIMITS = {
+	initialJs: 180 * 1024,
+	initialCss: 32 * 1024,
+	// Lazy locale dictionaries are counted here. Nine additional locales (20 total) add ~35 KiB gzip.
+	totalJs: 400 * 1024
+};
+
+function gzipSize(buffer) {
+	return gzipSync(buffer, { level: 9 }).length;
+}
+
+function collectFiles(dir, ext, files = []) {
+	if (!existsSync(dir)) return files;
+	for (const entry of readdirSync(dir)) {
+		const path = join(dir, entry);
+		const stat = statSync(path);
+		if (stat.isDirectory()) {
+			collectFiles(path, ext, files);
+		} else if (path.endsWith(ext)) {
+			files.push(path);
+		}
+	}
+	return files;
+}
+
+function resolveAsset(href) {
+	const marker = '/_app/';
+	const index = href.indexOf(marker);
+	const path = index >= 0 ? href.slice(index + 1) : href.replace(/^\/+/, '');
+	return join(root, path);
+}
+
+const html = readFileSync(join(root, 'index.html'), 'utf8');
+const initialAssets = new Set();
+for (const match of html.matchAll(/(?:href|src)="([^"]+\.(?:js|css))"/g)) {
+	const path = resolveAsset(match[1]);
+	if (existsSync(path)) initialAssets.add(path);
+}
+
+let initialJs = 0;
+let initialCss = 0;
+for (const path of initialAssets) {
+	const size = gzipSize(readFileSync(path));
+	if (path.endsWith('.js')) initialJs += size;
+	else initialCss += size;
+}
+
+let totalJs = 0;
+for (const path of collectFiles(join(root, '_app/immutable'), '.js')) {
+	totalJs += gzipSize(readFileSync(path));
+}
+
+const rows = [
+	['initial JS (gzip)', initialJs, LIMITS.initialJs],
+	['initial CSS (gzip)', initialCss, LIMITS.initialCss],
+	['total JS assets (gzip)', totalJs, LIMITS.totalJs]
+];
+
+let failed = false;
+for (const [label, actual, limit] of rows) {
+	const status = actual <= limit ? 'ok' : 'over budget';
+	console.log(`${status}: ${label} ${Math.round(actual / 1024)} KiB / ${Math.round(limit / 1024)} KiB`);
+	if (actual > limit) failed = true;
+}
+
+if (failed) {
+	console.error(`\nFrontend bundle size budget failed (${relative(process.cwd(), root)}).`);
+	process.exit(1);
+}

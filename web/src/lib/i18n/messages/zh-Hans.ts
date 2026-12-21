@@ -9,6 +9,7 @@ export const zhHans: Messages = {
 		playlists: '播放列表',
 		stats: '统计',
 		settings: '设置',
+		menu: '菜单',
 		search: '搜索'
 	},
 	common: {
@@ -38,7 +39,8 @@ export const zhHans: Messages = {
 		signIn: '登录',
 		signOut: '退出登录',
 		signedInAs: '已登录',
-		notSignedIn: '未登录'
+		notSignedIn: '未登录',
+		mfaCode: '验证码',
 	},
 	home: {
 		subtitle: '自托管播客服务器',
@@ -63,6 +65,15 @@ export const zhHans: Messages = {
 		tabSearch: '搜索',
 		tabCharts: '排行榜',
 		tabRss: 'RSS 链接',
+
+		shared: '已共享',
+
+		shareWithAll: '与所有用户共享',
+		unshare: '取消共享',
+
+		shareUpdated: '共享设置已更新',
+		tabPodcastIndex: 'Podcast Index',
+		youtubeHint: '也支持 YouTube 频道、播放列表和视频网址',
 		chartsEmpty: '暂无该地区的排行榜数据',
 		chartsSubtitle: '按国家/地区和分类的热门播客',
 		genreLabel: '分类',
@@ -117,7 +128,13 @@ export const zhHans: Messages = {
 		unfavorite: '取消收藏',
 		favorites: '收藏',
 		showMore: '展开全部',
-		showLess: '收起'
+		showLess: '收起',
+		minDuration: '最短时长（秒）',
+		maxDuration: '最长时长（秒）',
+		excludeKeywords: '排除关键词',
+		excludeKeywordsPlaceholder: '逗号分隔',
+		autoCleanupDays: '自动清理（天）',
+		keepLatest: '保留最新数量',
 	},
 	episode: {
 		backToShow: '返回节目页',
@@ -127,6 +144,22 @@ export const zhHans: Messages = {
 		episodeNumber: '集',
 		jumpToTimestamp: '跳转到该时间点',
 		moreActions: '更多操作',
+
+		selectAll: '全选',
+
+		clearSelection: '清除',
+
+		bulkSelected: '已选择',
+
+		bulkMarkPlayed: '标为已播放',
+
+		bulkMarkUnplayed: '标为未播放',
+
+		bulkQueue: '添加到队列',
+
+		bulkDeleteDownloads: '删除下载',
+
+		bulkDone: '已应用批量操作',
 		viewDetails: '查看详情',
 		saveOffline: '离线保存',
 		removeOffline: '删除离线副本',
@@ -166,7 +199,13 @@ export const zhHans: Messages = {
 		namePlaceholder: '新播放列表名称',
 		create: '创建',
 		enqueueAll: '全部加入队列',
-		empty: '暂无播放列表'
+		empty: '暂无播放列表',
+		savedTitle: '已保存的搜索',
+		savedEmpty: '尚无保存的搜索',
+		queueSaved: '将结果加入队列',
+		saveSearch: '保存搜索',
+		searchNamePlaceholder: '搜索名称…',
+		savedSearchSaved: '已保存',
 	},
 	stats: {
 		title: '收听统计',
@@ -224,10 +263,52 @@ export const zhHans: Messages = {
 		sectionAccount: '账号与 API 密钥',
 		sectionStorage: '数据与存储',
 		appearance: '外观主题',
+		accent: '强调色',
+		accentNeutral: '中性',
+		accentBlue: '蓝色',
+		accentGreen: '绿色',
+		accentPurple: '紫色',
+		accentOrange: '橙色',
+		accentRose: '玫瑰色',
 		themeLight: '浅色',
 		themeDark: '深色',
 		themeSystem: '跟随系统',
 		toggleTheme: '切换主题',
+
+		role: '角色',
+
+		density: '布局密度',
+
+		densityComfortable: '宽松',
+
+		densityCompact: '紧凑',
+		fontFamily: '字体',
+		fontSans: '无衬线',
+		fontSystem: '系统',
+		fontSerif: '衬线',
+		fontMono: '等宽',
+		cornerRadius: '圆角',
+		radiusDefault: '默认',
+		radiusRounded: '圆润',
+		radiusSquare: '直角',
+		fontScale: '字体大小',
+		scaleSmall: '小',
+		scaleDefault: '默认',
+		scaleLarge: '大',
+
+		themePresets: '主题预设',
+
+		presetNamePlaceholder: '预设名称',
+
+		savePreset: '保存预设',
+
+		applyPreset: '应用',
+
+		deletePreset: '删除',
+
+		presetSaved: '预设已保存',
+
+		presetEmpty: '还没有保存的预设',
 		language: '显示语言',
 		playbackSpeed: '默认倍速',
 		autoPlayNext: '自动播放下一集',
@@ -298,8 +379,57 @@ export const zhHans: Messages = {
 		transcriptionLanguage: '语言代码（可选）',
 		transcriptionLocalBinary: '本地可执行文件（whisper-cli）',
 		transcriptionLocalModel: '本地模型路径（whisper.cpp ggml）',
+		embeddingTitle: '嵌入（语义搜索）',
+		embeddingProvider: '嵌入提供方',
+		embeddingDisabled: '已禁用',
+		embeddingApiKey: 'API 密钥',
+		embeddingApiKeySet: '已保存密钥——留空则保持不变',
+		embeddingApiKeyPlaceholder: '输入 API 密钥',
+		embeddingClearKey: '清除密钥',
+		embeddingBaseUrl: '基础 URL',
+		embeddingModel: '嵌入模型',
+		testEmbedding: '测试嵌入',
+		embeddingTestSucceeded: '嵌入测试成功',
+		ragTitle: '问答 (RAG)',
+		ragProvider: '回答提供方',
+		ragApiKey: 'API 密钥',
+		ragApiKeySet: '已保存密钥——留空则保持不变',
+		ragApiKeyPlaceholder: '输入 API 密钥',
+		ragClearKey: '清除密钥',
+		ragBaseUrl: '基础 URL',
+		ragModel: '聊天模型',
+		semanticIndex: '语义索引',
+		semanticChunks: '分块',
+		semanticEpisodes: '已索引单集',
+		semanticNeedsReindex: '需要重建索引',
+		semanticUpToDate: '已是最新',
+		semanticReindex: '重建索引',
+		semanticReindexDone: '语义索引已重建',
+		semanticReindexFailed: '无法重建语义索引',
 		testTranscription: '测试配置',
 		transcriptionTestSucceeded: '转写配置有效',
+		accentCustom: '自定义',
+		skipAds: '跳过广告片段',
+		downloadedFeed: '已下载单集 RSS',
+		downloadedFeedDescription: '使用专用令牌创建已下载单集的个人订阅源',
+		generateFeedUrl: '生成订阅源 URL',
+		mfa: '双因素认证',
+		mfaDescription: '使用TOTP验证器应用和恢复代码保护登录',
+		mfaEnable: '启用MFA',
+		mfaDisable: '停用MFA',
+		mfaCode: '6位验证码',
+		mfaRecoveryCodes: '恢复代码（仅显示一次）',
+		mfaSecret: '设置密钥',
+		mfaScanHint: '将此密钥添加到验证器应用',
+		mfaEnabled: 'MFA已启用',
+		mfaNotEnabled: 'MFA未启用',
+		profileIcon: '头像',
+		profileIconHint: 'PNG、JPEG、WebP 或 GIF，最大 5 MB。图片会自动压缩。',
+		uploadIcon: '上传图片',
+		removeIcon: '移除头像',
+		profileIconInvalid: '请选择 PNG、JPEG、WebP 或 GIF 图片',
+		profileUpdated: '个人资料已更新',
+		mfaDisablePassword: '确认密码以停用',
 	},
 	player: {
 		ready: '播放器就绪',
@@ -313,6 +443,15 @@ export const zhHans: Messages = {
 		nextInQueue: '下一集',
 		expand: '展开播放器',
 		nowPlaying: '正在播放',
+		preview: '预览',
+
+		cast: '投放',
+
+		castStop: '停止投放',
+
+		casting: '投放中',
+
+		castFailed: '无法开始投放',
 		upNext: '接下来',
 		tabQueue: '队列',
 		tabNotes: '简介',
@@ -334,7 +473,23 @@ export const zhHans: Messages = {
 		searching: '搜索中…',
 		empty: '没有匹配的文字稿片段',
 		prompt: '输入要搜索的词或短语',
-		resultsCount: '条结果'
+		resultsCount: '条结果',
+		tabTranscripts: '文字稿',
+		tabSemantic: '语义',
+		askTitle: '向资料库提问',
+		askPlaceholder: '就你的播客提出问题…',
+		askButton: '提问',
+		askNoContext: '未找到可用于回答的相关片段',
+		semanticFallback: '已回退到关键词搜索',
+		modeHybrid: '混合',
+		modeSemantic: '语义',
+		modeKeyword: '关键词',
+		tabLibrary: '资料库',
+		libraryPlaceholder: '搜索播客和单集…',
+		libraryPrompt: '输入要搜索资料库的词或短语',
+		libraryEmpty: '没有匹配的播客或单集',
+		podcasts: '播客',
+		episodes: '单集',
 	},
 	errors: {
 		UNAUTHORIZED: '需要登录认证',
@@ -352,6 +507,12 @@ export const zhHans: Messages = {
 		TRANSCRIPTION_NOT_CONFIGURED: '未配置文字转写',
 		TRANSCRIPTION_FAILED: '文字转写失败',
 		TRANSCRIPT_FETCH_FAILED: '无法加载文字稿',
-		NETWORK_ERROR: '网络错误'
+		RAG_NOT_CONFIGURED: '语义搜索和问答尚未配置',
+		RAG_FAILED: '无法生成回答',
+		EMBEDDING_FAILED: '无法计算嵌入向量',
+		SEMANTIC_REINDEX_FAILED: '无法重建搜索索引',
+		NETWORK_ERROR: '网络错误',
+		MFA_REQUIRED: '需要验证码',
+		INVALID_MFA_CODE: '验证码无效'
 	}
 };

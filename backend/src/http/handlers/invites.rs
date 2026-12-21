@@ -3,7 +3,7 @@ use laravel::model::create;
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::models::{Invite, ROLE_ADMIN, ROLE_USER, User};
+use crate::models::{Invite, ROLE_USER, User, is_valid_role};
 use crate::support::api_error::ApiError;
 use crate::support::auth::generate_token;
 
@@ -26,8 +26,8 @@ pub async fn store(
     }
 
     let role = input.role.as_deref().unwrap_or(ROLE_USER);
-    if !matches!(role, ROLE_USER | ROLE_ADMIN) {
-        return Ok(ApiError::bad_request("Role must be 'user' or 'admin'.").into_response());
+    if !is_valid_role(role) {
+        return Ok(ApiError::bad_request("Role must be 'admin', 'manager', 'user', or 'guest'.").into_response());
     }
 
     let hours = input.expires_in_hours.unwrap_or(DEFAULT_EXPIRY_HOURS);

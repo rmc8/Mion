@@ -1,3 +1,4 @@
+mod abs_bookmark;
 mod api_key;
 mod episode;
 mod episode_file;
@@ -14,10 +15,13 @@ mod podcast;
 mod podcast_setting;
 mod podcast_tag;
 mod queue_item;
+mod saved_search;
 mod subscription;
 mod tag;
+mod transcript_chunk;
 mod user;
 
+pub use abs_bookmark::AbsBookmark;
 pub use api_key::ApiKey;
 pub use episode::Episode;
 pub use episode_file::EpisodeFile;
@@ -34,6 +38,8 @@ pub use podcast::Podcast;
 pub use podcast_setting::{AUTO_QUEUE_APPEND, AUTO_QUEUE_NONE, AUTO_QUEUE_PLAY_NEXT, PodcastSetting};
 pub use podcast_tag::PodcastTag;
 pub use queue_item::QueueItem;
+pub use saved_search::SavedSearch;
 pub use subscription::Subscription;
 pub use tag::Tag;
-pub use user::{ROLE_ADMIN, ROLE_USER, User, UserFactory};
+pub use transcript_chunk::TranscriptChunk;
+pub use user::{ROLE_ADMIN, ROLE_GUEST, ROLE_MANAGER, ROLE_USER, ROLES, User, UserFactory, is_valid_role};

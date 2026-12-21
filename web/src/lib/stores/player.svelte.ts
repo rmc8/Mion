@@ -3,14 +3,32 @@ import {
 	type ChapterItem,
 	type ChaptersResponse,
 	type Episode,
-	type QueueResponse
+	type QueueResponse,
+	type SkipSegment,
+	type SkipSegmentsResponse
 } from '$lib/api/client.svelte';
 import { getOfflineAudioUrl } from '$lib/offline/downloads.svelte';
+import { isYoutubeMediaType } from '$lib/media';
 import {
 	enqueueProgressUpdate,
 	flushQueuedProgress,
 	type QueuedProgressUpdate
 } from '$lib/offline/progress-queue';
+import {
+	DEFAULT_PLAYER_PREFS,
+	PLAYBACK_SPEEDS,
+	calculateSpeedSaved,
+	listenedIncrement,
+	normalizeSpeed,
+	normalizeVolume,
+	parsePlayerPrefs,
+	resumePosition,
+	sleepRemainingSeconds,
+	stepSpeedValue,
+	type PlayerPrefs
+} from './player-logic';
+
+export { PLAYBACK_SPEEDS };
 
 const PREFS_KEY = 'mion-player-prefs';
 const LAST_PLAYED_KEY = 'mion-last-played';
@@ -52,65 +70,12 @@ function saveLastPlayed() {
 	}
 }
 
-interface PlayerPrefs {
-	speed: number;
-	volume: number;
-	muted: boolean;
-	autoPlay: boolean;
-	showRemaining: boolean;
-	voiceBoost: boolean;
-	skipBackSeconds: number;
-	skipForwardSeconds: number;
-	autoCompleteRemainingSeconds: number;
-	defaultSkipIntroSeconds: number;
-	defaultSkipOutroSeconds: number;
-}
-
 function loadPrefs(): PlayerPrefs {
-	const defaults: PlayerPrefs = {
-		speed: 1.0,
-		volume: 1.0,
-		muted: false,
-		autoPlay: true,
-		showRemaining: false,
-		voiceBoost: false,
-		skipBackSeconds: 15,
-		skipForwardSeconds: 30,
-		autoCompleteRemainingSeconds: 30,
-		defaultSkipIntroSeconds: 0,
-		defaultSkipOutroSeconds: 0
-	};
-	if (typeof window === 'undefined') return defaults;
+	if (typeof window === 'undefined') return { ...DEFAULT_PLAYER_PREFS };
 	try {
-		const raw = localStorage.getItem(PREFS_KEY);
-		if (!raw) return defaults;
-		const parsed = JSON.parse(raw) as Partial<PlayerPrefs>;
-		return {
-			speed: typeof parsed.speed === 'number' ? Math.max(0.5, Math.min(3, parsed.speed)) : 1.0,
-			volume: typeof parsed.volume === 'number' ? Math.max(0, Math.min(1, parsed.volume)) : 1.0,
-			muted: Boolean(parsed.muted),
-			autoPlay: typeof parsed.autoPlay === 'boolean' ? parsed.autoPlay : true,
-			showRemaining: Boolean(parsed.showRemaining),
-			voiceBoost: Boolean(parsed.voiceBoost),
-			skipBackSeconds:
-				typeof parsed.skipBackSeconds === 'number' ? Math.max(5, Math.min(120, parsed.skipBackSeconds)) : 15,
-			skipForwardSeconds:
-				typeof parsed.skipForwardSeconds === 'number' ? Math.max(5, Math.min(120, parsed.skipForwardSeconds)) : 30,
-			autoCompleteRemainingSeconds:
-				typeof parsed.autoCompleteRemainingSeconds === 'number'
-					? Math.max(0, Math.min(300, parsed.autoCompleteRemainingSeconds))
-					: 30,
-			defaultSkipIntroSeconds:
-				typeof parsed.defaultSkipIntroSeconds === 'number'
-					? Math.max(0, Math.min(600, parsed.defaultSkipIntroSeconds))
-					: 0,
-			defaultSkipOutroSeconds:
-				typeof parsed.defaultSkipOutroSeconds === 'number'
-					? Math.max(0, Math.min(600, parsed.defaultSkipOutroSeconds))
-					: 0
-		};
+		return parsePlayerPrefs(localStorage.getItem(PREFS_KEY));
 	} catch {
-		return defaults;
+		return { ...DEFAULT_PLAYER_PREFS };
 	}
 }
 
@@ -124,6 +89,7 @@ function savePrefs() {
 			autoPlay: player.autoPlay,
 			showRemaining: player.showRemaining,
 			voiceBoost: player.voiceBoost,
+			skipAds: player.skipAds,
 			skipBackSeconds: player.skipBackSeconds,
 			skipForwardSeconds: player.skipForwardSeconds,
 			autoCompleteRemainingSeconds: player.autoCompleteRemainingSeconds,
@@ -158,7 +124,7 @@ export type SleepTimerMode = 'off' | 'duration' | 'end_of_episode';
 const initialPrefs = loadPrefs();
 const initialLastPlayed = loadLastPlayed();
 
-export const PLAYBACK_SPEEDS = [0.75, 1, 1.2, 1.25, 1.5, 1.75, 2, 2.5, 3];
+// PLAYBACK_SPEEDS is re-exported from ./player-logic above.
 
 export const player = $state<{
 	current: Episode | null;
@@ -171,6 +137,7 @@ export const player = $state<{
 	autoPlay: boolean;
 	showRemaining: boolean;
 	voiceBoost: boolean;
+	skipAds: boolean;
 	skipBackSeconds: number;
 	skipForwardSeconds: number;
 	autoCompleteRemainingSeconds: number;
@@ -178,8 +145,10 @@ export const player = $state<{
 	defaultSkipOutroSeconds: number;
 	playingFromOffline: boolean;
 	chapters: ChapterItem[];
+	skipSegments: SkipSegment[];
 	sleepMode: SleepTimerMode;
 	sleepRemainingSeconds: number;
+	casting: boolean;
 }>({
 	current: initialLastPlayed?.episode ?? null,
 	playing: false,
@@ -191,6 +160,7 @@ export const player = $state<{
 	autoPlay: initialPrefs.autoPlay,
 	showRemaining: initialPrefs.showRemaining,
 	voiceBoost: initialPrefs.voiceBoost,
+	skipAds: initialPrefs.skipAds,
 	skipBackSeconds: initialPrefs.skipBackSeconds,
 	skipForwardSeconds: initialPrefs.skipForwardSeconds,
 	autoCompleteRemainingSeconds: initialPrefs.autoCompleteRemainingSeconds,
@@ -198,11 +168,34 @@ export const player = $state<{
 	defaultSkipOutroSeconds: initialPrefs.defaultSkipOutroSeconds,
 	playingFromOffline: false,
 	chapters: [],
+	skipSegments: [],
 	sleepMode: 'off',
-	sleepRemainingSeconds: 0
+	sleepRemainingSeconds: 0,
+	casting: false
 });
 
-let audioEl: HTMLAudioElement | null = null;
+let audioEl: HTMLMediaElement | null = null;
+
+export interface CastController {
+	play(): void;
+	pause(): void;
+	seek(seconds: number): void;
+	stop(): void;
+}
+
+let castController: CastController | null = null;
+
+export function registerCastController(controller: CastController | null) {
+	castController = controller;
+}
+
+export function setCasting(value: boolean) {
+	player.casting = value;
+}
+
+export function pauseLocalAudio() {
+	audioEl?.pause();
+}
 let audioCtx: AudioContext | null = null;
 let sourceNode: MediaElementAudioSourceNode | null = null;
 let compressorNode: DynamicsCompressorNode | null = null;
@@ -228,7 +221,7 @@ function stopSleepInterval() {
 	}
 }
 
-export function attachAudio(element: HTMLAudioElement) {
+export function attachAudio(element: HTMLMediaElement) {
 	audioEl = element;
 	audioEl.playbackRate = player.speed;
 	audioEl.volume = player.volume;
@@ -308,16 +301,43 @@ async function fetchChaptersForEpisode(episodeId: number) {
 	}
 }
 
+async function fetchSkipSegmentsForEpisode(episodeId: number) {
+	try {
+		const res = await apiRequest<SkipSegmentsResponse>(`/api/v1/episodes/${episodeId}/skip-segments`);
+		if (player.current?.id === episodeId) {
+			player.skipSegments = res.segments;
+		}
+	} catch {
+		if (player.current?.id === episodeId) {
+			player.skipSegments = [];
+		}
+	}
+}
+
 export function playEpisode(episode: Episode, startAt?: number) {
-	const resumeAt = startAt ?? (episode.completed ? 0 : (episode.position_seconds ?? 0));
+	if (isYoutubeMediaType(episode.media_type)) {
+		if (typeof window !== 'undefined') {
+			window.open(episode.audio_url, '_blank', 'noopener,noreferrer');
+		}
+		return;
+	}
+	if (player.casting) {
+		castController?.stop();
+		setCasting(false);
+	}
+	const resumeAt = resumePosition(episode, startAt);
 	player.current = episode;
 	player.position = resumeAt;
 	player.duration = episode.duration_seconds ?? 0;
 	player.chapters = [];
+	player.skipSegments = [];
 	lastTickMs = Date.now();
 	listenedSinceFlush = 0;
 
 	void fetchChaptersForEpisode(episode.id);
+	if (player.skipAds) {
+		void fetchSkipSegmentsForEpisode(episode.id);
+	}
 
 	if (!audioEl) return;
 	const targetId = episode.id;
@@ -357,6 +377,12 @@ export function playEpisode(episode: Episode, startAt?: number) {
 }
 
 export function togglePlay() {
+	if (player.casting) {
+		if (!castController) return;
+		if (player.playing) castController.pause();
+		else castController.play();
+		return;
+	}
 	if (!audioEl || !player.current) return;
 	// If restored from localStorage after a hard reload, lazily load audio before playing.
 	if (!audioEl.src) {
@@ -374,8 +400,13 @@ export function togglePlay() {
 }
 
 export function seekTo(seconds: number) {
-	if (!audioEl) return;
 	const clamped = Math.max(0, Math.min(seconds, player.duration || seconds));
+	if (player.casting) {
+		castController?.seek(clamped);
+		player.position = clamped;
+		return;
+	}
+	if (!audioEl) return;
 	audioEl.currentTime = clamped;
 	player.position = clamped;
 }
@@ -399,25 +430,18 @@ export function skipBy(deltaSeconds: number) {
 }
 
 export function setSpeed(rate: number) {
-	const clamped = Math.max(0.5, Math.min(3.0, Math.round(rate * 100) / 100));
+	const clamped = normalizeSpeed(rate);
 	player.speed = clamped;
 	if (audioEl) audioEl.playbackRate = clamped;
 	savePrefs();
 }
 
 export function stepSpeed(direction: -1 | 1) {
-	const current = player.speed;
-	if (direction > 0) {
-		const next = PLAYBACK_SPEEDS.find((rate) => rate > current + 0.001) ?? PLAYBACK_SPEEDS[PLAYBACK_SPEEDS.length - 1];
-		setSpeed(next);
-	} else {
-		const prev = [...PLAYBACK_SPEEDS].reverse().find((rate) => rate < current - 0.001) ?? PLAYBACK_SPEEDS[0];
-		setSpeed(prev);
-	}
+	setSpeed(stepSpeedValue(player.speed, direction));
 }
 
 export function setVolume(value: number) {
-	const clamped = Math.max(0, Math.min(1, value));
+	const clamped = normalizeVolume(value);
 	player.volume = clamped;
 	if (clamped > 0 && player.muted) {
 		player.muted = false;
@@ -445,6 +469,14 @@ export function toggleShowRemaining() {
 	savePrefs();
 }
 
+export function toggleSkipAds() {
+	player.skipAds = !player.skipAds;
+	if (player.skipAds && player.current && player.skipSegments.length === 0) {
+		void fetchSkipSegmentsForEpisode(player.current.id);
+	}
+	savePrefs();
+}
+
 export function setSleepTimerMinutes(minutes: number) {
 	stopSleepInterval();
 	if (minutes <= 0) {
@@ -459,7 +491,7 @@ export function setSleepTimerMinutes(minutes: number) {
 			stopSleepInterval();
 			return;
 		}
-		const remaining = Math.max(0, Math.ceil((sleepEndsAtMs - Date.now()) / 1000));
+		const remaining = sleepRemainingSeconds(sleepEndsAtMs, Date.now());
 		player.sleepRemainingSeconds = remaining;
 		if (remaining <= 0) {
 			clearSleepTimer();
@@ -506,12 +538,20 @@ export function handleTimeUpdate() {
 		player.duration = audioEl.duration;
 	}
 
+	if (player.skipAds && player.skipSegments.length > 0) {
+		const segment = player.skipSegments.find(
+			(item) => player.position >= item.start_time && player.position < item.end_time - 0.25
+		);
+		if (segment) {
+			audioEl.currentTime = segment.end_time;
+			player.position = segment.end_time;
+		}
+	}
+
 	const now = Date.now();
 	if (player.playing && lastTickMs > 0) {
 		const elapsed = (now - lastTickMs) / 1000;
-		if (elapsed > 0 && elapsed < 5) {
-			listenedSinceFlush += elapsed * player.speed;
-		}
+		listenedSinceFlush += listenedIncrement(elapsed, player.speed);
 	}
 	lastTickMs = now;
 
@@ -558,7 +598,7 @@ export async function flushProgress(finished: boolean) {
 	const now = Date.now();
 	lastFlushedAt = now;
 	const listened = listenedSinceFlush;
-	const speedSaved = player.speed > 1 ? listened * (1 - 1 / player.speed) : 0;
+	const speedSaved = calculateSpeedSaved(listened, player.speed);
 	listenedSinceFlush = 0;
 
 	const update: QueuedProgressUpdate = {

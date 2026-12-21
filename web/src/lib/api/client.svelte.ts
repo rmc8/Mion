@@ -1,12 +1,32 @@
 import { withBase } from './base';
 
 const TOKEN_STORAGE_KEY = 'mion-api-key';
+export const SESSION_TOKEN = 'session';
+
+export function usesApiKeyHeader(token: string | null): token is string {
+	return Boolean(token && token !== SESSION_TOKEN);
+}
 
 export interface User {
 	id: number;
 	name: string;
 	email: string;
 	role: string;
+	avatar?: string | null;
+}
+
+export interface SemanticStatus {
+	vector_backend: string;
+	embedding_configured: boolean;
+	embedding_provider: string | null;
+	embedding_model: string | null;
+	expected_model: string | null;
+	rag_configured: boolean;
+	rag_model: string | null;
+	chunk_count: number;
+	indexed_episodes: number;
+	stale_chunks: number;
+	needs_reindex: boolean;
 }
 
 export interface ApiKeyInfo {
@@ -26,6 +46,11 @@ export interface Tag {
 export interface PodcastSetting {
 	auto_download: boolean;
 	auto_queue_mode: 'none' | 'play_next' | 'append';
+	auto_cleanup_days: number | null;
+	keep_latest: number | null;
+	min_duration_seconds: number | null;
+	max_duration_seconds: number | null;
+	exclude_keywords: string | null;
 	playback_speed: number;
 	skip_intro_seconds: number;
 	skip_outro_seconds: number;
@@ -47,10 +72,24 @@ export interface Podcast {
 	categories: string[];
 	tags: Tag[];
 	is_favorited?: boolean;
+	is_shared?: boolean;
+	subscribed?: boolean;
 	image_url: string | null;
 	consecutive_failures: number;
 	last_error: string | null;
 	last_fetched_at: string | null;
+}
+
+export interface CastSessionResponse {
+	episode_id: number;
+	token: string;
+	media_url: string;
+	content_type: string;
+	title: string;
+	subtitle: string | null;
+	artwork_url: string | null;
+	duration_seconds: number | null;
+	position_seconds: number;
 }
 
 export interface Episode {
@@ -161,6 +200,17 @@ export interface TranscriptResponse {
 	transcript: EpisodeTranscript | null;
 }
 
+export interface SkipSegment {
+	start_time: number;
+	end_time: number;
+	category: string;
+	title: string;
+}
+
+export interface SkipSegmentsResponse {
+	segments: SkipSegment[];
+}
+
 export interface TranscriptSearchResult {
 	episode_id: number;
 	podcast_id: number;
@@ -170,6 +220,69 @@ export interface TranscriptSearchResult {
 	published_at: string | null;
 	snippet: string;
 	start_time: number;
+	end_time?: number | null;
+	score?: number;
+	source?: string;
+}
+
+export interface SemanticSearchResponse {
+	results: TranscriptSearchResult[];
+	total: number;
+	mode_used: string;
+	semantic_available: boolean;
+	warning: string | null;
+	vector_backend: string;
+}
+
+export interface SemanticCitation {
+	index: number;
+	episode_id: number;
+	podcast_title: string;
+	episode_title: string;
+	image_url: string | null;
+	published_at: string | null;
+	start_time: number;
+	snippet: string;
+	source?: string;
+}
+
+export interface SemanticAskResponse {
+	answer: string;
+	citations: SemanticCitation[];
+	model: string;
+	notice?: string;
+	semantic_available?: boolean;
+	warning?: string | null;
+}
+
+export interface LibrarySearchPodcast {
+	id: number;
+	title: string;
+	author: string | null;
+	image_url: string | null;
+	description_plain: string | null;
+}
+
+export interface LibrarySearchEpisode {
+	id: number;
+	podcast_id: number;
+	podcast_title: string | null;
+	title: string;
+	image_url: string | null;
+	published_at: string | null;
+	duration_seconds: number | null;
+	description_plain: string | null;
+}
+
+export interface SavedSearch {
+	id: number;
+	name: string;
+	term: string;
+}
+
+export interface LibrarySearchResponse {
+	podcasts: LibrarySearchPodcast[];
+	episodes: LibrarySearchEpisode[];
 }
 
 export interface QueueItemView {
@@ -284,7 +397,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
 	if (init.body && !headers.has('Content-Type')) {
 		headers.set('Content-Type', 'application/json');
 	}
-	if (authStore.token) {
+	if (usesApiKeyHeader(authStore.token)) {
 		headers.set('X-API-Key', authStore.token);
 	}
 
@@ -316,7 +429,7 @@ export async function apiRequestWithTotal<T>(
 	if (init.body && !headers.has('Content-Type')) {
 		headers.set('Content-Type', 'application/json');
 	}
-	if (authStore.token) {
+	if (usesApiKeyHeader(authStore.token)) {
 		headers.set('X-API-Key', authStore.token);
 	}
 

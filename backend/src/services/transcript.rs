@@ -5,9 +5,9 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use futures_util::StreamExt;
+use reqwest::Client;
 use reqwest::header::{AUTHORIZATION, CONTENT_TYPE, LOCATION};
 use reqwest::multipart::{Form, Part};
-use reqwest::{Client, redirect};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use thiserror::Error;
@@ -18,6 +18,7 @@ const TRANSCRIPT_FETCH_TIMEOUT: Duration = Duration::from_secs(15);
 const TRANSCRIPTION_REQUEST_TIMEOUT: Duration = Duration::from_secs(600);
 const LOCAL_TRANSCRIPTION_TIMEOUT: Duration = Duration::from_secs(1800);
 const MAX_TRANSCRIPT_BYTES: usize = 5 * 1024 * 1024;
+const MAX_TRANSCRIPTION_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
 const MAX_REDIRECTS: usize = 5;
 const MAX_AUDIO_BYTES: usize = 200 * 1024 * 1024;
 const USER_AGENT: &str = "Mion/0.1 (+https://github.com/mion)";
@@ -189,12 +190,8 @@ impl Provider {
     }
 }
 
-fn build_client(timeout: Duration) -> Result<Client, TranscriptError> {
-    Client::builder()
-        .timeout(timeout)
-        .redirect(redirect::Policy::none())
-        .user_agent(USER_AGENT)
-        .build()
+fn build_client(timeout: Duration, allow_private: bool) -> Result<Client, TranscriptError> {
+    crate::support::http::build_client(allow_private, timeout, USER_AGENT)
         .map_err(|err| TranscriptError::Request(err.to_string()))
 }
 
@@ -242,7 +239,7 @@ pub async fn fetch_transcript(
     media_type: Option<&str>,
     allow_private: bool,
 ) -> Result<ParsedTranscript, TranscriptError> {
-    let client = build_client(TRANSCRIPT_FETCH_TIMEOUT)?;
+    let client = build_client(TRANSCRIPT_FETCH_TIMEOUT, allow_private)?;
     let mut current_url = validate_outbound_url(raw_url, allow_private).await?;
 
     for _ in 0..=MAX_REDIRECTS {
@@ -420,7 +417,7 @@ async fn transcribe_openai_compatible(
         endpoint(&config.base_url, provider.default_base(), "/audio/transcriptions")
     };
     validate_outbound_url(&url, allow_private).await?;
-    let client = build_client(TRANSCRIPTION_REQUEST_TIMEOUT)?;
+    let client = build_client(TRANSCRIPTION_REQUEST_TIMEOUT, allow_private)?;
 
     let part = Part::bytes(bytes.to_vec())
         .file_name(filename.to_string())
@@ -486,7 +483,7 @@ async fn transcribe_google(
             ]
         }]
     });
-    let client = build_client(TRANSCRIPTION_REQUEST_TIMEOUT)?;
+    let client = build_client(TRANSCRIPTION_REQUEST_TIMEOUT, allow_private)?;
     let request = client.post(&url).header("x-goog-api-key", key).json(&payload);
     let body = send_for_text(request).await?;
     let value: Value = serde_json::from_str(&body).map_err(|err| TranscriptError::Parse(err.to_string()))?;
@@ -524,7 +521,7 @@ async fn transcribe_openrouter(
             "format": audio_format(mime, filename)
         }
     });
-    let client = build_client(TRANSCRIPTION_REQUEST_TIMEOUT)?;
+    let client = build_client(TRANSCRIPTION_REQUEST_TIMEOUT, allow_private)?;
     let request = client.post(&url).bearer_auth(key).json(&payload);
     let body = send_for_text(request).await?;
     parse_transcript(Some("application/json"), &body)
@@ -546,7 +543,7 @@ async fn transcribe_deepgram(
     }
     let url = endpoint(&config.base_url, provider.default_base(), &path);
     validate_outbound_url(&url, allow_private).await?;
-    let client = build_client(TRANSCRIPTION_REQUEST_TIMEOUT)?;
+    let client = build_client(TRANSCRIPTION_REQUEST_TIMEOUT, allow_private)?;
     let request = client
         .post(&url)
         .header(AUTHORIZATION, format!("Token {key}"))
@@ -597,7 +594,7 @@ async fn transcribe_assemblyai(
     };
     let upload_endpoint = format!("{base}/upload");
     validate_outbound_url(&upload_endpoint, allow_private).await?;
-    let client = build_client(TRANSCRIPTION_REQUEST_TIMEOUT)?;
+    let client = build_client(TRANSCRIPTION_REQUEST_TIMEOUT, allow_private)?;
     let upload_body = send_for_text(
         client
             .post(&upload_endpoint)
@@ -687,7 +684,7 @@ async fn transcribe_elevenlabs(
     if let Some(language) = language_option(config) {
         form = form.text("language_code", language);
     }
-    let client = build_client(TRANSCRIPTION_REQUEST_TIMEOUT)?;
+    let client = build_client(TRANSCRIPTION_REQUEST_TIMEOUT, allow_private)?;
     let body = send_for_text(client.post(&url).header("xi-api-key", key).multipart(form)).await?;
     let value: Value = serde_json::from_str(&body).map_err(|err| TranscriptError::Parse(err.to_string()))?;
     let text = value["text"].as_str().unwrap_or("").to_string();
@@ -804,10 +801,11 @@ async fn send_for_text(request: reqwest::RequestBuilder) -> Result<String, Trans
         .await
         .map_err(|err| TranscriptError::Request(err.to_string()))?;
     let status = response.status();
-    let body = response
-        .text()
-        .await
-        .map_err(|err| TranscriptError::Request(err.to_string()))?;
+    let bytes =
+        crate::support::http::read_limited_body(response, MAX_TRANSCRIPTION_RESPONSE_BYTES, "Transcription provider")
+            .await
+            .map_err(TranscriptError::Request)?;
+    let body = String::from_utf8_lossy(&bytes).into_owned();
     if !status.is_success() {
         let excerpt: String = body.chars().take(500).collect();
         return Err(TranscriptError::Http {
@@ -1095,17 +1093,6 @@ fn parse_timestamp(raw: &str) -> Option<f64> {
     (value.is_finite() && value >= 0.0).then_some(value)
 }
 
-fn align_char_boundary(text: &str, mut index: usize) -> usize {
-    let len = text.len();
-    if index >= len {
-        return len;
-    }
-    while index < len && !text.is_char_boundary(index) {
-        index += 1;
-    }
-    index
-}
-
 /// Builds a short context snippet around the first case-insensitive occurrence of `needle`.
 #[must_use]
 pub fn build_snippet(content: &str, needle: &str, context_chars: usize) -> String {
@@ -1114,17 +1101,10 @@ pub fn build_snippet(content: &str, needle: &str, context_chars: usize) -> Strin
         return String::new();
     }
     let chars: Vec<char> = trimmed.chars().collect();
-    let hay = trimmed.to_lowercase();
-    let needle_lower = needle.trim().to_lowercase();
-    let (start_char, match_chars) = if needle_lower.is_empty() {
-        (0, 0)
-    } else if let Some(byte_pos) = hay.find(&needle_lower) {
-        let pos = align_char_boundary(trimmed, byte_pos);
-        let before = trimmed[..pos].chars().count();
-        (before.saturating_sub(context_chars), needle_lower.chars().count())
-    } else {
-        (0, 0)
-    };
+    let (start_char, match_chars) = crate::support::text::char_match_window(trimmed, needle)
+        .map_or((0, 0), |(start, matched)| {
+            (start.saturating_sub(context_chars), matched)
+        });
     let end_char = (start_char + match_chars + context_chars * 2).min(chars.len());
     let snippet: String = chars[start_char..end_char].iter().collect();
     let prefix = if start_char > 0 { "…" } else { "" };
@@ -1282,5 +1262,12 @@ mod tests {
         assert_eq!(segments[0].text, "a b");
         assert_eq!(segments[0].end_time, Some(6.0));
         assert_eq!(segments[1].text, "c");
+    }
+
+    #[test]
+    fn build_snippet_stays_in_bounds_with_expanding_lowercase() {
+        let content = format!("{}needle", "İ".repeat(100));
+        let snippet = build_snippet(&content, "needle", 4);
+        assert!(snippet.contains("needle"));
     }
 }

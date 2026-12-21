@@ -18,22 +18,37 @@
   <a href="./README.md">English</a>
 </p>
 
+Webサイト: <https://mion.rmc-8.com/>
+
 Mionは購読・再生・ダウンロード・同期をひとつにまとめた自前運用向けのPodcastサーバーです。バックエンドはLaravel for Rust（axum）、フロントエンドはSvelteKit SPAで構成し、Web UI・API・メディア配信を同一オリジンで提供します。データは既定でSQLiteに保存するため、単一バイナリとボリュームだけで運用できます。
 
 ## 機能
 
-- マルチユーザーとロール管理、APIキー、OIDC (SSO)ログイン
+- マルチユーザーとロール管理（admin / manager / user / guest）、APIキー、OIDC (SSO)ログイン
+- 共有ライブラリ（番組を共有指定すると全ユーザーが閲覧・再生・進捗保存可能）
 - RSS購読と定期更新（ETag / Last-Modified、フィード移転の追従）、OPMLのインポート / エクスポート
 - Apple Podcastsのディレクトリ検索とチャート取得
+- 任意のPodcast Indexディレクトリ検索と、YouTubeのチャンネル・プレイリスト・動画URLからの購読
 - HTTP Range / If-Range / HEADに対応したストリーミング再生とローカルダウンロード
+- 動画ポッドキャストの再生（動画エピソードは小窓プレイヤーで再生、YouTubeエピソードは外部で開く）
 - 再生位置の保存・復元、再生キュー、連続再生、プレイリスト、お気に入り、タグ
+- エピソードの一括操作（再生済み・未再生・キュー追加・ダウンロード削除）
+- Chromium系ブラウザからのChromecastキャスト（短期署名付きメディアURL）
 - 番組ごとの自動ダウンロード・自動クリーンアップ設定
 - 聴取統計ダッシュボード（期間別集計、ヒートマップ、番組ランキング）
 - Podcasting 2.0の`podcast:transcript`取り込みと文字起こしの全文検索
+- 購読番組・エピソードのライブラリ横断検索と、Kodi向け`.nfo`出力
+- 文字起こしの意味検索（任意）とハイブリッド検索（キーワード＋ベクトルをRRFで統合）、引用タイムスタンプ付きのライブラリ質問応答（RAG）
+- ライト/ダーク/システムテーマと6色のアクセントカラー、カスタムアクセント、レイアウト密度、フォント、角丸、文字サイズ、テーマプリセットの保存
+- 20言語のUI（英語、日本語、ドイツ語、スペイン語、フランス語、イタリア語、韓国語、ポルトガル語（ブラジル）、ロシア語、簡体字・繁体字中国語、オランダ語、ポーランド語、トルコ語、ベトナム語、インドネシア語、タイ語、ヒンディー語、ウクライナ語、アラビア語（RTLレイアウト））。初期表示言語はブラウザの言語設定に従い、未対応の場合は英語
+- ダウンロード済みエピソードの個人RSSフィード出力と、チャプターおよびSponsorBlockによる広告スキップ
+- 保存検索（スマートプレイリスト）から結果をキューへ追加
+- TOTP二段階認証（リカバリコード付き）とhttpOnlyセッションCookie認証
 - 任意の文字起こし（OpenAI、Groq、Google AI、OpenRouter、Bifrost、OpenCodeGo、OpenAI互換API、Ollama、ローカルwhisper.cpp）
 - gPodder API v2によるAntennaPod / Kastsとの購読・再生位置同期
 - PWAとしてインストール可能。オフライン再生と多言語UI（日本語を含む）に対応
-- OpenAPIスキーマ公開、MCP (HTTP JSON-RPC 2.0)による外部エージェント連携
+- OpenAPIスキーマ公開、MCP (HTTP JSON-RPC 2.0)による外部エージェント連携（`semantic_search`・`ask_library`ツールを含む）
+- 外部プレイヤー・エコシステム連携: Mopidy / Kodi向けM3U出力、`/abs`配下の最小Audiobookshelf互換API（ブックマーク・コレクションを含む）
 - Webhook通知（汎用JSON、ntfy、Gotify、Telegram Bot）
 - SQLiteバックアップAPIと管理画面
 
@@ -77,7 +92,7 @@ pnpm install
 pnpm dev
 ```
 
-開発サーバーは`/api`と`/media`を`http://localhost:8000`へプロキシします。本番ビルドは`pnpm build`で、出力先は`web/build`です。バックエンドは`STATIC_DIR`からこのディレクトリを配信します。
+開発サーバーは`/api`と`/media`を`http://localhost:8000`へプロキシします。本番ビルドは`pnpm build`で、出力先は`web/build`です。バックエンドは`STATIC_DIR`からこのディレクトリを配信します。ビルド時は`.br`/`.gz`へ事前圧縮され、バックエンドは`Accept-Encoding`に応じて圧縮版を返します。
 
 ## 設定
 
@@ -105,6 +120,10 @@ pnpm dev
 | `ALLOW_PRIVATE_URLS` | `false` | プライベート / ループバックURLの取得と購読を許可 |
 | `OIDC_ENABLED`ほか`OIDC_*` | 無効 | 外部IdPによるSSO設定 |
 | `BASE_PATH` | 空 | サブパス配備時のベースパス（フロントエンドのビルド時のみ） |
+| `SPONSORBLOCK_ENABLED` / `SPONSORBLOCK_API_URL` / `SPONSORBLOCK_CATEGORIES` | `true` / `https://sponsor.ajay.app` / `sponsor,selfpromo` | SponsorBlockのスキップ区間取得（`skip`アクションのみ使用） |
+| `PODCASTINDEX_KEY` / `PODCASTINDEX_SECRET` / `PODCASTINDEX_API_URL` | 空 / 空 / `https://api.podcastindex.org/api/1.0` | Podcast Indexディレクトリ検索（キーとシークレットの両方を設定した場合に有効） |
+| `VECTOR_BACKEND` | `sqlite` | 意味検索のベクトルストア。`sqlite`（チャンクとJSON埋め込みをSQLiteに保存）または`qdrant` |
+| `QDRANT_URL` / `QDRANT_API_KEY` / `QDRANT_COLLECTION` | 空 / 空 / `mion_transcripts` | `VECTOR_BACKEND=qdrant`のときに使う外部Qdrantベクトルストア |
 
 > [!WARNING]
 > `ALLOW_PRIVATE_URLS=false`（既定）では、SSRF対策としてプライベートネットワークやループバック宛てのフィード取得・購読を拒否します。LAN内のフィードサーバーを購読する場合のみ`true`にしてください。
@@ -118,9 +137,21 @@ pnpm dev
 | OpenAPI | `/api/v1/openapi.json` |
 | MCP | `POST /api/v1/mcp`（JSON-RPC 2.0）。購読管理、検索、キュー操作、プレイリスト、統計ツールを提供 |
 | Webhook | 管理画面でURLと通知イベント（`new_episode` / `feed_error`）を設定 |
+| Podcast Index | APIキー設定時に`GET /api/v1/podcasts/podcastindex/config`と`/search`を利用可能 |
+| SponsorBlock | `GET /api/v1/episodes/{id}/skip-segments`がチャプター由来の広告区間とSponsorBlock区間を統合して返す |
+| YouTube | RSS購読欄または`POST /api/v1/podcasts`にチャンネル・`@handle`・プレイリスト・動画URLを指定可能 |
+| Chromecast | プレイヤーバーのキャストボタンが`POST /api/v1/cast/sessions?episode_id=...`で12時間有効な署名付きトークンを発行 |
+| M3U (Mopidy / Kodi) | `GET /api/v1/library/m3u`、`/podcasts/{id}/m3u`、`/playlists/{id}/m3u`、`/queue/m3u`（専用プレイヤートークンをローテーション） |
+| Mopidyプラグイン | `mopidy-mion/`の拡張をインストールすると、API経由で番組・キュー・プレイリストをブラウズし、再生時に`GET /api/v1/episodes/{id}/stream-url`でストリームURLを取得 |
+| Audiobookshelf互換API | サーバーURLに`https://<host>/abs`を指定。ログイン、ライブラリ、アイテム、検索、カバー、ダウンロード・再生（Range対応）、進捗API、ブックマーク・コレクションAPIを提供 |
 | 文字起こし | 設定画面の「Automation & notifications」でプロバイダー・APIキー・ベースURL・モデル・言語を設定。Podcasting 2.0の文字起こしは必要時に取得し、`/search`または`GET /api/v1/transcripts/search`で全文検索できます |
+| 意味検索 / RAG | 設定画面の「Automation & notifications」で埋め込み・回答プロバイダー（`openai`、`openai_compatible`、`ollama`）を設定。`GET /api/v1/semantic/search?q=&mode=hybrid`、`POST /api/v1/semantic/ask`、`GET /api/v1/semantic/status`、管理画面または`POST /api/v1/semantic/reindex`。埋め込みが使えない場合はキーワード検索へフォールバックします |
 
 WebhookはURLから送信先を判定します。ntfyはプレーンテキスト、Gotifyは`title` / `message` / `priority`、Telegramは`chat_id`クエリ付きのBot API URLに`chat_id`と`text`を送り、それ以外は汎用JSONを送信します。
+
+ロールごとの権限は次のとおりです。`admin`はユーザー・サーバー設定・共有ライブラリを管理し、`manager`は共有ライブラリ設定と共有番組の更新を担当し、`user`は自分の購読・進捗・キュー・ダウンロード・文字起こしを操作し、`guest`は共有ライブラリの閲覧・再生（進捗とキューを含む）のみ可能で購読・ダウンロード・文字起こしはできません。一括操作は`POST /api/v1/library/bulk`です。外部連携の詳細とAudiobookshelf互換の範囲は`mion-docs/guide/integrations.md`を参照してください。
+
+動画エピソードはカバー画像をポスターにした小窓の`<video>`プレイヤーで再生します。YouTubeエピソード（`video/youtube`）はYouTubeのAtomフィードから取り込み、再生時は新しいタブで開きます。YouTubeエピソードのダウンロードと動画エピソードの文字起こしは、分かりやすいエラーで拒否します。
 
 ## 運用
 
@@ -178,7 +209,7 @@ WALを考慮したオンラインバックアップが必要な場合は、`sqli
 
 既定のSQLite（`journal_mode=wal`、`synchronous=normal`、`busy_timeout=5000`）は、個人から小規模チームの運用（数百番組・数万エピソード・数ユーザー）を想定しています。
 
-PostgreSQLは任意の選択肢として`postgres` Cargo featureで維持しています。同時書き込みが多い、複数インスタンスで水平スケールする、DB側でバックアップや監視を行いたいといった場合に選択してください。
+PostgreSQLは任意の選択肢として`postgres` Cargo featureで維持しています。同時書き込みが多い、複数インスタンスで水平スケールする、DB側でバックアップや監視を行いたいといった場合に選択してください。PostgreSQLの文字起こし全文検索は、日本語のような分かち書きしない言語の部分一致に対応するため、`pg_trgm`拡張のGINインデックスと`ILIKE`部分一致を使用します。
 
 ```sh
 cd backend
@@ -198,17 +229,24 @@ cd backend
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test --all-targets
+cargo test --features postgres --all-targets   # PostgreSQL 16に対して実行
 cargo check --features postgres
+cargo bench --bench core
+
+# 起動中のインスタンスへの負荷試験
+node scripts/load-test.mjs --url http://127.0.0.1:8000 --path /up --requests 200 --concurrency 10
 
 # web
 cd web
 pnpm check
 pnpm test
 pnpm build
+pnpm perf:budget
 BASE_PATH=/podcast pnpm build
+pnpm test:e2e
 ```
 
-`.github/workflows/ci.yml`が同じ検証とDockerイメージのビルドを実行します。
+`.github/workflows/ci.yml`が同じ検証、PostgreSQLジョブ、Dockerイメージのビルドを実行します。`backend/tests/fuzz.rs`は決定論的に生成した入力をRSS・Range・TOTP・文字起こし・OPML・ファイル名・YouTube URLの各パーサへ投入します。
 
 ## リポジトリ構成
 
@@ -221,6 +259,7 @@ Mion/
 │   └── tests/            # API統合テスト
 ├── web/                  # SvelteKit SPA（pnpm、adapter-static）
 ├── docker/               # マルチステージDockerfile
+├── mopidy-mion/          # 外部プレイヤー連携用のMopidy拡張
 ├── docker-compose.yml    # セルフホスト用compose設定
 └── .env.example          # 環境変数の既定値
 ```

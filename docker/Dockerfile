@@ -52,10 +52,12 @@ EXPOSE 8000
 
 ENV HOST=0.0.0.0
 ENV PORT=8000
+ENV SERVER_HOST=0.0.0.0
+ENV SERVER_PORT=8000
 ENV DB_CONNECTION=sqlite
 ENV DATABASE_URL=sqlite:///app/data/db/mion.sqlite?mode=rwc&journal_mode=wal&synchronous=normal&busy_timeout=5000
 ENV DATA_DIR=/app/data
 ENV MEDIA_DIR=/app/data/media
 ENV STATIC_DIR=/app/static
 
-CMD ["/app/mion-server"]
+CMD ["sh", "-c", "/app/mion-server migrate --force && exec /app/mion-server"]

@@ -4,6 +4,9 @@ use sha2::{Digest, Sha256};
 /// Prefix attached to newly generated API keys for easy identification.
 pub const API_KEY_PREFIX: &str = "mion_";
 
+/// Dummy bcrypt hash (cost 12) used to equalize response time for unknown accounts.
+pub const DUMMY_BCRYPT_HASH: &str = "$2b$12$C6UzMDM.H6dfI/f/IKcEeO7eW8x7xG0xG0xG0xG0xG0xG0xG0xG0u";
+
 const TOKEN_RANDOM_BYTES: usize = 32;
 const PREFIX_VISIBLE_CHARS: usize = 12;
 
@@ -29,6 +32,21 @@ pub fn generate_token(token_prefix: &str) -> GeneratedToken {
         prefix,
         hash,
     }
+}
+
+/// Compares two byte slices in constant time for equal length inputs.
+#[must_use]
+pub fn constant_time_eq(left: &[u8], right: &[u8]) -> bool {
+    if left.len() != right.len() {
+        return false;
+    }
+    left.iter().zip(right.iter()).fold(0u8, |acc, (a, b)| acc | (a ^ b)) == 0
+}
+
+/// Returns the configured application key used for signing short-lived tokens.
+#[must_use]
+pub fn app_secret() -> Option<String> {
+    laravel::config().app.key.clone().filter(|key| !key.is_empty())
 }
 
 /// Computes the lowercase hex SHA-256 digest for storing or looking up API keys and invite codes.

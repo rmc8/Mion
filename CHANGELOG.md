@@ -5,6 +5,42 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-22
+
+### Added
+
+- Mopidy plugin (`mopidy-mion/`): browses Mion podcasts, queue, playlists and library search over the REST API and resolves streams per playback
+- `GET /api/v1/episodes/{id}/stream-url` returns a fresh player stream URL for one accessible episode
+- Web: semantic search mode switch (Hybrid / Semantic / Keyword) and embedding index status with a rebuild button in settings
+- Web: collapse header navigation into a menu sheet on small screens, label the settings player sample as a preview, localize the download label, and toggle the shared-library button between share and unshare
+- API: `GET /api/v1/version` includes the Mion version and the home header shows `Mion 0.1.1`
+- CI: Docker image smoke test that boots a fresh container and checks `/api/v1/setup/status`
+- Full-screen player: `MarqueeText` component that smoothly scrolls overflowing episode titles and podcast names (with edge fade and `prefers-reduced-motion` support)
+- Full-screen player: `<kbd>` keycap styling for keyboard shortcut hints
+
+### Fixed
+
+- Security: route outbound HTTP clients through a DNS resolver that filters blocked addresses, disable automatic redirects on validated clients, and stream response bodies with a byte limit before buffering
+- Security: expand blocked SSRF ranges (0.0.0.0/8, 198.18.0.0/15, 192.0.0.0/24, 240.0.0.0/4, IPv6 site-local and IPv4-compatible) and reject traversal or absolute keys in local media paths
+- Security: rate-limit gPodder Basic authentication, add timing equalization for unknown accounts, reject reused TOTP steps, consume recovery codes atomically with constant-time comparison, and use the `hmac` crate for signed tokens
+- Backend: log and preserve corrupt `server_settings.json` instead of silently replacing it with defaults, and store settings with 0600 permissions on Unix
+- Backend: serialize playlist item insertion in a transaction, sanitize forwarded origin headers, and avoid a panic in semantic snippet extraction with expanding Unicode lowercase characters
+- Docker: run database migrations before starting the server so a fresh volume initializes on first boot
+- Semantic search: restrict Qdrant searches to accessible podcasts, deduplicate hybrid results per episode, and clean up orphaned points on reindex instead of deleting the collection
+- Web: hide the player bar footer when nothing is playing, await logout before navigating, and tidy the settings preview
+- Web: detect the initial language from the browser's ordered language preferences and fall back to English, defaulting the HTML lang attribute to `en`
+- Full-screen player: height-responsive artwork (`dvh`) and `lg:overflow-hidden` to eliminate unwanted outer vertical scrolling
+- Full-screen player: remove duplicate top borders in empty Queue, Show Notes, and Chapters tab states
+- Docker: use `ubuntu:24.04` base image in `docker/Dockerfile.prebuilt` to match glibc 2.39 of GitHub Actions prebuilt binaries
+- Docker: set `SERVER_HOST=0.0.0.0` and `SERVER_PORT=8000` in `Dockerfile` and `Dockerfile.prebuilt` for reverse-proxy deployments
+- Backend: log underlying errors in OIDC discovery and gPodder JSON parsing instead of discarding them, and drop an unfulfilled clippy expectation in `nfo.rs`
+
+### Changed
+
+- Release CI: build `linux/amd64` and `linux/arm64` Docker images natively using prebuilt binary/web artifacts, reducing release time from ~60 min (QEMU) to ~10 min
+- Release CI: download only `binary-*` and `web-bundle` artifacts when creating the GitHub Release
+- Semantic search docs: note that loopback Qdrant/Ollama endpoints require `ALLOW_PRIVATE_URLS=true` and describe the new orphan cleanup behavior
+
 ## [0.1.0] - 2026-12-21
 
 Initial release of Mion, a self-hosted podcast server and web player built with Rust (`laravel-rust`) and SvelteKit.

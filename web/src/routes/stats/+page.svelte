@@ -423,6 +423,7 @@
 											src={show.image_url}
 											alt=""
 											loading="lazy"
+											decoding="async"
 											class="size-8 shrink-0 rounded object-cover"
 										/>
 									{:else}
@@ -594,6 +595,8 @@
 									<img
 										src={reviewStats.top_podcasts[0].image_url}
 										alt=""
+										loading="lazy"
+										decoding="async"
 										class="size-20 shrink-0 rounded-lg object-cover"
 									/>
 								{:else}

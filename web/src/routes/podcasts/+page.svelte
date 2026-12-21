@@ -262,6 +262,7 @@
 									src={podcast.image_url}
 									alt=""
 									loading="lazy"
+									decoding="async"
 									class="size-12 shrink-0 rounded-md object-cover"
 								/>
 							{:else}
@@ -271,6 +272,9 @@
 						<div class="flex min-w-0 flex-col gap-1">
 							<a href={withBase(`/podcasts/${podcast.id}`)} class="flex items-center gap-2 hover:opacity-85">
 								<span class="truncate text-sm font-medium">{podcast.title}</span>
+								{#if podcast.is_shared}
+									<Badge variant="secondary">{t.podcasts.shared}</Badge>
+								{/if}
 								{#if podcast.consecutive_failures > 0}
 									<Badge variant="destructive">{t.podcasts.feedError}</Badge>
 								{/if}
@@ -320,9 +324,11 @@
 							<RefreshCwIcon data-icon="inline-start" class={refreshingIds[podcast.id] ? 'animate-spin' : ''} />
 							{t.podcasts.refreshAll}
 						</Button>
-						<Button size="sm" variant="ghost" onclick={() => void unsubscribe(podcast.id)}>
-							{t.podcasts.unsubscribe}
-						</Button>
+						{#if podcast.subscribed !== false}
+							<Button size="sm" variant="ghost" onclick={() => void unsubscribe(podcast.id)}>
+								{t.podcasts.unsubscribe}
+							</Button>
+						{/if}
 					</div>
 				</li>
 			{/each}
@@ -337,6 +343,7 @@
 								src={podcast.image_url}
 								alt=""
 								loading="lazy"
+								decoding="async"
 								class="aspect-square w-full rounded-md object-cover"
 							/>
 						{:else}
@@ -347,6 +354,9 @@
 								<span class="truncate text-sm font-medium">{podcast.title}</span>
 								{#if podcast.author}
 									<span class="truncate text-xs text-muted-foreground">{podcast.author}</span>
+								{/if}
+								{#if podcast.is_shared}
+									<Badge variant="secondary" class="w-fit">{t.podcasts.shared}</Badge>
 								{/if}
 							</div>
 							<button

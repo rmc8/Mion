@@ -18,6 +18,7 @@ pub struct PodcastSetting {
     pub keep_latest: Option<i64>,
     pub min_duration_seconds: Option<i64>,
     pub max_duration_seconds: Option<i64>,
+    pub exclude_keywords: Option<String>,
     #[default]
     pub playback_speed: f64,
     #[default]

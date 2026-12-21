@@ -20,6 +20,39 @@ use crate::support::storage::{extension_from_media_type_or_url, resolve_path, sa
 
 const MAX_AUTO_DOWNLOAD_PER_SHOW: u64 = 3;
 
+#[derive(Default)]
+struct AutoDownloadRule {
+    limit: usize,
+    min_duration: Option<i64>,
+    max_duration: Option<i64>,
+    exclude_keywords: Vec<String>,
+}
+
+fn add_auto_rule(rules: &mut HashMap<u64, AutoDownloadRule>, setting: &PodcastSetting) {
+    let limit = setting
+        .keep_latest
+        .filter(|&v| v > 0)
+        .and_then(|v| u64::try_from(v).ok())
+        .unwrap_or(MAX_AUTO_DOWNLOAD_PER_SHOW)
+        .min(MAX_AUTO_DOWNLOAD_PER_SHOW);
+    let limit = usize::try_from(limit).unwrap_or(0);
+    let rule = rules.entry(setting.podcast_id).or_default();
+    rule.limit = rule.limit.max(limit);
+    if let Some(min) = setting.min_duration_seconds.filter(|&v| v > 0) {
+        rule.min_duration = Some(rule.min_duration.map_or(min, |existing| existing.min(min)));
+    }
+    if let Some(max) = setting.max_duration_seconds.filter(|&v| v > 0) {
+        rule.max_duration = Some(rule.max_duration.map_or(max, |existing| existing.max(max)));
+    }
+    if let Some(raw) = setting.exclude_keywords.as_deref() {
+        rule.exclude_keywords.extend(
+            raw.split(',')
+                .map(|value| value.trim().to_lowercase())
+                .filter(|value| !value.is_empty()),
+        );
+    }
+}
+
 #[derive(Debug, Default, Serialize)]
 pub struct MaintenanceReport {
     pub refreshed: usize,
@@ -90,21 +123,13 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
         .filter(PodcastSetting::auto_download.eq(true))
         .get()
         .await?;
-    let mut keep_limit_by_podcast: HashMap<u64, usize> = HashMap::new();
+    let mut auto_dl_rules: HashMap<u64, AutoDownloadRule> = HashMap::new();
     for setting in &auto_dl_settings {
-        let limit = setting
-            .keep_latest
-            .filter(|&v| v > 0)
-            .and_then(|v| u64::try_from(v).ok())
-            .unwrap_or(MAX_AUTO_DOWNLOAD_PER_SHOW)
-            .min(MAX_AUTO_DOWNLOAD_PER_SHOW);
-        let limit = usize::try_from(limit).unwrap_or(0);
-        let entry = keep_limit_by_podcast.entry(setting.podcast_id).or_insert(0);
-        *entry = (*entry).max(limit);
+        add_auto_rule(&mut auto_dl_rules, setting);
     }
 
-    if !keep_limit_by_podcast.is_empty() {
-        let podcast_ids: Vec<u64> = keep_limit_by_podcast.keys().copied().collect();
+    if !auto_dl_rules.is_empty() {
+        let podcast_ids: Vec<u64> = auto_dl_rules.keys().copied().collect();
         // Load candidate episodes for every auto-download show in a single query, then keep the
         // newest `limit` per podcast in memory.
         let episodes = Episode::query()
@@ -118,9 +143,17 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
         let mut candidates: Vec<Episode> = Vec::new();
         let mut seen_per_podcast: HashMap<u64, usize> = HashMap::new();
         for episode in episodes {
-            let limit = keep_limit_by_podcast.get(&episode.podcast_id).copied().unwrap_or(0);
+            let Some(rule) = auto_dl_rules.get(&episode.podcast_id) else {
+                continue;
+            };
+            if let Some(duration) = episode.duration_seconds
+                && (rule.min_duration.is_some_and(|min| duration < min)
+                    || rule.max_duration.is_some_and(|max| duration > max))
+            {
+                continue;
+            }
             let count = seen_per_podcast.entry(episode.podcast_id).or_insert(0);
-            if *count >= limit {
+            if *count >= rule.limit {
                 continue;
             }
             *count += 1;
@@ -144,11 +177,18 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
             if existing_episode_ids.contains(&episode.id) {
                 continue;
             }
-            if !exclude_keywords.is_empty() {
-                let lower_title = episode.title.to_lowercase();
-                if exclude_keywords.iter().any(|kw| lower_title.contains(kw)) {
-                    continue;
-                }
+            let rule = auto_dl_rules.get(&episode.podcast_id);
+            let title = episode.title.to_lowercase();
+            let description = episode.description_plain.as_deref().unwrap_or_default().to_lowercase();
+            let mut keywords: Vec<&str> = exclude_keywords.iter().map(String::as_str).collect();
+            if let Some(rule) = rule {
+                keywords.extend(rule.exclude_keywords.iter().map(String::as_str));
+            }
+            if keywords
+                .iter()
+                .any(|keyword| title.contains(keyword) || description.contains(keyword))
+            {
+                continue;
             }
 
             let podcast_id = episode.podcast_id;
