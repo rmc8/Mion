@@ -38,14 +38,17 @@ Mion brings subscriptions, playback, downloads, and sync together in a self-host
 - Listening stats dashboard (period totals, heatmap, show rankings)
 - Podcasting 2.0 `podcast:transcript` import and full-text transcript search
 - Library-wide search across subscribed shows and episodes, plus Kodi-compatible `.nfo` export
-- Light/dark/system themes with six accent colors, a custom accent, layout density, and saved theme presets
+- Transcript search with optional semantic (embedding) search and hybrid keyword + vector ranking, plus RAG-style library Q&A with timestamped citations
+- Light/dark/system themes with six accent colors, a custom accent, layout density, font family, corner radius, font size, and saved theme presets
+- 20 UI languages (English, Japanese, German, Spanish, French, Italian, Korean, Portuguese (BR), Russian, Simplified/Traditional Chinese, Dutch, Polish, Turkish, Vietnamese, Indonesian, Thai, Hindi, Ukrainian, and Arabic with RTL layout)
+- External player and ecosystem exports: M3U playlists for Mopidy/Kodi and a minimal Audiobookshelf-compatible API under `/abs` (including bookmarks and collections)
 - Personal RSS feed of downloaded episodes and ad skipping from chapters and SponsorBlock
 - Saved searches (smart playlists) that can queue matching episodes
 - TOTP two-factor authentication with recovery codes and httpOnly session cookie auth
 - Optional transcription via OpenAI, Groq, Google AI, OpenRouter, Bifrost, OpenCodeGo, OpenAI-compatible endpoints, Ollama, or local whisper.cpp
 - Subscription and playback-position sync with AntennaPod / Kasts via the gPodder API v2
 - Installable as a PWA, with offline playback and a multilingual UI (Japanese among them)
-- OpenAPI schema and MCP (HTTP JSON-RPC 2.0) for external agents
+- OpenAPI schema and MCP (HTTP JSON-RPC 2.0) for external agents (including `semantic_search` and `ask_library`)
 - External player and ecosystem exports: M3U playlists for Mopidy/Kodi and a minimal Audiobookshelf-compatible API under `/abs`
 - Webhook notifications (generic JSON, ntfy, Gotify, Telegram Bot)
 - SQLite backup API and admin screen
@@ -120,6 +123,8 @@ The main environment variables are listed below. See `.env.example` for every va
 | `BASE_PATH` | empty | Base path for a subpath deployment (frontend build only) |
 | `SPONSORBLOCK_ENABLED` / `SPONSORBLOCK_API_URL` / `SPONSORBLOCK_CATEGORIES` | `true` / `https://sponsor.ajay.app` / `sponsor,selfpromo` | SponsorBlock skip-segment lookup (only `skip` action items are used) |
 | `PODCASTINDEX_KEY` / `PODCASTINDEX_SECRET` / `PODCASTINDEX_API_URL` | empty / empty / `https://api.podcastindex.org/api/1.0` | Podcast Index directory search (enabled when both key and secret are set) |
+| `VECTOR_BACKEND` | `sqlite` | Semantic search vector store: `sqlite` (chunks and JSON embeddings in SQLite) or `qdrant` |
+| `QDRANT_URL` / `QDRANT_API_KEY` / `QDRANT_COLLECTION` | empty / empty / `mion_transcripts` | External Qdrant vector store when `VECTOR_BACKEND=qdrant` |
 
 > [!WARNING]
 > With `ALLOW_PRIVATE_URLS=false` (the default), Mion rejects feeds on private networks and loopback addresses to prevent SSRF. Set it to `true` only if you subscribe to feeds hosted on your LAN.
@@ -140,6 +145,7 @@ The main environment variables are listed below. See `.env.example` for every va
 | M3U (Mopidy / Kodi) | `GET /api/v1/library/m3u`, `/podcasts/{id}/m3u`, `/playlists/{id}/m3u`, and `/queue/m3u` (rotates a dedicated player token) |
 | Audiobookshelf-compatible API | Set the server URL to `https://<host>/abs`; login, libraries, items, search, cover, download/play (Range), and progress endpoints are available |
 | Transcription | Configure the provider, API key, base URL, model, and language under Settings → Automation. Podcasting 2.0 transcripts are fetched on demand; search transcripts at `/search` or `GET /api/v1/transcripts/search` |
+| Semantic search / RAG | Configure embedding and answer providers (`openai`, `openai_compatible`, `ollama`) under Settings → Automation. `GET /api/v1/semantic/search?q=&mode=hybrid`, `POST /api/v1/semantic/ask`, `GET /api/v1/semantic/status`, and `POST /api/v1/semantic/reindex` (admin). Falls back to keyword search when embeddings are unavailable |
 
 Webhooks pick the sender from the URL. ntfy receives plain text, Gotify receives `title` / `message` / `priority`, and Telegram receives `chat_id` and `text` at a Bot API URL with a `chat_id` query parameter. Any other URL receives a generic JSON payload.
 

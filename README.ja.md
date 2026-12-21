@@ -38,15 +38,17 @@ Mionは購読・再生・ダウンロード・同期をひとつにまとめた�
 - 聴取統計ダッシュボード（期間別集計、ヒートマップ、番組ランキング）
 - Podcasting 2.0の`podcast:transcript`取り込みと文字起こしの全文検索
 - 購読番組・エピソードのライブラリ横断検索と、Kodi向け`.nfo`出力
-- ライト/ダーク/システムテーマと6色のアクセントカラー、カスタムアクセント、レイアウト密度、テーマプリセットの保存
+- 文字起こしの意味検索（任意）とハイブリッド検索（キーワード＋ベクトルをRRFで統合）、引用タイムスタンプ付きのライブラリ質問応答（RAG）
+- ライト/ダーク/システムテーマと6色のアクセントカラー、カスタムアクセント、レイアウト密度、フォント、角丸、文字サイズ、テーマプリセットの保存
+- 20言語のUI（英語、日本語、ドイツ語、スペイン語、フランス語、イタリア語、韓国語、ポルトガル語（ブラジル）、ロシア語、簡体字・繁体字中国語、オランダ語、ポーランド語、トルコ語、ベトナム語、インドネシア語、タイ語、ヒンディー語、ウクライナ語、アラビア語（RTLレイアウト））
 - ダウンロード済みエピソードの個人RSSフィード出力と、チャプターおよびSponsorBlockによる広告スキップ
 - 保存検索（スマートプレイリスト）から結果をキューへ追加
 - TOTP二段階認証（リカバリコード付き）とhttpOnlyセッションCookie認証
 - 任意の文字起こし（OpenAI、Groq、Google AI、OpenRouter、Bifrost、OpenCodeGo、OpenAI互換API、Ollama、ローカルwhisper.cpp）
 - gPodder API v2によるAntennaPod / Kastsとの購読・再生位置同期
 - PWAとしてインストール可能。オフライン再生と多言語UI（日本語を含む）に対応
-- OpenAPIスキーマ公開、MCP (HTTP JSON-RPC 2.0)による外部エージェント連携
-- 外部プレイヤー・エコシステム連携: Mopidy / Kodi向けM3U出力、`/abs`配下の最小Audiobookshelf互換API
+- OpenAPIスキーマ公開、MCP (HTTP JSON-RPC 2.0)による外部エージェント連携（`semantic_search`・`ask_library`ツールを含む）
+- 外部プレイヤー・エコシステム連携: Mopidy / Kodi向けM3U出力、`/abs`配下の最小Audiobookshelf互換API（ブックマーク・コレクションを含む）
 - Webhook通知（汎用JSON、ntfy、Gotify、Telegram Bot）
 - SQLiteバックアップAPIと管理画面
 
@@ -120,6 +122,8 @@ pnpm dev
 | `BASE_PATH` | 空 | サブパス配備時のベースパス（フロントエンドのビルド時のみ） |
 | `SPONSORBLOCK_ENABLED` / `SPONSORBLOCK_API_URL` / `SPONSORBLOCK_CATEGORIES` | `true` / `https://sponsor.ajay.app` / `sponsor,selfpromo` | SponsorBlockのスキップ区間取得（`skip`アクションのみ使用） |
 | `PODCASTINDEX_KEY` / `PODCASTINDEX_SECRET` / `PODCASTINDEX_API_URL` | 空 / 空 / `https://api.podcastindex.org/api/1.0` | Podcast Indexディレクトリ検索（キーとシークレットの両方を設定した場合に有効） |
+| `VECTOR_BACKEND` | `sqlite` | 意味検索のベクトルストア。`sqlite`（チャンクとJSON埋め込みをSQLiteに保存）または`qdrant` |
+| `QDRANT_URL` / `QDRANT_API_KEY` / `QDRANT_COLLECTION` | 空 / 空 / `mion_transcripts` | `VECTOR_BACKEND=qdrant`のときに使う外部Qdrantベクトルストア |
 
 > [!WARNING]
 > `ALLOW_PRIVATE_URLS=false`（既定）では、SSRF対策としてプライベートネットワークやループバック宛てのフィード取得・購読を拒否します。LAN内のフィードサーバーを購読する場合のみ`true`にしてください。
@@ -138,8 +142,9 @@ pnpm dev
 | YouTube | RSS購読欄または`POST /api/v1/podcasts`にチャンネル・`@handle`・プレイリスト・動画URLを指定可能 |
 | Chromecast | プレイヤーバーのキャストボタンが`POST /api/v1/cast/sessions?episode_id=...`で12時間有効な署名付きトークンを発行 |
 | M3U (Mopidy / Kodi) | `GET /api/v1/library/m3u`、`/podcasts/{id}/m3u`、`/playlists/{id}/m3u`、`/queue/m3u`（専用プレイヤートークンをローテーション） |
-| Audiobookshelf互換API | サーバーURLに`https://<host>/abs`を指定。ログイン、ライブラリ、アイテム、検索、カバー、ダウンロード・再生（Range対応）、進捗APIを提供 |
+| Audiobookshelf互換API | サーバーURLに`https://<host>/abs`を指定。ログイン、ライブラリ、アイテム、検索、カバー、ダウンロード・再生（Range対応）、進捗API、ブックマーク・コレクションAPIを提供 |
 | 文字起こし | 設定画面の「Automation & notifications」でプロバイダー・APIキー・ベースURL・モデル・言語を設定。Podcasting 2.0の文字起こしは必要時に取得し、`/search`または`GET /api/v1/transcripts/search`で全文検索できます |
+| 意味検索 / RAG | 設定画面の「Automation & notifications」で埋め込み・回答プロバイダー（`openai`、`openai_compatible`、`ollama`）を設定。`GET /api/v1/semantic/search?q=&mode=hybrid`、`POST /api/v1/semantic/ask`、`GET /api/v1/semantic/status`、管理画面または`POST /api/v1/semantic/reindex`。埋め込みが使えない場合はキーワード検索へフォールバックします |
 
 WebhookはURLから送信先を判定します。ntfyはプレーンテキスト、Gotifyは`title` / `message` / `priority`、Telegramは`chat_id`クエリ付きのBot API URLに`chat_id`と`text`を送り、それ以外は汎用JSONを送信します。
 
