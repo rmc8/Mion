@@ -24,3 +24,14 @@ export function formatBytes(bytes: number): string {
 	if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 	return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
+
+export function formatDate(value: string | null, locale: string): string {
+	if (!value) return '';
+	const date = new Date(value);
+	if (Number.isNaN(date.getTime())) return '';
+	return new Intl.DateTimeFormat(locale === 'ja' ? 'ja-JP' : 'en-US', {
+		year: 'numeric',
+		month: 'short',
+		day: 'numeric'
+	}).format(date);
+}

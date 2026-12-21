@@ -3,12 +3,14 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Badge } from '$lib/components/ui/badge';
+	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { messages, translateError } from '$lib/i18n/index.svelte';
 	import { ApiClientError, apiRequest, authStore, type Podcast, type Tag } from '$lib/api/client.svelte';
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
 	import LayoutGridIcon from '@lucide/svelte/icons/layout-grid';
 	import ListIcon from '@lucide/svelte/icons/list';
 	import XIcon from '@lucide/svelte/icons/x';
+	import HeartIcon from '@lucide/svelte/icons/heart';
 
 	const VIEW_KEY = 'mion-podcasts-view';
 	const t = $derived(messages());
@@ -17,7 +19,9 @@
 	let viewMode = $state<'list' | 'grid'>('list');
 	let selectedCategory = $state<string | null>(null);
 	let selectedTag = $state<string | null>(null);
+	let favoritesOnly = $state(false);
 	let tagInputs = $state<Record<number, string>>({});
+	let refreshingIds = $state<Record<number, boolean>>({});
 	let loading = $state(false);
 	let error = $state<string | null>(null);
 
@@ -31,9 +35,10 @@
 	);
 	const filteredPodcasts = $derived(
 		podcasts.filter((podcast) => {
+			const matchFav = !favoritesOnly || Boolean(podcast.is_favorited);
 			const matchCat = !selectedCategory || (podcast.categories ?? []).includes(selectedCategory);
 			const matchTag = !selectedTag || (podcast.tags ?? []).some((tag) => tag.name === selectedTag);
-			return matchCat && matchTag;
+			return matchFav && matchCat && matchTag;
 		})
 	);
 
@@ -46,23 +51,38 @@
 		}
 	}
 
-	async function load() {
+	async function load(silent = false) {
 		if (!authStore.token) return;
-		loading = true;
+		if (!silent) loading = true;
 		try {
 			podcasts = await apiRequest<Podcast[]>('/api/v1/podcasts');
 		} catch (err) {
 			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
 		} finally {
-			loading = false;
+			if (!silent) loading = false;
 		}
 	}
 
 	async function refresh(id: number) {
+		refreshingIds[id] = true;
 		error = null;
 		try {
 			await apiRequest(`/api/v1/podcasts/${id}/refresh`, { method: 'POST' });
-			await load();
+			await load(true);
+		} catch (err) {
+			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		} finally {
+			refreshingIds[id] = false;
+		}
+	}
+
+	async function toggleFavorite(podcast: Podcast) {
+		const next = !podcast.is_favorited;
+		try {
+			await apiRequest(`/api/v1/podcasts/${podcast.id}/favorite`, {
+				method: next ? 'POST' : 'DELETE'
+			});
+			podcasts = podcasts.map((p) => (p.id === podcast.id ? { ...p, is_favorited: next } : p));
 		} catch (err) {
 			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
 		}
@@ -87,7 +107,7 @@
 				body: JSON.stringify({ name })
 			});
 			tagInputs[podcastId] = '';
-			await load();
+			await load(true);
 		} catch (err) {
 			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
 		}
@@ -96,7 +116,7 @@
 	async function removeTag(podcastId: number, tagId: number) {
 		try {
 			await apiRequest(`/api/v1/podcasts/${podcastId}/tags/${tagId}`, { method: 'DELETE' });
-			await load();
+			await load(true);
 		} catch (err) {
 			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
 		}
@@ -121,6 +141,14 @@
 		</div>
 
 		<div class="flex items-center gap-1">
+			<Button
+				size="sm"
+				variant={favoritesOnly ? 'secondary' : 'ghost'}
+				onclick={() => (favoritesOnly = !favoritesOnly)}
+			>
+				<HeartIcon data-icon="inline-start" class={favoritesOnly ? 'fill-current' : ''} />
+				{t.podcasts.favorites}
+			</Button>
 			<Button
 				size="icon-sm"
 				variant={viewMode === 'list' ? 'secondary' : 'ghost'}
@@ -193,7 +221,17 @@
 	{/if}
 
 	{#if loading}
-		<p class="text-sm text-muted-foreground">{t.common.loading}</p>
+		<div class="flex flex-col divide-y divide-border border-y border-border">
+			{#each [0, 1, 2, 3] as row (row)}
+				<div class="flex items-center gap-3 py-3.5">
+					<Skeleton class="size-12 rounded-md" />
+					<div class="flex flex-1 flex-col gap-2">
+						<Skeleton class="h-4 w-48" />
+						<Skeleton class="h-3 w-28" />
+					</div>
+				</div>
+			{/each}
+		</div>
 	{:else if filteredPodcasts.length === 0}
 		<p class="border-t border-border py-8 text-sm text-muted-foreground">{t.podcasts.empty}</p>
 	{:else if viewMode === 'list'}
@@ -201,23 +239,25 @@
 			{#each filteredPodcasts as podcast (podcast.id)}
 				<li class="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between">
 					<div class="flex min-w-0 items-center gap-3">
-						{#if podcast.image_url}
-							<img
-								src={podcast.image_url}
-								alt=""
-								loading="lazy"
-								class="size-12 shrink-0 rounded-md object-cover"
-							/>
-						{:else}
-							<div class="size-12 shrink-0 rounded-md bg-secondary"></div>
-						{/if}
+						<a href="/podcasts/{podcast.id}" class="flex min-w-0 items-center gap-3 hover:opacity-85">
+							{#if podcast.image_url}
+								<img
+									src={podcast.image_url}
+									alt=""
+									loading="lazy"
+									class="size-12 shrink-0 rounded-md object-cover"
+								/>
+							{:else}
+								<div class="size-12 shrink-0 rounded-md bg-secondary"></div>
+							{/if}
+						</a>
 						<div class="flex min-w-0 flex-col gap-1">
-							<div class="flex items-center gap-2">
+							<a href="/podcasts/{podcast.id}" class="flex items-center gap-2 hover:opacity-85">
 								<span class="truncate text-sm font-medium">{podcast.title}</span>
 								{#if podcast.consecutive_failures > 0}
 									<Badge variant="destructive">{t.podcasts.feedError}</Badge>
 								{/if}
-							</div>
+							</a>
 							<div class="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
 								{#if podcast.author}
 									<span class="truncate">{podcast.author}</span>
@@ -238,6 +278,15 @@
 					</div>
 
 					<div class="flex shrink-0 items-center gap-1.5">
+						<Button
+							size="icon-sm"
+							variant="ghost"
+							onclick={() => void toggleFavorite(podcast)}
+							aria-label={podcast.is_favorited ? t.podcasts.unfavorite : t.podcasts.favorite}
+							aria-pressed={Boolean(podcast.is_favorited)}
+						>
+							<HeartIcon class={podcast.is_favorited ? 'fill-current text-foreground' : 'text-muted-foreground'} />
+						</Button>
 						<form class="flex items-center gap-1" onsubmit={(event) => void addTag(podcast.id, event)}>
 							<Input
 								bind:value={tagInputs[podcast.id]}
@@ -245,8 +294,13 @@
 								class="h-8 w-28 text-xs"
 							/>
 						</form>
-						<Button size="sm" variant="ghost" onclick={() => void refresh(podcast.id)}>
-							<RefreshCwIcon data-icon="inline-start" />
+						<Button
+							size="sm"
+							variant="ghost"
+							disabled={Boolean(refreshingIds[podcast.id])}
+							onclick={() => void refresh(podcast.id)}
+						>
+							<RefreshCwIcon data-icon="inline-start" class={refreshingIds[podcast.id] ? 'animate-spin' : ''} />
 							{t.podcasts.refreshAll}
 						</Button>
 						<Button size="sm" variant="ghost" onclick={() => void unsubscribe(podcast.id)}>
@@ -260,22 +314,39 @@
 		<div class="grid grid-cols-2 gap-x-5 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
 			{#each filteredPodcasts as podcast (podcast.id)}
 				<div class="flex flex-col gap-2">
-					{#if podcast.image_url}
-						<img
-							src={podcast.image_url}
-							alt=""
-							loading="lazy"
-							class="aspect-square w-full rounded-md object-cover"
-						/>
-					{:else}
-						<div class="aspect-square w-full rounded-md bg-secondary"></div>
-					{/if}
-					<div class="flex flex-col gap-0.5">
-						<span class="truncate text-sm font-medium">{podcast.title}</span>
-						{#if podcast.author}
-							<span class="truncate text-xs text-muted-foreground">{podcast.author}</span>
+					<a href="/podcasts/{podcast.id}" class="flex flex-col gap-2 hover:opacity-85">
+						{#if podcast.image_url}
+							<img
+								src={podcast.image_url}
+								alt=""
+								loading="lazy"
+								class="aspect-square w-full rounded-md object-cover"
+							/>
+						{:else}
+							<div class="aspect-square w-full rounded-md bg-secondary"></div>
 						{/if}
-					</div>
+						<div class="flex items-start justify-between gap-2">
+							<div class="flex min-w-0 flex-col gap-0.5">
+								<span class="truncate text-sm font-medium">{podcast.title}</span>
+								{#if podcast.author}
+									<span class="truncate text-xs text-muted-foreground">{podcast.author}</span>
+								{/if}
+							</div>
+							<button
+								type="button"
+								onclick={(event) => {
+									event.preventDefault();
+									event.stopPropagation();
+									void toggleFavorite(podcast);
+								}}
+								aria-label={podcast.is_favorited ? t.podcasts.unfavorite : t.podcasts.favorite}
+								aria-pressed={Boolean(podcast.is_favorited)}
+								class="shrink-0 p-0.5 text-muted-foreground hover:text-foreground"
+							>
+								<HeartIcon class="size-4 {podcast.is_favorited ? 'fill-current text-foreground' : ''}" />
+							</button>
+						</div>
+					</a>
 					{#if (podcast.tags ?? []).length > 0}
 						<div class="flex flex-wrap gap-1">
 							{#each podcast.tags as tag (tag.id)}

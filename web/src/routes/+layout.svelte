@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { Separator } from '$lib/components/ui/separator';
 	import { Button } from '$lib/components/ui/button';
+	import { Slider } from '$lib/components/ui/slider';
 	import { i18n, messages } from '$lib/i18n/index.svelte';
 	import { applyTheme, themeState } from '$lib/theme.svelte';
 	import { apiRequest, authStore, setAuthToken, type User } from '$lib/api/client.svelte';
@@ -156,13 +157,13 @@
 
 			{#if player.current}
 				<div class="hidden w-48 items-center md:flex">
-					<input
-						type="range"
-						min="0"
-						max={Math.max(player.duration, 1)}
+					<Slider
+						type="single"
 						value={player.position}
-						oninput={(event) => seekTo(Number((event.currentTarget as HTMLInputElement).value))}
-						class="h-1 w-full cursor-pointer accent-primary"
+						min={0}
+						max={Math.max(player.duration, 1)}
+						step={1}
+						onValueChange={(value) => seekTo(value)}
 						aria-label="Seek"
 					/>
 				</div>

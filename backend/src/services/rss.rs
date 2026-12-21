@@ -353,25 +353,80 @@ pub fn parse_duration_seconds(raw: &str) -> Option<i64> {
     (0..=MAX_DURATION_SECONDS).contains(&total).then_some(total)
 }
 
-/// Removes HTML tags and collapses excessive whitespace for plain-text previews and search.
+/// Removes HTML tags, decodes common entities, and preserves paragraph/line breaks
+/// for readable plain-text display and search.
 #[must_use]
 pub fn strip_html_tags(input: &str) -> String {
-    let mut output = String::with_capacity(input.len());
+    let mut raw = String::with_capacity(input.len());
     let mut inside_tag = false;
+    let mut tag_buf = String::new();
 
     for ch in input.chars() {
         match ch {
-            '<' => inside_tag = true,
-            '>' => {
-                inside_tag = false;
-                output.push(' ');
+            '<' => {
+                inside_tag = true;
+                tag_buf.clear();
             }
-            _ if !inside_tag => output.push(ch),
-            _ => {}
+            '>' if inside_tag => {
+                inside_tag = false;
+                let tag = tag_buf.trim().to_ascii_lowercase();
+                let name = tag
+                    .split_whitespace()
+                    .next()
+                    .unwrap_or("")
+                    .trim_end_matches('/');
+                if name == "br"
+                    || matches!(
+                        name,
+                        "/p" | "/div" | "/li" | "/h1" | "/h2" | "/h3" | "/h4" | "/h5" | "/h6" | "/blockquote" | "/tr"
+                    )
+                {
+                    raw.push('\n');
+                } else if name == "li" {
+                    raw.push_str("• ");
+                } else {
+                    raw.push(' ');
+                }
+            }
+            _ if inside_tag => tag_buf.push(ch),
+            '\r' => {}
+            _ => raw.push(ch),
         }
     }
 
-    output.split_whitespace().collect::<Vec<_>>().join(" ")
+    let decoded = decode_html_entities(&raw);
+    let mut lines: Vec<String> = Vec::new();
+    let mut empty_run = 0usize;
+
+    for line in decoded.split('\n') {
+        let normalized = line.split_whitespace().collect::<Vec<_>>().join(" ");
+        if normalized.is_empty() {
+            if !lines.is_empty() && empty_run < 1 {
+                lines.push(String::new());
+                empty_run += 1;
+            }
+        } else {
+            empty_run = 0;
+            lines.push(normalized);
+        }
+    }
+
+    while lines.last().is_some_and(String::is_empty) {
+        lines.pop();
+    }
+
+    lines.join("\n")
+}
+
+fn decode_html_entities(input: &str) -> String {
+    input
+        .replace("&nbsp;", " ")
+        .replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&apos;", "'")
 }
 
 #[cfg(test)]
@@ -431,10 +486,14 @@ mod tests {
     }
 
     #[test]
-    fn strip_html_tags_should_remove_markup_and_normalize_spaces() {
+    fn strip_html_tags_should_remove_markup_and_preserve_line_breaks() {
         assert_eq!(
             strip_html_tags("<p>First<br/>line</p>\n  <a href=\"x\">link</a>"),
-            "First line link"
+            "First\nline\n\nlink"
+        );
+        assert_eq!(
+            strip_html_tags("<p>One &amp; two</p><p>Three</p><ul><li>Item</li></ul>"),
+            "One & two\nThree\n• Item"
         );
     }
 }

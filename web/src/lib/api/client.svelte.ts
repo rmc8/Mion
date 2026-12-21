@@ -21,6 +21,21 @@ export interface Tag {
 	name: string;
 }
 
+export interface PodcastSetting {
+	auto_download: boolean;
+	auto_queue_mode: 'none' | 'play_next' | 'append';
+	playback_speed: number;
+	skip_intro_seconds: number;
+	skip_outro_seconds: number;
+	resume_rewind_seconds: number;
+}
+
+export interface PodcastDetailResponse {
+	podcast: Podcast;
+	settings: PodcastSetting;
+	is_favorited?: boolean;
+}
+
 export interface Podcast {
 	id: number;
 	rss_url: string;
@@ -29,6 +44,7 @@ export interface Podcast {
 	description_plain: string | null;
 	categories: string[];
 	tags: Tag[];
+	is_favorited?: boolean;
 	image_url: string | null;
 	consecutive_failures: number;
 	last_error: string | null;
@@ -41,11 +57,18 @@ export interface Episode {
 	podcast_title?: string | null;
 	guid: string;
 	title: string;
+	description?: string | null;
 	description_plain: string | null;
 	audio_url: string;
 	media_type: string | null;
+	file_size_bytes?: number | null;
 	duration_seconds: number | null;
+	episode_number?: number | null;
+	season_number?: number | null;
 	image_url: string | null;
+	chapters_url?: string | null;
+	chapters_type?: string | null;
+	is_favorited?: boolean;
 	published_at: string | null;
 }
 
@@ -189,4 +212,37 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
 		return undefined as T;
 	}
 	return (await res.json()) as T;
+}
+
+export async function apiRequestWithTotal<T>(
+	path: string,
+	init: RequestInit = {}
+): Promise<{ data: T; total: number }> {
+	const headers = new Headers(init.headers);
+	if (init.body && !headers.has('Content-Type')) {
+		headers.set('Content-Type', 'application/json');
+	}
+	if (authStore.token) {
+		headers.set('X-API-Key', authStore.token);
+	}
+
+	const res = await fetch(path, { ...init, headers });
+	if (!res.ok) {
+		let code = res.status === 401 ? 'UNAUTHORIZED' : 'NETWORK_ERROR';
+		let message = `HTTP ${res.status}`;
+		try {
+			const body = await res.json();
+			if (typeof body.error_code === 'string') code = body.error_code;
+			if (typeof body.message === 'string') message = body.message;
+		} catch {
+			// ignore non-json errors
+		}
+		throw new ApiClientError(res.status, code, message);
+	}
+
+	const data = (await res.json()) as T;
+	const rawTotal = res.headers.get('X-Total-Count');
+	const parsed = rawTotal !== null ? Number(rawTotal) : NaN;
+	const total = Number.isFinite(parsed) && parsed >= 0 ? parsed : Array.isArray(data) ? data.length : 0;
+	return { data, total };
 }

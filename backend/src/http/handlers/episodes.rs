@@ -1,9 +1,11 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
+use axum::http::HeaderValue;
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::models::{Episode, Podcast, Subscription, User};
+use crate::models::{Episode, FavoriteEpisode, Podcast, Subscription, User};
+use crate::services::rss;
 use crate::support::api_error::ApiError;
 
 const DEFAULT_LIMIT: u64 = 50;
@@ -13,14 +15,23 @@ const MAX_LIMIT: u64 = 100;
 pub struct EpisodeQuery {
     pub podcast_id: Option<u64>,
     pub q: Option<String>,
+    pub sort: Option<String>,
+    pub favorite: Option<bool>,
     pub limit: Option<u64>,
     pub offset: Option<u64>,
+}
+
+fn with_total_header(mut response: Response, total: u64) -> Response {
+    if let Ok(value) = HeaderValue::from_str(&total.to_string()) {
+        response.headers_mut().insert("x-total-count", value);
+    }
+    response
 }
 
 pub async fn index(
     Authenticated(user): Authenticated<User>,
     Query(filters): Query<EpisodeQuery>,
-) -> laravel::Result<Json<Vec<serde_json::Value>>> {
+) -> laravel::Result<Response> {
     let subs = Subscription::query()
         .filter(Subscription::user_id.eq(user.id) & Subscription::deleted_at.is_null())
         .get()
@@ -32,20 +43,71 @@ pub async fn index(
     }
 
     if allowed_ids.is_empty() {
-        return Ok(Json(Vec::new()));
+        return Ok(with_total_header(
+            Json(Vec::<serde_json::Value>::new()).into_response(),
+            0,
+        ));
+    }
+
+    let favorite_ids: HashSet<u64> = FavoriteEpisode::query()
+        .filter(FavoriteEpisode::user_id.eq(user.id))
+        .get()
+        .await?
+        .into_iter()
+        .map(|fav| fav.episode_id)
+        .collect();
+
+    let only_favorites = filters.favorite.unwrap_or(false);
+    let fav_list: Vec<u64> = favorite_ids.iter().copied().collect();
+    if only_favorites && fav_list.is_empty() {
+        return Ok(with_total_header(
+            Json(Vec::<serde_json::Value>::new()).into_response(),
+            0,
+        ));
     }
 
     let limit = filters.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT);
     let offset = filters.offset.unwrap_or(0);
+    let search = filters
+        .q
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
 
-    let mut query = Episode::query()
-        .filter(Episode::podcast_id.is_in(allowed_ids.clone()))
-        .order_by(Episode::published_at.desc())
-        .order_by(Episode::id.desc());
-
-    if let Some(search) = filters.q.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
-        query = query.filter(Episode::title.contains(search));
+    let mut count_query = Episode::query().filter(Episode::podcast_id.is_in(allowed_ids.clone()));
+    if only_favorites {
+        count_query = count_query.filter(Episode::id.is_in(fav_list.clone()));
     }
+    if let Some(term) = search {
+        count_query = count_query.filter(Episode::title.contains(term) | Episode::description_plain.contains(term));
+    }
+    let total = count_query.count().await?;
+
+    let mut query = Episode::query().filter(Episode::podcast_id.is_in(allowed_ids.clone()));
+    if only_favorites {
+        query = query.filter(Episode::id.is_in(fav_list));
+    }
+    if let Some(term) = search {
+        query = query.filter(Episode::title.contains(term) | Episode::description_plain.contains(term));
+    }
+
+    query = match filters.sort.as_deref() {
+        Some("oldest") => query
+            .order_by(Episode::published_at.asc())
+            .order_by(Episode::id.asc()),
+        Some("longest") => query
+            .order_by(Episode::duration_seconds.desc())
+            .order_by(Episode::id.desc()),
+        Some("shortest") => query
+            .order_by(Episode::duration_seconds.asc())
+            .order_by(Episode::id.asc()),
+        Some("title") => query
+            .order_by(Episode::title.asc())
+            .order_by(Episode::id.asc()),
+        _ => query
+            .order_by(Episode::published_at.desc())
+            .order_by(Episode::id.desc()),
+    };
 
     let episodes = query.limit(limit).offset(offset).get().await?;
     let podcasts: HashMap<u64, Podcast> = Podcast::query()
@@ -56,7 +118,7 @@ pub async fn index(
         .map(|podcast| (podcast.id, podcast))
         .collect();
 
-    let payload = episodes
+    let payload: Vec<serde_json::Value> = episodes
         .into_iter()
         .map(|episode| {
             let podcast = podcasts.get(&episode.podcast_id);
@@ -64,6 +126,7 @@ pub async fn index(
                 .image_url
                 .as_deref()
                 .or_else(|| podcast.and_then(|p| p.image_url.as_deref()));
+            let is_favorited = favorite_ids.contains(&episode.id);
 
             json!({
                 "id": episode.id,
@@ -82,6 +145,7 @@ pub async fn index(
                 "image_url": artwork,
                 "chapters_url": episode.chapters_url,
                 "chapters_type": episode.chapters_type,
+                "is_favorited": is_favorited,
                 "published_at": episode.published_at,
                 "created_at": episode.created_at,
                 "updated_at": episode.updated_at,
@@ -89,7 +153,7 @@ pub async fn index(
         })
         .collect();
 
-    Ok(Json(payload))
+    Ok(with_total_header(Json(payload).into_response(), total))
 }
 
 pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<u64>) -> laravel::Result<Response> {
@@ -109,5 +173,29 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<u
         return Ok(ApiError::not_found("Episode not found.").into_response());
     }
 
-    Ok(Json(episode).into_response())
+    let is_favorited =
+        FavoriteEpisode::first_where(FavoriteEpisode::user_id.eq(user.id) & FavoriteEpisode::episode_id.eq(id))
+            .await?
+            .is_some();
+
+    let podcast = Podcast::find(episode.podcast_id).await?;
+    let artwork = episode
+        .image_url
+        .as_deref()
+        .or_else(|| podcast.as_ref().and_then(|p| p.image_url.as_deref()));
+
+    let mut value = serde_json::to_value(&episode).unwrap_or_else(|_| json!({}));
+    if let Some(obj) = value.as_object_mut() {
+        obj.insert("is_favorited".to_string(), json!(is_favorited));
+        obj.insert(
+            "podcast_title".to_string(),
+            json!(podcast.as_ref().map(|p| p.title.as_str())),
+        );
+        obj.insert("image_url".to_string(), json!(artwork));
+        if let Some(raw_desc) = episode.description.as_deref() {
+            obj.insert("description_plain".to_string(), json!(rss::strip_html_tags(raw_desc)));
+        }
+    }
+
+    Ok(Json(value).into_response())
 }

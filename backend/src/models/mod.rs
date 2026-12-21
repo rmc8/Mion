@@ -1,6 +1,8 @@
 mod api_key;
 mod episode;
 mod episode_file;
+mod favorite_episode;
+mod favorite_podcast;
 mod invite;
 mod listening_event;
 mod playback_position;
@@ -17,6 +19,8 @@ mod user;
 pub use api_key::ApiKey;
 pub use episode::Episode;
 pub use episode_file::EpisodeFile;
+pub use favorite_episode::FavoriteEpisode;
+pub use favorite_podcast::FavoritePodcast;
 pub use invite::Invite;
 pub use listening_event::ListeningEvent;
 pub use playback_position::PlaybackPosition;

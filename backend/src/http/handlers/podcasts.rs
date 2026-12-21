@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use laravel::config::Section;
 use laravel::db;
@@ -9,8 +9,8 @@ use serde_json::json;
 
 use crate::config::mion::Mion;
 use crate::models::{
-    AUTO_QUEUE_APPEND, AUTO_QUEUE_NONE, AUTO_QUEUE_PLAY_NEXT, Episode, Podcast, PodcastSetting, PodcastTag,
-    Subscription, Tag, User,
+    AUTO_QUEUE_APPEND, AUTO_QUEUE_NONE, AUTO_QUEUE_PLAY_NEXT, Episode, FavoritePodcast, Podcast, PodcastSetting,
+    PodcastTag, Subscription, Tag, User,
 };
 use crate::services::rss::{self, FeedError, FetchOutcome, ParsedEpisode, ParsedFeed};
 use crate::support::api_error::ApiError;
@@ -76,6 +76,14 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         }
     }
 
+    let favorite_ids: HashSet<u64> = FavoritePodcast::query()
+        .filter(FavoritePodcast::user_id.eq(user.id))
+        .get()
+        .await?
+        .into_iter()
+        .map(|fav| fav.podcast_id)
+        .collect();
+
     let payload = podcasts
         .into_iter()
         .map(|podcast| {
@@ -86,6 +94,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
                 .unwrap_or_default();
             let mut tags = tags_by_podcast.remove(&podcast.id).unwrap_or_default();
             tags.sort_by(|a, b| a.name.cmp(&b.name));
+            let is_favorited = favorite_ids.contains(&podcast.id);
 
             json!({
                 "id": podcast.id,
@@ -95,6 +104,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
                 "description_plain": podcast.description_plain,
                 "categories": categories,
                 "tags": tags,
+                "is_favorited": is_favorited,
                 "image_url": podcast.image_url,
                 "language": podcast.language,
                 "consecutive_failures": podcast.consecutive_failures,
@@ -180,10 +190,20 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<u
     };
 
     let settings = ensure_podcast_setting(user.id, id).await?;
+    let is_favorited =
+        FavoritePodcast::first_where(FavoritePodcast::user_id.eq(user.id) & FavoritePodcast::podcast_id.eq(id))
+            .await?
+            .is_some();
+
+    let mut podcast_value = serde_json::to_value(&podcast).unwrap_or_else(|_| json!({}));
+    if let (Some(obj), Some(raw_desc)) = (podcast_value.as_object_mut(), podcast.description.as_deref()) {
+        obj.insert("description_plain".to_string(), json!(rss::strip_html_tags(raw_desc)));
+    }
 
     Ok(Json(json!({
-        "podcast": podcast,
+        "podcast": podcast_value,
         "settings": settings,
+        "is_favorited": is_favorited,
     }))
     .into_response())
 }

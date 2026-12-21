@@ -1,0 +1,621 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import * as Tabs from '$lib/components/ui/tabs';
+	import * as Select from '$lib/components/ui/select';
+	import { Button } from '$lib/components/ui/button';
+	import { Input } from '$lib/components/ui/input';
+	import { Label } from '$lib/components/ui/label';
+	import { Switch } from '$lib/components/ui/switch';
+	import { Skeleton } from '$lib/components/ui/skeleton';
+	import { i18n, messages, translateError } from '$lib/i18n/index.svelte';
+	import {
+		ApiClientError,
+		apiRequest,
+		apiRequestWithTotal,
+		authStore,
+		type Episode,
+		type Podcast,
+		type PodcastDetailResponse,
+		type PodcastSetting
+	} from '$lib/api/client.svelte';
+	import { player, playEpisode } from '$lib/stores/player.svelte';
+	import { formatDate, formatDuration } from '$lib/utils/format';
+	import PlayIcon from '@lucide/svelte/icons/play';
+	import ListPlusIcon from '@lucide/svelte/icons/list-plus';
+	import DownloadIcon from '@lucide/svelte/icons/download';
+	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
+	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+	import SearchIcon from '@lucide/svelte/icons/search';
+	import XIcon from '@lucide/svelte/icons/x';
+	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
+	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
+	import HeartIcon from '@lucide/svelte/icons/heart';
+
+	const PAGE_SIZE = 20;
+
+	const t = $derived(messages());
+	const podcastId = $derived(Number(page.params.id));
+
+	let podcast = $state<Podcast | null>(null);
+	let podcastFavorited = $state(false);
+	let episodes = $state<Episode[]>([]);
+	let showEpisodeCount = $state(0);
+	let filteredTotal = $state(0);
+	let searchInput = $state('');
+	let appliedQuery = $state('');
+	let sortOrder = $state<'newest' | 'oldest' | 'longest' | 'shortest' | 'title'>('newest');
+	let favoritesOnly = $state(false);
+	let currentPage = $state(1);
+	let episodesLoading = $state(false);
+	let setting = $state<PodcastSetting>({
+		auto_download: false,
+		auto_queue_mode: 'none',
+		playback_speed: 1,
+		skip_intro_seconds: 0,
+		skip_outro_seconds: 0,
+		resume_rewind_seconds: 3
+	});
+	let loading = $state(true);
+	let refreshing = $state(false);
+	let savedNotice = $state(false);
+	let error = $state<string | null>(null);
+	let descriptionExpanded = $state(false);
+	let episodesTopEl = $state<HTMLDivElement | null>(null);
+
+	const canToggleDescription = $derived(
+		Boolean(
+			podcast?.description_plain &&
+				(podcast.description_plain.length > 140 || podcast.description_plain.includes('\n'))
+		)
+	);
+
+	const totalPages = $derived(Math.max(1, Math.ceil(filteredTotal / PAGE_SIZE)));
+	const rangeStart = $derived(filteredTotal === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1);
+	const rangeEnd = $derived(Math.min(filteredTotal, currentPage * PAGE_SIZE));
+	const sortOptions = $derived([
+		{ value: 'newest', label: t.podcasts.sortNewest },
+		{ value: 'oldest', label: t.podcasts.sortOldest },
+		{ value: 'longest', label: t.podcasts.sortLongest },
+		{ value: 'shortest', label: t.podcasts.sortShortest },
+		{ value: 'title', label: t.podcasts.sortTitle }
+	]);
+	const autoQueueOptions = $derived([
+		{ value: 'none', label: 'OFF' },
+		{ value: 'play_next', label: t.home.playNext },
+		{ value: 'append', label: t.home.addToQueue }
+	]);
+	const sortLabel = $derived(sortOptions.find((o) => o.value === sortOrder)?.label ?? t.podcasts.sortNewest);
+	const autoQueueLabel = $derived(autoQueueOptions.find((o) => o.value === setting.auto_queue_mode)?.label ?? 'OFF');
+
+	async function fetchEpisodes(silent = false) {
+		if (!authStore.token || !Number.isFinite(podcastId)) return;
+		if (!silent) episodesLoading = true;
+		error = null;
+		try {
+			const params = new URLSearchParams({
+				podcast_id: String(podcastId),
+				limit: String(PAGE_SIZE),
+				offset: String((currentPage - 1) * PAGE_SIZE),
+				sort: sortOrder
+			});
+			if (appliedQuery) {
+				params.set('q', appliedQuery);
+			}
+			if (favoritesOnly) {
+				params.set('favorite', 'true');
+			}
+			const result = await apiRequestWithTotal<Episode[]>(`/api/v1/episodes?${params.toString()}`);
+			episodes = result.data;
+			filteredTotal = result.total;
+			if (!appliedQuery && !favoritesOnly) {
+				showEpisodeCount = result.total;
+			}
+		} catch (err) {
+			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		} finally {
+			if (!silent) episodesLoading = false;
+		}
+	}
+
+	async function load(silent = false) {
+		if (!authStore.token || !Number.isFinite(podcastId)) {
+			loading = false;
+			return;
+		}
+		if (!silent) loading = true;
+		error = null;
+		try {
+			const [detail] = await Promise.all([
+				apiRequest<PodcastDetailResponse>(`/api/v1/podcasts/${podcastId}`),
+				fetchEpisodes(silent)
+			]);
+			podcast = detail.podcast;
+			setting = detail.settings;
+			podcastFavorited = Boolean(detail.is_favorited);
+		} catch (err) {
+			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		} finally {
+			if (!silent) loading = false;
+		}
+	}
+
+	async function refreshFeed() {
+		refreshing = true;
+		error = null;
+		try {
+			await apiRequest(`/api/v1/podcasts/${podcastId}/refresh`, { method: 'POST' });
+			await load(true);
+		} catch (err) {
+			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		} finally {
+			refreshing = false;
+		}
+	}
+
+	function handleSearchSubmit(event: SubmitEvent) {
+		event.preventDefault();
+		appliedQuery = searchInput.trim();
+		currentPage = 1;
+		void fetchEpisodes();
+	}
+
+	function clearSearch() {
+		searchInput = '';
+		appliedQuery = '';
+		currentPage = 1;
+		void fetchEpisodes();
+	}
+
+	function handleSortChange() {
+		currentPage = 1;
+		void fetchEpisodes();
+	}
+
+	function toggleFavoritesFilter() {
+		favoritesOnly = !favoritesOnly;
+		currentPage = 1;
+		void fetchEpisodes();
+	}
+
+	async function togglePodcastFavorite() {
+		const next = !podcastFavorited;
+		try {
+			await apiRequest(`/api/v1/podcasts/${podcastId}/favorite`, {
+				method: next ? 'POST' : 'DELETE'
+			});
+			podcastFavorited = next;
+		} catch (err) {
+			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		}
+	}
+
+	async function toggleEpisodeFavorite(episode: Episode) {
+		const next = !episode.is_favorited;
+		try {
+			await apiRequest(`/api/v1/episodes/${episode.id}/favorite`, {
+				method: next ? 'POST' : 'DELETE'
+			});
+			if (!next && favoritesOnly) {
+				await fetchEpisodes();
+			} else {
+				episodes = episodes.map((e) => (e.id === episode.id ? { ...e, is_favorited: next } : e));
+			}
+		} catch (err) {
+			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		}
+	}
+
+	function goToPage(next: number, scrollToTop = false) {
+		const clamped = Math.max(1, Math.min(totalPages, next));
+		if (clamped === currentPage) return;
+		currentPage = clamped;
+		if (scrollToTop) {
+			episodesTopEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		}
+		void fetchEpisodes();
+	}
+
+	async function enqueue(episodeId: number) {
+		await apiRequest('/api/v1/queue', {
+			method: 'POST',
+			body: JSON.stringify({ episode_id: episodeId, mode: 'play_next' })
+		});
+	}
+
+	async function downloadEpisode(episodeId: number) {
+		error = null;
+		try {
+			await apiRequest(`/api/v1/episodes/${episodeId}/download`, { method: 'POST' });
+		} catch (err) {
+			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		}
+	}
+
+	async function saveSettings(event: SubmitEvent) {
+		event.preventDefault();
+		savedNotice = false;
+		error = null;
+		try {
+			const updated = await apiRequest<PodcastSetting>(`/api/v1/podcasts/${podcastId}/settings`, {
+				method: 'PATCH',
+				body: JSON.stringify(setting)
+			});
+			setting = updated;
+			savedNotice = true;
+		} catch (err) {
+			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		}
+	}
+
+	onMount(() => {
+		void load();
+	});
+</script>
+
+{#snippet pager(scrollToTop: boolean)}
+	<div class="flex flex-wrap items-center justify-center gap-3 text-xs text-muted-foreground">
+		{#if totalPages > 1}
+			<Button
+				size="sm"
+				variant="outline"
+				disabled={currentPage <= 1 || episodesLoading}
+				onclick={() => goToPage(currentPage - 1, scrollToTop)}
+			>
+				<ChevronLeftIcon data-icon="inline-start" />
+				{t.podcasts.prevPage}
+			</Button>
+			<span class="px-1 font-mono tabular-nums">{currentPage} / {totalPages}</span>
+			<Button
+				size="sm"
+				variant="outline"
+				disabled={currentPage >= totalPages || episodesLoading}
+				onclick={() => goToPage(currentPage + 1, scrollToTop)}
+			>
+				{t.podcasts.nextPage}
+				<ChevronRightIcon data-icon="inline-end" />
+			</Button>
+		{/if}
+		<span class="font-mono tabular-nums">
+			{rangeStart}–{rangeEnd} / {i18n.locale === 'ja' ? `${filteredTotal}${t.common.episodes}` : `${filteredTotal} ${t.common.episodes}`}
+		</span>
+	</div>
+{/snippet}
+
+<div class="flex flex-col gap-6">
+	<a
+		href="/podcasts"
+		class="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+	>
+		<ArrowLeftIcon class="size-4" />
+		<span>{t.podcasts.backToList}</span>
+	</a>
+
+	{#if loading}
+		<div class="flex flex-col gap-6">
+			<div class="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row">
+				<Skeleton class="size-24 rounded-md sm:size-28" />
+				<div class="flex flex-1 flex-col gap-2">
+					<Skeleton class="h-7 w-1/2" />
+					<Skeleton class="h-4 w-32" />
+					<Skeleton class="h-4 w-full max-w-xl" />
+				</div>
+			</div>
+			<div class="flex flex-col divide-y divide-border border-y border-border">
+				{#each [0, 1, 2, 3, 4] as row (row)}
+					<div class="flex items-center gap-3 py-3">
+						<Skeleton class="h-4 w-3/5" />
+						<Skeleton class="ml-auto h-4 w-16" />
+					</div>
+				{/each}
+			</div>
+		</div>
+	{:else if error && !podcast}
+		<p class="text-sm text-destructive">{error}</p>
+	{:else if podcast}
+		<div class="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-start">
+			{#if podcast.image_url}
+				<img
+					src={podcast.image_url}
+					alt=""
+					class="size-24 shrink-0 rounded-md object-cover sm:size-28"
+				/>
+			{:else}
+				<div class="size-24 shrink-0 rounded-md bg-secondary sm:size-28"></div>
+			{/if}
+
+			<div class="flex min-w-0 flex-1 flex-col gap-2">
+				<div class="flex flex-wrap items-start justify-between gap-2">
+					<div class="flex min-w-0 flex-col gap-0.5">
+						<h1 class="text-2xl font-semibold tracking-tight">{podcast.title}</h1>
+						{#if podcast.author}
+							<p class="text-sm text-muted-foreground">{podcast.author}</p>
+						{/if}
+					</div>
+					<div class="flex items-center gap-1.5">
+						<Button
+							size="sm"
+							variant={podcastFavorited ? 'secondary' : 'outline'}
+							onclick={() => void togglePodcastFavorite()}
+							aria-pressed={podcastFavorited}
+						>
+							<HeartIcon data-icon="inline-start" class={podcastFavorited ? 'fill-current' : ''} />
+							{podcastFavorited ? t.podcasts.unfavorite : t.podcasts.favorite}
+						</Button>
+						<Button size="sm" variant="outline" disabled={refreshing} onclick={refreshFeed}>
+							<RefreshCwIcon data-icon="inline-start" class={refreshing ? 'animate-spin' : ''} />
+							{t.podcasts.refreshAll}
+						</Button>
+					</div>
+				</div>
+
+				{#if podcast.description_plain}
+					<div class="flex flex-col items-start gap-1">
+						<p
+							class={descriptionExpanded
+								? 'whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground'
+								: 'line-clamp-3 text-sm leading-relaxed text-muted-foreground'}
+						>
+							{podcast.description_plain}
+						</p>
+						{#if canToggleDescription}
+							<Button
+								size="sm"
+								variant="link"
+								class="h-auto p-0 text-xs"
+								aria-expanded={descriptionExpanded}
+								onclick={() => (descriptionExpanded = !descriptionExpanded)}
+							>
+								{descriptionExpanded ? t.podcasts.showLess : t.podcasts.showMore}
+							</Button>
+						{/if}
+					</div>
+				{/if}
+			</div>
+		</div>
+
+		{#if error}
+			<p class="text-sm text-destructive">{error}</p>
+		{/if}
+
+		<Tabs.Root value="episodes" class="flex flex-col gap-4">
+			<Tabs.List class="w-fit">
+				<Tabs.Trigger value="episodes">
+					{t.podcasts.tabEpisodes}
+					<span class="ml-1.5 font-mono text-xs text-muted-foreground tabular-nums">
+						{i18n.locale === 'ja' ? `${showEpisodeCount}${t.common.episodes}` : `${showEpisodeCount} ${t.common.episodes}`}
+					</span>
+				</Tabs.Trigger>
+				<Tabs.Trigger value="settings">{t.podcasts.tabSettings}</Tabs.Trigger>
+			</Tabs.List>
+
+			<Tabs.Content value="episodes" class="flex flex-col gap-4">
+				<div bind:this={episodesTopEl} class="flex flex-col gap-2 scroll-mt-4 sm:flex-row sm:items-center sm:justify-between">
+					<form class="flex min-w-0 flex-1 items-center gap-2 sm:max-w-sm" onsubmit={handleSearchSubmit}>
+						<div class="relative flex-1">
+							<SearchIcon class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+							<Input
+								type="search"
+								placeholder={t.podcasts.searchEpisodesPlaceholder}
+								class="pl-8 pr-8"
+								bind:value={searchInput}
+							/>
+							{#if searchInput || appliedQuery}
+								<button
+									type="button"
+									onclick={clearSearch}
+									class="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+									aria-label={t.podcasts.clearSearch}
+								>
+									<XIcon class="size-4" />
+								</button>
+							{/if}
+						</div>
+						<Button type="submit" size="sm" variant="outline">{t.podcasts.searchButton}</Button>
+					</form>
+
+					<div class="flex items-center gap-2">
+						<Button
+							size="sm"
+							variant={favoritesOnly ? 'secondary' : 'outline'}
+							onclick={toggleFavoritesFilter}
+							aria-pressed={favoritesOnly}
+						>
+							<HeartIcon data-icon="inline-start" class={favoritesOnly ? 'fill-current' : ''} />
+							{t.podcasts.favorites}
+						</Button>
+						<Select.Root
+							type="single"
+							value={sortOrder}
+							onValueChange={(value) => {
+								sortOrder = value as typeof sortOrder;
+								handleSortChange();
+							}}
+						>
+							<Select.Trigger class="w-36" aria-label="Sort episodes">
+								{sortLabel}
+							</Select.Trigger>
+							<Select.Content>
+								<Select.Group>
+									{#each sortOptions as opt (opt.value)}
+										<Select.Item value={opt.value} label={opt.label} />
+									{/each}
+								</Select.Group>
+							</Select.Content>
+						</Select.Root>
+					</div>
+				</div>
+
+				{#if !episodesLoading && episodes.length > 0 && totalPages > 1}
+					{@render pager(false)}
+				{/if}
+
+				{#if episodesLoading}
+					<div class="flex flex-col divide-y divide-border border-y border-border">
+						{#each [0, 1, 2, 3, 4] as row (row)}
+							<div class="flex items-center gap-3 py-3.5">
+								<Skeleton class="h-4 w-3/5" />
+								<Skeleton class="ml-auto h-4 w-16" />
+							</div>
+						{/each}
+					</div>
+				{:else if episodes.length === 0}
+					<p class="border-t border-border py-8 text-sm text-muted-foreground">
+						{appliedQuery ? t.podcasts.noMatchingEpisodes : t.home.noEpisodes}
+					</p>
+				{:else}
+					<ul class="divide-y divide-border border-y border-border">
+						{#each episodes as episode (episode.id)}
+							<li class="flex items-center justify-between gap-4 py-3 transition-colors hover:bg-muted/40">
+								<div class="flex min-w-0 items-center gap-3">
+									<span
+										class="size-2 shrink-0 rounded-full {player.current?.id === episode.id
+											? 'bg-primary'
+											: 'bg-transparent'}"
+										aria-hidden="true"
+									></span>
+									<div class="flex min-w-0 flex-col gap-0.5">
+										<a href="/episodes/{episode.id}" class="truncate text-sm font-medium hover:underline">
+											{episode.title}
+										</a>
+										<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+											{#if episode.published_at}
+												<span class="tabular-nums">{formatDate(episode.published_at, i18n.locale)}</span>
+											{/if}
+											{#if episode.duration_seconds}
+												<span class="font-mono tabular-nums">
+													{formatDuration(episode.duration_seconds)}
+												</span>
+											{/if}
+										</div>
+									</div>
+								</div>
+
+								<div class="flex shrink-0 items-center gap-1">
+									<Button
+										size="icon-sm"
+										variant="ghost"
+										onclick={() => void toggleEpisodeFavorite(episode)}
+										aria-label={episode.is_favorited ? t.podcasts.unfavorite : t.podcasts.favorite}
+										aria-pressed={Boolean(episode.is_favorited)}
+									>
+										<HeartIcon class={episode.is_favorited ? 'fill-current text-foreground' : 'text-muted-foreground'} />
+									</Button>
+									<Button size="sm" variant="ghost" onclick={() => playEpisode(episode)}>
+										<PlayIcon data-icon="inline-start" />
+										{t.common.play}
+									</Button>
+									<Button
+										size="icon-sm"
+										variant="ghost"
+										onclick={() => void enqueue(episode.id)}
+										aria-label={t.home.playNext}
+									>
+										<ListPlusIcon />
+									</Button>
+									<Button
+										size="icon-sm"
+										variant="ghost"
+										onclick={() => void downloadEpisode(episode.id)}
+										aria-label={t.home.download}
+									>
+										<DownloadIcon />
+									</Button>
+								</div>
+							</li>
+						{/each}
+					</ul>
+
+					<div class="pt-1">
+						{@render pager(true)}
+					</div>
+				{/if}
+			</Tabs.Content>
+
+			<Tabs.Content value="settings">
+				<form class="flex max-w-lg flex-col divide-y divide-border border-y border-border" onsubmit={saveSettings}>
+					<div class="flex items-center justify-between gap-4 py-3.5">
+						<Label for="ps-speed">{t.settings.playbackSpeed}</Label>
+						<Input
+							id="ps-speed"
+							type="number"
+							step="0.05"
+							min="0.5"
+							max="3"
+							class="w-24 font-mono tabular-nums"
+							bind:value={setting.playback_speed}
+						/>
+					</div>
+
+					<div class="flex items-center justify-between gap-4 py-3.5">
+						<Label for="ps-intro">{t.podcasts.skipIntro}</Label>
+						<Input
+							id="ps-intro"
+							type="number"
+							min="0"
+							class="w-24 font-mono tabular-nums"
+							bind:value={setting.skip_intro_seconds}
+						/>
+					</div>
+
+					<div class="flex items-center justify-between gap-4 py-3.5">
+						<Label for="ps-outro">{t.podcasts.skipOutro}</Label>
+						<Input
+							id="ps-outro"
+							type="number"
+							min="0"
+							class="w-24 font-mono tabular-nums"
+							bind:value={setting.skip_outro_seconds}
+						/>
+					</div>
+
+					<div class="flex items-center justify-between gap-4 py-3.5">
+						<Label for="ps-rewind">{t.podcasts.resumeRewind}</Label>
+						<Input
+							id="ps-rewind"
+							type="number"
+							min="0"
+							max="60"
+							class="w-24 font-mono tabular-nums"
+							bind:value={setting.resume_rewind_seconds}
+						/>
+					</div>
+
+					<div class="flex items-center justify-between gap-4 py-3.5">
+						<Label for="ps-queue">{t.podcasts.autoQueue}</Label>
+						<Select.Root
+							type="single"
+							value={setting.auto_queue_mode}
+							onValueChange={(value) => {
+								setting.auto_queue_mode = value as typeof setting.auto_queue_mode;
+							}}
+						>
+							<Select.Trigger id="ps-queue" class="w-40">
+								{autoQueueLabel}
+							</Select.Trigger>
+							<Select.Content>
+								<Select.Group>
+									{#each autoQueueOptions as opt (opt.value)}
+										<Select.Item value={opt.value} label={opt.label} />
+									{/each}
+								</Select.Group>
+							</Select.Content>
+						</Select.Root>
+					</div>
+
+					<div class="flex items-center justify-between gap-4 py-3.5">
+						<Label for="ps-dl">{t.podcasts.autoDownload}</Label>
+						<Switch id="ps-dl" bind:checked={setting.auto_download} />
+					</div>
+
+					<div class="flex items-center gap-3 py-4">
+						<Button type="submit" size="sm">{t.common.save}</Button>
+						{#if savedNotice}
+							<span class="text-xs text-muted-foreground">{t.podcasts.saved}</span>
+						{/if}
+					</div>
+				</form>
+			</Tabs.Content>
+		</Tabs.Root>
+	{/if}
+</div>

@@ -17,6 +17,7 @@
 	import { formatDuration } from '$lib/utils/format';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import ListPlusIcon from '@lucide/svelte/icons/list-plus';
+	import HeartIcon from '@lucide/svelte/icons/heart';
 
 	const t = $derived(messages());
 
@@ -81,6 +82,18 @@
 			authError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
 		} finally {
 			submitting = false;
+		}
+	}
+
+	async function toggleFavorite(episode: Episode) {
+		const next = !episode.is_favorited;
+		try {
+			await apiRequest(`/api/v1/episodes/${episode.id}/favorite`, {
+				method: next ? 'POST' : 'DELETE'
+			});
+			episodes = episodes.map((e) => (e.id === episode.id ? { ...e, is_favorited: next } : e));
+		} catch {
+			// ignore transient errors
 		}
 	}
 
@@ -159,14 +172,16 @@
 						<li class="flex items-center justify-between gap-4 py-3 transition-colors hover:bg-muted/40">
 							<div class="flex min-w-0 items-center gap-3">
 								{#if episode.image_url}
-									<img
-										src={episode.image_url}
-										alt=""
-										loading="lazy"
-										class="size-12 shrink-0 rounded-md object-cover"
-									/>
+									<a href="/episodes/{episode.id}" class="shrink-0 hover:opacity-85">
+										<img
+											src={episode.image_url}
+											alt=""
+											loading="lazy"
+											class="size-12 rounded-md object-cover"
+										/>
+									</a>
 								{:else}
-									<div class="size-12 shrink-0 rounded-md bg-secondary"></div>
+									<a href="/episodes/{episode.id}" class="size-12 shrink-0 rounded-md bg-secondary hover:opacity-85" aria-label={episode.title}></a>
 								{/if}
 
 								<div class="flex min-w-0 flex-col gap-0.5">
@@ -174,7 +189,9 @@
 										{#if player.current?.id === episode.id}
 											<span class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
 										{/if}
-										<span class="truncate text-sm font-medium">{episode.title}</span>
+										<a href="/episodes/{episode.id}" class="truncate text-sm font-medium hover:underline">
+											{episode.title}
+										</a>
 									</div>
 									<div class="flex items-center gap-2 text-xs text-muted-foreground">
 										{#if episode.podcast_title}
@@ -190,6 +207,15 @@
 							</div>
 
 							<div class="flex shrink-0 items-center gap-1">
+								<Button
+									size="icon-sm"
+									variant="ghost"
+									onclick={() => void toggleFavorite(episode)}
+									aria-label={episode.is_favorited ? t.podcasts.unfavorite : t.podcasts.favorite}
+									aria-pressed={Boolean(episode.is_favorited)}
+								>
+									<HeartIcon class={episode.is_favorited ? 'fill-current text-foreground' : 'text-muted-foreground'} />
+								</Button>
 								<Button size="sm" variant="ghost" onclick={() => playEpisode(episode)}>
 									<PlayIcon data-icon="inline-start" />
 									{t.common.play}

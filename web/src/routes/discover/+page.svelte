@@ -1,10 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import * as Tabs from '$lib/components/ui/tabs';
+	import * as Popover from '$lib/components/ui/popover';
+	import * as Command from '$lib/components/ui/command';
+	import * as Select from '$lib/components/ui/select';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Badge } from '$lib/components/ui/badge';
-	import { messages, translateError } from '$lib/i18n/index.svelte';
+	import { i18n, messages, translateError } from '$lib/i18n/index.svelte';
+	import { getCountryOptions } from '$lib/utils/countries';
 	import {
 		ApiClientError,
 		apiRequest,
@@ -15,30 +19,45 @@
 	} from '$lib/api/client.svelte';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import SearchIcon from '@lucide/svelte/icons/search';
+	import CheckIcon from '@lucide/svelte/icons/check';
+	import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
 
 	const t = $derived(messages());
 
 	const PAGE_SIZE = 10;
-	const COUNTRIES = [
-		{ code: 'JP', label: 'JP · 日本' },
-		{ code: 'US', label: 'US · United States' },
-		{ code: 'GB', label: 'GB · United Kingdom' },
-		{ code: 'DE', label: 'DE · Deutschland' },
-		{ code: 'FR', label: 'FR · France' },
-		{ code: 'ES', label: 'ES · España' },
-		{ code: 'KR', label: 'KR · 한국' },
-		{ code: 'TW', label: 'TW · 台灣' }
-	];
+	const countries = $derived(getCountryOptions(i18n.locale));
 	const LANGS = [
 		{ code: 'ja_jp', label: '日本語' },
-		{ code: 'en_us', label: 'English' }
+		{ code: 'en_us', label: 'English (US)' },
+		{ code: 'en_gb', label: 'English (UK)' },
+		{ code: 'de_de', label: 'Deutsch' },
+		{ code: 'fr_fr', label: 'Français' },
+		{ code: 'es_es', label: 'Español' },
+		{ code: 'ko_kr', label: '한국어' },
+		{ code: 'zh_tw', label: '繁體中文' },
+		{ code: 'zh_cn', label: '简体中文' },
+		{ code: 'pt_br', label: 'Português (BR)' },
+		{ code: 'it_it', label: 'Italiano' }
 	];
 
 	let subscribedUrls = $state<Set<string>>(new Set());
 	let rssUrl = $state('');
 	let searchQuery = $state('');
 	let country = $state('JP');
+	let countryOpen = $state(false);
 	let lang = $state('ja_jp');
+
+	const selectedCountry = $derived(
+		countries.find((item) => item.code === country) ?? countries[0]
+	);
+	const selectedLang = $derived(
+		LANGS.find((item) => item.code === lang) ?? LANGS[0]
+	);
+
+	function selectCountry(code: string) {
+		country = code;
+		countryOpen = false;
+	}
 	let searchResults = $state<PodcastSearchResult[]>([]);
 	let searchPage = $state(1);
 	let hasMore = $state(false);
@@ -123,24 +142,62 @@
 					class="sm:max-w-sm"
 					required
 				/>
-				<select
-					bind:value={country}
-					aria-label={t.podcasts.country}
-					class="h-9 rounded-md border border-input bg-background px-2.5 text-sm"
-				>
-					{#each COUNTRIES as item (item.code)}
-						<option value={item.code}>{item.label}</option>
-					{/each}
-				</select>
-				<select
-					bind:value={lang}
-					aria-label={t.podcasts.language}
-					class="h-9 rounded-md border border-input bg-background px-2.5 text-sm"
-				>
-					{#each LANGS as item (item.code)}
-						<option value={item.code}>{item.label}</option>
-					{/each}
-				</select>
+				<Popover.Root bind:open={countryOpen}>
+					<Popover.Trigger>
+						{#snippet child({ props })}
+							<Button
+								{...props}
+								variant="outline"
+								role="combobox"
+								aria-expanded={countryOpen}
+								aria-label={t.podcasts.country}
+								class="w-full justify-between font-normal sm:w-52"
+							>
+								<span class="truncate">{selectedCountry?.label ?? country}</span>
+								<ChevronsUpDownIcon data-icon="inline-end" />
+							</Button>
+						{/snippet}
+					</Popover.Trigger>
+					<Popover.Content align="start" class="w-64 p-0">
+						<Command.Root>
+							<Command.Input placeholder={t.podcasts.searchCountryPlaceholder} />
+							<Command.List class="max-h-64">
+								<Command.Empty>{t.podcasts.noCountriesFound}</Command.Empty>
+								<Command.Group>
+									{#each countries as item (item.code)}
+										<Command.Item
+											value={item.searchText}
+											onSelect={() => selectCountry(item.code)}
+											class="justify-between"
+										>
+											<span class="truncate">
+												<span class="font-mono text-muted-foreground">{item.code}</span>
+												<span class="mx-1 text-muted-foreground">·</span>
+												<span>{item.name}</span>
+											</span>
+											{#if item.code === country}
+												<CheckIcon />
+											{/if}
+										</Command.Item>
+									{/each}
+								</Command.Group>
+							</Command.List>
+						</Command.Root>
+					</Popover.Content>
+				</Popover.Root>
+
+				<Select.Root type="single" bind:value={lang}>
+					<Select.Trigger class="w-full sm:w-40" aria-label={t.podcasts.language}>
+						{selectedLang?.label ?? lang}
+					</Select.Trigger>
+					<Select.Content>
+						<Select.Group>
+							{#each LANGS as item (item.code)}
+								<Select.Item value={item.code} label={item.label} />
+							{/each}
+						</Select.Group>
+					</Select.Content>
+				</Select.Root>
 				<Button type="submit" disabled={searching}>
 					<SearchIcon data-icon="inline-start" />
 					{searching ? t.podcasts.searching : t.podcasts.searchButton}

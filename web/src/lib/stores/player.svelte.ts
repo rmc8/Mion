@@ -62,6 +62,20 @@ export function seekTo(seconds: number) {
 	player.position = clamped;
 }
 
+export function seekEpisodeTo(episode: Episode, seconds: number) {
+	if (player.current?.id === episode.id) {
+		seekTo(seconds);
+		if (audioEl?.paused) {
+			lastTickMs = Date.now();
+			void audioEl.play().catch(() => {
+				player.playing = false;
+			});
+		}
+		return;
+	}
+	playEpisode(episode, seconds);
+}
+
 export function skipBy(deltaSeconds: number) {
 	seekTo(player.position + deltaSeconds);
 }
