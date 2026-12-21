@@ -2,7 +2,7 @@ use laravel::http::StatusCode;
 use laravel::model::create;
 use laravel::prelude::*;
 
-use crate::models::{PodcastTag, Subscription, Tag, User};
+use crate::models::{PodcastTag, Tag, User};
 use crate::support::api_error::ApiError;
 
 #[laravel::input]
@@ -61,13 +61,7 @@ pub async fn attach(
     Params(podcast_id): Params<u64>,
     Valid(input): Valid<AttachTagRequest>,
 ) -> laravel::Result<Response> {
-    let subscribed = Subscription::first_where(
-        Subscription::user_id.eq(user.id)
-            & Subscription::podcast_id.eq(podcast_id)
-            & Subscription::deleted_at.is_null(),
-    )
-    .await?
-    .is_some();
+    let subscribed = crate::services::access::can_access_podcast(user.id, podcast_id).await?;
 
     if !subscribed {
         return Ok(ApiError::not_found("Podcast not found.").into_response());

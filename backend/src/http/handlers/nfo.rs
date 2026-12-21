@@ -3,7 +3,7 @@ use std::fmt::Write as _;
 use laravel::http::{StatusCode, header};
 use laravel::prelude::*;
 
-use crate::models::{Podcast, Subscription, User};
+use crate::models::{Podcast, User};
 use crate::support::api_error::ApiError;
 
 /// Returns a Kodi-compatible `episode.nfo` for an accessible episode.
@@ -61,15 +61,10 @@ pub async fn episode(Authenticated(user): Authenticated<User>, Params(id): Param
 ///
 /// Returns a database error if a lookup fails.
 pub async fn podcast(Authenticated(user): Authenticated<User>, Params(id): Params<u64>) -> laravel::Result<Response> {
-    let subscribed = Subscription::first_where(
-        Subscription::user_id.eq(user.id) & Subscription::podcast_id.eq(id) & Subscription::deleted_at.is_null(),
-    )
-    .await?
-    .is_some();
     let Some(podcast) = Podcast::find(id).await? else {
         return Ok(ApiError::not_found("Podcast not found.").into_response());
     };
-    if !subscribed {
+    if !crate::services::access::can_access_podcast(user.id, id).await? {
         return Ok(ApiError::not_found("Podcast not found.").into_response());
     }
 

@@ -16,7 +16,7 @@ use crate::http::handlers::{
 };
 use crate::models::{
     Episode, EpisodeTranscript, FavoriteEpisode, FavoritePodcast, PlaybackPosition, Playlist, PlaylistItem, Podcast,
-    Subscription, User,
+    User,
 };
 use crate::services::transcript as transcript_service;
 
@@ -411,12 +411,9 @@ async fn tool_list_podcasts(user: &User, args: &Value) -> Result<Value, String> 
         .map(|s| s.trim().to_lowercase())
         .filter(|s| !s.is_empty());
 
-    let subs = Subscription::query()
-        .filter(Subscription::user_id.eq(user.id) & Subscription::deleted_at.is_null())
-        .get()
+    let podcast_ids: Vec<u64> = crate::services::access::accessible_podcast_ids(user.id)
         .await
         .map_err(|e| e.to_string())?;
-    let podcast_ids: Vec<u64> = subs.into_iter().map(|s| s.podcast_id).collect();
     if podcast_ids.is_empty() {
         return Ok(tool_text(&json!([]), false));
     }
@@ -460,12 +457,9 @@ async fn tool_list_podcasts(user: &User, args: &Value) -> Result<Value, String> 
 }
 
 async fn tool_list_episodes(user: &User, args: &Value) -> Result<Value, String> {
-    let subs = Subscription::query()
-        .filter(Subscription::user_id.eq(user.id) & Subscription::deleted_at.is_null())
-        .get()
+    let sub_ids: Vec<u64> = crate::services::access::accessible_podcast_ids(user.id)
         .await
         .map_err(|e| e.to_string())?;
-    let sub_ids: Vec<u64> = subs.into_iter().map(|s| s.podcast_id).collect();
     if sub_ids.is_empty() {
         return Ok(tool_text(&json!([]), false));
     }
@@ -583,14 +577,9 @@ async fn tool_get_episode(user: &User, args: &Value) -> Result<Value, String> {
     let Some(ep) = Episode::find(episode_id).await.map_err(|e| e.to_string())? else {
         return Err("Episode not found".to_string());
     };
-    let subscribed = Subscription::first_where(
-        Subscription::user_id.eq(user.id)
-            & Subscription::podcast_id.eq(ep.podcast_id)
-            & Subscription::deleted_at.is_null(),
-    )
-    .await
-    .map_err(|e| e.to_string())?
-    .is_some();
+    let subscribed = crate::services::access::can_access_podcast(user.id, ep.podcast_id)
+        .await
+        .map_err(|e| e.to_string())?;
     if !subscribed {
         return Err("Episode not found".to_string());
     }

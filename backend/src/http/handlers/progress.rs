@@ -5,7 +5,7 @@ use laravel::time::Timestamp;
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::models::{Episode, ListeningEvent, PlaybackPosition, QueueItem, Subscription, User};
+use crate::models::{Episode, ListeningEvent, PlaybackPosition, QueueItem, User};
 use crate::support::api_error::ApiError;
 
 const MAX_UPDATES: usize = 500;
@@ -84,13 +84,7 @@ async fn process_update(
         }));
     };
 
-    let subscribed = Subscription::first_where(
-        Subscription::user_id.eq(user_id)
-            & Subscription::podcast_id.eq(episode.podcast_id)
-            & Subscription::deleted_at.is_null(),
-    )
-    .await?
-    .is_some();
+    let subscribed = crate::services::access::can_access_podcast(user_id, episode.podcast_id).await?;
 
     if !subscribed {
         return Ok(json!({

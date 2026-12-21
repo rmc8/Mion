@@ -12,7 +12,7 @@ use tokio::fs;
 
 use crate::config::mion::Mion;
 use crate::http::handlers::server_settings;
-use crate::models::{Episode, EpisodeFile, EpisodeTranscript, Podcast, Subscription, User};
+use crate::models::{Episode, EpisodeFile, EpisodeTranscript, Podcast, User};
 use crate::services::downloader::{self, DownloadError};
 use crate::services::transcript::{
     self, ParsedTranscript, Provider, TranscriptError, TranscriptSegment, build_snippet, snippet_start_time,
@@ -39,23 +39,13 @@ fn with_total_header(mut response: Response, total: u64) -> Response {
     response
 }
 
-/// Finds an episode only when the user has an active subscription to its podcast.
+/// Finds an episode only when the user can access its podcast.
 ///
 /// # Errors
 ///
 /// Returns a database error if the lookup fails.
 pub async fn accessible_episode(user_id: u64, episode_id: u64) -> laravel::Result<Option<Episode>> {
-    let Some(episode) = Episode::find(episode_id).await? else {
-        return Ok(None);
-    };
-    let subscribed = Subscription::first_where(
-        Subscription::user_id.eq(user_id)
-            & Subscription::podcast_id.eq(episode.podcast_id)
-            & Subscription::deleted_at.is_null(),
-    )
-    .await?
-    .is_some();
-    Ok(subscribed.then_some(episode))
+    crate::services::access::accessible_episode(user_id, episode_id).await
 }
 
 /// Serializes a stored transcript row for API and MCP responses.
@@ -308,6 +298,9 @@ pub async fn transcribe(
     let Some(episode) = accessible_episode(user.id, id).await? else {
         return Ok(ApiError::not_found("Episode not found.").into_response());
     };
+    if !user.can_use_media_tools() {
+        return Ok(ApiError::forbidden("Guest accounts cannot transcribe media.").into_response());
+    }
     if episode
         .media_type
         .as_deref()
@@ -449,11 +442,7 @@ pub async fn run_search(user_id: u64, query: &str, limit: u64, offset: u64) -> l
         return Ok((Vec::new(), 0));
     }
 
-    let subs = Subscription::query()
-        .filter(Subscription::user_id.eq(user_id) & Subscription::deleted_at.is_null())
-        .get()
-        .await?;
-    let podcast_ids: Vec<u64> = subs.iter().map(|sub| sub.podcast_id).collect();
+    let podcast_ids: Vec<u64> = crate::services::access::accessible_podcast_ids(user_id).await?;
     if podcast_ids.is_empty() {
         return Ok((Vec::new(), 0));
     }

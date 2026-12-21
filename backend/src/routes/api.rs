@@ -4,8 +4,8 @@ use serde_json::json;
 
 use crate::http::guards::ApiKeyGuard;
 use crate::http::handlers::{
-    api_keys, auth, episodes, favorites, feeds, invites, library, mcp, media, nfo, oidc, opml, playlists,
-    podcast_covers, podcasts, progress, queue, saved_searches, search, server_settings, setup, stats, tags,
+    api_keys, auth, cast, ecosystem, episodes, favorites, feeds, invites, library, mcp, media, nfo, oidc, opml,
+    playlists, podcast_covers, podcasts, progress, queue, saved_searches, search, server_settings, setup, stats, tags,
     transcripts, users,
 };
 use crate::services::scheduler;
@@ -30,6 +30,8 @@ pub fn routes(route: &mut Router) {
     route.get("/podcasts/{id}/cover", podcast_covers::show);
     route.get("/feeds/downloaded/{filename}", feeds::downloaded);
     route.get("/feeds/downloaded/{filename}/media/{episode_id}", feeds::media);
+    route.get("/players/{token}/media/{episode_id}", ecosystem::media);
+    route.get("/cast/media/{id}", cast::media);
 
     route.middleware(Authenticate::via::<ApiKeyGuard>()).group(|route| {
         route.get("/auth/me", auth::me);
@@ -53,14 +55,18 @@ pub fn routes(route: &mut Router) {
         route.get("/podcasts/podcastindex/config", search::podcastindex_config);
         route.get("/podcasts/podcastindex/search", search::podcastindex_search);
         route.get("/library/search", library::search);
+        route.post("/library/bulk", library::bulk);
+        route.get("/library/m3u", ecosystem::library_m3u);
         route.get("/saved-searches", saved_searches::index);
         route.post("/saved-searches", saved_searches::store);
         route.delete("/saved-searches/{id}", saved_searches::destroy);
         route.post("/saved-searches/{id}/queue", saved_searches::enqueue);
         route.post("/podcasts", podcasts::store);
         route.get("/podcasts/{id}", podcasts::show);
+        route.get("/podcasts/{id}/m3u", ecosystem::podcast_m3u);
         route.get("/podcasts/{id}/nfo", nfo::podcast);
         route.patch("/podcasts/{id}/settings", podcasts::update_settings);
+        route.patch("/podcasts/{id}/sharing", podcasts::update_sharing);
         route.post("/podcasts/{id}/refresh", podcasts::refresh);
         route.post("/podcasts/{podcast_id}/tags", tags::attach);
         route.delete("/podcasts/{podcast_id}/tags/{tag_id}", tags::detach);
@@ -89,6 +95,7 @@ pub fn routes(route: &mut Router) {
         route.get("/stats/overview", stats::overview);
 
         route.get("/queue", queue::index);
+        route.get("/queue/m3u", ecosystem::queue_m3u);
         route.post("/queue", queue::store);
         route.put("/queue/reorder", queue::reorder);
         route.delete("/queue/{episode_id}", queue::destroy);
@@ -97,6 +104,7 @@ pub fn routes(route: &mut Router) {
         route.get("/playlists", playlists::index);
         route.post("/playlists", playlists::store);
         route.get("/playlists/{id}", playlists::show);
+        route.get("/playlists/{id}/m3u", ecosystem::playlist_m3u);
         route.patch("/playlists/{id}", playlists::update_playlist);
         route.delete("/playlists/{id}", playlists::destroy);
         route.post("/playlists/{id}/items", playlists::add_item);
@@ -108,6 +116,7 @@ pub fn routes(route: &mut Router) {
         route.get("/opml/export", opml::export);
         route.post("/opml/import", opml::import);
         route.post("/maintenance/run", scheduler::run_now);
+        route.post("/cast/sessions", cast::create_session);
 
         route.get("/users", users::index);
         route.patch("/users/{id}", users::update_user);

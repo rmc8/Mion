@@ -1,11 +1,129 @@
+use laravel::config::Section;
+use laravel::model::{create, update};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::models::{Episode, Podcast, Subscription, User};
+use crate::config::mion::Mion;
+use crate::models::{Episode, PlaybackPosition, Podcast, User};
 use crate::support::api_error::ApiError;
 
 const DEFAULT_LIMIT: u64 = 10;
 const MAX_LIMIT: u64 = 50;
+const MAX_BULK_EPISODES: usize = 200;
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct BulkEpisodeRequest {
+    pub action: String,
+    pub episode_ids: Vec<u64>,
+}
+
+/// Bulk episode actions for the library UI: mark played/unplayed, queue, or delete downloads.
+///
+/// # Errors
+///
+/// Returns a database error if a query fails.
+pub async fn bulk(
+    Authenticated(user): Authenticated<User>,
+    mion: Section<Mion>,
+    Valid(input): Valid<BulkEpisodeRequest>,
+) -> laravel::Result<Response> {
+    let action = input.action.trim();
+    if !matches!(
+        action,
+        "mark_played" | "mark_unplayed" | "queue_append" | "queue_play_next" | "delete_downloads"
+    ) {
+        return Ok(ApiError::bad_request(
+            "action must be 'mark_played', 'mark_unplayed', 'queue_append', 'queue_play_next', or 'delete_downloads'.",
+        )
+        .into_response());
+    }
+    if input.episode_ids.is_empty() {
+        return Ok(ApiError::bad_request("episode_ids must not be empty.").into_response());
+    }
+    if input.episode_ids.len() > MAX_BULK_EPISODES {
+        return Ok(ApiError::bad_request("Too many episodes in one request.").into_response());
+    }
+    if action == "delete_downloads" && !user.can_use_media_tools() {
+        return Ok(ApiError::forbidden("Guest accounts cannot delete downloads.").into_response());
+    }
+
+    let mut seen = std::collections::HashSet::new();
+    let mut processed = 0usize;
+    let mut skipped: Vec<u64> = Vec::new();
+    for episode_id in input.episode_ids {
+        if !seen.insert(episode_id) {
+            continue;
+        }
+        let Some(episode) = crate::services::access::accessible_episode(user.id, episode_id).await? else {
+            skipped.push(episode_id);
+            continue;
+        };
+        match action {
+            "mark_played" => set_completion(user.id, &episode, true).await?,
+            "mark_unplayed" => set_completion(user.id, &episode, false).await?,
+            "queue_append" => {
+                crate::http::handlers::queue::add_episode_to_queue(user.id, episode.id, "append").await?;
+            }
+            "queue_play_next" => {
+                crate::http::handlers::queue::add_episode_to_queue(user.id, episode.id, "play_next").await?;
+            }
+            "delete_downloads" => {
+                if let Err(err) = crate::http::handlers::media::remove_episode_download(&mion, episode.id).await? {
+                    return Ok(err.into_response());
+                }
+            }
+            _ => {}
+        }
+        processed += 1;
+    }
+
+    Ok(Json(json!({
+        "action": action,
+        "processed": processed,
+        "skipped_episode_ids": skipped,
+    }))
+    .into_response())
+}
+
+async fn set_completion(user_id: u64, episode: &Episode, completed: bool) -> laravel::Result<()> {
+    let observed_at = laravel::now();
+    let existing = PlaybackPosition::first_where(
+        PlaybackPosition::user_id.eq(user_id) & PlaybackPosition::episode_id.eq(episode.id),
+    )
+    .await?;
+    let position_seconds = if completed {
+        episode
+            .duration_seconds
+            .filter(|seconds| *seconds > 0)
+            .unwrap_or_else(|| existing.as_ref().map_or(0, |pos| pos.position_seconds))
+    } else {
+        0
+    };
+    match existing {
+        Some(mut current) => {
+            update!(current {
+                position_seconds,
+                duration_seconds: episode.duration_seconds,
+                completed,
+                observed_at,
+            })
+            .await?;
+        }
+        None => {
+            create!(PlaybackPosition {
+                user_id,
+                episode_id: episode.id,
+                position_seconds,
+                duration_seconds: episode.duration_seconds,
+                completed,
+                observed_at,
+            })
+            .await?;
+        }
+    }
+    Ok(())
+}
 
 #[laravel::query]
 pub struct LibrarySearchQuery {
@@ -27,11 +145,7 @@ pub async fn search(
     };
     let limit = filters.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT);
 
-    let subs = Subscription::query()
-        .filter(Subscription::user_id.eq(user.id) & Subscription::deleted_at.is_null())
-        .get()
-        .await?;
-    let podcast_ids: Vec<u64> = subs.iter().map(|sub| sub.podcast_id).collect();
+    let podcast_ids: Vec<u64> = crate::services::access::accessible_podcast_ids(user.id).await?;
     if podcast_ids.is_empty() {
         return Ok(Json(json!({ "podcasts": [], "episodes": [] })).into_response());
     }
@@ -120,9 +234,5 @@ pub(crate) async fn matching_episodes(user_id: u64, term: &str, limit: u64) -> l
 }
 
 async fn subscribed_podcast_ids(user_id: u64) -> laravel::Result<Vec<u64>> {
-    let subs = Subscription::query()
-        .filter(Subscription::user_id.eq(user_id) & Subscription::deleted_at.is_null())
-        .get()
-        .await?;
-    Ok(subs.iter().map(|sub| sub.podcast_id).collect())
+    crate::services::access::accessible_podcast_ids(user_id).await
 }

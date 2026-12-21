@@ -423,6 +423,27 @@
         "responses": { "200": { "description": "Password updated" } }
       }
     },
+    "/users/{id}": {
+      "patch": {
+        "summary": "Update a user's role (admin/manager/user/guest) or disabled state (admin only)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "role": { "type": "string", "enum": ["admin", "manager", "user", "guest"] },
+                  "disabled": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Updated user" }, "400": { "description": "Invalid role or last admin protection" }, "403": { "description": "Administrator privileges required" } }
+      }
+    },
     "/invites": {
       "post": {
         "summary": "Create a user invitation token (admin only)",
@@ -910,6 +931,105 @@
           "200": { "description": "Configuration is valid" },
           "400": { "description": "Configuration is incomplete or invalid" }
         }
+      }
+    },
+    "/library/bulk": {
+      "post": {
+        "summary": "Bulk episode actions: mark_played, mark_unplayed, queue_append, queue_play_next, delete_downloads",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["action", "episode_ids"],
+                "properties": {
+                  "action": { "type": "string", "enum": ["mark_played", "mark_unplayed", "queue_append", "queue_play_next", "delete_downloads"] },
+                  "episode_ids": { "type": "array", "items": { "type": "integer" }, "maxItems": 200 }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "{ action, processed, skipped_episode_ids }" } }
+      }
+    },
+    "/library/m3u": {
+      "get": {
+        "summary": "Export latest accessible episodes as an M3U8 playlist for Mopidy/Kodi (rotates the player token)",
+        "responses": { "200": { "description": "M3U8 playlist" } }
+      }
+    },
+    "/podcasts/{id}/sharing": {
+      "patch": {
+        "summary": "Mark a podcast as part of the shared library (admin or manager only)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["shared"],
+                "properties": { "shared": { "type": "boolean" } }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "{ id, is_shared }" }, "403": { "description": "Library manager privileges required" } }
+      }
+    },
+    "/podcasts/{id}/m3u": {
+      "get": {
+        "summary": "Export a podcast's latest episodes as an M3U8 playlist",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "M3U8 playlist" } }
+      }
+    },
+    "/playlists/{id}/m3u": {
+      "get": {
+        "summary": "Export a playlist as an M3U8 playlist",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "M3U8 playlist" } }
+      }
+    },
+    "/queue/m3u": {
+      "get": {
+        "summary": "Export the current queue as an M3U8 playlist",
+        "responses": { "200": { "description": "M3U8 playlist" } }
+      }
+    },
+    "/cast/sessions": {
+      "post": {
+        "summary": "Create a Chromecast session token and media URL for an accessible episode",
+        "parameters": [{ "name": "episode_id", "in": "query", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "Cast media URL, token, metadata and Content-Type" },
+          "400": { "description": "YouTube episodes cannot be cast directly" },
+          "404": { "description": "Episode not found" }
+        }
+      }
+    },
+    "/cast/media/{id}": {
+      "get": {
+        "summary": "Stream episode media to a Cast receiver using a signed query token (Range/HEAD supported)",
+        "security": [],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "token", "in": "query", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Media stream or redirect" }, "206": { "description": "Partial media" }, "403": { "description": "Invalid or expired cast token" } }
+      }
+    },
+    "/players/{token}/media/{episode_id}": {
+      "get": {
+        "summary": "Stream episode media using a rotating player playlist token (Range/HEAD supported)",
+        "security": [],
+        "parameters": [
+          { "name": "token", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "episode_id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "Media stream or redirect" }, "206": { "description": "Partial media" }, "404": { "description": "Media not found" } }
       }
     },
     "/library/search": {

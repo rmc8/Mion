@@ -38,4 +38,4 @@ pub use queue_item::QueueItem;
 pub use saved_search::SavedSearch;
 pub use subscription::Subscription;
 pub use tag::Tag;
-pub use user::{ROLE_ADMIN, ROLE_USER, User, UserFactory};
+pub use user::{ROLE_ADMIN, ROLE_GUEST, ROLE_MANAGER, ROLE_USER, ROLES, User, UserFactory, is_valid_role};

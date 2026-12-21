@@ -4,7 +4,10 @@ use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
 pub const ROLE_ADMIN: &str = "admin";
+pub const ROLE_MANAGER: &str = "manager";
 pub const ROLE_USER: &str = "user";
+pub const ROLE_GUEST: &str = "guest";
+pub const ROLES: [&str; 4] = [ROLE_ADMIN, ROLE_MANAGER, ROLE_USER, ROLE_GUEST];
 
 #[model]
 #[derive(Authenticatable)]
@@ -35,10 +38,34 @@ impl User {
         self.role == ROLE_ADMIN
     }
 
+    /// Returns `true` for administrators and library managers.
+    pub fn can_manage_library(&self) -> bool {
+        matches!(self.role.as_str(), ROLE_ADMIN | ROLE_MANAGER)
+    }
+
+    /// Returns `true` for read-only guest accounts.
+    pub fn is_guest(&self) -> bool {
+        self.role == ROLE_GUEST
+    }
+
+    /// Guests can listen to shared library content but cannot subscribe to new shows.
+    pub fn can_subscribe(&self) -> bool {
+        !self.is_guest()
+    }
+
+    /// Guests cannot download or transcribe media.
+    pub fn can_use_media_tools(&self) -> bool {
+        !self.is_guest()
+    }
+
     /// Returns `true` when this account has been disabled by an administrator.
     pub fn is_disabled(&self) -> bool {
         self.disabled_at.is_some()
     }
+}
+
+pub fn is_valid_role(role: &str) -> bool {
+    ROLES.contains(&role)
 }
 
 #[factory(User)]

@@ -9,7 +9,7 @@ use serde::Deserialize;
 use serde_json::json;
 
 use crate::config::mion::Mion;
-use crate::models::{Episode, FavoriteEpisode, PlaybackPosition, Podcast, Subscription, User};
+use crate::models::{Episode, FavoriteEpisode, PlaybackPosition, Podcast, User};
 use crate::services::rss;
 use crate::support::api_error::ApiError;
 use crate::support::ssrf;
@@ -39,12 +39,7 @@ pub async fn index(
     Authenticated(user): Authenticated<User>,
     Query(filters): Query<EpisodeQuery>,
 ) -> laravel::Result<Response> {
-    let subs = Subscription::query()
-        .filter(Subscription::user_id.eq(user.id) & Subscription::deleted_at.is_null())
-        .get()
-        .await?;
-
-    let mut allowed_ids: Vec<u64> = subs.iter().map(|sub| sub.podcast_id).collect();
+    let mut allowed_ids: Vec<u64> = crate::services::access::accessible_podcast_ids(user.id).await?;
     if let Some(podcast_id) = filters.podcast_id {
         allowed_ids.retain(|id| *id == podcast_id);
     }
@@ -229,15 +224,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<u
         return Ok(ApiError::not_found("Episode not found.").into_response());
     };
 
-    let subscribed = Subscription::first_where(
-        Subscription::user_id.eq(user.id)
-            & Subscription::podcast_id.eq(episode.podcast_id)
-            & Subscription::deleted_at.is_null(),
-    )
-    .await?
-    .is_some();
-
-    if !subscribed {
+    if !crate::services::access::can_access_podcast(user.id, episode.podcast_id).await? {
         return Ok(ApiError::not_found("Episode not found.").into_response());
     }
 
@@ -384,14 +371,7 @@ pub async fn skip_segments(
     let Some(episode) = Episode::find(id).await? else {
         return Ok(ApiError::not_found("Episode not found.").into_response());
     };
-    let subscribed = Subscription::first_where(
-        Subscription::user_id.eq(user.id)
-            & Subscription::podcast_id.eq(episode.podcast_id)
-            & Subscription::deleted_at.is_null(),
-    )
-    .await?
-    .is_some();
-    if !subscribed {
+    if !crate::services::access::can_access_podcast(user.id, episode.podcast_id).await? {
         return Ok(ApiError::not_found("Episode not found.").into_response());
     }
 
@@ -448,15 +428,7 @@ pub async fn chapters(
         return Ok(ApiError::not_found("Episode not found.").into_response());
     };
 
-    let subscribed = Subscription::first_where(
-        Subscription::user_id.eq(user.id)
-            & Subscription::podcast_id.eq(episode.podcast_id)
-            & Subscription::deleted_at.is_null(),
-    )
-    .await?
-    .is_some();
-
-    if !subscribed {
+    if !crate::services::access::can_access_podcast(user.id, episode.podcast_id).await? {
         return Ok(ApiError::not_found("Episode not found.").into_response());
     }
 

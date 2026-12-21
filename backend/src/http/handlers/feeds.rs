@@ -10,12 +10,12 @@ use crate::config::mion::Mion;
 use crate::http::handlers::media;
 use crate::models::{ApiKey, Episode, EpisodeFile, Podcast, Subscription, User};
 use crate::support::api_error::ApiError;
-use crate::support::auth::{API_KEY_PREFIX, generate_token, hash_token};
+use crate::support::auth::{API_KEY_PREFIX, GeneratedToken, generate_token, hash_token};
 
 const FEED_KEY_NAME: &str = "Downloaded episodes feed";
 const MAX_FEED_ITEMS: usize = 100;
 
-fn request_origin(request: &Request) -> String {
+pub(crate) fn request_origin(request: &Request) -> String {
     let proto = request
         .header("x-forwarded-proto")
         .map(str::trim)
@@ -48,18 +48,12 @@ pub(crate) async fn user_for_feed_token(token: &str) -> laravel::Result<Option<U
     Ok(Some(user))
 }
 
-/// Issues a dedicated API key for the personal downloaded-episodes RSS feed.
-///
-/// # Errors
-///
-/// Returns a database error if key creation fails.
-pub async fn issue_token(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
+/// Rotates a named per-user API key and returns the new plaintext token.
+pub(crate) async fn rotate_named_key(user_id: u64, name: &str) -> laravel::Result<GeneratedToken> {
     let token = generate_token(API_KEY_PREFIX);
     let now = laravel::now();
-
-    // Rotate: revoke earlier feed keys for this user before inserting the new one.
     let existing = ApiKey::query()
-        .filter(ApiKey::user_id.eq(user.id) & ApiKey::name.eq(FEED_KEY_NAME) & ApiKey::revoked_at.is_null())
+        .filter(ApiKey::user_id.eq(user_id) & ApiKey::name.eq(name) & ApiKey::revoked_at.is_null())
         .get()
         .await?;
     for mut key in existing {
@@ -68,15 +62,23 @@ pub async fn issue_token(Authenticated(user): Authenticated<User>, request: Requ
         })
         .await?;
     }
-
     create!(ApiKey {
-        user_id: user.id,
-        name: FEED_KEY_NAME,
+        user_id,
+        name,
         key_prefix: &token.prefix,
         key_hash: &token.hash,
     })
     .await?;
+    Ok(token)
+}
 
+/// Issues a dedicated API key for the personal downloaded-episodes RSS feed.
+///
+/// # Errors
+///
+/// Returns a database error if key creation fails.
+pub async fn issue_token(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
+    let token = rotate_named_key(user.id, FEED_KEY_NAME).await?;
     let origin = request_origin(&request);
     Ok(Json(serde_json::json!({
         "feed_url": format!("{origin}/api/v1/feeds/downloaded/{}.xml", token.plaintext),

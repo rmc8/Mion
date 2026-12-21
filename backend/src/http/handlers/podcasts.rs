@@ -24,6 +24,12 @@ pub struct CreatePodcastRequest {
 
 #[laravel::input]
 #[validate(authenticated)]
+pub struct UpdateSharingRequest {
+    pub shared: bool,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
 pub struct UpdatePodcastSettingsRequest {
     pub auto_download: Option<bool>,
     pub auto_queue_mode: Option<String>,
@@ -39,15 +45,18 @@ pub struct UpdatePodcastSettingsRequest {
 }
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Vec<serde_json::Value>>> {
-    let subs = Subscription::query()
-        .filter(Subscription::user_id.eq(user.id) & Subscription::deleted_at.is_null())
-        .get()
-        .await?;
-
-    let podcast_ids: Vec<u64> = subs.iter().map(|sub| sub.podcast_id).collect();
+    let podcast_ids: Vec<u64> = crate::services::access::accessible_podcast_ids(user.id).await?;
     if podcast_ids.is_empty() {
         return Ok(Json(Vec::new()));
     }
+
+    let subscribed_ids: HashSet<u64> = Subscription::query()
+        .filter(Subscription::user_id.eq(user.id) & Subscription::deleted_at.is_null())
+        .get()
+        .await?
+        .into_iter()
+        .map(|sub| sub.podcast_id)
+        .collect();
 
     let podcasts = Podcast::query()
         .filter(Podcast::id.is_in(podcast_ids.clone()))
@@ -96,6 +105,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
             let mut tags = tags_by_podcast.remove(&podcast.id).unwrap_or_default();
             tags.sort_by(|a, b| a.name.cmp(&b.name));
             let is_favorited = favorite_ids.contains(&podcast.id);
+            let is_shared = podcast.is_shared;
 
             json!({
                 "id": podcast.id,
@@ -106,6 +116,8 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
                 "categories": categories,
                 "tags": tags,
                 "is_favorited": is_favorited,
+                "is_shared": is_shared,
+                "subscribed": subscribed_ids.contains(&podcast.id),
                 "image_url": podcast.image_url,
                 "language": podcast.language,
                 "consecutive_failures": podcast.consecutive_failures,
@@ -126,6 +138,9 @@ pub async fn store(
     let rss_url = input.rss_url.trim();
     if rss_url.is_empty() {
         return Ok(ApiError::bad_request("rss_url must not be empty.").into_response());
+    }
+    if !user.can_subscribe() {
+        return Ok(ApiError::forbidden("Guest accounts cannot subscribe to podcasts.").into_response());
     }
     let resolved_url = match crate::services::youtube::resolve_feed_url(rss_url, mion.allow_private_urls).await {
         Ok(url) => url,
@@ -167,6 +182,7 @@ pub async fn store(
                 image_url: feed.image_url.as_deref(),
                 language: feed.language.as_deref(),
                 explicit: feed.explicit,
+                is_shared: false,
                 moved_to_url: moved_to_url.as_deref(),
                 etag: etag.as_deref(),
                 last_modified: last_modified.as_deref(),
@@ -187,13 +203,14 @@ pub async fn store(
 }
 
 pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<u64>) -> laravel::Result<Response> {
-    let Some(_sub) = active_subscription(user.id, id).await? else {
+    if !crate::services::access::can_access_podcast(user.id, id).await? {
         return Ok(ApiError::not_found("Podcast not found.").into_response());
-    };
+    }
 
     let Some(podcast) = Podcast::find(id).await? else {
         return Ok(ApiError::not_found("Podcast not found.").into_response());
     };
+    let is_subscribed = crate::services::access::is_subscribed(user.id, id).await?;
 
     let settings = ensure_podcast_setting(user.id, id).await?;
     let is_favorited =
@@ -202,8 +219,12 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<u
             .is_some();
 
     let mut podcast_value = serde_json::to_value(&podcast).unwrap_or_else(|_| json!({}));
-    if let (Some(obj), Some(raw_desc)) = (podcast_value.as_object_mut(), podcast.description.as_deref()) {
-        obj.insert("description_plain".to_string(), json!(rss::strip_html_tags(raw_desc)));
+    if let Some(obj) = podcast_value.as_object_mut() {
+        if let Some(raw_desc) = podcast.description.as_deref() {
+            obj.insert("description_plain".to_string(), json!(rss::strip_html_tags(raw_desc)));
+        }
+        obj.insert("is_shared".to_string(), json!(podcast.is_shared));
+        obj.insert("subscribed".to_string(), json!(is_subscribed));
     }
 
     Ok(Json(json!({
@@ -219,7 +240,7 @@ pub async fn update_settings(
     Params(id): Params<u64>,
     Valid(input): Valid<UpdatePodcastSettingsRequest>,
 ) -> laravel::Result<Response> {
-    if active_subscription(user.id, id).await?.is_none() {
+    if !crate::services::access::can_access_podcast(user.id, id).await? {
         return Ok(ApiError::not_found("Podcast not found.").into_response());
     }
 
@@ -272,6 +293,28 @@ pub async fn update_settings(
     Ok(Json(setting).into_response())
 }
 
+pub async fn update_sharing(
+    Authenticated(user): Authenticated<User>,
+    Params(id): Params<u64>,
+    Valid(input): Valid<UpdateSharingRequest>,
+) -> laravel::Result<Response> {
+    if !user.can_manage_library() {
+        return Ok(ApiError::forbidden("Library manager privileges are required.").into_response());
+    }
+    let Some(mut podcast) = Podcast::find(id).await? else {
+        return Ok(ApiError::not_found("Podcast not found.").into_response());
+    };
+    update!(podcast {
+        is_shared: input.shared
+    })
+    .await?;
+    Ok(Json(json!({
+        "id": podcast.id,
+        "is_shared": podcast.is_shared,
+    }))
+    .into_response())
+}
+
 pub(crate) enum RefreshResult {
     NotModified,
     Updated { added_episodes: usize },
@@ -317,6 +360,7 @@ pub(crate) async fn subscribe_url_for_user(
                 image_url: feed.image_url.as_deref(),
                 language: feed.language.as_deref(),
                 explicit: feed.explicit,
+                is_shared: false,
                 moved_to_url: moved_to_url.as_deref(),
                 etag: etag.as_deref(),
                 last_modified: last_modified.as_deref(),
@@ -416,8 +460,11 @@ pub async fn refresh(
     mion: Section<Mion>,
     Params(id): Params<u64>,
 ) -> laravel::Result<Response> {
-    if active_subscription(user.id, id).await?.is_none() {
+    if !crate::services::access::can_access_podcast(user.id, id).await? {
         return Ok(ApiError::not_found("Podcast not found.").into_response());
+    }
+    if !user.can_manage_library() && !crate::services::access::is_subscribed(user.id, id).await? {
+        return Ok(ApiError::forbidden("You do not have permission to refresh this podcast.").into_response());
     }
 
     let Some(mut podcast) = Podcast::find(id).await? else {

@@ -2,18 +2,14 @@ use laravel::model::create;
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::models::{Episode, FavoriteEpisode, FavoritePodcast, Subscription, User};
+use crate::models::{Episode, FavoriteEpisode, FavoritePodcast, User};
 use crate::support::api_error::ApiError;
 
 pub async fn favorite_podcast(
     Authenticated(user): Authenticated<User>,
     Params(id): Params<u64>,
 ) -> laravel::Result<Response> {
-    let subscribed = Subscription::first_where(
-        Subscription::user_id.eq(user.id) & Subscription::podcast_id.eq(id) & Subscription::deleted_at.is_null(),
-    )
-    .await?
-    .is_some();
+    let subscribed = crate::services::access::can_access_podcast(user.id, id).await?;
 
     if !subscribed {
         return Ok(ApiError::not_found("Podcast not found.").into_response());
@@ -54,13 +50,7 @@ pub async fn favorite_episode(
         return Ok(ApiError::not_found("Episode not found.").into_response());
     };
 
-    let subscribed = Subscription::first_where(
-        Subscription::user_id.eq(user.id)
-            & Subscription::podcast_id.eq(episode.podcast_id)
-            & Subscription::deleted_at.is_null(),
-    )
-    .await?
-    .is_some();
+    let subscribed = crate::services::access::can_access_podcast(user.id, episode.podcast_id).await?;
 
     if !subscribed {
         return Ok(ApiError::not_found("Episode not found.").into_response());

@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use serde_json::json;
 
 use crate::http::handlers::queue;
-use crate::models::{Episode, Playlist, PlaylistItem, Subscription, User};
+use crate::models::{Episode, Playlist, PlaylistItem, User};
 use crate::support::api_error::ApiError;
 
 #[laravel::input]
@@ -97,14 +97,7 @@ pub async fn add_item(
         return Ok(ApiError::not_found("Episode not found.").into_response());
     };
 
-    let subscribed = Subscription::first_where(
-        Subscription::user_id.eq(user.id)
-            & Subscription::podcast_id.eq(episode.podcast_id)
-            & Subscription::deleted_at.is_null(),
-    )
-    .await?
-    .is_some();
-    if !subscribed {
+    if !crate::services::access::can_access_podcast(user.id, episode.podcast_id).await? {
         return Ok(ApiError::not_found("Episode not found.").into_response());
     }
 
