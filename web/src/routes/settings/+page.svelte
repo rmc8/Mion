@@ -58,6 +58,7 @@
 	} from '$lib/api/client.svelte';
 	import { formatBytes } from '$lib/utils/format';
 	import { withBase } from '$lib/api/base';
+	import { Slider } from '$lib/components/ui/slider';
 	import CheckIcon from '@lucide/svelte/icons/check';
 
 	type SectionId = 'general' | 'playback' | 'account' | 'automation' | 'data' | 'about';
@@ -115,7 +116,6 @@
 
 	const t = $derived(messages());
 	const isAdmin = $derived(authStore.user?.role === 'admin');
-	const speeds = [0.75, 1, 1.2, 1.25, 1.5, 1.75, 2];
 	const skipChoices = [10, 15, 30, 45, 60];
 	const completeChoices = [0, 15, 30, 60];
 	const themes: { mode: ThemeMode; label: string }[] = $derived([
@@ -958,23 +958,22 @@
 					<div class="divide-y divide-border border-y border-border">
 						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
 							<span class="text-sm font-medium">{t.settings.playbackSpeed}</span>
-							<ToggleGroup.Root
-								type="single"
-								variant="outline"
-								size="sm"
-								class="flex-wrap"
-								value={String(player.speed)}
-								onValueChange={(value) => {
-									if (value) setSpeed(Number(value));
-								}}
-								aria-label={t.settings.playbackSpeed}
-							>
-								{#each speeds as rate (rate)}
-									<ToggleGroup.Item value={String(rate)} class="font-mono tabular-nums">
-										{rate}x
-									</ToggleGroup.Item>
-								{/each}
-							</ToggleGroup.Root>
+							<div class="flex w-full max-w-sm items-center gap-4">
+								<Slider
+									type="single"
+									min={0.5}
+									max={3}
+									step={0.05}
+									value={player.speed}
+									onValueChange={(value) => {
+										if (typeof value === 'number') setSpeed(value);
+									}}
+									aria-label={t.settings.playbackSpeed}
+								/>
+								<span class="w-12 shrink-0 text-right font-mono text-sm tabular-nums">
+									{player.speed.toFixed(2).replace(/\.?0+$/, '')}x
+								</span>
+							</div>
 						</div>
 
 						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
