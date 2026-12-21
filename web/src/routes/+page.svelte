@@ -32,6 +32,11 @@
 	let needsSetup = $state(false);
 	let episodes = $state<Episode[]>([]);
 	let episodesLoading = $state(false);
+	let loadingMore = $state(false);
+	let hasMore = $state(true);
+	let sentinelEl = $state<HTMLDivElement | null>(null);
+	const PAGE_SIZE = 30;
+	const MAX_HOME_EPISODES = 200;
 	let startingBatch = $state(false);
 
 	const todayEpisodes = $derived.by(() => {
@@ -108,9 +113,14 @@
 			? (async () => {
 					episodesLoading = true;
 					try {
-						episodes = await apiRequest<Episode[]>('/api/v1/episodes?limit=30');
+						const batch = await apiRequest<Episode[]>(
+							`/api/v1/episodes?limit=${PAGE_SIZE}&offset=0`
+						);
+						episodes = batch;
+						hasMore = batch.length === PAGE_SIZE && batch.length < MAX_HOME_EPISODES;
 					} catch {
 						episodes = [];
+						hasMore = false;
 					} finally {
 						episodesLoading = false;
 					}
@@ -207,6 +217,43 @@
 			// ignore transient errors
 		}
 	}
+
+	async function loadMoreEpisodes() {
+		if (!authStore.token || loadingMore || episodesLoading || !hasMore) return;
+		if (episodes.length >= MAX_HOME_EPISODES) {
+			hasMore = false;
+			return;
+		}
+		loadingMore = true;
+		try {
+			const nextLimit = Math.min(PAGE_SIZE, MAX_HOME_EPISODES - episodes.length);
+			const batch = await apiRequest<Episode[]>(
+				`/api/v1/episodes?limit=${nextLimit}&offset=${episodes.length}`
+			);
+			const seen = new Set(episodes.map((ep) => ep.id));
+			const fresh = batch.filter((ep) => !seen.has(ep.id));
+			episodes = [...episodes, ...fresh];
+			hasMore = batch.length === nextLimit && episodes.length < MAX_HOME_EPISODES;
+		} catch {
+			hasMore = false;
+		} finally {
+			loadingMore = false;
+		}
+	}
+
+	$effect(() => {
+		if (!sentinelEl || !hasMore || !authStore.token) return;
+		const observer = new IntersectionObserver(
+			(entries) => {
+				if (entries.some((entry) => entry.isIntersecting)) {
+					void loadMoreEpisodes();
+				}
+			},
+			{ rootMargin: '200px' }
+		);
+		observer.observe(sentinelEl);
+		return () => observer.disconnect();
+	});
 
 	onMount(loadHome);
 </script>
@@ -410,6 +457,20 @@
 						</li>
 					{/each}
 				</ul>
+
+				{#if loadingMore}
+					<div class="flex items-center gap-3 py-3">
+						<Skeleton class="size-12 shrink-0 rounded-md" />
+						<div class="flex flex-1 flex-col gap-2">
+							<Skeleton class="h-4 w-2/3" />
+							<Skeleton class="h-3 w-1/3" />
+						</div>
+					</div>
+				{/if}
+
+				{#if hasMore}
+					<div bind:this={sentinelEl} class="h-1" aria-hidden="true"></div>
+				{/if}
 			{/if}
 		</section>
 	{/if}
