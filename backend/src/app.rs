@@ -1,7 +1,9 @@
+use laravel::auth::Authenticate;
 use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, model};
 
-use crate::http::handlers::health;
+use crate::http::guards::ApiKeyGuard;
+use crate::http::handlers::{health, media};
 use crate::http::middleware::example_middleware;
 use crate::models::User;
 use crate::routes;
@@ -23,6 +25,9 @@ pub fn configure() -> ApplicationBuilder {
                 .channels(routes::channels::routes)
                 .routes(|route| {
                     route.get("/up", health::show);
+                    route.middleware(Authenticate::via::<ApiKeyGuard>()).group(|route| {
+                        route.get("/media/episodes/{id}", media::stream_episode);
+                    });
                 });
         })
         .with_middleware(|middleware, _| {

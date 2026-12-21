@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use serde_json::json;
 
 use crate::http::guards::ApiKeyGuard;
-use crate::http::handlers::{api_keys, auth, episodes, invites, podcasts, setup};
+use crate::http::handlers::{api_keys, auth, episodes, invites, media, podcasts, setup};
 use crate::support::api_error::ApiError;
 
 pub fn routes(route: &mut Router) {
@@ -32,6 +32,10 @@ pub fn routes(route: &mut Router) {
 
         route.get("/episodes", episodes::index);
         route.get("/episodes/{id}", episodes::show);
+        route.post("/episodes/{id}/download", media::download);
+        route.delete("/episodes/{id}/download", media::delete_download);
+
+        route.get("/storage/usage", media::storage_usage);
     });
 
     route.fallback(async || ApiError::not_found("API endpoint not found."));

@@ -14,9 +14,12 @@ default = []
 postgres = ["laravel-rust/database-postgres"]
 
 [dependencies]
+axum = { version = "0.8", default-features = false }
+bytes = "1"
 feed-rs = "=2.3.1"
 futures-util = "0.3.34"
 hex = "0.4.3"
+http = "1"
 ipnet = "2.12.3"
 laravel-rust = { version = "0.4", features = ["database-sqlite"] }
 mimalloc = "0.1"

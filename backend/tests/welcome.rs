@@ -16,7 +16,7 @@ async fn unknown_api_and_media_paths_return_json_404(app: Application) {
             "message": "API endpoint not found."
         }));
 
-    app.get("/media/episodes/does-not-exist")
+    app.get("/media/unknown/does-not-exist")
         .await
         .assert_status(404)
         .assert_json(json!({
