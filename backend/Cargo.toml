@@ -9,8 +9,12 @@ publish = false
 [lib]
 name = "app"
 
+[features]
+default = []
+postgres = ["laravel-rust/database-postgres"]
+
 [dependencies]
-laravel-rust = { version = "0.4", features = ["database-postgres", "redis", "sqs"] }
+laravel-rust = { version = "0.4", features = ["database-sqlite"] }
 mimalloc = "0.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

@@ -1,7 +1,8 @@
 use laravel::foundation::ApplicationBuilder;
-use laravel::{Application, inertia, model};
+use laravel::{Application, model};
 
-use crate::http::middleware::{HandleInertiaRequests, example_middleware};
+use crate::http::handlers::health;
+use crate::http::middleware::example_middleware;
 use crate::models::User;
 use crate::routes;
 
@@ -18,13 +19,15 @@ pub fn configure() -> ApplicationBuilder {
             routing
                 .web(routes::web::routes)
                 .api(routes::api::routes)
+                .api_prefix("/api/v1")
                 .channels(routes::channels::routes)
-                .health("/up");
+                .routes(|route| {
+                    route.get("/up", health::show);
+                });
         })
         .with_middleware(|middleware, _| {
             middleware.web(|web| {
-                web.append(inertia::middleware(HandleInertiaRequests))
-                    .append(example_middleware);
+                web.append(example_middleware);
             });
         })
 }

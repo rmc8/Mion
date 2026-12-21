@@ -1,88 +1,44 @@
 <script lang="ts">
 	import '../app.css';
+	import { Separator } from '$lib/components/ui/separator';
+
 	let { children } = $props();
 </script>
 
-<div class="shell">
-	<header class="topbar">
-		<a class="brand" href="/">
-			<img class="brand-logo" src="/mion.svg" alt="" width="24" height="24" />
-			<span>Mion</span>
-		</a>
-		<nav>
-			<a href="/podcasts">Podcasts</a>
-			<a href="/playlists">Playlists</a>
-			<a href="/queue">Queue</a>
-			<a href="/settings">Settings</a>
-		</nav>
+<div class="flex min-h-screen flex-col">
+	<header class="sticky top-0 z-10 bg-background/95 backdrop-blur">
+		<div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
+			<a class="inline-flex items-center gap-2 font-semibold tracking-tight" href="/">
+				<img class="brand-logo size-6" src="/mion.svg" alt="" width="24" height="24" />
+				<span>Mion</span>
+			</a>
+
+			<nav class="flex items-center gap-4 text-sm text-muted-foreground">
+				<a class="transition-colors hover:text-foreground" href="/podcasts">Podcasts</a>
+				<a class="transition-colors hover:text-foreground" href="/playlists">Playlists</a>
+				<a class="transition-colors hover:text-foreground" href="/queue">Queue</a>
+				<a class="transition-colors hover:text-foreground" href="/settings">Settings</a>
+			</nav>
+		</div>
+		<Separator />
 	</header>
 
-	<main class="content">
+	<main class="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-20">
 		{@render children()}
 	</main>
 
-	<footer class="player-bar">
-		<span>Player ready</span>
+	<footer class="fixed inset-x-0 bottom-0 bg-background/95 backdrop-blur">
+		<Separator />
+		<div class="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 text-sm text-muted-foreground">
+			<span>Player ready</span>
+		</div>
 	</footer>
 </div>
 
 <style>
-	.shell {
-		min-height: 100vh;
-		display: flex;
-		flex-direction: column;
-	}
-
-	.topbar {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		padding: 0.75rem 1.25rem;
-		border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent);
-	}
-
-	.brand {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		font-weight: 700;
-		text-decoration: none;
-		color: inherit;
-	}
-
 	@media (prefers-color-scheme: dark) {
 		.brand-logo {
 			filter: invert(1);
 		}
-	}
-
-	nav {
-		display: flex;
-		gap: 1rem;
-	}
-
-	nav a {
-		text-decoration: none;
-		color: inherit;
-		opacity: 0.8;
-	}
-
-	nav a:hover {
-		opacity: 1;
-	}
-
-	.content {
-		flex: 1;
-		padding: 1.5rem 1.25rem 5rem;
-	}
-
-	.player-bar {
-		position: fixed;
-		inset-inline: 0;
-		bottom: 0;
-		padding: 0.75rem 1.25rem;
-		border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
-		background: Canvas;
-		font-size: 0.9rem;
 	}
 </style>
