@@ -123,6 +123,11 @@ async fn semantic_search_and_rag_should_index_transcripts_and_fall_back(app: App
             .contains("ownership")
     );
     assert_eq!(results[0]["source"].as_str(), Some("semantic"));
+    let semantic_ids: Vec<u64> = results.iter().filter_map(|item| item["episode_id"].as_u64()).collect();
+    let mut unique_semantic_ids = semantic_ids.clone();
+    unique_semantic_ids.sort_unstable();
+    unique_semantic_ids.dedup();
+    assert_eq!(semantic_ids.len(), unique_semantic_ids.len());
 
     let coffee = app
         .get("/api/v1/semantic/search?q=pour%20over%20brewing&mode=semantic")
@@ -137,7 +142,19 @@ async fn semantic_search_and_rag_should_index_transcripts_and_fall_back(app: App
         .await;
     hybrid.assert_ok();
     assert_eq!(hybrid.json()["mode_used"].as_str(), Some("hybrid"));
-    assert_eq!(hybrid.json()["results"][0]["episode_id"].as_u64(), Some(rust_episode));
+    let hybrid_body = hybrid.json();
+    assert_eq!(hybrid_body["results"][0]["episode_id"].as_u64(), Some(rust_episode));
+    let hybrid_ids: Vec<u64> = hybrid_body["results"]
+        .as_array()
+        .expect("hybrid results")
+        .iter()
+        .filter_map(|item| item["episode_id"].as_u64())
+        .collect();
+    let mut unique_hybrid_ids = hybrid_ids.clone();
+    unique_hybrid_ids.sort_unstable();
+    unique_hybrid_ids.dedup();
+    assert_eq!(hybrid_ids.len(), unique_hybrid_ids.len());
+    assert!(hybrid_body["total"].as_u64().unwrap_or_default() >= hybrid_ids.len() as u64);
 
     let keyword = app
         .get("/api/v1/semantic/search?q=ownership&mode=keyword")

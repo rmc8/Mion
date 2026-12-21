@@ -192,10 +192,36 @@ fn qdrant_handle(state: &Arc<MockState>, method: &str, path: &str, body: &[u8]) 
                 .map(|items| items.iter().filter_map(Value::as_f64).map(|v| v as f32).collect())
                 .unwrap_or_default();
             let limit = value.get("limit").and_then(Value::as_u64).unwrap_or(10) as usize;
+            let must = value
+                .get("filter")
+                .and_then(|filter| filter.get("must"))
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
             let query_norm = query.iter().map(|v| v * v).sum::<f32>().sqrt();
             let mut scored: Vec<(f32, &QdrantPoint)> = current
                 .points
                 .iter()
+                .filter(|point| {
+                    must.iter().all(|condition| {
+                        let Some(key) = condition.get("key").and_then(Value::as_str) else {
+                            return true;
+                        };
+                        let Some(matcher) = condition.get("match") else {
+                            return true;
+                        };
+                        let Some(actual) = point.payload.get(key) else {
+                            return false;
+                        };
+                        if let Some(expected) = matcher.get("value") {
+                            return actual == expected;
+                        }
+                        if let Some(any) = matcher.get("any").and_then(Value::as_array) {
+                            return any.contains(actual);
+                        }
+                        true
+                    })
+                })
                 .map(|point| {
                     let norm = point.vector.iter().map(|v| v * v).sum::<f32>().sqrt();
                     let dot: f32 = point.vector.iter().zip(query.iter()).map(|(a, b)| a * b).sum();

@@ -148,6 +148,7 @@ fn split_text_ranges(text: &str, start_time: f64, end_time: Option<f64>) -> Vec<
 pub struct IndexedChunk {
     pub id: u64,
     pub episode_id: u64,
+    pub podcast_id: u64,
     pub chunk_index: i64,
     pub start_time: f64,
     pub end_time: Option<f64>,
@@ -173,8 +174,14 @@ pub trait VectorStore: Send + Sync {
     fn name(&self) -> &'static str;
     fn upsert_chunks<'a>(&'a self, chunks: Vec<IndexedChunk>) -> StoreFuture<'a, ()>;
     fn delete_episode<'a>(&'a self, episode_id: u64) -> StoreFuture<'a, ()>;
-    fn delete_all<'a>(&'a self) -> StoreFuture<'a, ()>;
-    fn search<'a>(&'a self, query: Vec<f32>, model: &'a str, limit: usize) -> StoreFuture<'a, Vec<VectorHit>>;
+    fn delete_orphans<'a>(&'a self, active_episode_ids: Vec<u64>) -> StoreFuture<'a, ()>;
+    fn search<'a>(
+        &'a self,
+        query: Vec<f32>,
+        model: &'a str,
+        limit: usize,
+        podcast_ids: Vec<u64>,
+    ) -> StoreFuture<'a, Vec<VectorHit>>;
 }
 
 pub struct SqliteVectorStore;
@@ -193,11 +200,17 @@ impl VectorStore for SqliteVectorStore {
         Box::pin(async { Ok(()) })
     }
 
-    fn delete_all<'a>(&'a self) -> StoreFuture<'a, ()> {
+    fn delete_orphans<'a>(&'a self, _active_episode_ids: Vec<u64>) -> StoreFuture<'a, ()> {
         Box::pin(async { Ok(()) })
     }
 
-    fn search<'a>(&'a self, query: Vec<f32>, model: &'a str, limit: usize) -> StoreFuture<'a, Vec<VectorHit>> {
+    fn search<'a>(
+        &'a self,
+        query: Vec<f32>,
+        model: &'a str,
+        limit: usize,
+        _podcast_ids: Vec<u64>,
+    ) -> StoreFuture<'a, Vec<VectorHit>> {
         Box::pin(async move {
             let rows = TranscriptChunk::query()
                 .filter(TranscriptChunk::embedding_model.eq(model))
@@ -342,6 +355,7 @@ impl VectorStore for QdrantVectorStore {
                             "payload": {
                                 "chunk_id": chunk.id,
                                 "episode_id": chunk.episode_id,
+                                "podcast_id": chunk.podcast_id,
                                 "chunk_index": chunk.chunk_index,
                                 "start_time": chunk.start_time,
                                 "end_time": chunk.end_time,
@@ -391,10 +405,24 @@ impl VectorStore for QdrantVectorStore {
         })
     }
 
-    fn delete_all<'a>(&'a self) -> StoreFuture<'a, ()> {
+    fn delete_orphans<'a>(&'a self, active_episode_ids: Vec<u64>) -> StoreFuture<'a, ()> {
         Box::pin(async move {
+            if active_episode_ids.is_empty() {
+                return Ok(());
+            }
             let response = self
-                .request(reqwest::Method::DELETE, &format!("/collections/{}", self.collection))?
+                .request(
+                    reqwest::Method::POST,
+                    &format!("/collections/{}/points/delete?wait=true", self.collection),
+                )?
+                .json(&json!({
+                    "filter": {
+                        "must_not": [{
+                            "key": "episode_id",
+                            "match": { "any": active_episode_ids }
+                        }]
+                    }
+                }))
                 .send()
                 .await
                 .map_err(|err| err.to_string())?;
@@ -402,16 +430,25 @@ impl VectorStore for QdrantVectorStore {
                 Ok(())
             } else {
                 Err(format!(
-                    "Qdrant collection delete failed: HTTP {}",
+                    "Qdrant orphan cleanup failed: HTTP {}",
                     response.status().as_u16()
                 ))
             }
         })
     }
 
-    fn search<'a>(&'a self, query: Vec<f32>, model: &'a str, limit: usize) -> StoreFuture<'a, Vec<VectorHit>> {
+    fn search<'a>(
+        &'a self,
+        query: Vec<f32>,
+        model: &'a str,
+        limit: usize,
+        podcast_ids: Vec<u64>,
+    ) -> StoreFuture<'a, Vec<VectorHit>> {
         Box::pin(async move {
             if query.is_empty() {
+                return Ok(Vec::new());
+            }
+            if podcast_ids.is_empty() {
                 return Ok(Vec::new());
             }
             self.ensure_collection(query.len()).await?;
@@ -423,7 +460,13 @@ impl VectorStore for QdrantVectorStore {
                 .json(&json!({
                     "vector": query,
                     "limit": limit,
-                    "with_payload": true
+                    "with_payload": true,
+                    "filter": {
+                        "must": [
+                            { "key": "embedding_model", "match": { "value": model } },
+                            { "key": "podcast_id", "match": { "any": podcast_ids } }
+                        ]
+                    }
                 }))
                 .send()
                 .await
@@ -491,7 +534,7 @@ fn backend_name(mion: &Mion) -> String {
 /// # Errors
 ///
 /// Returns an error when the backend is disabled or misconfigured.
-pub fn vector_store_for(mion: &Mion) -> Result<Box<dyn VectorStore>, String> {
+pub async fn vector_store_for(mion: &Mion) -> Result<Box<dyn VectorStore>, String> {
     match backend_name(mion).as_str() {
         "sqlite" => Ok(Box::new(SqliteVectorStore)),
         "qdrant" => {
@@ -499,9 +542,9 @@ pub fn vector_store_for(mion: &Mion) -> Result<Box<dyn VectorStore>, String> {
             if url.is_empty() {
                 return Err("QDRANT_URL is not configured.".to_string());
             }
-            if !(url.starts_with("http://") || url.starts_with("https://")) {
-                return Err("QDRANT_URL must start with http:// or https://.".to_string());
-            }
+            crate::support::ssrf::validate_outbound_url(url, mion.allow_private_urls)
+                .await
+                .map_err(|err| err.to_string())?;
             let collection = {
                 let raw = mion.qdrant_collection.trim();
                 let candidate = if raw.is_empty() { "mion_transcripts" } else { raw };
@@ -545,13 +588,17 @@ pub async fn index_episode_transcript(mion: &Mion, row: &EpisodeTranscript) -> R
     let segments = parse_segments(row.segments.as_deref());
     let drafts = chunk_transcript(&row.content, &segments);
     let model_label = embedding_model_label(provider.as_str(), &model);
+    let podcast_id = Episode::find(row.episode_id)
+        .await
+        .map_err(|err| err.to_string())?
+        .map_or(0, |episode| episode.podcast_id);
     if drafts.is_empty() {
         let episode_id = row.episode_id;
         db::query!("DELETE FROM transcript_chunks WHERE episode_id = {episode_id}")
             .delete()
             .await
             .map_err(|err| err.to_string())?;
-        let store = vector_store_for(mion)?;
+        let store = vector_store_for(mion).await?;
         store.delete_episode(episode_id).await?;
         return Ok(0);
     }
@@ -561,7 +608,7 @@ pub async fn index_episode_transcript(mion: &Mion, row: &EpisodeTranscript) -> R
         return Err("Embedding provider returned an unexpected number of vectors.".to_string());
     }
     let episode_id = row.episode_id;
-    let store = vector_store_for(mion)?;
+    let store = vector_store_for(mion).await?;
     let chunks = db::transaction(async |_| {
         db::query!("DELETE FROM transcript_chunks WHERE episode_id = {episode_id}")
             .delete()
@@ -586,6 +633,7 @@ pub async fn index_episode_transcript(mion: &Mion, row: &EpisodeTranscript) -> R
             inserted.push(IndexedChunk {
                 id: row.id,
                 episode_id,
+                podcast_id,
                 chunk_index,
                 start_time: draft.start_time,
                 end_time: draft.end_time,
@@ -620,13 +668,13 @@ pub async fn reindex_all(mion: &Mion) -> Result<ReindexReport, String> {
     let settings = server_settings::load_settings(mion).await;
     let config = server_settings::embedding_config(&settings);
     embeddings::validate_config(&config)?;
-    let store = vector_store_for(mion)?;
-    store.delete_all().await?;
+    let store = vector_store_for(mion).await?;
     let transcripts = EpisodeTranscript::query()
         .order_by(EpisodeTranscript::id.asc())
         .get()
         .await
         .map_err(|err| err.to_string())?;
+    let active_episode_ids: Vec<u64> = transcripts.iter().map(|row| row.episode_id).collect();
     let mut report = ReindexReport::default();
     for row in transcripts {
         report.transcripts += 1;
@@ -639,6 +687,9 @@ pub async fn reindex_all(mion: &Mion) -> Result<ReindexReport, String> {
                 }
             }
         }
+    }
+    if let Err(err) = store.delete_orphans(active_episode_ids).await {
+        report.errors.push(format!("orphan cleanup: {err}"));
     }
     Ok(report)
 }
@@ -739,7 +790,7 @@ async fn semantic_candidates(user: &User, mion: &Mion, query: &str, limit: usize
             };
         }
     };
-    let store = match vector_store_for(mion) {
+    let store = match vector_store_for(mion).await {
         Ok(store) => store,
         Err(err) => {
             return SemanticCandidates {
@@ -749,6 +800,23 @@ async fn semantic_candidates(user: &User, mion: &Mion, query: &str, limit: usize
             };
         }
     };
+    let podcast_ids = match crate::services::access::accessible_podcast_ids(user.id).await {
+        Ok(ids) => ids,
+        Err(err) => {
+            return SemanticCandidates {
+                items: Vec::new(),
+                semantic_available: false,
+                warning: Some(err.to_string()),
+            };
+        }
+    };
+    if podcast_ids.is_empty() {
+        return SemanticCandidates {
+            items: Vec::new(),
+            semantic_available: true,
+            warning: None,
+        };
+    }
     let vector = match embeddings::embed_texts(&config, &[query.to_string()], mion.allow_private_urls).await {
         Ok(mut vectors) => match vectors.pop() {
             Some(vector) => vector,
@@ -770,7 +838,7 @@ async fn semantic_candidates(user: &User, mion: &Mion, query: &str, limit: usize
     };
     let model_label = embedding_model_label(provider.as_str(), &model);
     let candidate_limit = limit.max(8).saturating_mul(4);
-    let hits = match store.search(vector, &model_label, candidate_limit).await {
+    let hits = match store.search(vector, &model_label, candidate_limit, podcast_ids).await {
         Ok(hits) => hits,
         Err(err) => {
             return SemanticCandidates {
@@ -797,10 +865,14 @@ async fn semantic_candidates(user: &User, mion: &Mion, query: &str, limit: usize
         }
     };
     let mut items = Vec::new();
+    let mut seen_episodes = std::collections::HashSet::new();
     for hit in &hits {
         let Some(episode) = episodes.get(&hit.episode_id) else {
             continue;
         };
+        if !seen_episodes.insert(episode.id) {
+            continue;
+        }
         items.push(semantic_result_item(
             hit,
             episode,
@@ -808,9 +880,6 @@ async fn semantic_candidates(user: &User, mion: &Mion, query: &str, limit: usize
             query,
             "semantic",
         ));
-        if items.len() >= limit.max(8) * 2 {
-            break;
-        }
     }
     SemanticCandidates {
         items,
@@ -910,18 +979,13 @@ pub async fn search_for_user(
         let Some(episode_id) = item.get("episode_id").and_then(Value::as_u64) else {
             continue;
         };
-        let start_time = item.get("start_time").and_then(Value::as_f64).unwrap_or(0.0);
-        let key = format!("chunk:{episode_id}:{start_time:.2}");
+        let key = format!("ep:{episode_id}");
         let contribution = 1.0 / (RRF_K + (rank + 1) as f64);
         match fused.get_mut(&key) {
             Some(entry) => {
                 entry.1 += contribution;
                 if let Some(obj) = entry.0.as_object_mut() {
                     obj.insert("source".to_string(), json!("hybrid"));
-                    obj.insert("start_time".to_string(), json!(start_time));
-                    if let Some(end_time) = item.get("end_time") {
-                        obj.insert("end_time".to_string(), end_time.clone());
-                    }
                 }
             }
             None => {
