@@ -30,7 +30,10 @@ jobs:
         env:
           DB_CONNECTION: sqlite
           DATABASE_URL: "sqlite::memory:"
+          STATIC_DIR: /tmp/mion-static
         run: |
+          mkdir -p /tmp/mion-static
+          printf '<!doctype html><title>Mion</title>' > /tmp/mion-static/index.html
           cargo fmt --check
           cargo clippy --all-targets -- -D warnings
           cargo test --all-targets

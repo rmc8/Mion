@@ -26,10 +26,14 @@ jobs:
           workspaces: backend -> target
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo test --all-targets
+      - run: |
+          mkdir -p /tmp/mion-static
+          printf '<!doctype html><title>Mion</title>' > /tmp/mion-static/index.html
+          cargo test --all-targets
         env:
           DB_CONNECTION: sqlite
           DATABASE_URL: "sqlite::memory:"
+          STATIC_DIR: /tmp/mion-static
       # Optional PostgreSQL support must keep compiling.
       - run: cargo check --features postgres
 
