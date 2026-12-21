@@ -413,6 +413,12 @@ export const uk: Messages = {
 		mfaScanHint: 'Додайте цей секрет у застосунок-автентифікатор',
 		mfaEnabled: 'MFA увімкнено',
 		mfaNotEnabled: 'MFA не увімкнено',
+		profileIcon: 'Значок профілю',
+		profileIconHint: 'PNG, JPEG, WebP або GIF до 5 МБ. Зображення зменшуються автоматично.',
+		uploadIcon: 'Завантажити зображення',
+		removeIcon: 'Видалити значок',
+		profileIconInvalid: 'Виберіть зображення PNG, JPEG, WebP або GIF',
+		profileUpdated: 'Профіль оновлено',
 		mfaDisablePassword: 'Підтвердьте пароль для вимкнення'
 	},
 	player: {

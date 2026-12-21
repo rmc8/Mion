@@ -413,6 +413,12 @@ export const vi: Messages = {
 		mfaScanHint: 'Thêm mã bí mật này vào ứng dụng xác thực của bạn',
 		mfaEnabled: 'MFA đang bật',
 		mfaNotEnabled: 'MFA chưa bật',
+		profileIcon: 'Biểu tượng hồ sơ',
+		profileIconHint: 'PNG, JPEG, WebP hoặc GIF tối đa 5 MB. Ảnh được tự động thu nhỏ.',
+		uploadIcon: 'Tải ảnh lên',
+		removeIcon: 'Xóa biểu tượng',
+		profileIconInvalid: 'Chọn ảnh PNG, JPEG, WebP hoặc GIF',
+		profileUpdated: 'Đã cập nhật hồ sơ',
 		mfaDisablePassword: 'Xác nhận mật khẩu để tắt',
 	},
 	player: {

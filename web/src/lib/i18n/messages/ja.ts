@@ -413,6 +413,12 @@ export const ja: Messages = {
 		mfaScanHint: '認証アプリにこのシークレットを追加してください',
 		mfaEnabled: '二段階認証は有効です',
 		mfaNotEnabled: '二段階認証は無効です',
+		profileIcon: 'プロフィールアイコン',
+		profileIconHint: 'PNG・JPEG・WebP・GIF（5MBまで）。画像は自動で縮小されます。',
+		uploadIcon: '画像をアップロード',
+		removeIcon: 'アイコンを削除',
+		profileIconInvalid: 'PNG・JPEG・WebP・GIFの画像を選択してください',
+		profileUpdated: 'プロフィールを更新しました',
 		mfaDisablePassword: '無効化するにはパスワードを確認',
 	},
 	player: {

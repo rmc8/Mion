@@ -413,6 +413,12 @@ export const ru: Messages = {
 		mfaScanHint: 'Добавьте этот секрет в приложение-аутентификатор',
 		mfaEnabled: 'MFA включена',
 		mfaNotEnabled: 'MFA не включена',
+		profileIcon: 'Значок профиля',
+		profileIconHint: 'PNG, JPEG, WebP или GIF до 5 МБ. Изображения уменьшаются автоматически.',
+		uploadIcon: 'Загрузить изображение',
+		removeIcon: 'Удалить значок',
+		profileIconInvalid: 'Выберите изображение PNG, JPEG, WebP или GIF',
+		profileUpdated: 'Профиль обновлён',
 		mfaDisablePassword: 'Подтвердите пароль для отключения',
 	},
 	player: {

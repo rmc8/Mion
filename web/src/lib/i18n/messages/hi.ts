@@ -413,6 +413,12 @@ export const hi: Messages = {
 		mfaScanHint: 'इस सीक्रेट को अपने ऑथेंटिकेटर ऐप में जोड़ें',
 		mfaEnabled: 'MFA सक्षम है',
 		mfaNotEnabled: 'MFA सक्षम नहीं है',
+		profileIcon: 'प्रोफ़ाइल आइकन',
+		profileIconHint: '5 MB तक PNG, JPEG, WebP या GIF। छवियाँ अपनेआप छोटी की जाती हैं।',
+		uploadIcon: 'छवि अपलोड करें',
+		removeIcon: 'आइकन हटाएँ',
+		profileIconInvalid: 'PNG, JPEG, WebP या GIF छवि चुनें',
+		profileUpdated: 'प्रोफ़ाइल अपडेट हुआ',
 		mfaDisablePassword: 'अक्षम करने के लिए पासवर्ड की पुष्टि करें',
 	},
 	player: {

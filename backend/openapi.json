@@ -35,7 +35,8 @@
           "id": { "type": "integer", "format": "int64" },
           "name": { "type": "string" },
           "email": { "type": "string", "format": "email" },
-          "role": { "type": "string", "enum": ["admin", "user"] }
+          "role": { "type": "string", "enum": ["admin", "manager", "user", "guest"] },
+          "avatar": { "type": ["string", "null"] }
         }
       },
       "ApiKeyInfo": {
@@ -429,6 +430,31 @@
             "description": "Current user",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } }
           }
+        }
+      }
+    },
+    "/auth/profile": {
+      "patch": {
+        "summary": "Update the current user's profile icon (empty string clears it)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "avatar": { "type": "string", "description": "PNG, JPEG, WebP, or GIF data URL under 400 KB, or an empty string to clear" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated user",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } }
+          },
+          "400": { "description": "Avatar format or size is invalid" }
         }
       }
     },

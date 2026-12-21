@@ -413,6 +413,12 @@ export const zhHans: Messages = {
 		mfaScanHint: '将此密钥添加到验证器应用',
 		mfaEnabled: 'MFA已启用',
 		mfaNotEnabled: 'MFA未启用',
+		profileIcon: '头像',
+		profileIconHint: 'PNG、JPEG、WebP 或 GIF，最大 5 MB。图片会自动压缩。',
+		uploadIcon: '上传图片',
+		removeIcon: '移除头像',
+		profileIconInvalid: '请选择 PNG、JPEG、WebP 或 GIF 图片',
+		profileUpdated: '个人资料已更新',
 		mfaDisablePassword: '确认密码以停用',
 	},
 	player: {

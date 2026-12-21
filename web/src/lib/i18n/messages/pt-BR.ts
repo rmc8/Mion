@@ -413,6 +413,12 @@ export const ptBR: Messages = {
 		mfaScanHint: 'Adicione este segredo ao seu app autenticador',
 		mfaEnabled: 'MFA está ativado',
 		mfaNotEnabled: 'MFA não está ativado',
+		profileIcon: 'Ícone de perfil',
+		profileIconHint: 'PNG, JPEG, WebP ou GIF até 5 MB. As imagens são redimensionadas automaticamente.',
+		uploadIcon: 'Enviar imagem',
+		removeIcon: 'Remover ícone',
+		profileIconInvalid: 'Selecione uma imagem PNG, JPEG, WebP ou GIF',
+		profileUpdated: 'Perfil atualizado',
 		mfaDisablePassword: 'Confirme a senha para desativar',
 	},
 	player: {

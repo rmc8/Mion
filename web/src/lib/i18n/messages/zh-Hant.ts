@@ -413,6 +413,12 @@ export const zhHant: Messages = {
 		mfaScanHint: '將此密鑰加入驗證器應用程式',
 		mfaEnabled: 'MFA已啟用',
 		mfaNotEnabled: 'MFA未啟用',
+		profileIcon: '頭像',
+		profileIconHint: 'PNG、JPEG、WebP 或 GIF，最大 5 MB。圖片會自動縮小。',
+		uploadIcon: '上傳圖片',
+		removeIcon: '移除頭像',
+		profileIconInvalid: '請選擇 PNG、JPEG、WebP 或 GIF 圖片',
+		profileUpdated: '個人資料已更新',
 		mfaDisablePassword: '確認密碼以停用',
 	},
 	player: {

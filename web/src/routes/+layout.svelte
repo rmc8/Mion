@@ -220,18 +220,45 @@
 								variant="ghost"
 								size="icon-sm"
 								aria-label={authStore.user?.name ?? t.settings.sectionAccount}
-								class="rounded-full"
+								class="overflow-hidden rounded-full"
 							>
-								<UserIcon />
+								{#if authStore.user?.avatar}
+									<img
+										src={authStore.user.avatar}
+										alt=""
+										class="size-full rounded-full object-cover"
+									/>
+								{:else}
+									<UserIcon />
+								{/if}
 							</Button>
 						</DropdownMenu.Trigger>
 						<DropdownMenu.Content align="end" class="w-56">
 							{#if authStore.user}
 								<DropdownMenu.Label>
-									<span class="block truncate text-sm font-medium text-foreground">
-										{authStore.user.name}
-									</span>
-									<span class="block truncate">{authStore.user.email}</span>
+									<div class="flex items-center gap-2 py-1">
+										<span
+											class="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-xs font-medium text-secondary-foreground"
+										>
+											{#if authStore.user.avatar}
+												<img
+													src={authStore.user.avatar}
+													alt=""
+													class="size-full object-cover"
+												/>
+											{:else}
+												{(authStore.user.name || authStore.user.email || '?')
+													.slice(0, 1)
+													.toUpperCase()}
+											{/if}
+										</span>
+										<span class="min-w-0">
+											<span class="block truncate text-sm font-medium text-foreground">
+												{authStore.user.name}
+											</span>
+											<span class="block truncate">{authStore.user.email}</span>
+										</span>
+									</div>
 								</DropdownMenu.Label>
 								<DropdownMenu.Separator />
 							{/if}

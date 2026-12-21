@@ -413,6 +413,12 @@ export const id: Messages = {
 		mfaScanHint: 'Tambahkan rahasia ini ke aplikasi autentikator Anda',
 		mfaEnabled: 'MFA aktif',
 		mfaNotEnabled: 'MFA tidak aktif',
+		profileIcon: 'Ikon profil',
+		profileIconHint: 'PNG, JPEG, WebP, atau GIF hingga 5 MB. Gambar diperkecil otomatis.',
+		uploadIcon: 'Unggah gambar',
+		removeIcon: 'Hapus ikon',
+		profileIconInvalid: 'Pilih gambar PNG, JPEG, WebP, atau GIF',
+		profileUpdated: 'Profil diperbarui',
 		mfaDisablePassword: 'Konfirmasi kata sandi untuk menonaktifkan',
 	},
 	player: {

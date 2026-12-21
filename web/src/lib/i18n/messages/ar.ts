@@ -413,6 +413,12 @@ export const ar: Messages = {
 		mfaScanHint: 'أضف هذا السر إلى تطبيق المصادقة',
 		mfaEnabled: 'تم تفعيل MFA',
 		mfaNotEnabled: 'لم يتم تفعيل MFA',
+		profileIcon: 'أيقونة الملف الشخصي',
+		profileIconHint: 'PNG أو JPEG أو WebP أو GIF حتى 5 ميغابايت. يتم تغيير حجم الصور تلقائيًا.',
+		uploadIcon: 'رفع صورة',
+		removeIcon: 'إزالة الأيقونة',
+		profileIconInvalid: 'اختر صورة PNG أو JPEG أو WebP أو GIF',
+		profileUpdated: 'تم تحديث الملف الشخصي',
 		mfaDisablePassword: 'أكّد كلمة المرور للتعطيل'
 	},
 	player: {

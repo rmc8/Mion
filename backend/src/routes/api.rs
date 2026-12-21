@@ -35,6 +35,7 @@ pub fn routes(route: &mut Router) {
 
     route.middleware(Authenticate::via::<ApiKeyGuard>()).group(|route| {
         route.get("/auth/me", auth::me);
+        route.patch("/auth/profile", auth::update_profile);
         route.patch("/auth/password", auth::update_password);
         route.get("/auth/mfa", auth::mfa_status);
         route.post("/auth/mfa/setup", auth::mfa_setup);

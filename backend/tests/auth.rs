@@ -311,3 +311,42 @@ async fn login_cookie_and_mfa_should_work(app: Application) {
         .await
         .assert_ok();
 }
+
+#[laravel::test]
+async fn profile_avatar_should_update_and_clear_with_validation(app: Application) {
+    let (_key_id, key) = run_initial_setup(&app).await;
+    let avatar = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lE1JvAAAAABJRU5ErkJggg==";
+
+    let updated = app
+        .patch("/api/v1/auth/profile")
+        .header("X-API-Key", &key)
+        .json(json!({ "avatar": avatar }))
+        .await;
+    updated.assert_ok();
+    assert_eq!(updated.json()["avatar"].as_str(), Some(avatar));
+
+    let me = app.get("/api/v1/auth/me").header("X-API-Key", &key).await;
+    me.assert_ok();
+    assert_eq!(me.json()["avatar"].as_str(), Some(avatar));
+
+    for invalid in [
+        "data:image/svg+xml;base64,PHN2Zz4=",
+        "https://example.com/avatar.png",
+        "data:image/png;base64,",
+    ] {
+        let rejected = app
+            .patch("/api/v1/auth/profile")
+            .header("X-API-Key", &key)
+            .json(json!({ "avatar": invalid }))
+            .await;
+        rejected.assert_status(400);
+    }
+
+    let cleared = app
+        .patch("/api/v1/auth/profile")
+        .header("X-API-Key", &key)
+        .json(json!({ "avatar": "" }))
+        .await;
+    cleared.assert_ok();
+    assert!(cleared.json()["avatar"].is_null());
+}

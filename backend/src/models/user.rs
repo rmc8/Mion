@@ -28,6 +28,7 @@ pub struct User {
     pub totp_enabled_at: Option<Timestamp>,
     #[serde(skip)]
     pub totp_recovery_codes: Option<String>,
+    pub avatar: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

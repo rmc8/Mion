@@ -413,6 +413,12 @@ export const th: Messages = {
 		mfaScanHint: 'เพิ่มซีเคร็ตนี้ลงในแอป Authenticator ของคุณ',
 		mfaEnabled: 'เปิดใช้งาน MFA แล้ว',
 		mfaNotEnabled: 'ยังไม่ได้เปิดใช้งาน MFA',
+		profileIcon: 'ไอคอนโปรไฟล์',
+		profileIconHint: 'PNG, JPEG, WebP หรือ GIF สูงสุด 5 MB ระบบจะย่อขนาดรูปให้อัตโนมัติ',
+		uploadIcon: 'อัปโหลดรูปภาพ',
+		removeIcon: 'ลบไอคอน',
+		profileIconInvalid: 'เลือกรูป PNG, JPEG, WebP หรือ GIF',
+		profileUpdated: 'อัปเดตโปรไฟล์แล้ว',
 		mfaDisablePassword: 'ยืนยันรหัสผ่านเพื่อปิดใช้งาน',
 	},
 	player: {

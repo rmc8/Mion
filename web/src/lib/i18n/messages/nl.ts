@@ -413,6 +413,12 @@ export const nl: Messages = {
 		mfaScanHint: 'Voeg dit geheim toe aan je authenticator-app',
 		mfaEnabled: 'MFA is ingeschakeld',
 		mfaNotEnabled: 'MFA is niet ingeschakeld',
+		profileIcon: 'Profielpictogram',
+		profileIconHint: 'PNG, JPEG, WebP of GIF tot 5 MB. Afbeeldingen worden automatisch verkleind.',
+		uploadIcon: 'Afbeelding uploaden',
+		removeIcon: 'Pictogram verwijderen',
+		profileIconInvalid: 'Kies een PNG-, JPEG-, WebP- of GIF-afbeelding',
+		profileUpdated: 'Profiel bijgewerkt',
 		mfaDisablePassword: 'Bevestig wachtwoord om uit te schakelen'
 	},
 	player: {

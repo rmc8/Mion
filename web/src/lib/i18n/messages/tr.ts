@@ -391,6 +391,12 @@ export const tr: Messages = {
 		mfaScanHint: 'Bu sırrı kimlik doğrulayıcı uygulamanıza ekleyin',
 		mfaEnabled: 'MFA etkin',
 		mfaNotEnabled: 'MFA etkin değil',
+		profileIcon: 'Profil simgesi',
+		profileIconHint: '5 MB\'a kadar PNG, JPEG, WebP veya GIF. Görseller otomatik olarak yeniden boyutlandırılır.',
+		uploadIcon: 'Görsel yükle',
+		removeIcon: 'Simgeyi kaldır',
+		profileIconInvalid: 'Bir PNG, JPEG, WebP veya GIF görseli seçin',
+		profileUpdated: 'Profil güncellendi',
 		mfaDisablePassword: 'Devre dışı bırakmak için parolayı onaylayın',
 	},
 	player: {

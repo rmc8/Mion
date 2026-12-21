@@ -413,6 +413,12 @@ export const ko: Messages = {
 		mfaScanHint: '인증 앱에 이 시크릿을 추가하세요',
 		mfaEnabled: 'MFA가 활성화되어 있습니다',
 		mfaNotEnabled: 'MFA가 비활성화되어 있습니다',
+		profileIcon: '프로필 아이콘',
+		profileIconHint: 'PNG, JPEG, WebP, GIF(최대 5MB). 이미지는 자동으로 축소됩니다.',
+		uploadIcon: '이미지 업로드',
+		removeIcon: '아이콘 삭제',
+		profileIconInvalid: 'PNG, JPEG, WebP, GIF 이미지를 선택하세요',
+		profileUpdated: '프로필이 업데이트되었습니다',
 		mfaDisablePassword: '비활성화하려면 비밀번호 확인',
 	},
 	player: {

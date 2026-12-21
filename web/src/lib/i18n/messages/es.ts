@@ -413,6 +413,12 @@ export const es: Messages = {
 		mfaScanHint: 'Añade este secreto a tu app de autenticación',
 		mfaEnabled: 'MFA está activada',
 		mfaNotEnabled: 'MFA no está activada',
+		profileIcon: 'Icono de perfil',
+		profileIconHint: 'PNG, JPEG, WebP o GIF de hasta 5 MB. Las imágenes se redimensionan automáticamente.',
+		uploadIcon: 'Subir imagen',
+		removeIcon: 'Quitar icono',
+		profileIconInvalid: 'Selecciona una imagen PNG, JPEG, WebP o GIF',
+		profileUpdated: 'Perfil actualizado',
 		mfaDisablePassword: 'Confirma la contraseña para desactivar',
 	},
 	player: {

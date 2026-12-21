@@ -411,6 +411,12 @@ export const en = {
 		mfaScanHint: 'Add this secret to your authenticator app',
 		mfaEnabled: 'MFA is enabled',
 		mfaNotEnabled: 'MFA is not enabled',
+		profileIcon: 'Profile icon',
+		profileIconHint: 'PNG, JPEG, WebP, or GIF up to 5 MB. Images are resized automatically.',
+		uploadIcon: 'Upload image',
+		removeIcon: 'Remove icon',
+		profileIconInvalid: 'Select a PNG, JPEG, WebP, or GIF image',
+		profileUpdated: 'Profile updated',
 		mfaDisablePassword: 'Confirm password to disable',
 	},
 	player: {

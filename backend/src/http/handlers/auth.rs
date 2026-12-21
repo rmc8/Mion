@@ -16,6 +16,13 @@ use crate::support::totp;
 
 const DEFAULT_DEVICE_NAME: &str = "API Client";
 const PASSWORD_ROTATION_KEY_NAME: &str = "Password Change Session";
+const MAX_AVATAR_LENGTH: usize = 400_000;
+const AVATAR_PREFIXES: [&str; 4] = [
+    "data:image/png;base64,",
+    "data:image/jpeg;base64,",
+    "data:image/webp;base64,",
+    "data:image/gif;base64,",
+];
 // Used to equalize response time when a user does not exist or is disabled.
 const DUMMY_BCRYPT_HASH: &str = "$2b$12$C6UzMDM.H6dfI/f/IKcEeO7eW8x7xG0xG0xG0xG0xG0xG0xG0xG0u";
 
@@ -53,6 +60,13 @@ pub struct ChangePasswordRequest {
     pub current_password: Password,
     #[validate(required, password)]
     pub new_password: Password,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct UpdateProfileRequest {
+    #[validate(max_length(400000))]
+    pub avatar: Option<String>,
 }
 
 pub async fn login(mion: Section<Mion>, input: ValidRequest<LoginRequest>) -> laravel::Result<Response> {
@@ -182,6 +196,40 @@ pub async fn logout(mion: Section<Mion>) -> Response {
 
 pub async fn me(Authenticated(user): Authenticated<User>) -> Json<User> {
     Json(user)
+}
+
+fn is_valid_avatar(value: &str) -> bool {
+    let Some(payload) = AVATAR_PREFIXES.iter().find_map(|prefix| value.strip_prefix(prefix)) else {
+        return false;
+    };
+    !payload.is_empty()
+        && value.len() <= MAX_AVATAR_LENGTH
+        && payload
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'/' | b'='))
+}
+
+/// Updates the current user's profile icon (`PATCH /api/v1/auth/profile`).
+///
+/// # Errors
+///
+/// Returns a database error if persisting the profile fails.
+pub async fn update_profile(
+    Authenticated(mut user): Authenticated<User>,
+    Valid(input): Valid<UpdateProfileRequest>,
+) -> laravel::Result<Response> {
+    let avatar = match input.avatar.as_deref().map(str::trim) {
+        None | Some("") => None,
+        Some(value) if is_valid_avatar(value) => Some(value.to_string()),
+        Some(_) => {
+            return Ok(
+                ApiError::bad_request("Avatar must be a PNG, JPEG, WebP, or GIF image data URL under 400 KB.")
+                    .into_response(),
+            );
+        }
+    };
+    update!(user { avatar: avatar.clone() }).await?;
+    Ok(Json(user).into_response())
 }
 
 fn current_unix_seconds() -> u64 {
