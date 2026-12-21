@@ -166,8 +166,22 @@ fn settings_path(mion: &Mion) -> PathBuf {
 pub async fn load_settings(mion: &Mion) -> ServerSettings {
     let path = settings_path(mion);
     match fs::read(&path).await {
-        Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_default(),
-        Err(_) => ServerSettings::default(),
+        Ok(bytes) => match serde_json::from_slice(&bytes) {
+            Ok(settings) => settings,
+            Err(err) => {
+                tracing::error!(error = %err, path = %path.display(), "Failed to parse server settings; using defaults");
+                let backup = path.with_extension(format!("json.corrupt-{}", chrono::Utc::now().timestamp()));
+                if let Err(rename_err) = fs::rename(&path, &backup).await {
+                    tracing::warn!(error = %rename_err, path = %path.display(), "Failed to preserve corrupt settings file");
+                }
+                ServerSettings::default()
+            }
+        },
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => ServerSettings::default(),
+        Err(err) => {
+            tracing::error!(error = %err, path = %path.display(), "Failed to read server settings; using defaults");
+            ServerSettings::default()
+        }
     }
 }
 
@@ -272,12 +286,13 @@ fn build_notification(url: &str, event: &str, message: &str) -> Result<Notificat
     })
 }
 
-fn build_client() -> Option<Client> {
-    Client::builder()
-        .timeout(Duration::from_secs(10))
-        .redirect(reqwest::redirect::Policy::none())
-        .build()
-        .ok()
+fn build_client(allow_private: bool) -> Option<Client> {
+    crate::support::http::build_client(
+        allow_private,
+        Duration::from_secs(10),
+        "Mion/0.1 (+https://github.com/rmc8/Mion)",
+    )
+    .ok()
 }
 
 /// Sends a best-effort webhook notification when enabled and subscribed to `event`.
@@ -301,7 +316,7 @@ pub async fn notify_webhook(mion: &Mion, settings: &ServerSettings, event: &str,
     {
         return;
     }
-    let Some(client) = build_client() else {
+    let Some(client) = build_client(mion.allow_private_urls) else {
         return;
     };
     if let Err(err) = client
@@ -325,6 +340,13 @@ async fn save_settings(mion: &Mion, settings: &ServerSettings) -> std::io::Resul
     let encoded =
         serde_json::to_vec_pretty(settings).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
     fs::write(&tmp, encoded).await?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if let Err(err) = fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600)).await {
+            tracing::warn!(error = %err, "Failed to restrict server settings file permissions");
+        }
+    }
     fs::rename(&tmp, &path).await?;
     guard.disarm();
     Ok(())
@@ -541,7 +563,7 @@ pub async fn test_webhook(
         return Ok(ApiError::bad_request(err.to_string()).into_response());
     }
 
-    let Some(client) = build_client() else {
+    let Some(client) = build_client(mion.allow_private_urls) else {
         return Ok(ApiError::new(
             StatusCode::INTERNAL_SERVER_ERROR,
             "INTERNAL_ERROR",

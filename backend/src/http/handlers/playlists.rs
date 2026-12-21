@@ -109,16 +109,20 @@ pub async fn add_item(
     }
 
     let playlist_id = playlist.id;
-    let max_pos = db::query!("SELECT MAX(position) FROM playlist_items WHERE playlist_id = {playlist_id}")
-        .scalar::<Option<i64>>()
-        .await?
-        .flatten()
-        .unwrap_or(-1);
+    let episode_id = episode.id;
+    let item = db::transaction(async |_| {
+        let max_pos = db::query!("SELECT MAX(position) FROM playlist_items WHERE playlist_id = {playlist_id}")
+            .scalar::<Option<i64>>()
+            .await?
+            .flatten()
+            .unwrap_or(-1);
 
-    let item = create!(PlaylistItem {
-        playlist_id,
-        episode_id: episode.id,
-        position: max_pos.saturating_add(1),
+        create!(PlaylistItem {
+            playlist_id,
+            episode_id,
+            position: max_pos.saturating_add(1),
+        })
+        .await
     })
     .await?;
 

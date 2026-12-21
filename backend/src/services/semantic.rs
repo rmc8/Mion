@@ -17,6 +17,7 @@ use crate::services::transcript::TranscriptSegment;
 pub const DEFAULT_CHUNK_CHARS: usize = 800;
 pub const DEFAULT_CHUNK_OVERLAP: usize = 100;
 const QDRANT_TIMEOUT: Duration = Duration::from_secs(10);
+const MAX_QDRANT_RESPONSE_BYTES: usize = 8 * 1024 * 1024;
 const CHAT_TIMEOUT: Duration = Duration::from_secs(60);
 const MAX_CHAT_RESPONSE_BYTES: usize = 4 * 1024 * 1024;
 const RRF_K: f64 = 60.0;
@@ -256,6 +257,7 @@ pub struct QdrantVectorStore {
     base_url: String,
     api_key: Option<String>,
     collection: String,
+    allow_private: bool,
 }
 
 impl QdrantVectorStore {
@@ -263,16 +265,13 @@ impl QdrantVectorStore {
         format!("{}{}", self.base_url.trim_end_matches('/'), path)
     }
 
-    fn client() -> Result<Client, String> {
-        Client::builder()
-            .timeout(QDRANT_TIMEOUT)
-            .user_agent(USER_AGENT)
-            .build()
+    fn client(&self) -> Result<Client, String> {
+        crate::support::http::build_client(self.allow_private, QDRANT_TIMEOUT, USER_AGENT)
             .map_err(|err| err.to_string())
     }
 
     fn request(&self, method: reqwest::Method, path: &str) -> Result<reqwest::RequestBuilder, String> {
-        let client = Self::client()?;
+        let client = self.client()?;
         let mut builder = client.request(method, self.endpoint(path));
         if let Some(key) = self.api_key.as_deref().filter(|key| !key.is_empty()) {
             builder = builder.header("api-key", key);
@@ -288,7 +287,8 @@ impl QdrantVectorStore {
             .await
             .map_err(|err| err.to_string())?;
         if response.status().is_success() {
-            let value: Value = response.json().await.map_err(|err| err.to_string())?;
+            let body = crate::support::http::read_limited_body(response, MAX_QDRANT_RESPONSE_BYTES, "Qdrant").await?;
+            let value: Value = serde_json::from_slice(&body).map_err(|err| err.to_string())?;
             let vectors = value
                 .get("result")
                 .and_then(|result| result.get("config"))
@@ -476,7 +476,8 @@ impl VectorStore for QdrantVectorStore {
             if !response.status().is_success() {
                 return Err(format!("Qdrant search failed: HTTP {}", response.status().as_u16()));
             }
-            let value: Value = response.json().await.map_err(|err| err.to_string())?;
+            let body = crate::support::http::read_limited_body(response, MAX_QDRANT_RESPONSE_BYTES, "Qdrant").await?;
+            let value: Value = serde_json::from_slice(&body).map_err(|err| err.to_string())?;
             let items = value
                 .get("result")
                 .and_then(Value::as_array)
@@ -562,6 +563,7 @@ pub async fn vector_store_for(mion: &Mion) -> Result<Box<dyn VectorStore>, Strin
                 base_url: url.to_string(),
                 api_key: Some(mion.qdrant_api_key.trim().to_string()).filter(|key| !key.is_empty()),
                 collection,
+                allow_private: mion.allow_private_urls,
             }))
         }
         "none" | "disabled" | "off" => Err("Semantic search is disabled (VECTOR_BACKEND=none).".to_string()),
@@ -698,16 +700,10 @@ pub async fn reindex_all(mion: &Mion) -> Result<ReindexReport, String> {
 
 fn approx_snippet(content: &str, needle: &str, max_chars: usize) -> String {
     let trimmed = content.trim();
-    let haystack_lower = trimmed.to_lowercase();
-    let needle_lower = needle.to_lowercase();
-    if !needle_lower.is_empty()
-        && let Some(byte_index) = haystack_lower.find(&needle_lower)
-    {
-        let chars: Vec<char> = trimmed.chars().collect();
-        let needle_chars = needle.chars().count();
-        let prefix_chars = haystack_lower[..byte_index].chars().count();
-        let start = prefix_chars.saturating_sub(max_chars / 3);
-        let end = (prefix_chars + needle_chars + max_chars / 2).min(chars.len());
+    let chars: Vec<char> = trimmed.chars().collect();
+    if let Some((match_start, match_chars)) = crate::support::text::char_match_window(trimmed, needle) {
+        let start = match_start.saturating_sub(max_chars / 3);
+        let end = (match_start + match_chars + max_chars / 2).min(chars.len()).max(start);
         return chars[start..end].iter().collect();
     }
     trimmed.chars().take(max_chars).collect()
@@ -1106,10 +1102,7 @@ async fn chat_completion(
     user: &str,
     allow_private_urls: bool,
 ) -> Result<String, String> {
-    let client = Client::builder()
-        .timeout(CHAT_TIMEOUT)
-        .user_agent(USER_AGENT)
-        .build()
+    let client = crate::support::http::build_client(allow_private_urls, CHAT_TIMEOUT, USER_AGENT)
         .map_err(|err| err.to_string())?;
     let (url, ollama) = match config.provider {
         embeddings::EmbeddingProvider::Ollama => {
@@ -1173,10 +1166,9 @@ async fn chat_completion(
     }
     let response = request.send().await.map_err(|err| err.to_string())?;
     let status = response.status();
-    let bytes = response.bytes().await.map_err(|err| err.to_string())?;
-    if bytes.len() > MAX_CHAT_RESPONSE_BYTES {
-        return Err("Chat provider response is too large.".to_string());
-    }
+    let bytes = crate::support::http::read_limited_body(response, MAX_CHAT_RESPONSE_BYTES, "Chat provider")
+        .await
+        .map_err(|err| err.to_string())?;
     if !status.is_success() {
         let snippet = String::from_utf8_lossy(&bytes[..bytes.len().min(400)]).into_owned();
         return Err(format!(
@@ -1412,5 +1404,12 @@ mod tests {
         assert_eq!(format_timestamp(5.4), "0:05");
         assert_eq!(format_timestamp(125.0), "2:05");
         assert_eq!(format_timestamp(3725.0), "1:02:05");
+    }
+
+    #[test]
+    fn approx_snippet_handles_expanding_lowercase_without_panicking() {
+        let content = format!("{}x", "İ".repeat(100));
+        let snippet = approx_snippet(&content, "x", 260);
+        assert!(snippet.contains('x'));
     }
 }

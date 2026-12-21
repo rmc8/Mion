@@ -19,13 +19,18 @@ pub(crate) fn request_origin(request: &Request) -> String {
     let proto = request
         .header("x-forwarded-proto")
         .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .unwrap_or("http");
+        .filter(|value| value.eq_ignore_ascii_case("https"))
+        .map_or("http", |_| "https");
     let host = request
         .header("x-forwarded-host")
         .or_else(|| request.header("host"))
         .map(str::trim)
-        .filter(|value| !value.is_empty())
+        .filter(|value| {
+            !value.is_empty()
+                && value
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b':' | b'[' | b']'))
+        })
         .unwrap_or("localhost:8000");
     format!("{proto}://{host}")
 }
@@ -285,5 +290,23 @@ mod tests {
             .expect("request should build");
         let request = Request::from_http(http_request);
         assert_eq!(request_origin(&request), "https://local:8000");
+    }
+
+    #[test]
+    fn request_origin_ignores_invalid_forwarded_values() {
+        let http_request = http::Request::builder()
+            .header("host", "local:8000")
+            .header("x-forwarded-proto", "javascript")
+            .body(axum::body::Body::empty())
+            .expect("request should build");
+        let request = Request::from_http(http_request);
+        assert_eq!(request_origin(&request), "http://local:8000");
+
+        let http_request = http::Request::builder()
+            .header("host", "evil.example/path")
+            .body(axum::body::Body::empty())
+            .expect("request should build");
+        let request = Request::from_http(http_request);
+        assert_eq!(request_origin(&request), "http://localhost:8000");
     }
 }

@@ -20,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Security: route outbound HTTP clients through a DNS resolver that filters blocked addresses, disable automatic redirects on validated clients, and stream response bodies with a byte limit before buffering
+- Security: expand blocked SSRF ranges (0.0.0.0/8, 198.18.0.0/15, 192.0.0.0/24, 240.0.0.0/4, IPv6 site-local and IPv4-compatible) and reject traversal or absolute keys in local media paths
+- Security: rate-limit gPodder Basic authentication, add timing equalization for unknown accounts, reject reused TOTP steps, consume recovery codes atomically with constant-time comparison, and use the `hmac` crate for signed tokens
+- Backend: log and preserve corrupt `server_settings.json` instead of silently replacing it with defaults, and store settings with 0600 permissions on Unix
+- Backend: serialize playlist item insertion in a transaction, sanitize forwarded origin headers, and avoid a panic in semantic snippet extraction with expanding Unicode lowercase characters
 - Docker: run database migrations before starting the server so a fresh volume initializes on first boot
 - Semantic search: restrict Qdrant searches to accessible podcasts, deduplicate hybrid results per episode, and clean up orphaned points on reindex instead of deleting the collection
 - Web: hide the player bar footer when nothing is playing, await logout before navigating, and tidy the settings preview

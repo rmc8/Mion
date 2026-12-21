@@ -114,6 +114,8 @@ impl MediaStorage {
     }
 
     /// Returns the local filesystem path for a stored key when this backend is local.
+    ///
+    /// Rejects keys containing parent-directory or absolute components.
     #[must_use]
     pub fn local_path(&self, stored: &str) -> Option<PathBuf> {
         let (root, base_path) = match self {
@@ -121,8 +123,15 @@ impl MediaStorage {
             Self::Object { .. } => return None,
         };
         let raw = Path::new(stored.trim());
-        if raw.is_absolute() {
-            return Some(raw.to_path_buf());
+        if raw.as_os_str().is_empty()
+            || raw.components().any(|component| {
+                matches!(
+                    component,
+                    std::path::Component::ParentDir | std::path::Component::RootDir | std::path::Component::Prefix(_)
+                )
+            })
+        {
+            return None;
         }
         let base_candidate = base_path.join(raw);
         if base_candidate.starts_with(root) {
@@ -553,6 +562,9 @@ mod tests {
         assert_eq!(legacy.map(|info| info.size), Some(6));
         let relative = storage.head("podcasts/1/legacy.mp3").await.unwrap();
         assert_eq!(relative.map(|info| info.size), Some(6));
+        assert!(storage.local_path("../outside.mp3").is_none());
+        assert!(storage.local_path("/etc/passwd").is_none());
+        assert!(storage.local_path("podcasts/1/legacy.mp3").is_some());
         let _ = fs::remove_dir_all(&root).await;
     }
 

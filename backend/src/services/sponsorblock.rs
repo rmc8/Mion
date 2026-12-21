@@ -1,15 +1,15 @@
 use std::time::Duration;
 
-use reqwest::Client;
 use serde::Deserialize;
 use serde_json::json;
 use url::Url;
 
 use crate::config::mion::Mion;
 use crate::models::Episode;
-use crate::support::ssrf;
+use crate::support::{http, ssrf};
 
 const TIMEOUT: Duration = Duration::from_secs(8);
+const MAX_RESPONSE_BYTES: usize = 2 * 1024 * 1024;
 const USER_AGENT: &str = "Mion/0.1 (+https://github.com/rmc8/Mion)";
 
 #[derive(Debug)]
@@ -154,10 +154,7 @@ pub async fn fetch_segments(mion: &Mion, video_id: &str) -> Result<Vec<serde_jso
         }
     }
 
-    let client = Client::builder()
-        .timeout(TIMEOUT)
-        .user_agent(USER_AGENT)
-        .build()
+    let client = http::build_client(mion.allow_private_urls, TIMEOUT, USER_AGENT)
         .map_err(|err| SponsorBlockError::Request(err.to_string()))?;
     let response = client
         .get(request_url)
@@ -170,10 +167,11 @@ pub async fn fetch_segments(mion: &Mion, video_id: &str) -> Result<Vec<serde_jso
     if !response.status().is_success() {
         return Err(SponsorBlockError::Http(response.status().as_u16()));
     }
-    let items: Vec<SegmentItem> = response
-        .json()
+    let bytes = http::read_limited_body(response, MAX_RESPONSE_BYTES, "SponsorBlock")
         .await
-        .map_err(|err| SponsorBlockError::Parse(err.to_string()))?;
+        .map_err(SponsorBlockError::Parse)?;
+    let items: Vec<SegmentItem> =
+        serde_json::from_slice(&bytes).map_err(|err| SponsorBlockError::Parse(err.to_string()))?;
 
     let segments = items
         .into_iter()

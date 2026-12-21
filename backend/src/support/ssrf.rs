@@ -88,6 +88,7 @@ pub fn is_blocked_ip(ip: IpAddr) -> bool {
 }
 
 fn is_blocked_ipv4(ip: Ipv4Addr) -> bool {
+    let [a, b, _, _] = ip.octets();
     ip.is_loopback()
         || ip.is_private()
         || ip.is_link_local()
@@ -95,8 +96,16 @@ fn is_blocked_ipv4(ip: Ipv4Addr) -> bool {
         || ip.is_documentation()
         || ip.is_unspecified()
         || ip.is_multicast()
+        // 0.0.0.0/8 ("this network")
+        || a == 0
         // Shared Address Space (RFC 6598): 100.64.0.0/10
-        || (ip.octets()[0] == 100 && (ip.octets()[1] & 0b1100_0000) == 64)
+        || (a == 100 && (b & 0b1100_0000) == 64)
+        // Benchmarking (RFC 2544): 198.18.0.0/15
+        || (a == 198 && (b & 0xfe) == 18)
+        // IETF protocol assignments: 192.0.0.0/24
+        || (a == 192 && b == 0)
+        // Reserved (RFC 1112): 240.0.0.0/4
+        || a >= 240
 }
 
 fn is_blocked_ipv6(ip: Ipv6Addr) -> bool {
@@ -104,13 +113,18 @@ fn is_blocked_ipv6(ip: Ipv6Addr) -> bool {
         return is_blocked_ipv4(mapped);
     }
 
+    let segments = ip.segments();
     ip.is_loopback()
         || ip.is_unspecified()
         || ip.is_multicast()
         // Unique Local Address (fc00::/7)
-        || (ip.segments()[0] & 0xfe00) == 0xfc00
+        || (segments[0] & 0xfe00) == 0xfc00
         // Link-local (fe80::/10)
-        || (ip.segments()[0] & 0xffc0) == 0xfe80
+        || (segments[0] & 0xffc0) == 0xfe80
+        // Deprecated site-local (fec0::/10)
+        || (segments[0] & 0xffc0) == 0xfec0
+        // IPv4-compatible (::/96): block to avoid loopback aliases like ::127.0.0.1
+        || segments[0..6] == [0; 6]
 }
 
 #[cfg(test)]
@@ -127,9 +141,17 @@ mod tests {
             "169.254.169.254",
             "100.64.0.1",
             "0.0.0.0",
+            "0.1.2.3",
+            "198.18.0.1",
+            "198.19.255.254",
+            "192.0.0.1",
+            "240.0.0.1",
+            "255.255.255.255",
             "::1",
+            "::127.0.0.1",
             "fe80::1",
             "fc00::1",
+            "fec0::1",
             "::ffff:127.0.0.1",
         ];
 

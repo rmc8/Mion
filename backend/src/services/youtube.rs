@@ -1,12 +1,12 @@
 use std::time::Duration;
 
-use reqwest::Client;
 use url::Url;
 
+use crate::support::http;
 use crate::support::ssrf;
 
 const TIMEOUT: Duration = Duration::from_secs(10);
-const MAX_PAGE_BYTES: usize = 2 * 1024 * 1024;
+const MAX_PAGE_BYTES: usize = 8 * 1024 * 1024;
 const USER_AGENT: &str = "Mion/0.1 (+https://github.com/rmc8/Mion)";
 const FEED_URL: &str = "https://www.youtube.com/feeds/videos.xml";
 
@@ -105,18 +105,13 @@ async fn fetch_channel_id(url: &Url, allow_private_urls: bool) -> Result<String,
     ssrf::validate_outbound_url(url.as_str(), allow_private_urls)
         .await
         .map_err(|err| err.to_string())?;
-    let client = Client::builder()
-        .timeout(TIMEOUT)
-        .user_agent(USER_AGENT)
-        .build()
-        .map_err(|err| err.to_string())?;
+    let client = http::build_client(allow_private_urls, TIMEOUT, USER_AGENT).map_err(|err| err.to_string())?;
     let response = client.get(url.clone()).send().await.map_err(|err| err.to_string())?;
     if !response.status().is_success() {
         return Err(format!("YouTube returned HTTP {}.", response.status().as_u16()));
     }
-    let bytes = response.bytes().await.map_err(|err| err.to_string())?;
-    let bounded = &bytes[..bytes.len().min(MAX_PAGE_BYTES)];
-    let html = String::from_utf8_lossy(bounded);
+    let bytes = http::read_prefix(response, MAX_PAGE_BYTES, "YouTube").await?;
+    let html = String::from_utf8_lossy(&bytes);
     extract_channel_id(&html).ok_or_else(|| "Could not resolve the YouTube channel for this URL.".to_string())
 }
 

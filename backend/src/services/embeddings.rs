@@ -4,6 +4,7 @@ use reqwest::Client;
 use serde::Deserialize;
 use serde_json::json;
 
+use crate::support::http;
 use crate::support::ssrf;
 
 const TIMEOUT: Duration = Duration::from_secs(30);
@@ -109,12 +110,8 @@ fn endpoint(base: &str, default_base: &str, path: &str) -> String {
     }
 }
 
-fn build_client() -> Result<Client, String> {
-    Client::builder()
-        .timeout(TIMEOUT)
-        .user_agent(USER_AGENT)
-        .build()
-        .map_err(|err| err.to_string())
+fn build_client(allow_private: bool) -> Result<Client, String> {
+    http::build_client(allow_private, TIMEOUT, USER_AGENT).map_err(|err| err.to_string())
 }
 
 /// Embeds a batch of texts through the configured provider.
@@ -200,7 +197,7 @@ async fn embed_batch(
     ssrf::validate_outbound_url(&url, allow_private_urls)
         .await
         .map_err(|err| err.to_string())?;
-    let client = build_client()?;
+    let client = build_client(allow_private_urls)?;
     let body = json!({ "model": model, "input": texts });
     let mut request = client.post(&url).json(&body);
     let key = config.api_key.trim();
@@ -209,10 +206,7 @@ async fn embed_batch(
     }
     let response = request.send().await.map_err(|err| err.to_string())?;
     let status = response.status();
-    let bytes = response.bytes().await.map_err(|err| err.to_string())?;
-    if bytes.len() > MAX_RESPONSE_BYTES {
-        return Err("Embedding provider response is too large.".to_string());
-    }
+    let bytes = http::read_limited_body(response, MAX_RESPONSE_BYTES, "Embedding provider").await?;
     if !status.is_success() {
         let snippet: String = String::from_utf8_lossy(&bytes[..bytes.len().min(400)]).into_owned();
         return Err(format!(

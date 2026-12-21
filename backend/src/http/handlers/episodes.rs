@@ -4,7 +4,6 @@ use std::time::Duration;
 use axum::http::HeaderValue;
 use laravel::config::Section;
 use laravel::prelude::*;
-use reqwest::Client;
 use serde::Deserialize;
 use serde_json::json;
 
@@ -302,11 +301,11 @@ async fn fetch_chapters(episode: &Episode, allow_private_urls: bool) -> Vec<Chap
         return Vec::new();
     }
 
-    let Ok(client) = Client::builder()
-        .timeout(Duration::from_secs(8))
-        .user_agent("Mion/0.1 (+https://github.com/rmc8/Mion)")
-        .build()
-    else {
+    let Ok(client) = crate::support::http::build_client(
+        allow_private_urls,
+        Duration::from_secs(8),
+        "Mion/0.1 (+https://github.com/rmc8/Mion)",
+    ) else {
         return Vec::new();
     };
 
@@ -317,7 +316,7 @@ async fn fetch_chapters(episode: &Episode, allow_private_urls: bool) -> Vec<Chap
         return Vec::new();
     }
 
-    let Ok(bytes) = res.bytes().await else {
+    let Ok(bytes) = crate::support::http::read_limited_body(res, 2 * 1024 * 1024, "Chapters").await else {
         return Vec::new();
     };
 

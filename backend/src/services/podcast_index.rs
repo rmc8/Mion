@@ -1,15 +1,15 @@
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use reqwest::Client;
 use serde::Deserialize;
 use serde_json::json;
 use sha1::{Digest, Sha1};
 use url::Url;
 
 use crate::config::mion::Mion;
-use crate::support::ssrf;
+use crate::support::{http, ssrf};
 
 const TIMEOUT: Duration = Duration::from_secs(10);
+const MAX_RESPONSE_BYTES: usize = 4 * 1024 * 1024;
 const USER_AGENT: &str = "Mion/0.1 (+https://github.com/rmc8/Mion)";
 
 #[derive(Debug, Deserialize)]
@@ -69,11 +69,7 @@ pub async fn search(mion: &Mion, term: &str, limit: u64) -> Result<Vec<serde_jso
         .duration_since(UNIX_EPOCH)
         .map_or(0, |duration| duration.as_secs());
     let (key, date_str, auth) = auth_headers(mion, date);
-    let client = Client::builder()
-        .timeout(TIMEOUT)
-        .user_agent(USER_AGENT)
-        .build()
-        .map_err(|err| err.to_string())?;
+    let client = http::build_client(mion.allow_private_urls, TIMEOUT, USER_AGENT).map_err(|err| err.to_string())?;
     let response = client
         .get(url)
         .header("X-Auth-Key", key)
@@ -85,7 +81,8 @@ pub async fn search(mion: &Mion, term: &str, limit: u64) -> Result<Vec<serde_jso
     if !response.status().is_success() {
         return Err(format!("Podcast Index returned HTTP {}", response.status().as_u16()));
     }
-    let parsed: SearchResponse = response.json().await.map_err(|err| err.to_string())?;
+    let bytes = http::read_limited_body(response, MAX_RESPONSE_BYTES, "Podcast Index").await?;
+    let parsed: SearchResponse = serde_json::from_slice(&bytes).map_err(|err| err.to_string())?;
     Ok(parsed
         .feeds
         .into_iter()
