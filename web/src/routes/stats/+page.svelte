@@ -442,7 +442,14 @@
 		<!-- Monthly & Hourly Charts -->
 		<div class="grid grid-cols-1 gap-x-10 gap-y-8 border-t border-border pt-8 lg:grid-cols-12">
 			<section class="flex flex-col gap-4 lg:col-span-6">
-				<h2 class="text-sm font-medium">{t.stats.monthly} ({stats.year_review.year})</h2>
+				<div class="flex items-baseline gap-2">
+					<h2 class="text-sm font-medium">{t.stats.monthly} ({stats.year_review.year})</h2>
+					{#if momDeltaPct !== null}
+						<span class="font-mono text-xs text-muted-foreground tabular-nums">
+							{momDeltaPct >= 0 ? `+${momDeltaPct}%` : `${momDeltaPct}%`} MoM
+						</span>
+					{/if}
+				</div>
 				<div class="grid h-36 grid-cols-12 gap-1.5">
 					{#each monthlySeconds as secs, idx (idx)}
 						<div class="flex flex-col justify-end text-center">
