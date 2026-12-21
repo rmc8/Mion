@@ -2,6 +2,7 @@ pub mod api_keys;
 pub mod auth;
 pub mod episodes;
 pub mod favorites;
+pub mod gpodder;
 pub mod health;
 pub mod invites;
 pub mod media;

@@ -1,0 +1,16 @@
+use laravel::config::Section;
+use laravel::console::{Console, command};
+
+use crate::config::mion::Mion;
+use crate::services::scheduler;
+
+/// Refresh active RSS feeds, auto-download new episodes, and clean up expired files.
+#[command("mion:maintenance")]
+async fn maintenance(console: &mut Console, mion: Section<Mion>) -> laravel::Result<()> {
+    let report = scheduler::run_maintenance_cycle(&mion).await?;
+    console.line(format!(
+        "Maintenance finished: refreshed={} added_episodes={} downloaded={} cleaned_up={} errors={}",
+        report.refreshed, report.added_episodes, report.downloaded, report.cleaned_up, report.errors
+    ));
+    Ok(())
+}

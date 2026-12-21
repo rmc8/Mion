@@ -3,7 +3,7 @@ use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, model};
 
 use crate::http::guards::ApiKeyGuard;
-use crate::http::handlers::{health, media};
+use crate::http::handlers::{gpodder, health, media};
 use crate::http::middleware::example_middleware;
 use crate::models::User;
 use crate::routes;
@@ -28,6 +28,13 @@ pub fn configure() -> ApplicationBuilder {
                     route.middleware(Authenticate::via::<ApiKeyGuard>()).group(|route| {
                         route.get("/media/episodes/{id}", media::stream_episode);
                     });
+                    // gPodder API v2 (AntennaPod / Kasts sync)
+                    route.post("/api/2/auth/{username}/login.json", gpodder::login);
+                    route.post("/api/2/auth/{username}/logout.json", gpodder::logout);
+                    route.get("/api/2/subscriptions/{username}/{device}", gpodder::get_subscriptions);
+                    route.post("/api/2/subscriptions/{username}/{device}", gpodder::post_subscriptions);
+                    route.get("/api/2/episodes/{username}", gpodder::get_episode_actions);
+                    route.post("/api/2/episodes/{username}", gpodder::post_episode_actions);
                 });
         })
         .with_middleware(|middleware, _| {
