@@ -1,19 +1,26 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { toast } from 'svelte-sonner';
 	import * as Tabs from '$lib/components/ui/tabs';
 	import * as Popover from '$lib/components/ui/popover';
 	import * as Command from '$lib/components/ui/command';
 	import * as Select from '$lib/components/ui/select';
+	import * as Dialog from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Badge } from '$lib/components/ui/badge';
+	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { i18n, messages, translateError } from '$lib/i18n/index.svelte';
 	import { getCountryOptions } from '$lib/utils/countries';
+	import { formatDate, formatDuration } from '$lib/utils/format';
 	import {
 		ApiClientError,
 		apiRequest,
 		authStore,
 		type Podcast,
+		type PodcastChartItem,
+		type PodcastChartsResponse,
+		type PodcastPreviewResponse,
 		type PodcastSearchResponse,
 		type PodcastSearchResult
 	} from '$lib/api/client.svelte';
@@ -40,7 +47,20 @@
 		{ code: 'it_it', label: 'Italiano' }
 	];
 
-	let subscribedUrls = $state<Set<string>>(new Set());
+	let subscribedByUrl = $state<Map<string, number>>(new Map());
+	const subscribedUrls = $derived(new Set(subscribedByUrl.keys()));
+	let previewOpen = $state(false);
+	let previewLoading = $state(false);
+	let previewError = $state<string | null>(null);
+	let previewData = $state<PodcastPreviewResponse | null>(null);
+	let previewSeed = $state<{ title: string; author: string | null; image_url: string | null; rss_url: string } | null>(null);
+	const previewSubscribedId = $derived(
+		previewSeed
+			? (subscribedByUrl.get(previewData?.rss_url ?? previewSeed.rss_url) ??
+				subscribedByUrl.get(previewSeed.rss_url) ??
+				null)
+			: null
+	);
 	let rssUrl = $state('');
 	let searchQuery = $state('');
 	let country = $state('JP');
@@ -54,9 +74,85 @@
 		LANGS.find((item) => item.code === lang) ?? LANGS[0]
 	);
 
+	let activeTab = $state('search');
+	let charts = $state<PodcastChartItem[]>([]);
+	let chartsLoading = $state(false);
+	let chartsKey = $state<string | null>(null);
+	let chartsError = $state<string | null>(null);
+	let chartGenre = $state('all');
+	let chartLimit = $state('20');
+
+	const CHART_GENRES = [
+		{ id: '1301', ja: 'アート', en: 'Arts' },
+		{ id: '1321', ja: 'ビジネス', en: 'Business' },
+		{ id: '1303', ja: 'コメディ', en: 'Comedy' },
+		{ id: '1304', ja: '教育', en: 'Education' },
+		{ id: '1483', ja: 'フィクション', en: 'Fiction' },
+		{ id: '1511', ja: '政治', en: 'Government' },
+		{ id: '1512', ja: '健康・フィットネス', en: 'Health & Fitness' },
+		{ id: '1487', ja: '歴史', en: 'History' },
+		{ id: '1305', ja: 'キッズ・ファミリー', en: 'Kids & Family' },
+		{ id: '1302', ja: 'レジャー', en: 'Leisure' },
+		{ id: '1310', ja: '音楽', en: 'Music' },
+		{ id: '1489', ja: 'ニュース', en: 'News' },
+		{ id: '1314', ja: '宗教・スピリチュアル', en: 'Religion & Spirituality' },
+		{ id: '1533', ja: '科学', en: 'Science' },
+		{ id: '1324', ja: '社会・文化', en: 'Society & Culture' },
+		{ id: '1545', ja: 'スポーツ', en: 'Sports' },
+		{ id: '1318', ja: 'テクノロジー', en: 'Technology' },
+		{ id: '1488', ja: '実録犯罪', en: 'True Crime' },
+		{ id: '1309', ja: 'TV・映画', en: 'TV & Film' }
+	];
+	const CHART_LIMITS = ['20', '50', '100'];
+
+	const genreOptions = $derived([
+		{ value: 'all', label: t.podcasts.allGenres },
+		...CHART_GENRES.map((g) => ({ value: g.id, label: i18n.locale === 'ja' ? g.ja : g.en }))
+	]);
+	const selectedGenreLabel = $derived(
+		genreOptions.find((g) => g.value === chartGenre)?.label ?? t.podcasts.allGenres
+	);
+
+	function currentChartsKey(targetCountry = country, genre = chartGenre, limit = chartLimit): string {
+		return `${targetCountry}:${genre}:${limit}`;
+	}
+
 	function selectCountry(code: string) {
 		country = code;
 		countryOpen = false;
+		if (activeTab === 'charts' && chartsKey !== currentChartsKey(code)) {
+			void loadCharts(code, chartGenre, chartLimit);
+		}
+	}
+
+	async function loadCharts(targetCountry = country, genre = chartGenre, limit = chartLimit) {
+		if (!authStore.token) return;
+		chartsError = null;
+		chartsLoading = true;
+		try {
+			const params = new URLSearchParams({
+				country: targetCountry,
+				limit
+			});
+			if (genre !== 'all') {
+				params.set('genre', genre);
+			}
+			const res = await apiRequest<PodcastChartsResponse>(`/api/v1/podcasts/top?${params.toString()}`);
+			charts = res.results;
+			chartsKey = currentChartsKey(targetCountry, genre, limit);
+		} catch (err) {
+			chartsError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+			charts = [];
+		} finally {
+			chartsLoading = false;
+		}
+	}
+
+	function handleTabChange(next: string) {
+		activeTab = next;
+		if (next === 'charts' && chartsKey !== currentChartsKey() && !chartsLoading) {
+			void loadCharts();
+		}
 	}
 	let searchResults = $state<PodcastSearchResult[]>([]);
 	let searchPage = $state(1);
@@ -69,9 +165,31 @@
 		if (!authStore.token) return;
 		try {
 			const pods = await apiRequest<Podcast[]>('/api/v1/podcasts');
-			subscribedUrls = new Set(pods.map((p) => p.rss_url));
+			subscribedByUrl = new Map(pods.map((p) => [p.rss_url, p.id]));
 		} catch {
-			// keep empty set on error
+			// keep empty map on error
+		}
+	}
+
+	async function openPreview(item: {
+		title: string;
+		author: string | null;
+		image_url: string | null;
+		rss_url: string;
+	}) {
+		previewSeed = item;
+		previewData = null;
+		previewError = null;
+		previewOpen = true;
+		previewLoading = true;
+		try {
+			previewData = await apiRequest<PodcastPreviewResponse>(
+				`/api/v1/podcasts/preview?rss_url=${encodeURIComponent(item.rss_url)}`
+			);
+		} catch (err) {
+			previewError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		} finally {
+			previewLoading = false;
 		}
 	}
 
@@ -99,6 +217,26 @@
 		}
 	}
 
+	async function unsubscribeByUrl(url: string) {
+		const id = subscribedByUrl.get(url);
+		if (!id) return;
+		error = null;
+		try {
+			await apiRequest(`/api/v1/subscriptions/${id}`, { method: 'DELETE' });
+			await loadSubscriptions();
+			toast(t.podcasts.unsubscribed, {
+				action: {
+					label: t.podcasts.undo,
+					onClick: () => {
+						void subscribeUrl(url);
+					}
+				}
+			});
+		} catch (err) {
+			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		}
+	}
+
 	async function subscribeUrl(url: string) {
 		error = null;
 		try {
@@ -116,15 +254,62 @@
 	onMount(loadSubscriptions);
 </script>
 
+{#snippet countryPicker()}
+	<Popover.Root bind:open={countryOpen}>
+		<Popover.Trigger>
+			{#snippet child({ props })}
+				<Button
+					{...props}
+					variant="outline"
+					role="combobox"
+					aria-expanded={countryOpen}
+					aria-label={t.podcasts.country}
+					class="w-full justify-between font-normal sm:w-52"
+				>
+					<span class="truncate">{selectedCountry?.label ?? country}</span>
+					<ChevronsUpDownIcon data-icon="inline-end" />
+				</Button>
+			{/snippet}
+		</Popover.Trigger>
+		<Popover.Content align="start" class="w-64 p-0">
+			<Command.Root>
+				<Command.Input placeholder={t.podcasts.searchCountryPlaceholder} />
+				<Command.List class="max-h-64">
+					<Command.Empty>{t.podcasts.noCountriesFound}</Command.Empty>
+					<Command.Group>
+						{#each countries as item (item.code)}
+							<Command.Item
+								value={item.searchText}
+								onSelect={() => selectCountry(item.code)}
+								class="justify-between"
+							>
+								<span class="truncate">
+									<span class="font-mono text-muted-foreground">{item.code}</span>
+									<span class="mx-1 text-muted-foreground">·</span>
+									<span>{item.name}</span>
+								</span>
+								{#if item.code === country}
+									<CheckIcon />
+								{/if}
+							</Command.Item>
+						{/each}
+					</Command.Group>
+				</Command.List>
+			</Command.Root>
+		</Popover.Content>
+	</Popover.Root>
+{/snippet}
+
 <div class="flex flex-col gap-8">
 	<div class="flex flex-col gap-1 border-b border-border pb-4">
 		<h1 class="text-2xl font-semibold tracking-tight">{t.podcasts.discoverTitle}</h1>
 		<p class="text-sm text-muted-foreground">{t.podcasts.discoverSubtitle}</p>
 	</div>
 
-	<Tabs.Root value="search" class="flex flex-col gap-4">
+	<Tabs.Root value={activeTab} onValueChange={handleTabChange} class="flex flex-col gap-4">
 		<Tabs.List class="w-fit">
 			<Tabs.Trigger value="search">{t.podcasts.tabSearch}</Tabs.Trigger>
+			<Tabs.Trigger value="charts">{t.podcasts.tabCharts}</Tabs.Trigger>
 			<Tabs.Trigger value="rss">{t.podcasts.tabRss}</Tabs.Trigger>
 		</Tabs.List>
 
@@ -142,49 +327,7 @@
 					class="sm:max-w-sm"
 					required
 				/>
-				<Popover.Root bind:open={countryOpen}>
-					<Popover.Trigger>
-						{#snippet child({ props })}
-							<Button
-								{...props}
-								variant="outline"
-								role="combobox"
-								aria-expanded={countryOpen}
-								aria-label={t.podcasts.country}
-								class="w-full justify-between font-normal sm:w-52"
-							>
-								<span class="truncate">{selectedCountry?.label ?? country}</span>
-								<ChevronsUpDownIcon data-icon="inline-end" />
-							</Button>
-						{/snippet}
-					</Popover.Trigger>
-					<Popover.Content align="start" class="w-64 p-0">
-						<Command.Root>
-							<Command.Input placeholder={t.podcasts.searchCountryPlaceholder} />
-							<Command.List class="max-h-64">
-								<Command.Empty>{t.podcasts.noCountriesFound}</Command.Empty>
-								<Command.Group>
-									{#each countries as item (item.code)}
-										<Command.Item
-											value={item.searchText}
-											onSelect={() => selectCountry(item.code)}
-											class="justify-between"
-										>
-											<span class="truncate">
-												<span class="font-mono text-muted-foreground">{item.code}</span>
-												<span class="mx-1 text-muted-foreground">·</span>
-												<span>{item.name}</span>
-											</span>
-											{#if item.code === country}
-												<CheckIcon />
-											{/if}
-										</Command.Item>
-									{/each}
-								</Command.Group>
-							</Command.List>
-						</Command.Root>
-					</Popover.Content>
-				</Popover.Root>
+				{@render countryPicker()}
 
 				<Select.Root type="single" bind:value={lang}>
 					<Select.Trigger class="w-full sm:w-40" aria-label={t.podcasts.language}>
@@ -214,7 +357,17 @@
 				<ul class="divide-y divide-border border-y border-border">
 					{#each searchResults as item (item.rss_url)}
 						<li class="flex items-center justify-between gap-4 py-3">
-							<div class="flex min-w-0 items-center gap-3">
+							<button
+								type="button"
+								onclick={() =>
+									void openPreview({
+										title: item.title,
+										author: item.author,
+										image_url: item.image_url,
+										rss_url: item.rss_url
+									})}
+								class="flex min-w-0 flex-1 items-center gap-3 text-left hover:opacity-85"
+							>
 								{#if item.image_url}
 									<img
 										src={item.image_url}
@@ -232,11 +385,24 @@
 										{#if item.genre} · {item.genre}{/if}
 									</span>
 								</div>
-							</div>
+							</button>
 							{#if subscribedUrls.has(item.rss_url)}
-								<Badge variant="secondary">{t.podcasts.subscribed}</Badge>
+								<Button
+									size="sm"
+									variant="secondary"
+									class="min-w-20"
+									onclick={() => void unsubscribeByUrl(item.rss_url)}
+									title={t.podcasts.unsubscribe}
+								>
+									{t.podcasts.unsubscribe}
+								</Button>
 							{:else}
-								<Button size="sm" variant="outline" onclick={() => void subscribeUrl(item.rss_url)}>
+								<Button
+									size="sm"
+									variant="outline"
+									class="min-w-20"
+									onclick={() => void subscribeUrl(item.rss_url)}
+								>
 									<PlusIcon data-icon="inline-start" />
 									{t.podcasts.addButton}
 								</Button>
@@ -269,6 +435,161 @@
 			{/if}
 		</Tabs.Content>
 
+		<Tabs.Content value="charts" class="flex flex-col gap-4">
+			<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+				<p class="text-sm text-muted-foreground">{t.podcasts.chartsSubtitle}</p>
+				<div class="flex flex-wrap items-center gap-2">
+					<div class="w-full sm:w-52">
+						{@render countryPicker()}
+					</div>
+					<Select.Root
+						type="single"
+						value={chartGenre}
+						onValueChange={(value) => {
+							chartGenre = value;
+							void loadCharts(country, value, chartLimit);
+						}}
+					>
+						<Select.Trigger class="w-full sm:w-44" aria-label={t.podcasts.genreLabel}>
+							{selectedGenreLabel}
+						</Select.Trigger>
+						<Select.Content>
+							<Select.Group>
+								{#each genreOptions as opt (opt.value)}
+									<Select.Item value={opt.value} label={opt.label} />
+								{/each}
+							</Select.Group>
+						</Select.Content>
+					</Select.Root>
+					<Select.Root
+						type="single"
+						value={chartLimit}
+						onValueChange={(value) => {
+							chartLimit = value;
+							void loadCharts(country, chartGenre, value);
+						}}
+					>
+						<Select.Trigger class="w-24" aria-label={t.podcasts.limitLabel}>
+							Top {chartLimit}
+						</Select.Trigger>
+						<Select.Content>
+							<Select.Group>
+								{#each CHART_LIMITS as lim (lim)}
+									<Select.Item value={lim} label={`Top ${lim}`} />
+								{/each}
+							</Select.Group>
+						</Select.Content>
+					</Select.Root>
+				</div>
+			</div>
+
+			{#if chartsError}
+				<p class="text-sm text-destructive">{chartsError}</p>
+			{/if}
+
+			{#if chartsLoading}
+				<div class="flex flex-col divide-y divide-border border-y border-border">
+					{#each [0, 1, 2, 3, 4] as row (row)}
+						<div class="flex items-center gap-3 py-3">
+							<Skeleton class="h-4 w-6" />
+							<Skeleton class="size-12 rounded-md" />
+							<div class="flex flex-1 flex-col gap-2">
+								<Skeleton class="h-4 w-48" />
+								<Skeleton class="h-3 w-32" />
+							</div>
+						</div>
+					{/each}
+				</div>
+			{:else if charts.length === 0 && !chartsError}
+				<p class="border-t border-border py-8 text-sm text-muted-foreground">{t.podcasts.chartsEmpty}</p>
+			{:else if charts.length > 0}
+				<ul class="divide-y divide-border border-y border-border">
+					{#each charts as item (item.id)}
+						<li class="flex items-center justify-between gap-4 py-3">
+							<div class="flex min-w-0 flex-1 items-center gap-3">
+								<span class="w-6 shrink-0 text-right font-mono text-xs text-muted-foreground tabular-nums">
+									{item.rank}
+								</span>
+								{#if item.rss_url}
+									<button
+										type="button"
+										onclick={() =>
+											item.rss_url &&
+											void openPreview({
+												title: item.title,
+												author: item.author,
+												image_url: item.image_url,
+												rss_url: item.rss_url
+											})}
+										class="flex min-w-0 flex-1 items-center gap-3 text-left hover:opacity-85"
+									>
+										{#if item.image_url}
+											<img
+												src={item.image_url}
+												alt=""
+												loading="lazy"
+												class="size-12 shrink-0 rounded-md object-cover"
+											/>
+										{:else}
+											<div class="size-12 shrink-0 rounded-md bg-secondary"></div>
+										{/if}
+										<div class="flex min-w-0 flex-col gap-0.5">
+											<span class="truncate text-sm font-medium">{item.title}</span>
+											<span class="truncate text-xs text-muted-foreground">
+												{item.author ?? ''}
+												{#if item.genre} · {item.genre}{/if}
+											</span>
+										</div>
+									</button>
+								{:else}
+									{#if item.image_url}
+										<img
+											src={item.image_url}
+											alt=""
+											loading="lazy"
+											class="size-12 shrink-0 rounded-md object-cover"
+										/>
+									{:else}
+										<div class="size-12 shrink-0 rounded-md bg-secondary"></div>
+									{/if}
+									<div class="flex min-w-0 flex-col gap-0.5">
+										<span class="truncate text-sm font-medium">{item.title}</span>
+										<span class="truncate text-xs text-muted-foreground">
+											{item.author ?? ''}
+											{#if item.genre} · {item.genre}{/if}
+										</span>
+									</div>
+								{/if}
+							</div>
+							{#if item.rss_url && subscribedUrls.has(item.rss_url)}
+								<Button
+									size="sm"
+									variant="secondary"
+									class="min-w-20"
+									onclick={() => item.rss_url && void unsubscribeByUrl(item.rss_url)}
+									title={t.podcasts.unsubscribe}
+								>
+									{t.podcasts.unsubscribe}
+								</Button>
+							{:else if item.rss_url}
+								<Button
+									size="sm"
+									variant="outline"
+									class="min-w-20"
+									onclick={() => item.rss_url && void subscribeUrl(item.rss_url)}
+								>
+									<PlusIcon data-icon="inline-start" />
+									{t.podcasts.addButton}
+								</Button>
+							{:else}
+								<Badge variant="outline">{t.podcasts.noRssUrl}</Badge>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</Tabs.Content>
+
 		<Tabs.Content value="rss" class="flex flex-col gap-4">
 			<form
 				class="flex max-w-xl items-center gap-2"
@@ -288,4 +609,108 @@
 			{/if}
 		</Tabs.Content>
 	</Tabs.Root>
+
+	<Dialog.Root bind:open={previewOpen}>
+		<Dialog.Content class="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+			<Dialog.Header>
+				<div class="flex items-start gap-4">
+					{#if previewData?.image_url ?? previewSeed?.image_url}
+						<img
+							src={previewData?.image_url ?? previewSeed?.image_url}
+							alt=""
+							class="size-20 shrink-0 rounded-md object-cover"
+						/>
+					{:else}
+						<div class="size-20 shrink-0 rounded-md bg-secondary"></div>
+					{/if}
+					<div class="flex min-w-0 flex-1 flex-col gap-1">
+						<Dialog.Title class="leading-snug">
+							{previewData?.title ?? previewSeed?.title ?? ''}
+						</Dialog.Title>
+						<Dialog.Description>
+							{previewData?.author ?? previewSeed?.author ?? ''}
+							{#if previewData}
+								· {i18n.locale === 'ja'
+									? `${previewData.episode_count}${t.common.episodes}`
+									: `${previewData.episode_count} ${t.common.episodes}`}
+							{/if}
+						</Dialog.Description>
+						{#if previewSeed}
+							<div class="flex items-center gap-2 pt-1">
+								{#if previewSubscribedId}
+									<Button size="sm" variant="secondary" href="/podcasts/{previewSubscribedId}">
+										{t.podcasts.openShowPage}
+									</Button>
+									<Button
+										size="sm"
+										variant="ghost"
+										onclick={() => previewSeed && void unsubscribeByUrl(previewData?.rss_url ?? previewSeed.rss_url)}
+									>
+										{t.podcasts.unsubscribe}
+									</Button>
+								{:else}
+									<Button
+										size="sm"
+										onclick={() => previewSeed && void subscribeUrl(previewData?.rss_url ?? previewSeed.rss_url)}
+									>
+										<PlusIcon data-icon="inline-start" />
+										{t.podcasts.addButton}
+									</Button>
+								{/if}
+							</div>
+						{/if}
+					</div>
+				</div>
+			</Dialog.Header>
+
+			{#if previewLoading}
+				<div class="flex flex-col gap-3 pt-2">
+					<Skeleton class="h-4 w-full" />
+					<Skeleton class="h-4 w-5/6" />
+					<Skeleton class="h-4 w-3/4" />
+					<div class="flex flex-col divide-y divide-border border-y border-border pt-2">
+						{#each [0, 1, 2] as row (row)}
+							<div class="flex items-center justify-between py-2.5">
+								<Skeleton class="h-4 w-2/3" />
+								<Skeleton class="h-3 w-12" />
+							</div>
+						{/each}
+					</div>
+				</div>
+			{:else if previewError}
+				<p class="text-sm text-destructive">{previewError}</p>
+			{:else if previewData}
+				<div class="flex flex-col gap-5 pt-2">
+					{#if previewData.description_plain}
+						<p class="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
+							{previewData.description_plain}
+						</p>
+					{/if}
+
+					{#if previewData.episodes.length > 0}
+						<div class="flex flex-col gap-2">
+							<h3 class="text-xs font-medium text-muted-foreground">
+								{t.podcasts.previewRecentEpisodes}
+							</h3>
+							<ul class="divide-y divide-border border-y border-border">
+								{#each previewData.episodes as ep, i (i)}
+									<li class="flex items-center justify-between gap-4 py-2.5 text-sm">
+										<span class="min-w-0 truncate">{ep.title}</span>
+										<div class="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+											{#if ep.published_at}
+												<span class="tabular-nums">{formatDate(ep.published_at, i18n.locale)}</span>
+											{/if}
+											{#if ep.duration_seconds}
+												<span class="font-mono tabular-nums">{formatDuration(ep.duration_seconds)}</span>
+											{/if}
+										</div>
+									</li>
+								{/each}
+							</ul>
+						</div>
+					{/if}
+				</div>
+			{/if}
+		</Dialog.Content>
+	</Dialog.Root>
 </div>

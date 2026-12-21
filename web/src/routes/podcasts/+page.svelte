@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Badge } from '$lib/components/ui/badge';
@@ -89,9 +90,24 @@
 	}
 
 	async function unsubscribe(id: number) {
+		const target = podcasts.find((p) => p.id === id);
 		try {
 			await apiRequest(`/api/v1/subscriptions/${id}`, { method: 'DELETE' });
 			podcasts = podcasts.filter((p) => p.id !== id);
+			if (target) {
+				toast(target.title, {
+					description: t.podcasts.unsubscribed,
+					action: {
+						label: t.podcasts.undo,
+						onClick: () => {
+							void apiRequest('/api/v1/podcasts', {
+								method: 'POST',
+								body: JSON.stringify({ rss_url: target.rss_url })
+							}).then(() => load(true));
+						}
+					}
+				});
+			}
 		} catch (err) {
 			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
 		}

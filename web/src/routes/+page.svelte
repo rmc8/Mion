@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Badge } from '$lib/components/ui/badge';
+	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
@@ -18,6 +19,8 @@
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import ListPlusIcon from '@lucide/svelte/icons/list-plus';
 	import HeartIcon from '@lucide/svelte/icons/heart';
+	import MoreHorizontalIcon from '@lucide/svelte/icons/more-horizontal';
+	import InfoIcon from '@lucide/svelte/icons/info';
 
 	const t = $derived(messages());
 
@@ -185,13 +188,19 @@
 								{/if}
 
 								<div class="flex min-w-0 flex-col gap-0.5">
-									<div class="flex items-center gap-2">
+									<div class="flex min-w-0 items-center gap-1.5">
 										{#if player.current?.id === episode.id}
 											<span class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
 										{/if}
 										<a href="/episodes/{episode.id}" class="truncate text-sm font-medium hover:underline">
 											{episode.title}
 										</a>
+										{#if episode.is_favorited}
+											<HeartIcon
+												class="size-3 shrink-0 fill-current text-muted-foreground"
+												aria-label={t.podcasts.favorites}
+											/>
+										{/if}
 									</div>
 									<div class="flex items-center gap-2 text-xs text-muted-foreground">
 										{#if episode.podcast_title}
@@ -210,15 +219,10 @@
 								<Button
 									size="icon-sm"
 									variant="ghost"
-									onclick={() => void toggleFavorite(episode)}
-									aria-label={episode.is_favorited ? t.podcasts.unfavorite : t.podcasts.favorite}
-									aria-pressed={Boolean(episode.is_favorited)}
+									onclick={() => playEpisode(episode)}
+									aria-label={t.common.play}
 								>
-									<HeartIcon class={episode.is_favorited ? 'fill-current text-foreground' : 'text-muted-foreground'} />
-								</Button>
-								<Button size="sm" variant="ghost" onclick={() => playEpisode(episode)}>
-									<PlayIcon data-icon="inline-start" />
-									{t.common.play}
+									<PlayIcon />
 								</Button>
 								<Button
 									size="icon-sm"
@@ -228,6 +232,36 @@
 								>
 									<ListPlusIcon />
 								</Button>
+								<DropdownMenu.Root>
+									<DropdownMenu.Trigger>
+										{#snippet child({ props })}
+											<Button
+												{...props}
+												size="icon-sm"
+												variant="ghost"
+												aria-label={t.episode.moreActions}
+											>
+												<MoreHorizontalIcon />
+											</Button>
+										{/snippet}
+									</DropdownMenu.Trigger>
+									<DropdownMenu.Content align="end" class="w-44">
+										<DropdownMenu.Group>
+											<DropdownMenu.Item onSelect={() => void toggleFavorite(episode)}>
+												<HeartIcon class={episode.is_favorited ? 'fill-current' : ''} />
+												{episode.is_favorited ? t.podcasts.unfavorite : t.podcasts.favorite}
+											</DropdownMenu.Item>
+											<DropdownMenu.Item>
+												{#snippet child({ props })}
+													<a {...props} href="/episodes/{episode.id}">
+														<InfoIcon />
+														{t.episode.viewDetails}
+													</a>
+												{/snippet}
+											</DropdownMenu.Item>
+										</DropdownMenu.Group>
+									</DropdownMenu.Content>
+								</DropdownMenu.Root>
 							</div>
 						</li>
 					{/each}

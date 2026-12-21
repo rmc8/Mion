@@ -5,6 +5,7 @@
 	import { Separator } from '$lib/components/ui/separator';
 	import { Button } from '$lib/components/ui/button';
 	import { Slider } from '$lib/components/ui/slider';
+	import { Toaster } from '$lib/components/ui/sonner';
 	import { i18n, messages } from '$lib/i18n/index.svelte';
 	import { applyTheme, themeState } from '$lib/theme.svelte';
 	import { apiRequest, authStore, setAuthToken, type User } from '$lib/api/client.svelte';
@@ -195,6 +196,8 @@
 		</div>
 	</footer>
 </div>
+
+<Toaster />
 
 <style>
 	:global(.dark) .brand-logo {

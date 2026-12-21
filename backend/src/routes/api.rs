@@ -28,6 +28,8 @@ pub fn routes(route: &mut Router) {
 
         route.get("/podcasts", podcasts::index);
         route.get("/podcasts/search", search::index);
+        route.get("/podcasts/top", search::top);
+        route.get("/podcasts/preview", search::preview);
         route.post("/podcasts", podcasts::store);
         route.get("/podcasts/{id}", podcasts::show);
         route.patch("/podcasts/{id}/settings", podcasts::update_settings);

@@ -5,7 +5,7 @@ use serde_json::json;
 
 use crate::models::{ApiKey, User};
 use crate::support::api_error::ApiError;
-use crate::support::auth::{API_KEY_PREFIX, generate_token};
+use crate::support::auth::{API_KEY_PREFIX, generate_token, hash_token};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -52,11 +52,31 @@ pub async fn store(
         .into_response())
 }
 
-pub async fn destroy(Authenticated(user): Authenticated<User>, Params(id): Params<u64>) -> laravel::Result<Response> {
+pub async fn destroy(
+    Authenticated(user): Authenticated<User>,
+    Params(id): Params<u64>,
+    request: Request,
+) -> laravel::Result<Response> {
     let Some(mut api_key) = ApiKey::first_where(ApiKey::id.eq(id) & ApiKey::user_id.eq(user.id)).await? else {
         // Return 404 for missing or foreign keys to avoid leaking record existence.
         return Ok(ApiError::not_found("API key not found.").into_response());
     };
+
+    let current_key = request
+        .bearer_token()
+        .filter(|token| !token.is_empty())
+        .or_else(|| request.header("x-api-key").filter(|key| !key.is_empty()));
+
+    if let Some(raw_key) = current_key
+        && api_key.key_hash == hash_token(raw_key)
+    {
+        return Ok(ApiError::new(
+            StatusCode::BAD_REQUEST,
+            "CANNOT_REVOKE_CURRENT_KEY",
+            "Cannot revoke the API key currently in use.",
+        )
+        .into_response());
+    }
 
     if !api_key.is_revoked() {
         update!(api_key {

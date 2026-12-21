@@ -57,7 +57,16 @@ export const ja: Messages = {
 		discoverTitle: '番組を探す',
 		discoverSubtitle: '地域・言語で検索、または RSS URL から購読',
 		tabSearch: '検索',
+		tabCharts: 'ランキング',
 		tabRss: 'RSS URL',
+		chartsEmpty: 'この地域のランキングを取得できませんでした',
+		chartsSubtitle: '国別・ジャンル別のトップ番組',
+		genreLabel: 'ジャンル',
+		allGenres: 'すべてのジャンル',
+		limitLabel: '件数',
+		noRssUrl: 'RSS 未公開',
+		previewRecentEpisodes: '最新エピソード',
+		openShowPage: '番組ページを開く',
 		searchPlaceholder: '番組名やキーワードで検索…',
 		searchButton: '検索',
 		searching: '検索中…',
@@ -73,6 +82,8 @@ export const ja: Messages = {
 		subscribed: '購読中',
 		refreshAll: '更新',
 		unsubscribe: '解除',
+		unsubscribed: '購読を解除しました',
+		undo: '元に戻す',
 		empty: '購読中の番組はまだありません',
 		feedError: 'フィード異常',
 		viewList: 'リスト',
@@ -110,7 +121,9 @@ export const ja: Messages = {
 		noShowNotes: '概要はありません',
 		season: 'シーズン',
 		episodeNumber: 'エピソード',
-		jumpToTimestamp: 'この位置から再生'
+		jumpToTimestamp: 'この位置から再生',
+		moreActions: 'その他の操作',
+		viewDetails: '詳細を見る'
 	},
 	queue: {
 		title: '再生キュー',
@@ -181,9 +194,15 @@ export const ja: Messages = {
 		copyOnceNotice: 'このキーは今すぐコピーしてください。再表示はできません',
 		revoke: '失効',
 		revoked: '失効済',
+		currentKey: '使用中',
 		noKeys: 'API キーはまだありません',
 		storage: 'ストレージ使用量',
-		totalUsed: '合計'
+		totalUsed: '合計',
+		sectionAbout: 'プロジェクト・支援',
+		sourceCode: 'ソースコード',
+		sponsorGithub: 'GitHub Sponsors',
+		buyMeACoffee: 'Buy Me a Coffee',
+		ofuse: 'OFUSE'
 	},
 	player: {
 		ready: '再生待機中',
@@ -196,11 +215,13 @@ export const ja: Messages = {
 		NOT_FOUND: '対象が見つかりません',
 		CONFLICT: '既存データと競合しました',
 		BAD_REQUEST: 'リクエストが不正です',
+		CANNOT_REVOKE_CURRENT_KEY: '現在使用中の API キーは失効できません',
 		INVALID_FEED: 'RSS フィードを解析できませんでした',
 		FEED_FETCH_FAILED: 'RSS フィードを取得できませんでした',
 		DOWNLOAD_FAILED: '音声ファイルのダウンロードに失敗しました',
 		DOWNLOAD_REJECTED: 'ダウンロードが拒否されました',
 		SEARCH_FAILED: '番組ディレクトリの検索に失敗しました',
+		CHARTS_FAILED: 'ランキングの取得に失敗しました',
 		NETWORK_ERROR: '通信エラーが発生しました'
 	}
 };

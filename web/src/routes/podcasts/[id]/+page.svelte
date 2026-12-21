@@ -1,8 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { toast } from 'svelte-sonner';
 	import * as Tabs from '$lib/components/ui/tabs';
 	import * as Select from '$lib/components/ui/select';
+	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
@@ -31,6 +34,8 @@
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import HeartIcon from '@lucide/svelte/icons/heart';
+	import MoreHorizontalIcon from '@lucide/svelte/icons/more-horizontal';
+	import InfoIcon from '@lucide/svelte/icons/info';
 
 	const PAGE_SIZE = 20;
 
@@ -232,6 +237,31 @@
 		}
 	}
 
+	async function unsubscribePodcast() {
+		const target = podcast;
+		error = null;
+		try {
+			await apiRequest(`/api/v1/subscriptions/${podcastId}`, { method: 'DELETE' });
+			if (target) {
+				toast(target.title, {
+					description: t.podcasts.unsubscribed,
+					action: {
+						label: t.podcasts.undo,
+						onClick: () => {
+							void apiRequest('/api/v1/podcasts', {
+								method: 'POST',
+								body: JSON.stringify({ rss_url: target.rss_url })
+							}).then(() => goto(`/podcasts/${target.id}`));
+						}
+					}
+				});
+			}
+			await goto('/podcasts');
+		} catch (err) {
+			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		}
+	}
+
 	async function saveSettings(event: SubmitEvent) {
 		event.preventDefault();
 		savedNotice = false;
@@ -346,6 +376,9 @@
 							<RefreshCwIcon data-icon="inline-start" class={refreshing ? 'animate-spin' : ''} />
 							{t.podcasts.refreshAll}
 						</Button>
+						<Button size="sm" variant="ghost" onclick={() => void unsubscribePodcast()}>
+							{t.podcasts.unsubscribe}
+						</Button>
 					</div>
 				</div>
 
@@ -411,12 +444,11 @@
 								</button>
 							{/if}
 						</div>
-						<Button type="submit" size="sm" variant="outline">{t.podcasts.searchButton}</Button>
+						<Button type="submit" variant="outline">{t.podcasts.searchButton}</Button>
 					</form>
 
 					<div class="flex items-center gap-2">
 						<Button
-							size="sm"
 							variant={favoritesOnly ? 'secondary' : 'outline'}
 							onclick={toggleFavoritesFilter}
 							aria-pressed={favoritesOnly}
@@ -475,9 +507,17 @@
 										aria-hidden="true"
 									></span>
 									<div class="flex min-w-0 flex-col gap-0.5">
-										<a href="/episodes/{episode.id}" class="truncate text-sm font-medium hover:underline">
-											{episode.title}
-										</a>
+										<div class="flex min-w-0 items-center gap-1.5">
+											<a href="/episodes/{episode.id}" class="truncate text-sm font-medium hover:underline">
+												{episode.title}
+											</a>
+											{#if episode.is_favorited}
+												<HeartIcon
+													class="size-3 shrink-0 fill-current text-muted-foreground"
+													aria-label={t.podcasts.favorites}
+												/>
+											{/if}
+										</div>
 										<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
 											{#if episode.published_at}
 												<span class="tabular-nums">{formatDate(episode.published_at, i18n.locale)}</span>
@@ -495,15 +535,10 @@
 									<Button
 										size="icon-sm"
 										variant="ghost"
-										onclick={() => void toggleEpisodeFavorite(episode)}
-										aria-label={episode.is_favorited ? t.podcasts.unfavorite : t.podcasts.favorite}
-										aria-pressed={Boolean(episode.is_favorited)}
+										onclick={() => playEpisode(episode)}
+										aria-label={t.common.play}
 									>
-										<HeartIcon class={episode.is_favorited ? 'fill-current text-foreground' : 'text-muted-foreground'} />
-									</Button>
-									<Button size="sm" variant="ghost" onclick={() => playEpisode(episode)}>
-										<PlayIcon data-icon="inline-start" />
-										{t.common.play}
+										<PlayIcon />
 									</Button>
 									<Button
 										size="icon-sm"
@@ -513,14 +548,40 @@
 									>
 										<ListPlusIcon />
 									</Button>
-									<Button
-										size="icon-sm"
-										variant="ghost"
-										onclick={() => void downloadEpisode(episode.id)}
-										aria-label={t.home.download}
-									>
-										<DownloadIcon />
-									</Button>
+									<DropdownMenu.Root>
+										<DropdownMenu.Trigger>
+											{#snippet child({ props })}
+												<Button
+													{...props}
+													size="icon-sm"
+													variant="ghost"
+													aria-label={t.episode.moreActions}
+												>
+													<MoreHorizontalIcon />
+												</Button>
+											{/snippet}
+										</DropdownMenu.Trigger>
+										<DropdownMenu.Content align="end" class="w-44">
+											<DropdownMenu.Group>
+												<DropdownMenu.Item onSelect={() => void toggleEpisodeFavorite(episode)}>
+													<HeartIcon class={episode.is_favorited ? 'fill-current' : ''} />
+													{episode.is_favorited ? t.podcasts.unfavorite : t.podcasts.favorite}
+												</DropdownMenu.Item>
+												<DropdownMenu.Item onSelect={() => void downloadEpisode(episode.id)}>
+													<DownloadIcon />
+													{t.home.download}
+												</DropdownMenu.Item>
+												<DropdownMenu.Item>
+													{#snippet child({ props })}
+														<a {...props} href="/episodes/{episode.id}">
+															<InfoIcon />
+															{t.episode.viewDetails}
+														</a>
+													{/snippet}
+												</DropdownMenu.Item>
+											</DropdownMenu.Group>
+										</DropdownMenu.Content>
+									</DropdownMenu.Root>
 								</div>
 							</li>
 						{/each}

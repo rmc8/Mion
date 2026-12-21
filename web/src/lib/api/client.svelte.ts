@@ -90,6 +90,39 @@ export interface PodcastSearchResponse {
 	has_more: boolean;
 }
 
+export interface PodcastChartItem {
+	rank: number;
+	id: string;
+	title: string;
+	author: string | null;
+	rss_url: string | null;
+	image_url: string | null;
+	genre: string | null;
+	episode_count: number | null;
+	apple_url: string | null;
+}
+
+export interface PodcastChartsResponse {
+	country: string;
+	results: PodcastChartItem[];
+}
+
+export interface PodcastPreviewResponse {
+	rss_url: string;
+	title: string;
+	author: string | null;
+	description_plain: string | null;
+	categories: string[];
+	image_url: string | null;
+	website_url: string | null;
+	episode_count: number;
+	episodes: {
+		title: string;
+		duration_seconds: number | null;
+		published_at: string | null;
+	}[];
+}
+
 export interface QueueItemView {
 	id: number;
 	position: number;

@@ -55,7 +55,16 @@ export const en = {
 		discoverTitle: 'Discover',
 		discoverSubtitle: 'Search by region and language or subscribe via RSS URL',
 		tabSearch: 'Search',
+		tabCharts: 'Charts',
 		tabRss: 'RSS URL',
+		chartsEmpty: 'No chart results available for this region',
+		chartsSubtitle: 'Top podcasts by country and genre',
+		genreLabel: 'Genre',
+		allGenres: 'All genres',
+		limitLabel: 'Limit',
+		noRssUrl: 'No RSS feed',
+		previewRecentEpisodes: 'Recent episodes',
+		openShowPage: 'Open show page',
 		searchPlaceholder: 'Search podcasts…',
 		searchButton: 'Search',
 		searching: 'Searching…',
@@ -71,6 +80,8 @@ export const en = {
 		subscribed: 'Subscribed',
 		refreshAll: 'Refresh',
 		unsubscribe: 'Unsubscribe',
+		unsubscribed: 'Unsubscribed',
+		undo: 'Undo',
 		empty: 'No podcasts subscribed yet',
 		feedError: 'Feed error',
 		viewList: 'List',
@@ -108,7 +119,9 @@ export const en = {
 		noShowNotes: 'No show notes available',
 		season: 'Season',
 		episodeNumber: 'Episode',
-		jumpToTimestamp: 'Jump to timestamp'
+		jumpToTimestamp: 'Jump to timestamp',
+		moreActions: 'More actions',
+		viewDetails: 'View details'
 	},
 	queue: {
 		title: 'Queue',
@@ -179,9 +192,15 @@ export const en = {
 		copyOnceNotice: 'Copy this key now. It will not be shown again',
 		revoke: 'Revoke',
 		revoked: 'Revoked',
+		currentKey: 'In use',
 		noKeys: 'No API keys yet',
 		storage: 'Storage usage',
-		totalUsed: 'Total used'
+		totalUsed: 'Total used',
+		sectionAbout: 'Project & support',
+		sourceCode: 'Source code',
+		sponsorGithub: 'GitHub Sponsors',
+		buyMeACoffee: 'Buy Me a Coffee',
+		ofuse: 'OFUSE'
 	},
 	player: {
 		ready: 'Player ready',
@@ -194,11 +213,13 @@ export const en = {
 		NOT_FOUND: 'Resource not found',
 		CONFLICT: 'Conflict with existing data',
 		BAD_REQUEST: 'Invalid request',
+		CANNOT_REVOKE_CURRENT_KEY: 'Cannot revoke the API key currently in use',
 		INVALID_FEED: 'Could not parse the RSS feed',
 		FEED_FETCH_FAILED: 'Could not reach the RSS feed',
 		DOWNLOAD_FAILED: 'Could not download episode media',
 		DOWNLOAD_REJECTED: 'Media download was rejected',
 		SEARCH_FAILED: 'Could not search podcast directory',
+		CHARTS_FAILED: 'Could not load podcast charts',
 		NETWORK_ERROR: 'Network error'
 	}
 } as const;

@@ -3,10 +3,11 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Badge } from '$lib/components/ui/badge';
-	import { i18n, LOCALES, messages, setLocale } from '$lib/i18n/index.svelte';
+	import { i18n, LOCALES, messages, setLocale, translateError } from '$lib/i18n/index.svelte';
 	import { applyTheme, themeState, type ThemeMode } from '$lib/theme.svelte';
 	import { player, setSpeed } from '$lib/stores/player.svelte';
 	import {
+		ApiClientError,
 		apiRequest,
 		authStore,
 		setAuthToken,
@@ -14,8 +15,15 @@
 		type StorageUsage
 	} from '$lib/api/client.svelte';
 	import { formatBytes } from '$lib/utils/format';
+	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 
 	const t = $derived(messages());
+	const projectLinks = $derived([
+		{ label: t.settings.sourceCode, href: 'https://github.com/rmc8/Mion', detail: 'github.com/rmc8/Mion' },
+		{ label: t.settings.sponsorGithub, href: 'https://github.com/sponsors/rmc8', detail: 'github.com/sponsors/rmc8' },
+		{ label: t.settings.buyMeACoffee, href: 'https://buymeacoffee.com/rmc8', detail: 'buymeacoffee.com/rmc8' },
+		{ label: t.settings.ofuse, href: 'https://ofuse.me/rmc8', detail: 'ofuse.me/rmc8' }
+	]);
 	const themes: { mode: ThemeMode; label: string }[] = $derived([
 		{ mode: 'light', label: t.settings.themeLight },
 		{ mode: 'dark', label: t.settings.themeDark },
@@ -27,6 +35,11 @@
 	let storage = $state<StorageUsage | null>(null);
 	let keyName = $state('');
 	let newPlaintextKey = $state<string | null>(null);
+	let keyError = $state<string | null>(null);
+
+	function isCurrentKey(key: ApiKeyInfo): boolean {
+		return Boolean(authStore.token && key.key_prefix && authStore.token.startsWith(key.key_prefix));
+	}
 
 	async function load() {
 		if (!authStore.token) return;
@@ -47,8 +60,13 @@
 	}
 
 	async function revokeKey(id: number) {
-		await apiRequest(`/api/v1/api-keys/${id}`, { method: 'DELETE' });
-		await load();
+		keyError = null;
+		try {
+			await apiRequest(`/api/v1/api-keys/${id}`, { method: 'DELETE' });
+			await load();
+		} catch (err) {
+			keyError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		}
 	}
 
 	function signOut() {
@@ -161,6 +179,10 @@
 					{/if}
 				</div>
 
+				{#if keyError}
+					<p class="py-2 text-sm text-destructive">{keyError}</p>
+				{/if}
+
 				{#if apiKeys.length === 0}
 					<p class="py-4 text-sm text-muted-foreground">{t.settings.noKeys}</p>
 				{:else}
@@ -172,6 +194,8 @@
 							</div>
 							{#if key.revoked_at}
 								<Badge variant="secondary">{t.settings.revoked}</Badge>
+							{:else if isCurrentKey(key)}
+								<Badge variant="outline">{t.settings.currentKey}</Badge>
 							{:else}
 								<Button size="sm" variant="ghost" onclick={() => void revokeKey(key.id)}>
 									{t.settings.revoke}
@@ -215,4 +239,26 @@
 			</section>
 		{/if}
 	{/if}
+
+	<section class="flex flex-col gap-3">
+		<h2 class="text-xs font-medium tracking-wide text-muted-foreground">
+			{t.settings.sectionAbout}
+		</h2>
+		<div class="divide-y divide-border border-y border-border">
+			{#each projectLinks as link (link.href)}
+				<a
+					href={link.href}
+					target="_blank"
+					rel="noopener noreferrer"
+					class="flex items-center justify-between gap-4 py-3 text-sm transition-colors hover:bg-muted/40"
+				>
+					<div class="flex min-w-0 flex-col">
+						<span class="font-medium">{link.label}</span>
+						<span class="truncate text-xs text-muted-foreground">{link.detail}</span>
+					</div>
+					<ExternalLinkIcon class="size-4 shrink-0 text-muted-foreground" />
+				</a>
+			{/each}
+		</div>
+	</section>
 </div>
