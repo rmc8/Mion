@@ -59,12 +59,9 @@ pub async fn show(mion: Section<Mion>, Params(podcast_id): Params<u64>) -> larav
     {
         Ok(c) => c,
         Err(err) => {
-            return Ok(ApiError::new(
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "INTERNAL_ERROR",
-                err.to_string(),
-            )
-            .into_response());
+            return Ok(
+                ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", err.to_string()).into_response(),
+            );
         }
     };
 

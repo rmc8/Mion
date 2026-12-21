@@ -48,8 +48,7 @@ async fn authenticate_gpodder(request: &Request) -> laravel::Result<Option<User>
         .or_else(|| request.header("x-api-key").filter(|k| !k.is_empty()));
     if let Some(raw_key) = api_key_header {
         let key_hash = hash_token(raw_key);
-        if let Some(api_key) =
-            ApiKey::first_where(ApiKey::key_hash.eq(key_hash) & ApiKey::revoked_at.is_null()).await?
+        if let Some(api_key) = ApiKey::first_where(ApiKey::key_hash.eq(key_hash) & ApiKey::revoked_at.is_null()).await?
             && let Some(user) = User::find(api_key.user_id).await?
             && !user.is_disabled()
         {
@@ -87,11 +86,10 @@ async fn authenticate_gpodder(request: &Request) -> laravel::Result<Option<User>
     }
 
     let key_hash = hash_token(secret);
-    let key_ok = ApiKey::first_where(
-        ApiKey::user_id.eq(user.id) & ApiKey::key_hash.eq(key_hash) & ApiKey::revoked_at.is_null(),
-    )
-    .await?
-    .is_some();
+    let key_ok =
+        ApiKey::first_where(ApiKey::user_id.eq(user.id) & ApiKey::key_hash.eq(key_hash) & ApiKey::revoked_at.is_null())
+            .await?
+            .is_some();
 
     if key_ok {
         return Ok(Some(user));
@@ -337,10 +335,7 @@ fn decode_base64(input: &str) -> Option<Vec<u8>> {
         }
     }
 
-    let bytes: Vec<u8> = input
-        .bytes()
-        .filter(|b| !b.is_ascii_whitespace())
-        .collect();
+    let bytes: Vec<u8> = input.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
     if bytes.is_empty() || !bytes.len().is_multiple_of(4) {
         return None;
     }

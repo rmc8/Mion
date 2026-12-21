@@ -224,7 +224,7 @@ pub async fn overview(
 
             json!({
                 "podcast_id": podcast_id,
-                "title": podcast.map(|p| p.title.as_str()).unwrap_or("Unknown"),
+                "title": podcast.map_or("Unknown", |p| p.title.as_str()),
                 "image_url": podcast.and_then(|p| p.image_url.as_deref()),
                 "seconds": secs,
                 "sessions": sessions,
@@ -256,9 +256,9 @@ pub async fn overview(
             json!({
                 "id": event.id,
                 "episode_id": event.episode_id,
-                "episode_title": episodes.get(&event.episode_id).map(|e| e.title.as_str()).unwrap_or("Unknown"),
+                "episode_title": episodes.get(&event.episode_id).map_or("Unknown", |e| e.title.as_str()),
                 "podcast_id": event.podcast_id,
-                "podcast_title": podcasts.get(&event.podcast_id).map(|p| p.title.as_str()).unwrap_or("Unknown"),
+                "podcast_title": podcasts.get(&event.podcast_id).map_or("Unknown", |p| p.title.as_str()),
                 "media_kind": event.media_kind,
                 "client": event.client,
                 "delta_seconds": event.delta_seconds,

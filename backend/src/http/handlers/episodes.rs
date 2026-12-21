@@ -113,11 +113,7 @@ pub async fn index(
 
     let limit = filters.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT);
     let offset = filters.offset.unwrap_or(0);
-    let search = filters
-        .q
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty());
+    let search = filters.q.as_deref().map(str::trim).filter(|s| !s.is_empty());
 
     let mut count_query = Episode::query().filter(Episode::podcast_id.is_in(allowed_ids.clone()));
     if only_favorites {
@@ -161,18 +157,14 @@ pub async fn index(
     }
 
     query = match filters.sort.as_deref() {
-        Some("oldest") => query
-            .order_by(Episode::published_at.asc())
-            .order_by(Episode::id.asc()),
+        Some("oldest") => query.order_by(Episode::published_at.asc()).order_by(Episode::id.asc()),
         Some("longest") => query
             .order_by(Episode::duration_seconds.desc())
             .order_by(Episode::id.desc()),
         Some("shortest") => query
             .order_by(Episode::duration_seconds.asc())
             .order_by(Episode::id.asc()),
-        Some("title") => query
-            .order_by(Episode::title.asc())
-            .order_by(Episode::id.asc()),
+        Some("title") => query.order_by(Episode::title.asc()).order_by(Episode::id.asc()),
         _ => query
             .order_by(Episode::published_at.desc())
             .order_by(Episode::id.desc()),
@@ -248,10 +240,9 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<u
             .await?
             .is_some();
 
-    let pos = PlaybackPosition::first_where(
-        PlaybackPosition::user_id.eq(user.id) & PlaybackPosition::episode_id.eq(id),
-    )
-    .await?;
+    let pos =
+        PlaybackPosition::first_where(PlaybackPosition::user_id.eq(user.id) & PlaybackPosition::episode_id.eq(id))
+            .await?;
     let position_seconds = pos.as_ref().map_or(0, |p| p.position_seconds);
     let completed = pos.is_some_and(|p| p.completed);
 
@@ -324,7 +315,10 @@ pub async fn chapters(
         return Ok(Json(json!({ "chapters": [] })).into_response());
     };
 
-    if ssrf::validate_outbound_url(chapters_url, mion.allow_private_urls).await.is_err() {
+    if ssrf::validate_outbound_url(chapters_url, mion.allow_private_urls)
+        .await
+        .is_err()
+    {
         return Ok(Json(json!({ "chapters": [] })).into_response());
     }
 

@@ -370,11 +370,7 @@ pub fn strip_html_tags(input: &str) -> String {
             '>' if inside_tag => {
                 inside_tag = false;
                 let tag = tag_buf.trim().to_ascii_lowercase();
-                let name = tag
-                    .split_whitespace()
-                    .next()
-                    .unwrap_or("")
-                    .trim_end_matches('/');
+                let name = tag.split_whitespace().next().unwrap_or("").trim_end_matches('/');
                 if name == "br"
                     || matches!(
                         name,

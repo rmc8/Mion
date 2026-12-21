@@ -28,7 +28,7 @@ pub struct JsonRpcRequest {
     pub params: Value,
 }
 
-fn rpc_ok(id: Value, result: Value) -> Response {
+fn rpc_ok(id: &Value, result: &Value) -> Response {
     Json(json!({
         "jsonrpc": "2.0",
         "id": id,
@@ -37,7 +37,7 @@ fn rpc_ok(id: Value, result: Value) -> Response {
     .into_response()
 }
 
-fn rpc_err(id: Value, code: i32, message: impl Into<String>) -> Response {
+fn rpc_err(id: &Value, code: i32, message: impl Into<String>) -> Response {
     Json(json!({
         "jsonrpc": "2.0",
         "id": id,
@@ -78,23 +78,22 @@ pub async fn handle(
 ) -> laravel::Result<Response> {
     let req: JsonRpcRequest = match serde_json::from_value(raw) {
         Ok(r) => r,
-        Err(e) => return Ok(rpc_err(Value::Null, -32700, format!("Parse error: {e}"))),
+        Err(e) => return Ok(rpc_err(&Value::Null, -32700, format!("Parse error: {e}"))),
     };
     let id = req.id.clone().unwrap_or(Value::Null);
 
     if req.jsonrpc.as_deref().is_some_and(|v| v != "2.0") {
-        return Ok(rpc_err(id, -32600, "Invalid JSON-RPC version; expected '2.0'"));
+        return Ok(rpc_err(&id, -32600, "Invalid JSON-RPC version; expected '2.0'"));
     }
 
-    // Notifications have no `id` and expect 202 Accepted with an empty body.
     if req.method.starts_with("notifications/") || req.id.is_none() {
         return Ok(StatusCode::ACCEPTED.into_response());
     }
 
     match req.method.as_str() {
         "initialize" => Ok(rpc_ok(
-            id,
-            json!({
+            &id,
+            &json!({
                 "protocolVersion": PROTOCOL_VERSION,
                 "capabilities": {
                     "tools": { "listChanged": false }
@@ -105,22 +104,18 @@ pub async fn handle(
                 }
             }),
         )),
-        "ping" => Ok(rpc_ok(id, json!({}))),
-        "tools/list" => Ok(rpc_ok(id, json!({ "tools": tool_definitions() }))),
+        "ping" => Ok(rpc_ok(&id, &json!({}))),
+        "tools/list" => Ok(rpc_ok(&id, &json!({ "tools": tool_definitions() }))),
         "tools/call" => {
             let name = req.params.get("name").and_then(Value::as_str).unwrap_or("");
-            let args = req
-                .params
-                .get("arguments")
-                .cloned()
-                .unwrap_or_else(|| json!({}));
+            let args = req.params.get("arguments").cloned().unwrap_or_else(|| json!({}));
 
             match call_tool(user, mion, name, &args).await {
-                Ok(result) => Ok(rpc_ok(id, result)),
-                Err(msg) => Ok(rpc_ok(id, tool_text(&json!({ "error": msg }), true))),
+                Ok(result) => Ok(rpc_ok(&id, &result)),
+                Err(msg) => Ok(rpc_ok(&id, &tool_text(&json!({ "error": msg }), true))),
             }
         }
-        other => Ok(rpc_err(id, -32601, format!("Method not found: {other}"))),
+        other => Ok(rpc_err(&id, -32601, format!("Method not found: {other}"))),
     }
 }
 
@@ -217,264 +212,15 @@ fn tool_definitions() -> Value {
 
 async fn call_tool(user: User, mion: Section<Mion>, name: &str, args: &Value) -> Result<Value, String> {
     match name {
-        "list_podcasts" => {
-            let query_filter = args
-                .get("q")
-                .and_then(Value::as_str)
-                .map(|s| s.trim().to_lowercase())
-                .filter(|s| !s.is_empty());
-
-            let subs = Subscription::query()
-                .filter(Subscription::user_id.eq(user.id) & Subscription::deleted_at.is_null())
-                .get()
-                .await
-                .map_err(|e| e.to_string())?;
-            let podcast_ids: Vec<u64> = subs.into_iter().map(|s| s.podcast_id).collect();
-            if podcast_ids.is_empty() {
-                return Ok(tool_text(&json!([]), false));
-            }
-
-            let fav_ids: HashSet<u64> = FavoritePodcast::query()
-                .filter(FavoritePodcast::user_id.eq(user.id))
-                .get()
-                .await
-                .map_err(|e| e.to_string())?
-                .into_iter()
-                .map(|f| f.podcast_id)
-                .collect();
-
-            let podcasts = Podcast::query()
-                .filter(Podcast::id.is_in(podcast_ids))
-                .order_by(Podcast::title.asc())
-                .get()
-                .await
-                .map_err(|e| e.to_string())?;
-
-            let rows: Vec<Value> = podcasts
-                .into_iter()
-                .filter(|p| {
-                    let Some(ref q) = query_filter else {
-                        return true;
-                    };
-                    p.title.to_lowercase().contains(q)
-                        || p.author.as_deref().is_some_and(|a| a.to_lowercase().contains(q))
-                })
-                .map(|p| {
-                    json!({
-                        "id": p.id,
-                        "title": p.title,
-                        "author": p.author,
-                        "rss_url": p.rss_url,
-                        "is_favorited": fav_ids.contains(&p.id),
-                    })
-                })
-                .collect();
-
-            Ok(tool_text(&json!(rows), false))
-        }
-        "list_episodes" => {
-            let subs = Subscription::query()
-                .filter(Subscription::user_id.eq(user.id) & Subscription::deleted_at.is_null())
-                .get()
-                .await
-                .map_err(|e| e.to_string())?;
-            let sub_ids: Vec<u64> = subs.into_iter().map(|s| s.podcast_id).collect();
-            if sub_ids.is_empty() {
-                return Ok(tool_text(&json!([]), false));
-            }
-
-            let filter_podcast_id = args.get("podcast_id").and_then(Value::as_u64);
-            let q = args
-                .get("q")
-                .and_then(Value::as_str)
-                .map(|s| s.trim().to_lowercase())
-                .filter(|s| !s.is_empty());
-            let status_filter = args.get("status").and_then(Value::as_str);
-            let fav_only = args.get("favorite").and_then(Value::as_bool).unwrap_or(false);
-            let limit = args
-                .get("limit")
-                .and_then(Value::as_u64)
-                .map(|v| v.clamp(1, 100) as usize)
-                .unwrap_or(20);
-
-            let podcasts: HashMap<u64, String> = Podcast::query()
-                .filter(Podcast::id.is_in(sub_ids.clone()))
-                .get()
-                .await
-                .map_err(|e| e.to_string())?
-                .into_iter()
-                .map(|p| (p.id, p.title))
-                .collect();
-
-            let target_ids = match filter_podcast_id {
-                Some(pid) if sub_ids.contains(&pid) => vec![pid],
-                Some(_) => return Ok(tool_text(&json!([]), false)),
-                None => sub_ids,
-            };
-
-            let episodes = Episode::query()
-                .filter(Episode::podcast_id.is_in(target_ids))
-                .order_by(Episode::published_at.desc())
-                .get()
-                .await
-                .map_err(|e| e.to_string())?;
-
-            let positions: HashMap<u64, PlaybackPosition> = PlaybackPosition::query()
-                .filter(PlaybackPosition::user_id.eq(user.id))
-                .get()
-                .await
-                .map_err(|e| e.to_string())?
-                .into_iter()
-                .map(|p| (p.episode_id, p))
-                .collect();
-
-            let fav_ids: HashSet<u64> = FavoriteEpisode::query()
-                .filter(FavoriteEpisode::user_id.eq(user.id))
-                .get()
-                .await
-                .map_err(|e| e.to_string())?
-                .into_iter()
-                .map(|f| f.episode_id)
-                .collect();
-
-            let rows: Vec<Value> = episodes
-                .into_iter()
-                .filter(|ep| {
-                    if fav_only && !fav_ids.contains(&ep.id) {
-                        return false;
-                    }
-                    if let Some(ref kw) = q {
-                        let hit = ep.title.to_lowercase().contains(kw)
-                            || ep
-                                .description_plain
-                                .as_deref()
-                                .is_some_and(|d| d.to_lowercase().contains(kw));
-                        if !hit {
-                            return false;
-                        }
-                    }
-                    if let Some(st) = status_filter {
-                        let pos = positions.get(&ep.id);
-                        let completed = pos.is_some_and(|p| p.completed);
-                        let sec = pos.map_or(0, |p| p.position_seconds);
-                        let matches = match st {
-                            "completed" => completed,
-                            "in_progress" => !completed && sec > 0,
-                            "unplayed" => !completed && sec == 0,
-                            _ => true,
-                        };
-                        if !matches {
-                            return false;
-                        }
-                    }
-                    true
-                })
-                .take(limit)
-                .map(|ep| {
-                    let pos = positions.get(&ep.id);
-                    json!({
-                        "id": ep.id,
-                        "podcast_id": ep.podcast_id,
-                        "podcast_title": podcasts.get(&ep.podcast_id),
-                        "title": ep.title,
-                        "duration_seconds": ep.duration_seconds,
-                        "position_seconds": pos.map_or(0, |p| p.position_seconds),
-                        "completed": pos.is_some_and(|p| p.completed),
-                        "is_favorited": fav_ids.contains(&ep.id),
-                        "published_at": ep.published_at.map(|d| d.as_second()),
-                    })
-                })
-                .collect();
-
-            Ok(tool_text(&json!(rows), false))
-        }
-        "get_episode" => {
-            let episode_id = args
-                .get("episode_id")
-                .and_then(Value::as_u64)
-                .ok_or_else(|| "Missing required integer parameter: episode_id".to_string())?;
-            let Some(ep) = Episode::find(episode_id).await.map_err(|e| e.to_string())? else {
-                return Err("Episode not found".to_string());
-            };
-            let subscribed = Subscription::first_where(
-                Subscription::user_id.eq(user.id)
-                    & Subscription::podcast_id.eq(ep.podcast_id)
-                    & Subscription::deleted_at.is_null(),
-            )
-            .await
-            .map_err(|e| e.to_string())?
-            .is_some();
-            if !subscribed {
-                return Err("Episode not found".to_string());
-            }
-            let podcast = Podcast::find(ep.podcast_id).await.map_err(|e| e.to_string())?;
-            let pos = PlaybackPosition::first_where(
-                PlaybackPosition::user_id.eq(user.id) & PlaybackPosition::episode_id.eq(ep.id),
-            )
-            .await
-            .map_err(|e| e.to_string())?;
-
-            Ok(tool_text(
-                &json!({
-                    "id": ep.id,
-                    "podcast_id": ep.podcast_id,
-                    "podcast_title": podcast.map(|p| p.title),
-                    "title": ep.title,
-                    "description_plain": ep.description_plain,
-                    "duration_seconds": ep.duration_seconds,
-                    "position_seconds": pos.as_ref().map_or(0, |p| p.position_seconds),
-                    "completed": pos.as_ref().is_some_and(|p| p.completed),
-                    "published_at": ep.published_at.map(|d| d.as_second()),
-                }),
-                false,
-            ))
-        }
+        "list_podcasts" => tool_list_podcasts(&user, args).await,
+        "list_episodes" => tool_list_episodes(&user, args).await,
+        "get_episode" => tool_get_episode(&user, args).await,
         "get_queue" => {
-            let Json(payload) = queue::index(Authenticated(user))
-                .await
-                .map_err(|e| e.to_string())?;
+            let Json(payload) = queue::index(Authenticated(user)).await.map_err(|e| e.to_string())?;
             Ok(tool_text(&payload, false))
         }
-        "add_to_queue" => {
-            let episode_id = args
-                .get("episode_id")
-                .and_then(Value::as_u64)
-                .ok_or_else(|| "Missing required integer parameter: episode_id".to_string())?;
-            let mode = args.get("mode").and_then(Value::as_str).map(String::from);
-            let req = AddToQueueRequest { episode_id, mode };
-            let _ = queue::store(Authenticated(user.clone()), Valid(req))
-                .await
-                .map_err(|e| e.to_string())?;
-            let Json(payload) = queue::index(Authenticated(user))
-                .await
-                .map_err(|e| e.to_string())?;
-            Ok(tool_text(&payload, false))
-        }
-        "toggle_favorite" => {
-            let target = args
-                .get("target")
-                .and_then(Value::as_str)
-                .ok_or_else(|| "Missing required parameter: target ('podcast' or 'episode')".to_string())?;
-            let target_id = args
-                .get("id")
-                .and_then(Value::as_u64)
-                .ok_or_else(|| "Missing required integer parameter: id".to_string())?;
-            let fav = args
-                .get("favorite")
-                .and_then(Value::as_bool)
-                .ok_or_else(|| "Missing required boolean parameter: favorite".to_string())?;
-
-            let _ = match (target, fav) {
-                ("podcast", true) => favorites::favorite_podcast(Authenticated(user), Params(target_id)).await,
-                ("podcast", false) => favorites::unfavorite_podcast(Authenticated(user), Params(target_id)).await,
-                ("episode", true) => favorites::favorite_episode(Authenticated(user), Params(target_id)).await,
-                ("episode", false) => favorites::unfavorite_episode(Authenticated(user), Params(target_id)).await,
-                _ => return Err("target must be 'podcast' or 'episode'".to_string()),
-            }
-            .map_err(|e| e.to_string())?;
-
-            Ok(tool_text(&json!({ "target": target, "id": target_id, "favorited": fav }), false))
-        }
+        "add_to_queue" => tool_add_to_queue(user, args).await,
+        "toggle_favorite" => tool_toggle_favorite(user, args).await,
         "get_listening_stats" => {
             let year = args.get("year").and_then(Value::as_str).map(String::from);
             let Json(payload) = stats::overview(Authenticated(user), Query(StatsQuery { year }))
@@ -482,25 +228,282 @@ async fn call_tool(user: User, mion: Section<Mion>, name: &str, args: &Value) ->
                 .map_err(|e| e.to_string())?;
             Ok(tool_text(&payload, false))
         }
-        "subscribe_podcast" => {
-            let rss_url = args
-                .get("rss_url")
-                .and_then(Value::as_str)
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .ok_or_else(|| "Missing required parameter: rss_url".to_string())?
-                .to_string();
-            let _ = podcasts::store(
-                Authenticated(user),
-                mion,
-                Valid(CreatePodcastRequest {
-                    rss_url: rss_url.clone(),
-                }),
-            )
-            .await
-            .map_err(|e| e.to_string())?;
-            Ok(tool_text(&json!({ "subscribed": true, "rss_url": rss_url }), false))
-        }
+        "subscribe_podcast" => tool_subscribe_podcast(user, mion, args).await,
         other => Err(format!("Unknown tool: {other}")),
     }
+}
+
+async fn tool_list_podcasts(user: &User, args: &Value) -> Result<Value, String> {
+    let query_filter = args
+        .get("q")
+        .and_then(Value::as_str)
+        .map(|s| s.trim().to_lowercase())
+        .filter(|s| !s.is_empty());
+
+    let subs = Subscription::query()
+        .filter(Subscription::user_id.eq(user.id) & Subscription::deleted_at.is_null())
+        .get()
+        .await
+        .map_err(|e| e.to_string())?;
+    let podcast_ids: Vec<u64> = subs.into_iter().map(|s| s.podcast_id).collect();
+    if podcast_ids.is_empty() {
+        return Ok(tool_text(&json!([]), false));
+    }
+
+    let fav_ids: HashSet<u64> = FavoritePodcast::query()
+        .filter(FavoritePodcast::user_id.eq(user.id))
+        .get()
+        .await
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .map(|f| f.podcast_id)
+        .collect();
+
+    let podcasts = Podcast::query()
+        .filter(Podcast::id.is_in(podcast_ids))
+        .order_by(Podcast::title.asc())
+        .get()
+        .await
+        .map_err(|e| e.to_string())?;
+
+    let rows: Vec<Value> = podcasts
+        .into_iter()
+        .filter(|p| {
+            let Some(ref q) = query_filter else {
+                return true;
+            };
+            p.title.to_lowercase().contains(q) || p.author.as_deref().is_some_and(|a| a.to_lowercase().contains(q))
+        })
+        .map(|p| {
+            json!({
+                "id": p.id,
+                "title": p.title,
+                "author": p.author,
+                "rss_url": p.rss_url,
+                "is_favorited": fav_ids.contains(&p.id),
+            })
+        })
+        .collect();
+
+    Ok(tool_text(&json!(rows), false))
+}
+
+async fn tool_list_episodes(user: &User, args: &Value) -> Result<Value, String> {
+    let subs = Subscription::query()
+        .filter(Subscription::user_id.eq(user.id) & Subscription::deleted_at.is_null())
+        .get()
+        .await
+        .map_err(|e| e.to_string())?;
+    let sub_ids: Vec<u64> = subs.into_iter().map(|s| s.podcast_id).collect();
+    if sub_ids.is_empty() {
+        return Ok(tool_text(&json!([]), false));
+    }
+
+    let filter_podcast_id = args.get("podcast_id").and_then(Value::as_u64);
+    let q = args
+        .get("q")
+        .and_then(Value::as_str)
+        .map(|s| s.trim().to_lowercase())
+        .filter(|s| !s.is_empty());
+    let status_filter = args.get("status").and_then(Value::as_str);
+    let fav_only = args.get("favorite").and_then(Value::as_bool).unwrap_or(false);
+    let limit = args
+        .get("limit")
+        .and_then(Value::as_u64)
+        .map_or(20, |v| usize::try_from(v.clamp(1, 100)).unwrap_or(20));
+
+    let podcasts: HashMap<u64, String> = Podcast::query()
+        .filter(Podcast::id.is_in(sub_ids.clone()))
+        .get()
+        .await
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .map(|p| (p.id, p.title))
+        .collect();
+
+    let target_ids = match filter_podcast_id {
+        Some(pid) if sub_ids.contains(&pid) => vec![pid],
+        Some(_) => return Ok(tool_text(&json!([]), false)),
+        None => sub_ids,
+    };
+
+    let episodes = Episode::query()
+        .filter(Episode::podcast_id.is_in(target_ids))
+        .order_by(Episode::published_at.desc())
+        .get()
+        .await
+        .map_err(|e| e.to_string())?;
+
+    let positions: HashMap<u64, PlaybackPosition> = PlaybackPosition::query()
+        .filter(PlaybackPosition::user_id.eq(user.id))
+        .get()
+        .await
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .map(|p| (p.episode_id, p))
+        .collect();
+
+    let fav_ids: HashSet<u64> = FavoriteEpisode::query()
+        .filter(FavoriteEpisode::user_id.eq(user.id))
+        .get()
+        .await
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .map(|f| f.episode_id)
+        .collect();
+
+    let rows: Vec<Value> = episodes
+        .into_iter()
+        .filter(|ep| {
+            if fav_only && !fav_ids.contains(&ep.id) {
+                return false;
+            }
+            if let Some(ref kw) = q {
+                let hit = ep.title.to_lowercase().contains(kw)
+                    || ep
+                        .description_plain
+                        .as_deref()
+                        .is_some_and(|d| d.to_lowercase().contains(kw));
+                if !hit {
+                    return false;
+                }
+            }
+            if let Some(st) = status_filter {
+                let pos = positions.get(&ep.id);
+                let completed = pos.is_some_and(|p| p.completed);
+                let sec = pos.map_or(0, |p| p.position_seconds);
+                let matches = match st {
+                    "completed" => completed,
+                    "in_progress" => !completed && sec > 0,
+                    "unplayed" => !completed && sec == 0,
+                    _ => true,
+                };
+                if !matches {
+                    return false;
+                }
+            }
+            true
+        })
+        .take(limit)
+        .map(|ep| {
+            let pos = positions.get(&ep.id);
+            json!({
+                "id": ep.id,
+                "podcast_id": ep.podcast_id,
+                "podcast_title": podcasts.get(&ep.podcast_id),
+                "title": ep.title,
+                "duration_seconds": ep.duration_seconds,
+                "position_seconds": pos.map_or(0, |p| p.position_seconds),
+                "completed": pos.is_some_and(|p| p.completed),
+                "is_favorited": fav_ids.contains(&ep.id),
+                "published_at": ep.published_at.map(laravel::time::Timestamp::as_second),
+            })
+        })
+        .collect();
+
+    Ok(tool_text(&json!(rows), false))
+}
+
+async fn tool_get_episode(user: &User, args: &Value) -> Result<Value, String> {
+    let episode_id = args
+        .get("episode_id")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| "Missing required integer parameter: episode_id".to_string())?;
+    let Some(ep) = Episode::find(episode_id).await.map_err(|e| e.to_string())? else {
+        return Err("Episode not found".to_string());
+    };
+    let subscribed = Subscription::first_where(
+        Subscription::user_id.eq(user.id)
+            & Subscription::podcast_id.eq(ep.podcast_id)
+            & Subscription::deleted_at.is_null(),
+    )
+    .await
+    .map_err(|e| e.to_string())?
+    .is_some();
+    if !subscribed {
+        return Err("Episode not found".to_string());
+    }
+    let podcast = Podcast::find(ep.podcast_id).await.map_err(|e| e.to_string())?;
+    let pos =
+        PlaybackPosition::first_where(PlaybackPosition::user_id.eq(user.id) & PlaybackPosition::episode_id.eq(ep.id))
+            .await
+            .map_err(|e| e.to_string())?;
+
+    Ok(tool_text(
+        &json!({
+            "id": ep.id,
+            "podcast_id": ep.podcast_id,
+            "podcast_title": podcast.map(|p| p.title),
+            "title": ep.title,
+            "description_plain": ep.description_plain,
+            "duration_seconds": ep.duration_seconds,
+            "position_seconds": pos.as_ref().map_or(0, |p| p.position_seconds),
+            "completed": pos.as_ref().is_some_and(|p| p.completed),
+            "published_at": ep.published_at.map(laravel::time::Timestamp::as_second),
+        }),
+        false,
+    ))
+}
+
+async fn tool_add_to_queue(user: User, args: &Value) -> Result<Value, String> {
+    let episode_id = args
+        .get("episode_id")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| "Missing required integer parameter: episode_id".to_string())?;
+    let mode = args.get("mode").and_then(Value::as_str).map(String::from);
+    let req = AddToQueueRequest { episode_id, mode };
+    let _ = queue::store(Authenticated(user.clone()), Valid(req))
+        .await
+        .map_err(|e| e.to_string())?;
+    let Json(payload) = queue::index(Authenticated(user)).await.map_err(|e| e.to_string())?;
+    Ok(tool_text(&payload, false))
+}
+
+async fn tool_toggle_favorite(user: User, args: &Value) -> Result<Value, String> {
+    let target = args
+        .get("target")
+        .and_then(Value::as_str)
+        .ok_or_else(|| "Missing required parameter: target ('podcast' or 'episode')".to_string())?;
+    let target_id = args
+        .get("id")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| "Missing required integer parameter: id".to_string())?;
+    let fav = args
+        .get("favorite")
+        .and_then(Value::as_bool)
+        .ok_or_else(|| "Missing required boolean parameter: favorite".to_string())?;
+
+    let _ = match (target, fav) {
+        ("podcast", true) => favorites::favorite_podcast(Authenticated(user), Params(target_id)).await,
+        ("podcast", false) => favorites::unfavorite_podcast(Authenticated(user), Params(target_id)).await,
+        ("episode", true) => favorites::favorite_episode(Authenticated(user), Params(target_id)).await,
+        ("episode", false) => favorites::unfavorite_episode(Authenticated(user), Params(target_id)).await,
+        _ => return Err("target must be 'podcast' or 'episode'".to_string()),
+    }
+    .map_err(|e| e.to_string())?;
+
+    Ok(tool_text(
+        &json!({ "target": target, "id": target_id, "favorited": fav }),
+        false,
+    ))
+}
+
+async fn tool_subscribe_podcast(user: User, mion: Section<Mion>, args: &Value) -> Result<Value, String> {
+    let rss_url = args
+        .get("rss_url")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| "Missing required parameter: rss_url".to_string())?
+        .to_string();
+    let _ = podcasts::store(
+        Authenticated(user),
+        mion,
+        Valid(CreatePodcastRequest {
+            rss_url: rss_url.clone(),
+        }),
+    )
+    .await
+    .map_err(|e| e.to_string())?;
+    Ok(tool_text(&json!({ "subscribed": true, "rss_url": rss_url }), false))
 }

@@ -38,7 +38,11 @@ pub struct ChangePasswordRequest {
 
 pub async fn login(input: ValidRequest<LoginRequest>) -> laravel::Result<Response> {
     let limit = Limit::per(10, 5.minutes());
-    let key = format!("login:{}|{}", input.email.trim().to_ascii_lowercase(), input.request().ip());
+    let key = format!(
+        "login:{}|{}",
+        input.email.trim().to_ascii_lowercase(),
+        input.request().ip()
+    );
     rate_limit::check(&key, limit).await??;
 
     let maybe_user = User::first_where(User::email.eq(&input.email)).await?;

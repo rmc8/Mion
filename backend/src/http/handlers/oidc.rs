@@ -41,6 +41,7 @@ struct TokenResponse {
 #[derive(Debug, Deserialize)]
 struct UserInfo {
     email: Option<String>,
+    email_verified: Option<bool>,
     name: Option<String>,
     preferred_username: Option<String>,
 }
@@ -89,12 +90,7 @@ pub async fn login(mion: Section<Mion>) -> laravel::Result<Response> {
 
     let cache_key = format!("oidc_state:{state}");
     let pending = PendingOidcState { code_verifier };
-    laravel::cache::put(
-        &cache_key,
-        &pending,
-        Duration::from_secs(OIDC_STATE_TTL_SECS),
-    )
-    .await?;
+    laravel::cache::put(&cache_key, &pending, Duration::from_secs(OIDC_STATE_TTL_SECS)).await?;
 
     let Ok(mut auth_url) = Url::parse(&doc.authorization_endpoint) else {
         return Ok(ApiError::new(
@@ -144,7 +140,10 @@ pub async fn callback(mion: Section<Mion>, Query(query): Query<CallbackQuery>) -
 
     let doc = match fetch_discovery(&mion).await {
         Ok(d) => d,
-        Err(_) => return Ok(redirect_error("discovery_failed")),
+        Err(err) => {
+            tracing::warn!(error = %err, "OIDC discovery failed during callback");
+            return Ok(redirect_error("discovery_failed"));
+        }
     };
 
     let Some(userinfo_url) = doc.userinfo_endpoint.as_deref().filter(|s| !s.is_empty()) else {
@@ -180,18 +179,20 @@ pub async fn callback(mion: Section<Mion>, Query(query): Query<CallbackQuery>) -
 
     let token_resp = client
         .post(&doc.token_endpoint)
-        .header(
-            reqwest::header::CONTENT_TYPE,
-            "application/x-www-form-urlencoded",
-        )
+        .header(reqwest::header::CONTENT_TYPE, "application/x-www-form-urlencoded")
         .body(form_body)
         .send()
         .await;
 
-    let Ok(resp) = token_resp else {
-        return Ok(redirect_error("token_exchange_failed"));
+    let resp = match token_resp {
+        Ok(resp) => resp,
+        Err(err) => {
+            tracing::warn!(error = %err, "OIDC token exchange request failed");
+            return Ok(redirect_error("token_exchange_failed"));
+        }
     };
     if !resp.status().is_success() {
+        tracing::warn!(status = %resp.status(), "OIDC token exchange rejected");
         return Ok(redirect_error("token_exchange_rejected"));
     }
     let Ok(token_bytes) = resp.bytes().await else {
@@ -201,15 +202,15 @@ pub async fn callback(mion: Section<Mion>, Query(query): Query<CallbackQuery>) -
         return Ok(redirect_error("invalid_token_response"));
     };
 
-    let Ok(ui_resp) = client
-        .get(userinfo_url)
-        .bearer_auth(&tokens.access_token)
-        .send()
-        .await
-    else {
-        return Ok(redirect_error("userinfo_failed"));
+    let ui_resp = match client.get(userinfo_url).bearer_auth(&tokens.access_token).send().await {
+        Ok(resp) => resp,
+        Err(err) => {
+            tracing::warn!(error = %err, "OIDC userinfo request failed");
+            return Ok(redirect_error("userinfo_failed"));
+        }
     };
     if !ui_resp.status().is_success() {
+        tracing::warn!(status = %ui_resp.status(), "OIDC userinfo request rejected");
         return Ok(redirect_error("userinfo_rejected"));
     }
     let Ok(ui_bytes) = ui_resp.bytes().await else {
@@ -218,6 +219,11 @@ pub async fn callback(mion: Section<Mion>, Query(query): Query<CallbackQuery>) -
     let Ok(info) = serde_json::from_slice::<UserInfo>(&ui_bytes) else {
         return Ok(redirect_error("invalid_userinfo"));
     };
+
+    if info.email_verified == Some(false) {
+        tracing::warn!("OIDC login rejected because email_verified is false");
+        return Ok(redirect_error("email_not_verified"));
+    }
 
     let Some(email) = info
         .email
@@ -300,8 +306,7 @@ async fn fetch_discovery(mion: &Mion) -> Result<DiscoveryDoc, String> {
         .bytes()
         .await
         .map_err(|_| "Failed to read OIDC discovery response.".to_string())?;
-    serde_json::from_slice::<DiscoveryDoc>(&bytes)
-        .map_err(|_| "Invalid OIDC discovery JSON.".to_string())
+    serde_json::from_slice::<DiscoveryDoc>(&bytes).map_err(|_| "Invalid OIDC discovery JSON.".to_string())
 }
 
 fn redirect_error(code: &str) -> Response {

@@ -45,25 +45,23 @@ pub async fn export(Authenticated(user): Authenticated<User>) -> laravel::Result
     );
 
     for podcast in podcasts {
+        use std::fmt::Write as _;
+
         let title = escape_xml(&podcast.title);
         let rss_url = escape_xml(&podcast.rss_url);
-        let html_url = podcast
-            .website_url
-            .as_deref()
-            .map(escape_xml)
-            .unwrap_or_default();
-        xml.push_str(&format!(
-            "    <outline type=\"rss\" text=\"{title}\" title=\"{title}\" xmlUrl=\"{rss_url}\" htmlUrl=\"{html_url}\" />\n"
-        ));
+        let html_url = podcast.website_url.as_deref().map_or_else(String::new, escape_xml);
+        let _ = writeln!(
+            xml,
+            "    <outline type=\"rss\" text=\"{title}\" title=\"{title}\" xmlUrl=\"{rss_url}\" htmlUrl=\"{html_url}\" />"
+        );
     }
 
     xml.push_str("  </body>\n</opml>\n");
 
     let mut response = (StatusCode::OK, xml).into_response();
-    response.headers_mut().insert(
-        CONTENT_TYPE,
-        HeaderValue::from_static("application/xml; charset=utf-8"),
-    );
+    response
+        .headers_mut()
+        .insert(CONTENT_TYPE, HeaderValue::from_static("application/xml; charset=utf-8"));
     response.headers_mut().insert(
         CONTENT_DISPOSITION,
         HeaderValue::from_static("attachment; filename=\"mion-subscriptions.opml\""),
