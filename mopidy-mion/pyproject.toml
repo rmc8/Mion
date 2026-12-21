@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "Mopidy-Mion"
+version = "0.1.0"
+description = "Mopidy extension for browsing and streaming podcasts from a Mion server"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["mopidy>=4.0"]
+
+[project.entry-points."mopidy.ext"]
+mion = "mopidy_mion:Extension"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+mopidy_mion = ["ext.conf"]
