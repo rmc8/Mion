@@ -120,17 +120,19 @@
 		return weeks;
 	});
 
+	let hoveredCell = $state<HeatmapCell | null>(null);
+
 	function levelClass(level: HeatmapCell['level'], inYear: boolean): string {
 		if (!inYear) return 'bg-transparent';
 		switch (level) {
 			case 1:
-				return 'bg-primary/25';
+				return 'bg-primary/20';
 			case 2:
-				return 'bg-primary/45';
+				return 'bg-primary/40';
 			case 3:
-				return 'bg-primary/70';
+				return 'bg-primary/60';
 			case 4:
-				return 'bg-primary';
+				return 'bg-primary/80';
 			default:
 				return 'bg-secondary';
 		}
@@ -269,29 +271,41 @@
 		<!-- Calendar Heatmap -->
 		<section class="flex flex-col gap-3 border-t border-border pt-8">
 			<div class="flex flex-wrap items-baseline justify-between gap-2">
-				<h2 class="text-sm font-medium">{t.stats.activity} ({stats.year_review.year})</h2>
+				<div class="flex flex-wrap items-baseline gap-3">
+					<h2 class="text-sm font-medium">{t.stats.activity} ({stats.year_review.year})</h2>
+					{#if hoveredCell}
+						<span class="text-xs text-muted-foreground tabular-nums">
+							{hoveredCell.date} · {formatHumanDuration(hoveredCell.seconds)} ({hoveredCell.sessions})
+						</span>
+					{/if}
+				</div>
 				<div class="flex items-center gap-1.5 text-xs text-muted-foreground">
 					<span>{t.stats.heatmapLess}</span>
 					<span class="size-2.5 rounded-[2px] bg-secondary"></span>
-					<span class="size-2.5 rounded-[2px] bg-primary/25"></span>
-					<span class="size-2.5 rounded-[2px] bg-primary/45"></span>
-					<span class="size-2.5 rounded-[2px] bg-primary/70"></span>
-					<span class="size-2.5 rounded-[2px] bg-primary"></span>
+					<span class="size-2.5 rounded-[2px] bg-primary/20"></span>
+					<span class="size-2.5 rounded-[2px] bg-primary/40"></span>
+					<span class="size-2.5 rounded-[2px] bg-primary/60"></span>
+					<span class="size-2.5 rounded-[2px] bg-primary/80"></span>
 					<span>{t.stats.heatmapMore}</span>
 				</div>
 			</div>
 
 			<div class="overflow-x-auto pb-1">
-				<div class="inline-flex gap-1">
+				<div class="inline-flex gap-1" role="grid" aria-label={t.stats.activity}>
 					{#each heatmapWeeks as week, wi (wi)}
 						<div class="flex flex-col gap-1">
 							{#each week as cell (cell.date)}
-								<div
-									class="size-3 rounded-[2px] {levelClass(cell.level, cell.inYear)}"
-									title={cell.inYear
+								<button
+									type="button"
+									disabled={!cell.inYear}
+									class="size-3 rounded-[2px] transition-transform hover:scale-125 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none {levelClass(cell.level, cell.inYear)}"
+									onmouseenter={() => (hoveredCell = cell)}
+									onfocus={() => (hoveredCell = cell)}
+									onmouseleave={() => (hoveredCell = null)}
+									aria-label={cell.inYear
 										? `${cell.date}: ${formatHumanDuration(cell.seconds)} (${cell.sessions})`
 										: undefined}
-								></div>
+								></button>
 							{/each}
 						</div>
 					{/each}
