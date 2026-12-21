@@ -36,7 +36,8 @@ impl Drop for TempFileGuard {
     }
 }
 
-/// Creates Mion's runtime directories (`DATA_DIR/db`, `MEDIA_DIR`, `MEDIA_DIR/.tmp`) and verifies writability.
+/// Creates Mion's runtime directories (`DATA_DIR/db`, `MEDIA_DIR`, `MEDIA_DIR/.tmp`, `MEDIA_DIR/covers`)
+/// and verifies writability.
 ///
 /// # Errors
 ///
@@ -46,8 +47,9 @@ pub fn ensure_runtime_dirs(config: &Mion, base_path: &Path) -> io::Result<()> {
     let media_dir = resolve_path(base_path, &config.media_dir);
     let db_dir = data_dir.join("db");
     let tmp_dir = media_dir.join(".tmp");
+    let covers_dir = media_dir.join("covers");
 
-    for dir in [&data_dir, &db_dir, &media_dir, &tmp_dir] {
+    for dir in [&data_dir, &db_dir, &media_dir, &tmp_dir, &covers_dir] {
         fs::create_dir_all(dir)?;
         verify_writable(dir)?;
     }
@@ -137,10 +139,16 @@ fn truncate_utf8_bytes(value: &str, max_bytes: usize) -> &str {
 }
 
 fn verify_writable(dir: &Path) -> io::Result<()> {
-    let probe = dir.join(".mion-write-probe");
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+    let seq = COUNTER.fetch_add(1, Ordering::Relaxed);
+    let probe = dir.join(format!(".mion-write-probe-{}-{seq}", std::process::id()));
     fs::write(&probe, b"")?;
-    fs::remove_file(&probe)?;
-    Ok(())
+    match fs::remove_file(&probe) {
+        Ok(()) => Ok(()),
+        Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(err) => Err(err),
+    }
 }
 
 #[cfg(test)]

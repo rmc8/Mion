@@ -9,6 +9,7 @@ pub mod mcp;
 pub mod media;
 pub mod opml;
 pub mod playlists;
+pub mod podcast_covers;
 pub mod podcasts;
 pub mod progress;
 pub mod queue;

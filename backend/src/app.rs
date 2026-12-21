@@ -1,17 +1,35 @@
 use laravel::auth::Authenticate;
-use laravel::foundation::ApplicationBuilder;
+use laravel::container::Container;
+use laravel::foundation::{ApplicationBuilder, ServiceProvider};
 use laravel::{Application, model};
 
+use crate::config::mion::Mion;
 use crate::http::guards::ApiKeyGuard;
 use crate::http::handlers::{gpodder, health, media};
 use crate::http::middleware::example_middleware;
 use crate::models::User;
 use crate::routes;
+use crate::support::storage;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
+struct RuntimeDirsProvider;
+
+impl ServiceProvider for RuntimeDirsProvider {
+    async fn boot(&self, _app: &Container) -> laravel::Result<()> {
+        let config = laravel::config();
+        let mion = config.section::<Mion>();
+        let base_path = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
+        storage::ensure_runtime_dirs(mion, &base_path)?;
+        Ok(())
+    }
+}
+
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
+        .with_providers(|providers| {
+            providers.add(RuntimeDirsProvider);
+        })
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
         .with_auth(|auth, _| {

@@ -2,6 +2,8 @@ use laravel::db;
 use laravel::hash::{self, Password, PasswordHash};
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::rate_limit::{self, Limit};
+use laravel::validation::ValidRequest;
 use serde_json::json;
 
 use crate::models::{ApiKey, User};
@@ -34,18 +36,26 @@ pub struct ChangePasswordRequest {
     pub new_password: Password,
 }
 
-pub async fn login(Valid(input): Valid<LoginRequest>) -> laravel::Result<Response> {
+pub async fn login(input: ValidRequest<LoginRequest>) -> laravel::Result<Response> {
+    let limit = Limit::per(10, 5.minutes());
+    let key = format!("login:{}|{}", input.email.trim().to_ascii_lowercase(), input.request().ip());
+    rate_limit::check(&key, limit).await??;
+
     let maybe_user = User::first_where(User::email.eq(&input.email)).await?;
     let Some(user) = maybe_user else {
         let dummy = PasswordHash::from(DUMMY_BCRYPT_HASH.to_string());
         let _ = hash::check(&input.password, &dummy).await;
+        rate_limit::hit(&key, limit).await?;
         return Ok(ApiError::unauthorized("Invalid email or password.").into_response());
     };
 
     let password_matches = hash::check(&input.password, &user.password).await;
     if user.is_disabled() || !password_matches {
+        rate_limit::hit(&key, limit).await?;
         return Ok(ApiError::unauthorized("Invalid email or password.").into_response());
     }
+
+    rate_limit::clear(&key).await?;
 
     let device_name = input
         .device_name

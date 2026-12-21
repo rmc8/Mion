@@ -4,8 +4,8 @@ use serde_json::json;
 
 use crate::http::guards::ApiKeyGuard;
 use crate::http::handlers::{
-    api_keys, auth, episodes, favorites, invites, mcp, media, opml, playlists, podcasts, progress, queue, search,
-    setup, stats, tags,
+    api_keys, auth, episodes, favorites, invites, mcp, media, opml, playlists, podcast_covers, podcasts, progress,
+    queue, search, setup, stats, tags,
 };
 use crate::services::scheduler;
 use crate::support::api_error::ApiError;
@@ -22,6 +22,7 @@ pub fn routes(route: &mut Router) {
     route.get("/setup/status", setup::status);
     route.post("/setup", setup::store);
     route.post("/auth/login", auth::login);
+    route.get("/podcasts/{id}/cover", podcast_covers::show);
 
     route.middleware(Authenticate::via::<ApiKeyGuard>()).group(|route| {
         route.get("/auth/me", auth::me);
