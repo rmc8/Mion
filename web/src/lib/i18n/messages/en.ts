@@ -47,7 +47,10 @@ export const en = {
 		playNext: 'Play next',
 		addToQueue: 'Add to queue',
 		download: 'Download',
-		downloaded: 'Downloaded'
+		downloaded: 'Downloaded',
+		playToday: "Play today's episodes",
+		playLatest: 'Play latest episodes',
+		queuedTodayToast: 'episodes queued and playing'
 	},
 	podcasts: {
 		title: 'Podcasts',
@@ -211,8 +214,28 @@ export const en = {
 	},
 	player: {
 		ready: 'Player ready',
-		autoPlay: 'Auto',
-		speed: 'Speed'
+		autoPlay: 'Auto-play',
+		speed: 'Speed',
+		sleepTimer: 'Sleep timer',
+		sleepOff: 'Off',
+		sleepEndOfEpisode: 'End of episode',
+		volume: 'Volume',
+		mute: 'Mute',
+		nextInQueue: 'Next in queue',
+		expand: 'Expand player',
+		nowPlaying: 'Now playing',
+		upNext: 'Up next',
+		tabQueue: 'Queue',
+		tabNotes: 'Notes',
+		tabChapters: 'Chapters',
+		chaptersEmpty: 'No chapters available',
+		voiceBoost: 'Voice boost',
+		voiceBoostRequiresLocal: 'Voice boost is available for offline-saved episodes',
+		queueEmpty: 'Nothing queued next',
+		openEpisode: 'Episode details',
+		openShow: 'Show page',
+		offlineSource: 'Playing offline',
+		shortcutsHint: 'Space/K play, ←/→ -15/+30s, M mute, [ / ] speed'
 	},
 	errors: {
 		UNAUTHORIZED: 'Authentication required',

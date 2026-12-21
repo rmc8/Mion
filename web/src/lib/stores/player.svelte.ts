@@ -1,4 +1,10 @@
-import { apiRequest, type Episode, type QueueResponse } from '$lib/api/client.svelte';
+import {
+	apiRequest,
+	type ChapterItem,
+	type ChaptersResponse,
+	type Episode,
+	type QueueResponse
+} from '$lib/api/client.svelte';
 import { getOfflineAudioUrl } from '$lib/offline/downloads.svelte';
 import {
 	enqueueProgressUpdate,
@@ -6,27 +12,110 @@ import {
 	type QueuedProgressUpdate
 } from '$lib/offline/progress-queue';
 
+const PREFS_KEY = 'mion-player-prefs';
+
+interface PlayerPrefs {
+	speed: number;
+	volume: number;
+	muted: boolean;
+	autoPlay: boolean;
+	showRemaining: boolean;
+	voiceBoost: boolean;
+}
+
+function loadPrefs(): PlayerPrefs {
+	const defaults: PlayerPrefs = {
+		speed: 1.0,
+		volume: 1.0,
+		muted: false,
+		autoPlay: true,
+		showRemaining: false,
+		voiceBoost: false
+	};
+	if (typeof window === 'undefined') return defaults;
+	try {
+		const raw = localStorage.getItem(PREFS_KEY);
+		if (!raw) return defaults;
+		const parsed = JSON.parse(raw) as Partial<PlayerPrefs>;
+		return {
+			speed: typeof parsed.speed === 'number' ? Math.max(0.5, Math.min(3, parsed.speed)) : 1.0,
+			volume: typeof parsed.volume === 'number' ? Math.max(0, Math.min(1, parsed.volume)) : 1.0,
+			muted: Boolean(parsed.muted),
+			autoPlay: typeof parsed.autoPlay === 'boolean' ? parsed.autoPlay : true,
+			showRemaining: Boolean(parsed.showRemaining),
+			voiceBoost: Boolean(parsed.voiceBoost)
+		};
+	} catch {
+		return defaults;
+	}
+}
+
+function savePrefs() {
+	if (typeof window === 'undefined') return;
+	try {
+		const prefs: PlayerPrefs = {
+			speed: player.speed,
+			volume: player.volume,
+			muted: player.muted,
+			autoPlay: player.autoPlay,
+			showRemaining: player.showRemaining,
+			voiceBoost: player.voiceBoost
+		};
+		localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+	} catch {
+		// ignore storage errors
+	}
+}
+
+export type SleepTimerMode = 'off' | 'duration' | 'end_of_episode';
+
+const initialPrefs = loadPrefs();
+
+export const PLAYBACK_SPEEDS = [0.75, 1, 1.2, 1.25, 1.5, 1.75, 2, 2.5, 3];
+
 export const player = $state<{
 	current: Episode | null;
 	playing: boolean;
 	position: number;
 	duration: number;
 	speed: number;
+	volume: number;
+	muted: boolean;
 	autoPlay: boolean;
+	showRemaining: boolean;
+	voiceBoost: boolean;
+	playingFromOffline: boolean;
+	chapters: ChapterItem[];
+	sleepMode: SleepTimerMode;
+	sleepRemainingSeconds: number;
 }>({
 	current: null,
 	playing: false,
 	position: 0,
 	duration: 0,
-	speed: 1.0,
-	autoPlay: true
+	speed: initialPrefs.speed,
+	volume: initialPrefs.volume,
+	muted: initialPrefs.muted,
+	autoPlay: initialPrefs.autoPlay,
+	showRemaining: initialPrefs.showRemaining,
+	voiceBoost: initialPrefs.voiceBoost,
+	playingFromOffline: false,
+	chapters: [],
+	sleepMode: 'off',
+	sleepRemainingSeconds: 0
 });
 
 let audioEl: HTMLAudioElement | null = null;
+let audioCtx: AudioContext | null = null;
+let sourceNode: MediaElementAudioSourceNode | null = null;
+let compressorNode: DynamicsCompressorNode | null = null;
+let boostGainNode: GainNode | null = null;
 let activeBlobUrl: string | null = null;
 let lastFlushedAt = 0;
 let listenedSinceFlush = 0;
 let lastTickMs = 0;
+let sleepEndsAtMs: number | null = null;
+let sleepInterval: ReturnType<typeof setInterval> | null = null;
 
 function revokeActiveBlobUrl() {
 	if (activeBlobUrl) {
@@ -35,17 +124,102 @@ function revokeActiveBlobUrl() {
 	}
 }
 
+function stopSleepInterval() {
+	if (sleepInterval !== null) {
+		clearInterval(sleepInterval);
+		sleepInterval = null;
+	}
+}
+
 export function attachAudio(element: HTMLAudioElement) {
 	audioEl = element;
 	audioEl.playbackRate = player.speed;
+	audioEl.volume = player.volume;
+	audioEl.muted = player.muted;
+}
+
+function isSameOriginOrBlob(src: string): boolean {
+	if (!src || typeof window === 'undefined') return false;
+	if (src.startsWith('blob:') || src.startsWith('/')) return true;
+	try {
+		return new URL(src).origin === window.location.origin;
+	} catch {
+		return false;
+	}
+}
+
+function applyVoiceBoostGraph(): boolean {
+	if (!audioEl) return false;
+	// Calling createMediaElementSource on a cross-origin stream without CORS headers
+	// silences or stalls audio in browsers; only route same-origin / offline blob audio.
+	if (!audioCtx && !isSameOriginOrBlob(audioEl.currentSrc || audioEl.src)) {
+		return false;
+	}
+	try {
+		if (!audioCtx && typeof AudioContext !== 'undefined') {
+			audioCtx = new AudioContext();
+			sourceNode = audioCtx.createMediaElementSource(audioEl);
+			compressorNode = audioCtx.createDynamicsCompressor();
+			compressorNode.threshold.value = -24;
+			compressorNode.knee.value = 18;
+			compressorNode.ratio.value = 4;
+			compressorNode.attack.value = 0.005;
+			compressorNode.release.value = 0.15;
+			boostGainNode = audioCtx.createGain();
+			boostGainNode.gain.value = 1.0;
+
+			sourceNode.connect(compressorNode);
+			compressorNode.connect(boostGainNode);
+			boostGainNode.connect(audioCtx.destination);
+		}
+		if (audioCtx?.state === 'suspended') {
+			void audioCtx.resume();
+		}
+		if (compressorNode && boostGainNode) {
+			const canBoost = player.voiceBoost && isSameOriginOrBlob(audioEl.currentSrc || audioEl.src);
+			compressorNode.ratio.value = canBoost ? 5 : 1;
+			compressorNode.threshold.value = canBoost ? -26 : 0;
+			boostGainNode.gain.value = canBoost ? 1.55 : 1.0;
+		}
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+export function toggleVoiceBoost(): boolean {
+	const next = !player.voiceBoost;
+	if (next && audioEl && !audioCtx && !isSameOriginOrBlob(audioEl.currentSrc || audioEl.src)) {
+		return false;
+	}
+	player.voiceBoost = next;
+	applyVoiceBoostGraph();
+	savePrefs();
+	return true;
+}
+
+async function fetchChaptersForEpisode(episodeId: number) {
+	try {
+		const res = await apiRequest<ChaptersResponse>(`/api/v1/episodes/${episodeId}/chapters`);
+		if (player.current?.id === episodeId) {
+			player.chapters = res.chapters;
+		}
+	} catch {
+		if (player.current?.id === episodeId) {
+			player.chapters = [];
+		}
+	}
 }
 
 export function playEpisode(episode: Episode, startAt = 0) {
 	player.current = episode;
 	player.position = startAt;
 	player.duration = episode.duration_seconds ?? 0;
+	player.chapters = [];
 	lastTickMs = Date.now();
 	listenedSinceFlush = 0;
+
+	void fetchChaptersForEpisode(episode.id);
 
 	if (!audioEl) return;
 	const targetId = episode.id;
@@ -56,12 +230,24 @@ export function playEpisode(episode: Episode, startAt = 0) {
 			return;
 		}
 		revokeActiveBlobUrl();
-		if (localUrl) activeBlobUrl = localUrl;
+		if (localUrl) {
+			activeBlobUrl = localUrl;
+			player.playingFromOffline = true;
+		} else {
+			player.playingFromOffline = false;
+		}
 
 		// Reuse the same <audio> element so iOS Safari keeps playback context across track switches.
 		audioEl.src = localUrl ?? episode.audio_url;
-		audioEl.currentTime = startAt;
+		if (startAt > 0) {
+			audioEl.currentTime = startAt;
+		}
 		audioEl.playbackRate = player.speed;
+		audioEl.volume = player.volume;
+		audioEl.muted = player.muted;
+		if (player.voiceBoost) {
+			applyVoiceBoostGraph();
+		}
 		try {
 			await audioEl.play();
 		} catch {
@@ -108,8 +294,104 @@ export function skipBy(deltaSeconds: number) {
 }
 
 export function setSpeed(rate: number) {
-	player.speed = rate;
-	if (audioEl) audioEl.playbackRate = rate;
+	const clamped = Math.max(0.5, Math.min(3.0, Math.round(rate * 100) / 100));
+	player.speed = clamped;
+	if (audioEl) audioEl.playbackRate = clamped;
+	savePrefs();
+}
+
+export function stepSpeed(direction: -1 | 1) {
+	const current = player.speed;
+	if (direction > 0) {
+		const next = PLAYBACK_SPEEDS.find((rate) => rate > current + 0.001) ?? PLAYBACK_SPEEDS[PLAYBACK_SPEEDS.length - 1];
+		setSpeed(next);
+	} else {
+		const prev = [...PLAYBACK_SPEEDS].reverse().find((rate) => rate < current - 0.001) ?? PLAYBACK_SPEEDS[0];
+		setSpeed(prev);
+	}
+}
+
+export function setVolume(value: number) {
+	const clamped = Math.max(0, Math.min(1, value));
+	player.volume = clamped;
+	if (clamped > 0 && player.muted) {
+		player.muted = false;
+	}
+	if (audioEl) {
+		audioEl.volume = clamped;
+		audioEl.muted = player.muted;
+	}
+	savePrefs();
+}
+
+export function toggleMute() {
+	player.muted = !player.muted;
+	if (audioEl) audioEl.muted = player.muted;
+	savePrefs();
+}
+
+export function toggleAutoPlay() {
+	player.autoPlay = !player.autoPlay;
+	savePrefs();
+}
+
+export function toggleShowRemaining() {
+	player.showRemaining = !player.showRemaining;
+	savePrefs();
+}
+
+export function setSleepTimerMinutes(minutes: number) {
+	stopSleepInterval();
+	if (minutes <= 0) {
+		clearSleepTimer();
+		return;
+	}
+	sleepEndsAtMs = Date.now() + minutes * 60_000;
+	player.sleepMode = 'duration';
+	player.sleepRemainingSeconds = minutes * 60;
+	sleepInterval = setInterval(() => {
+		if (sleepEndsAtMs === null) {
+			stopSleepInterval();
+			return;
+		}
+		const remaining = Math.max(0, Math.ceil((sleepEndsAtMs - Date.now()) / 1000));
+		player.sleepRemainingSeconds = remaining;
+		if (remaining <= 0) {
+			clearSleepTimer();
+			if (audioEl && !audioEl.paused) {
+				audioEl.pause();
+				void flushProgress(false);
+			}
+		}
+	}, 1000);
+}
+
+export function setSleepEndOfEpisode() {
+	stopSleepInterval();
+	sleepEndsAtMs = null;
+	player.sleepMode = 'end_of_episode';
+	player.sleepRemainingSeconds = 0;
+}
+
+export function clearSleepTimer() {
+	stopSleepInterval();
+	sleepEndsAtMs = null;
+	player.sleepMode = 'off';
+	player.sleepRemainingSeconds = 0;
+}
+
+export async function playNextInQueue(): Promise<boolean> {
+	try {
+		const queue = await apiRequest<QueueResponse>('/api/v1/queue');
+		const next = queue.items.find((item) => item.episode.id !== player.current?.id) ?? queue.items[0];
+		if (next) {
+			playEpisode(next.episode, next.playback_position_seconds);
+			return true;
+		}
+		return false;
+	} catch {
+		return false;
+	}
 }
 
 export function handleTimeUpdate() {
@@ -136,17 +418,13 @@ export function handleTimeUpdate() {
 export async function handleEnded() {
 	player.playing = false;
 	await flushProgress(true);
-	if (!player.autoPlay) return;
 
-	try {
-		const queue = await apiRequest<QueueResponse>('/api/v1/queue');
-		const next = queue.items[0];
-		if (next) {
-			playEpisode(next.episode, next.playback_position_seconds);
-		}
-	} catch {
-		// keep silent when offline or unauthenticated
+	if (player.sleepMode === 'end_of_episode') {
+		clearSleepTimer();
+		return;
 	}
+	if (!player.autoPlay) return;
+	await playNextInQueue();
 }
 
 async function sendProgressBatch(updates: QueuedProgressUpdate[]): Promise<boolean> {
@@ -197,10 +475,14 @@ function updateMediaSession(episode: Episode) {
 	if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
 	navigator.mediaSession.metadata = new MediaMetadata({
 		title: episode.title,
+		artist: episode.podcast_title ?? undefined,
 		artwork: episode.image_url ? [{ src: episode.image_url }] : [{ src: '/mion.svg' }]
 	});
 	navigator.mediaSession.setActionHandler('play', togglePlay);
 	navigator.mediaSession.setActionHandler('pause', togglePlay);
 	navigator.mediaSession.setActionHandler('seekbackward', () => skipBy(-15));
 	navigator.mediaSession.setActionHandler('seekforward', () => skipBy(30));
+	navigator.mediaSession.setActionHandler('nexttrack', () => {
+		void playNextInQueue();
+	});
 }

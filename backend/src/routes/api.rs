@@ -46,6 +46,7 @@ pub fn routes(route: &mut Router) {
 
         route.get("/episodes", episodes::index);
         route.get("/episodes/{id}", episodes::show);
+        route.get("/episodes/{id}/chapters", episodes::chapters);
         route.post("/episodes/{id}/favorite", favorites::favorite_episode);
         route.delete("/episodes/{id}/favorite", favorites::unfavorite_episode);
         route.post("/episodes/{id}/download", media::download);

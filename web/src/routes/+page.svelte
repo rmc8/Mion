@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { toast } from 'svelte-sonner';
 	import { Badge } from '$lib/components/ui/badge';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import { Skeleton } from '$lib/components/ui/skeleton';
-	import { messages, translateError } from '$lib/i18n/index.svelte';
+	import { i18n, messages, translateError } from '$lib/i18n/index.svelte';
 	import {
 		ApiClientError,
 		apiRequest,
@@ -30,6 +31,45 @@
 	let needsSetup = $state(false);
 	let episodes = $state<Episode[]>([]);
 	let episodesLoading = $state(false);
+	let startingBatch = $state(false);
+
+	const todayEpisodes = $derived.by(() => {
+		const now = new Date();
+		return episodes.filter((ep) => {
+			if (!ep.published_at) return false;
+			const date = new Date(ep.published_at);
+			return (
+				date.getFullYear() === now.getFullYear() &&
+				date.getMonth() === now.getMonth() &&
+				date.getDate() === now.getDate()
+			);
+		});
+	});
+	const batchEpisodes = $derived(
+		todayEpisodes.length >= 5 ? todayEpisodes : episodes.slice(0, 5)
+	);
+
+	async function playBatch() {
+		if (batchEpisodes.length === 0) return;
+		startingBatch = true;
+		try {
+			await apiRequest('/api/v1/queue', { method: 'DELETE' });
+			for (const ep of batchEpisodes) {
+				await apiRequest('/api/v1/queue', {
+					method: 'POST',
+					body: JSON.stringify({ episode_id: ep.id, mode: 'append' })
+				});
+			}
+			playEpisode(batchEpisodes[0]);
+			toast(
+				`${batchEpisodes.length}${i18n.locale === 'ja' ? t.home.queuedTodayToast : ` ${t.home.queuedTodayToast}`}`
+			);
+		} catch {
+			// ignore transient errors
+		} finally {
+			startingBatch = false;
+		}
+	}
 	let authError = $state<string | null>(null);
 	let name = $state('');
 	let email = $state('');
@@ -176,7 +216,15 @@
 		</section>
 	{:else}
 		<section class="flex flex-col gap-3">
-			<h2 class="text-sm font-medium text-muted-foreground">{t.home.recentEpisodes}</h2>
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<h2 class="text-sm font-medium text-muted-foreground">{t.home.recentEpisodes}</h2>
+				{#if batchEpisodes.length > 0}
+					<Button size="sm" variant="outline" disabled={startingBatch} onclick={() => void playBatch()}>
+						<PlayIcon data-icon="inline-start" />
+						{todayEpisodes.length > 0 ? t.home.playToday : t.home.playLatest}
+					</Button>
+				{/if}
+			</div>
 
 			{#if episodesLoading}
 				<div class="flex flex-col divide-y divide-border border-y border-border">

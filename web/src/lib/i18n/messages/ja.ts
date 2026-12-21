@@ -49,7 +49,10 @@ export const ja: Messages = {
 		playNext: '次に再生',
 		addToQueue: 'キュー追加',
 		download: 'DL',
-		downloaded: '保存済'
+		downloaded: '保存済',
+		playToday: '今日の回をまとめて再生',
+		playLatest: '最新をまとめて再生',
+		queuedTodayToast: '件をキューに入れて再生します'
 	},
 	podcasts: {
 		title: '番組',
@@ -213,8 +216,28 @@ export const ja: Messages = {
 	},
 	player: {
 		ready: '再生待機中',
-		autoPlay: '連続',
-		speed: '速度'
+		autoPlay: '連続再生',
+		speed: '再生速度',
+		sleepTimer: 'スリープタイマー',
+		sleepOff: 'オフ',
+		sleepEndOfEpisode: 'この回で停止',
+		volume: '音量',
+		mute: 'ミュート',
+		nextInQueue: '次のエピソードへ',
+		expand: 'プレイヤーを拡大',
+		nowPlaying: '再生中',
+		upNext: '再生キュー',
+		tabQueue: 'キュー',
+		tabNotes: '概要',
+		tabChapters: 'チャプター',
+		chaptersEmpty: 'チャプター情報はありません',
+		voiceBoost: '声ブースト',
+		voiceBoostRequiresLocal: '声ブーストは端末に保存済みのエピソードで利用できます',
+		queueEmpty: '次に再生予定のエピソードはありません',
+		openEpisode: 'エピソード詳細',
+		openShow: '番組ページ',
+		offlineSource: '端末から再生中',
+		shortcutsHint: 'Space/K 再生・停止、←/→ -15/+30秒、M ミュート、[ / ] 速度'
 	},
 	errors: {
 		UNAUTHORIZED: '認証が必要です',

@@ -4,8 +4,8 @@
 	import { page } from '$app/state';
 	import { Separator } from '$lib/components/ui/separator';
 	import { Button } from '$lib/components/ui/button';
-	import { Slider } from '$lib/components/ui/slider';
 	import { Toaster } from '$lib/components/ui/sonner';
+	import PlayerBar from '$lib/components/PlayerBar.svelte';
 	import { i18n, messages } from '$lib/i18n/index.svelte';
 	import { applyTheme, themeState } from '$lib/theme.svelte';
 	import {
@@ -21,17 +21,12 @@
 		handleEnded,
 		handleTimeUpdate,
 		player,
-		seekTo,
-		setSpeed,
 		skipBy,
+		stepSpeed,
 		syncOfflineProgress,
+		toggleMute,
 		togglePlay
 	} from '$lib/stores/player.svelte';
-	import { formatDuration } from '$lib/utils/format';
-	import PlayIcon from '@lucide/svelte/icons/play';
-	import PauseIcon from '@lucide/svelte/icons/pause';
-	import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
-	import RotateCwIcon from '@lucide/svelte/icons/rotate-cw';
 	import SunIcon from '@lucide/svelte/icons/sun';
 	import MoonIcon from '@lucide/svelte/icons/moon';
 
@@ -54,10 +49,49 @@
 		return href === '/' ? path === '/' : path.startsWith(href);
 	}
 
-	function cycleSpeed() {
-		const rates = [1, 1.25, 1.5, 2];
-		const idx = rates.indexOf(player.speed);
-		setSpeed(rates[(idx + 1) % rates.length]);
+	function isTypingTarget(target: EventTarget | null): boolean {
+		if (!(target instanceof HTMLElement)) return false;
+		const tag = target.tagName;
+		return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+	}
+
+	function handleGlobalKeydown(event: KeyboardEvent) {
+		if (!player.current || isTypingTarget(event.target)) return;
+		if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+		switch (event.key) {
+			case ' ':
+			case 'k':
+			case 'K':
+				event.preventDefault();
+				togglePlay();
+				break;
+			case 'ArrowLeft':
+			case 'j':
+			case 'J':
+				event.preventDefault();
+				skipBy(-15);
+				break;
+			case 'ArrowRight':
+			case 'l':
+			case 'L':
+				event.preventDefault();
+				skipBy(30);
+				break;
+			case 'm':
+			case 'M':
+				event.preventDefault();
+				toggleMute();
+				break;
+			case '[':
+				event.preventDefault();
+				stepSpeed(-1);
+				break;
+			case ']':
+				event.preventDefault();
+				stepSpeed(1);
+				break;
+		}
 	}
 
 	function toggleTheme() {
@@ -110,6 +144,8 @@
 	});
 </script>
 
+<svelte:window onkeydown={handleGlobalKeydown} />
+
 <audio
 	bind:this={audioEl}
 	preload="metadata"
@@ -155,72 +191,11 @@
 		<Separator />
 	</header>
 
-	<main class="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-24 sm:px-6">
+	<main class="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-28 sm:px-6">
 		{@render children()}
 	</main>
 
-	<footer class="fixed inset-x-0 bottom-0 bg-background/95 backdrop-blur">
-		<Separator />
-		<div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-			<div class="flex min-w-0 flex-1 items-center gap-3">
-				{#if player.current}
-					<span
-						class="size-2 shrink-0 rounded-full {player.playing ? 'bg-primary' : 'bg-muted-foreground/40'}"
-						aria-hidden="true"
-					></span>
-					{#if player.current.image_url}
-						<img src={player.current.image_url} alt="" class="size-9 shrink-0 rounded object-cover" />
-					{/if}
-					<div class="flex min-w-0 flex-col">
-						<span class="truncate text-sm font-medium">{player.current.title}</span>
-						<span class="font-mono text-xs text-muted-foreground tabular-nums">
-							{formatDuration(player.position)} / {formatDuration(player.duration)}
-						</span>
-					</div>
-				{:else}
-					<span class="text-sm text-muted-foreground">{t.player.ready}</span>
-				{/if}
-			</div>
-
-			{#if player.current}
-				<div class="hidden w-48 items-center md:flex">
-					<Slider
-						type="single"
-						value={player.position}
-						min={0}
-						max={Math.max(player.duration, 1)}
-						step={1}
-						onValueChange={(value) => seekTo(value)}
-						aria-label="Seek"
-					/>
-				</div>
-
-				<div class="flex shrink-0 items-center gap-1">
-					<Button variant="ghost" size="icon-sm" onclick={() => skipBy(-15)} aria-label="-15s">
-						<RotateCcwIcon />
-					</Button>
-					<Button
-						variant="default"
-						size="icon-sm"
-						onclick={togglePlay}
-						aria-label={player.playing ? t.common.pause : t.common.play}
-					>
-						{#if player.playing}
-							<PauseIcon />
-						{:else}
-							<PlayIcon />
-						{/if}
-					</Button>
-					<Button variant="ghost" size="icon-sm" onclick={() => skipBy(30)} aria-label="+30s">
-						<RotateCwIcon />
-					</Button>
-					<Button variant="outline" size="sm" onclick={cycleSpeed} class="font-mono tabular-nums">
-						{player.speed}x
-					</Button>
-				</div>
-			{/if}
-		</div>
-	</footer>
+	<PlayerBar />
 </div>
 
 <Toaster />

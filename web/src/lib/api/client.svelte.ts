@@ -123,6 +123,17 @@ export interface PodcastPreviewResponse {
 	}[];
 }
 
+export interface ChapterItem {
+	start_time: number;
+	title: string;
+	img: string | null;
+	url: string | null;
+}
+
+export interface ChaptersResponse {
+	chapters: ChapterItem[];
+}
+
 export interface QueueItemView {
 	id: number;
 	position: number;

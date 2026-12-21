@@ -1,0 +1,817 @@
+<script lang="ts">
+	import * as Popover from '$lib/components/ui/popover';
+	import * as Sheet from '$lib/components/ui/sheet';
+	import * as Tabs from '$lib/components/ui/tabs';
+	import { toast } from 'svelte-sonner';
+	import { Badge } from '$lib/components/ui/badge';
+	import { Button } from '$lib/components/ui/button';
+	import { Separator } from '$lib/components/ui/separator';
+	import { Slider } from '$lib/components/ui/slider';
+	import { messages } from '$lib/i18n/index.svelte';
+	import {
+		apiRequest,
+		authStore,
+		type Episode,
+		type QueueItemView,
+		type QueueResponse
+	} from '$lib/api/client.svelte';
+	import {
+		PLAYBACK_SPEEDS,
+		clearSleepTimer,
+		playEpisode,
+		playNextInQueue,
+		player,
+		seekTo,
+		setSleepEndOfEpisode,
+		setSleepTimerMinutes,
+		setSpeed,
+		setVolume,
+		skipBy,
+		toggleAutoPlay,
+		toggleMute,
+		togglePlay,
+		toggleShowRemaining,
+		toggleVoiceBoost
+	} from '$lib/stores/player.svelte';
+	import { extractArtworkTint } from '$lib/utils/artwork-color';
+	import { formatDuration } from '$lib/utils/format';
+	import { tokenizeShowNotes } from '$lib/utils/show-notes';
+	import PlayIcon from '@lucide/svelte/icons/play';
+	import PauseIcon from '@lucide/svelte/icons/pause';
+	import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
+	import RotateCwIcon from '@lucide/svelte/icons/rotate-cw';
+	import SkipForwardIcon from '@lucide/svelte/icons/skip-forward';
+	import MoonIcon from '@lucide/svelte/icons/moon';
+	import Volume2Icon from '@lucide/svelte/icons/volume-2';
+	import VolumeXIcon from '@lucide/svelte/icons/volume-x';
+	import ChevronUpIcon from '@lucide/svelte/icons/chevron-up';
+	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
+	import HardDriveIcon from '@lucide/svelte/icons/hard-drive';
+
+	const t = $derived(messages());
+	const SLEEP_PRESETS = [15, 30, 45, 60];
+
+	let sheetOpen = $state(false);
+	let queueItems = $state<QueueItemView[]>([]);
+	let queueLoading = $state(false);
+	let activeSheetTab = $state('queue');
+	let notesCache = $state<Record<number, string>>({});
+	let notesLoading = $state(false);
+	let artworkTint = $state<string | null>(null);
+	let scrubbing = $state(false);
+	let scrubPosition = $state(0);
+
+	const displayedPosition = $derived(scrubbing ? scrubPosition : player.position);
+
+	function handleSeekChange(value: number) {
+		scrubbing = true;
+		scrubPosition = value;
+	}
+
+	function handleSeekCommit(value: number) {
+		scrubbing = false;
+		seekTo(value);
+	}
+
+	const remainingSeconds = $derived(Math.max(0, player.duration - player.position));
+	const displaySecondary = $derived(
+		player.showRemaining
+			? `-${formatDuration(remainingSeconds)}`
+			: formatDuration(player.duration)
+	);
+	const sleepBadge = $derived(
+		player.sleepMode === 'duration'
+			? formatDuration(player.sleepRemainingSeconds)
+			: player.sleepMode === 'end_of_episode'
+				? 'END'
+				: null
+	);
+	const activeChapterIndex = $derived.by(() => {
+		if (player.chapters.length === 0) return -1;
+		let currentIdx = -1;
+		for (let i = 0; i < player.chapters.length; i += 1) {
+			if (player.chapters[i].start_time <= player.position + 0.5) {
+				currentIdx = i;
+			} else {
+				break;
+			}
+		}
+		return currentIdx;
+	});
+	const activeNotesText = $derived(player.current ? (notesCache[player.current.id] ?? '') : '');
+	const noteSegments = $derived(tokenizeShowNotes(activeNotesText));
+	const chapterDots = $derived.by(() => {
+		if (player.duration <= 0 || player.chapters.length === 0) return [];
+		return player.chapters
+			.map((ch) => ({
+				pct: Math.max(0, Math.min(100, (ch.start_time / player.duration) * 100)),
+				title: ch.title,
+				start: ch.start_time
+			}))
+			.filter((dot) => dot.pct > 0.5 && dot.pct < 99.5);
+	});
+
+	$effect(() => {
+		const url = player.current?.image_url ?? null;
+		void extractArtworkTint(url).then((tint) => {
+			if (player.current?.image_url === url) {
+				artworkTint = tint;
+			}
+		});
+	});
+
+	async function loadQueuePreview() {
+		if (!authStore.token) {
+			queueItems = [];
+			return;
+		}
+		queueLoading = true;
+		try {
+			const res = await apiRequest<QueueResponse>('/api/v1/queue');
+			queueItems = res.items.slice(0, 6);
+		} catch {
+			queueItems = [];
+		} finally {
+			queueLoading = false;
+		}
+	}
+
+	async function loadNotesForCurrent() {
+		const currentId = player.current?.id;
+		if (!currentId || !authStore.token || currentId in notesCache) return;
+		notesLoading = true;
+		try {
+			const detail = await apiRequest<Episode>(`/api/v1/episodes/${currentId}`);
+			notesCache = { ...notesCache, [currentId]: detail.description_plain ?? '' };
+		} catch {
+			notesCache = { ...notesCache, [currentId]: '' };
+		} finally {
+			notesLoading = false;
+		}
+	}
+
+	function handleSheetOpenChange(next: boolean) {
+		sheetOpen = next;
+		if (next) {
+			void loadQueuePreview();
+			if (activeSheetTab === 'notes') {
+				void loadNotesForCurrent();
+			}
+		}
+	}
+
+	function handleSheetTabChange(next: string) {
+		activeSheetTab = next;
+		if (next === 'notes') {
+			void loadNotesForCurrent();
+		} else if (next === 'queue') {
+			void loadQueuePreview();
+		}
+	}
+</script>
+
+<footer class="fixed inset-x-0 bottom-0 bg-background/95 backdrop-blur">
+	<Separator />
+
+	{#if player.current}
+		<div class="mx-auto w-full max-w-6xl px-4 pt-1 sm:px-6 md:hidden">
+			<Slider
+				type="single"
+				value={displayedPosition}
+				min={0}
+				max={Math.max(player.duration, 1)}
+				onValueChange={handleSeekChange}
+				onValueCommit={handleSeekCommit}
+				aria-label="Seek"
+			/>
+		</div>
+	{/if}
+
+	<div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+		<!-- Left: artwork + title + time -->
+		<div class="flex min-w-0 flex-1 items-center gap-3">
+			{#if player.current}
+				<button
+					type="button"
+					onclick={() => handleSheetOpenChange(true)}
+					class="shrink-0 hover:opacity-85"
+					aria-label={t.player.expand}
+				>
+					{#if player.current.image_url}
+						<img src={player.current.image_url} alt="" class="size-10 rounded object-cover" />
+					{:else}
+						<div class="size-10 rounded bg-secondary"></div>
+					{/if}
+				</button>
+
+				<div class="flex min-w-0 flex-col">
+					<button
+						type="button"
+						onclick={() => handleSheetOpenChange(true)}
+						class="truncate text-left text-sm font-medium hover:underline"
+					>
+						{player.current.title}
+					</button>
+					<div class="flex items-center gap-2 text-xs text-muted-foreground">
+						{#if player.current.podcast_title}
+							<span class="hidden truncate sm:inline">{player.current.podcast_title}</span>
+							<span class="hidden sm:inline" aria-hidden="true">·</span>
+						{/if}
+						<button
+							type="button"
+							onclick={toggleShowRemaining}
+							class="shrink-0 font-mono tabular-nums hover:text-foreground"
+						>
+							{formatDuration(player.position)} / {displaySecondary}
+						</button>
+						{#if player.playingFromOffline}
+							<HardDriveIcon class="size-3 shrink-0" aria-label={t.player.offlineSource} />
+						{/if}
+					</div>
+				</div>
+			{:else}
+				<span class="text-sm text-muted-foreground">{t.player.ready}</span>
+			{/if}
+		</div>
+
+		{#if player.current}
+			<!-- Center: transport + desktop seek -->
+			<div class="flex shrink-0 items-center gap-1 md:gap-2">
+				<Button variant="ghost" size="icon-sm" onclick={() => skipBy(-15)} aria-label="-15s">
+					<RotateCcwIcon />
+				</Button>
+				<Button
+					variant="default"
+					size="icon"
+					onclick={togglePlay}
+					aria-label={player.playing ? t.common.pause : t.common.play}
+				>
+					{#if player.playing}
+						<PauseIcon />
+					{:else}
+						<PlayIcon />
+					{/if}
+				</Button>
+				<Button variant="ghost" size="icon-sm" onclick={() => skipBy(30)} aria-label="+30s">
+					<RotateCwIcon />
+				</Button>
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					onclick={() => void playNextInQueue()}
+					aria-label={t.player.nextInQueue}
+					class="hidden sm:inline-flex"
+				>
+					<SkipForwardIcon />
+				</Button>
+
+				<div class="relative ml-2 hidden w-40 items-center lg:flex">
+					<Slider
+						type="single"
+						value={displayedPosition}
+						min={0}
+						max={Math.max(player.duration, 1)}
+						onValueChange={handleSeekChange}
+						onValueCommit={handleSeekCommit}
+						aria-label="Seek"
+					/>
+					{#each chapterDots as dot, i (i)}
+						<span
+							class="pointer-events-none absolute top-1/2 size-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-background/80"
+							style="left: {dot.pct}%"
+							title={dot.title}
+							aria-hidden="true"
+						></span>
+					{/each}
+				</div>
+			</div>
+
+			<!-- Right: speed, sleep timer, volume, expand -->
+			<div class="flex shrink-0 items-center gap-1">
+				<Popover.Root>
+					<Popover.Trigger>
+						{#snippet child({ props })}
+							<Button
+								{...props}
+								variant="outline"
+								size="sm"
+								class="hidden font-mono tabular-nums sm:inline-flex"
+								aria-label={t.player.speed}
+							>
+								{player.speed}x
+							</Button>
+						{/snippet}
+					</Popover.Trigger>
+					<Popover.Content align="end" class="w-60 p-3">
+						<div class="flex flex-col gap-3">
+							<div class="flex items-center justify-between text-xs">
+								<span class="text-muted-foreground">{t.player.speed}</span>
+								<span class="font-mono font-medium tabular-nums">
+									{player.speed.toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1')}x
+								</span>
+							</div>
+							<Slider
+								type="single"
+								value={player.speed}
+								min={0.5}
+								max={3}
+								step={0.05}
+								onValueChange={(value) => setSpeed(value)}
+								aria-label={t.player.speed}
+							/>
+							<div class="grid grid-cols-3 gap-1">
+								{#each PLAYBACK_SPEEDS as rate (rate)}
+									<Button
+										size="xs"
+										variant={Math.abs(player.speed - rate) < 0.01 ? 'default' : 'ghost'}
+										class="font-mono tabular-nums"
+										onclick={() => setSpeed(rate)}
+									>
+										{rate}x
+									</Button>
+								{/each}
+							</div>
+						</div>
+					</Popover.Content>
+				</Popover.Root>
+
+				<Popover.Root>
+					<Popover.Trigger>
+						{#snippet child({ props })}
+							<Button
+								{...props}
+								variant={sleepBadge ? 'secondary' : 'ghost'}
+								size={sleepBadge ? 'sm' : 'icon-sm'}
+								class="hidden sm:inline-flex"
+								aria-label={t.player.sleepTimer}
+							>
+								<MoonIcon data-icon={sleepBadge ? 'inline-start' : undefined} />
+								{#if sleepBadge}
+									<span class="font-mono text-xs tabular-nums">{sleepBadge}</span>
+								{/if}
+							</Button>
+						{/snippet}
+					</Popover.Trigger>
+					<Popover.Content align="end" class="w-52 p-2">
+						<div class="flex flex-col gap-1">
+							<p class="px-2 py-1 text-xs text-muted-foreground">{t.player.sleepTimer}</p>
+							<Button
+								size="sm"
+								variant={player.sleepMode === 'off' ? 'secondary' : 'ghost'}
+								class="justify-start"
+								onclick={clearSleepTimer}
+							>
+								{t.player.sleepOff}
+							</Button>
+							{#each SLEEP_PRESETS as mins (mins)}
+								<Button
+									size="sm"
+									variant="ghost"
+									class="justify-start font-mono tabular-nums"
+									onclick={() => setSleepTimerMinutes(mins)}
+								>
+									{mins}{t.common.minutes}
+								</Button>
+							{/each}
+							<Button
+								size="sm"
+								variant={player.sleepMode === 'end_of_episode' ? 'secondary' : 'ghost'}
+								class="justify-start"
+								onclick={setSleepEndOfEpisode}
+							>
+								{t.player.sleepEndOfEpisode}
+							</Button>
+						</div>
+					</Popover.Content>
+				</Popover.Root>
+
+				<Popover.Root>
+					<Popover.Trigger>
+						{#snippet child({ props })}
+							<Button
+								{...props}
+								variant="ghost"
+								size="icon-sm"
+								class="hidden md:inline-flex"
+								aria-label={t.player.volume}
+							>
+								{#if player.muted || player.volume === 0}
+									<VolumeXIcon />
+								{:else}
+									<Volume2Icon />
+								{/if}
+							</Button>
+						{/snippet}
+					</Popover.Trigger>
+					<Popover.Content align="end" class="w-48 p-3">
+						<div class="flex items-center gap-2">
+							<Button variant="ghost" size="icon-xs" onclick={toggleMute} aria-label={t.player.mute}>
+								{#if player.muted || player.volume === 0}
+									<VolumeXIcon />
+								{:else}
+									<Volume2Icon />
+								{/if}
+							</Button>
+							<Slider
+								type="single"
+								class="flex-1"
+								value={player.muted ? 0 : player.volume}
+								min={0}
+								max={1}
+								step={0.05}
+								onValueChange={(value) => setVolume(value)}
+								aria-label={t.player.volume}
+							/>
+						</div>
+					</Popover.Content>
+				</Popover.Root>
+
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					onclick={() => handleSheetOpenChange(true)}
+					aria-label={t.player.expand}
+				>
+					<ChevronUpIcon />
+				</Button>
+			</div>
+		{/if}
+	</div>
+</footer>
+
+<Sheet.Root open={sheetOpen} onOpenChange={handleSheetOpenChange}>
+	<Sheet.Content
+		side="bottom"
+		showCloseButton={false}
+		class="inset-0 h-dvh w-screen max-w-none flex flex-col gap-0 overflow-hidden rounded-none border-0 p-0"
+	>
+		<div
+			class="flex h-full w-full flex-col overflow-y-auto"
+			style={artworkTint
+				? `background-image: radial-gradient(circle at 25% 20%, rgba(${artworkTint}, 0.22), transparent 55%), radial-gradient(circle at 80% 80%, rgba(${artworkTint}, 0.12), transparent 50%);`
+				: undefined}
+		>
+			<div class="mx-auto flex h-14 w-full max-w-6xl shrink-0 items-center justify-between px-4 sm:px-6">
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					onclick={() => (sheetOpen = false)}
+					aria-label={t.common.cancel}
+				>
+					<ChevronDownIcon />
+				</Button>
+				<Sheet.Title class="text-xs font-medium text-muted-foreground">
+					{t.player.nowPlaying}
+				</Sheet.Title>
+				<Sheet.Description class="sr-only">{t.player.nowPlaying}</Sheet.Description>
+				<div class="flex min-w-8 items-center justify-end">
+					{#if player.playingFromOffline}
+						<Badge variant="secondary">
+							<HardDriveIcon data-icon="inline-start" />
+							{t.player.offlineSource}
+						</Badge>
+					{/if}
+				</div>
+			</div>
+
+			{#if player.current}
+				<div class="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 gap-8 px-6 pt-2 pb-10 lg:grid-cols-12 lg:items-center lg:gap-12">
+					<!-- Left: Artwork + Title + Transport -->
+					<div class="flex flex-col items-center gap-6 lg:col-span-6">
+						{#if player.current.image_url}
+							<img
+								src={player.current.image_url}
+								alt=""
+								class="size-64 rounded-xl object-cover ring-1 ring-border/50 sm:size-72 lg:size-80"
+							/>
+						{:else}
+							<div class="size-64 rounded-xl bg-secondary ring-1 ring-border/50 sm:size-72 lg:size-80"></div>
+						{/if}
+
+						<div class="flex w-full max-w-md flex-col items-center gap-1 text-center">
+							<a
+								href="/episodes/{player.current.id}"
+								onclick={() => (sheetOpen = false)}
+								class="text-xl leading-snug font-semibold tracking-tight hover:underline sm:text-2xl"
+							>
+								{player.current.title}
+							</a>
+							{#if player.current.podcast_title}
+								<a
+									href="/podcasts/{player.current.podcast_id}"
+									onclick={() => (sheetOpen = false)}
+									class="text-sm text-muted-foreground hover:text-foreground"
+								>
+									{player.current.podcast_title}
+								</a>
+							{/if}
+							{#if activeChapterIndex >= 0}
+								<span class="mt-0.5 max-w-full truncate text-xs text-muted-foreground">
+									{player.chapters[activeChapterIndex].title}
+								</span>
+							{/if}
+						</div>
+
+						<div class="flex w-full max-w-md flex-col gap-2">
+							<div class="relative flex items-center">
+								<Slider
+									type="single"
+									value={displayedPosition}
+									min={0}
+									max={Math.max(player.duration, 1)}
+									onValueChange={handleSeekChange}
+									onValueCommit={handleSeekCommit}
+									aria-label="Seek"
+								/>
+								{#each chapterDots as dot, i (i)}
+									<button
+										type="button"
+										class="absolute top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-background/90 ring-1 ring-border"
+										style="left: {dot.pct}%"
+										title={dot.title}
+										onclick={() => seekTo(dot.start)}
+										aria-label={dot.title}
+									></button>
+								{/each}
+							</div>
+							<div class="flex items-center justify-between font-mono text-xs text-muted-foreground tabular-nums">
+								<span>{formatDuration(displayedPosition)}</span>
+								<button type="button" onclick={toggleShowRemaining} class="hover:text-foreground">
+									{displaySecondary}
+								</button>
+							</div>
+						</div>
+
+						<div class="flex items-center justify-center gap-4">
+							<Button variant="outline" size="icon-lg" onclick={() => skipBy(-15)} aria-label="-15s">
+								<RotateCcwIcon />
+							</Button>
+							<Button
+								variant="default"
+								size="icon-lg"
+								class="size-14 rounded-full"
+								onclick={togglePlay}
+								aria-label={player.playing ? t.common.pause : t.common.play}
+							>
+								{#if player.playing}
+									<PauseIcon />
+								{:else}
+									<PlayIcon />
+								{/if}
+							</Button>
+							<Button variant="outline" size="icon-lg" onclick={() => skipBy(30)} aria-label="+30s">
+								<RotateCwIcon />
+							</Button>
+							<Button
+								variant="outline"
+								size="icon-lg"
+								onclick={() => void playNextInQueue()}
+								aria-label={t.player.nextInQueue}
+							>
+								<SkipForwardIcon />
+							</Button>
+						</div>
+
+						<div class="flex w-full max-w-md flex-wrap items-center justify-center gap-2 pt-1">
+							<Popover.Root>
+								<Popover.Trigger>
+									{#snippet child({ props })}
+										<Button {...props} variant="outline" size="sm" class="font-mono tabular-nums">
+											{player.speed}x
+										</Button>
+									{/snippet}
+								</Popover.Trigger>
+								<Popover.Content align="center" class="w-60 p-3">
+									<div class="flex flex-col gap-3">
+										<div class="flex items-center justify-between text-xs">
+											<span class="text-muted-foreground">{t.player.speed}</span>
+											<span class="font-mono font-medium tabular-nums">
+												{player.speed.toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1')}x
+											</span>
+										</div>
+										<Slider
+											type="single"
+											value={player.speed}
+											min={0.5}
+											max={3}
+											step={0.05}
+											onValueChange={(value) => setSpeed(value)}
+											aria-label={t.player.speed}
+										/>
+										<div class="grid grid-cols-3 gap-1">
+											{#each PLAYBACK_SPEEDS as rate (rate)}
+												<Button
+													size="xs"
+													variant={Math.abs(player.speed - rate) < 0.01 ? 'default' : 'ghost'}
+													class="font-mono tabular-nums"
+													onclick={() => setSpeed(rate)}
+												>
+													{rate}x
+												</Button>
+											{/each}
+										</div>
+									</div>
+								</Popover.Content>
+							</Popover.Root>
+
+							<Popover.Root>
+								<Popover.Trigger>
+									{#snippet child({ props })}
+										<Button {...props} variant={sleepBadge ? 'secondary' : 'outline'} size="sm">
+											<MoonIcon data-icon="inline-start" />
+											{sleepBadge ?? t.player.sleepTimer}
+										</Button>
+									{/snippet}
+								</Popover.Trigger>
+								<Popover.Content align="center" class="w-52 p-2">
+									<div class="flex flex-col gap-1">
+										<Button
+											size="sm"
+											variant={player.sleepMode === 'off' ? 'secondary' : 'ghost'}
+											class="justify-start"
+											onclick={clearSleepTimer}
+										>
+											{t.player.sleepOff}
+										</Button>
+										{#each SLEEP_PRESETS as mins (mins)}
+											<Button
+												size="sm"
+												variant="ghost"
+												class="justify-start font-mono tabular-nums"
+												onclick={() => setSleepTimerMinutes(mins)}
+											>
+												{mins}{t.common.minutes}
+											</Button>
+										{/each}
+										<Button
+											size="sm"
+											variant={player.sleepMode === 'end_of_episode' ? 'secondary' : 'ghost'}
+											class="justify-start"
+											onclick={setSleepEndOfEpisode}
+										>
+											{t.player.sleepEndOfEpisode}
+										</Button>
+									</div>
+								</Popover.Content>
+							</Popover.Root>
+
+							<Button
+								size="sm"
+								variant={player.autoPlay ? 'secondary' : 'outline'}
+								onclick={toggleAutoPlay}
+							>
+								{t.player.autoPlay}
+							</Button>
+							<Button
+								size="sm"
+								variant={player.voiceBoost ? 'secondary' : 'outline'}
+								onclick={() => {
+									const ok = toggleVoiceBoost();
+									if (!ok) {
+										toast(t.player.voiceBoostRequiresLocal);
+									}
+								}}
+							>
+								{t.player.voiceBoost}
+							</Button>
+						</div>
+
+						<div class="hidden w-full max-w-xs items-center gap-2 sm:flex">
+							<Button variant="ghost" size="icon-xs" onclick={toggleMute} aria-label={t.player.mute}>
+								{#if player.muted || player.volume === 0}
+									<VolumeXIcon />
+								{:else}
+									<Volume2Icon />
+								{/if}
+							</Button>
+							<Slider
+								type="single"
+								class="flex-1"
+								value={player.muted ? 0 : player.volume}
+								min={0}
+								max={1}
+								step={0.05}
+								onValueChange={(value) => setVolume(value)}
+								aria-label={t.player.volume}
+							/>
+						</div>
+					</div>
+
+					<!-- Right: Feishin-style tabbed panel -->
+					<div class="flex h-full max-h-[65vh] min-h-72 flex-col gap-3 lg:col-span-6 lg:max-h-[72vh]">
+						<Tabs.Root value={activeSheetTab} onValueChange={handleSheetTabChange} class="flex min-h-0 flex-1 flex-col gap-3">
+							<Tabs.List class="w-full shrink-0 sm:w-fit">
+								<Tabs.Trigger value="queue">{t.player.tabQueue}</Tabs.Trigger>
+								<Tabs.Trigger value="notes">{t.player.tabNotes}</Tabs.Trigger>
+								<Tabs.Trigger value="chapters">{t.player.tabChapters}</Tabs.Trigger>
+							</Tabs.List>
+
+							<div class="min-h-0 flex-1 overflow-y-auto pr-1">
+								<Tabs.Content value="queue" class="mt-0 flex flex-col gap-2">
+									{#if queueLoading}
+										<p class="text-sm text-muted-foreground">{t.common.loading}</p>
+									{:else if queueItems.length === 0}
+										<p class="border-t border-border py-6 text-sm text-muted-foreground">{t.player.queueEmpty}</p>
+									{:else}
+										<ul class="divide-y divide-border border-y border-border">
+											{#each queueItems as item (item.id)}
+												<li class="flex items-center justify-between gap-3 py-3 transition-colors hover:bg-muted/40">
+													<button
+														type="button"
+														onclick={() => {
+															playEpisode(item.episode, item.playback_position_seconds);
+															void loadQueuePreview();
+														}}
+														class="flex min-w-0 flex-1 items-center gap-3 text-left"
+													>
+														{#if item.episode.image_url}
+															<img src={item.episode.image_url} alt="" class="size-10 shrink-0 rounded object-cover" />
+														{:else}
+															<div class="size-10 shrink-0 rounded bg-secondary"></div>
+														{/if}
+														<span class="min-w-0 flex-1 truncate text-sm font-medium">{item.episode.title}</span>
+													</button>
+													<span class="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+														{formatDuration(item.remaining_seconds)}
+													</span>
+												</li>
+											{/each}
+										</ul>
+									{/if}
+								</Tabs.Content>
+
+								<Tabs.Content value="notes" class="mt-0">
+									{#if notesLoading}
+										<p class="text-sm text-muted-foreground">{t.common.loading}</p>
+									{:else if !activeNotesText.trim()}
+										<p class="border-t border-border py-6 text-sm text-muted-foreground">{t.episode.noShowNotes}</p>
+									{:else}
+										<div class="whitespace-pre-wrap break-words text-sm leading-7 text-foreground/90">
+											{#each noteSegments as segment, index (index)}
+												{#if segment.kind === 'url'}
+													<a
+														href={segment.value}
+														target="_blank"
+														rel="noopener noreferrer"
+														class="underline decoration-border underline-offset-2 hover:text-foreground"
+													>
+														{segment.value}
+													</a>
+												{:else if segment.kind === 'timestamp'}
+													<button
+														type="button"
+														onclick={() => seekTo(segment.seconds)}
+														class="rounded px-1 font-mono text-xs text-primary tabular-nums underline decoration-primary/40 underline-offset-2 hover:bg-muted"
+													>
+														{segment.value}
+													</button>
+												{:else}
+													{segment.value}
+												{/if}
+											{/each}
+										</div>
+									{/if}
+								</Tabs.Content>
+
+								<Tabs.Content value="chapters" class="mt-0">
+									{#if player.chapters.length === 0}
+										<p class="border-t border-border py-6 text-sm text-muted-foreground">{t.player.chaptersEmpty}</p>
+									{:else}
+										<ul class="divide-y divide-border border-y border-border">
+											{#each player.chapters as chapter, index (index)}
+												<li>
+													<button
+														type="button"
+														onclick={() => seekTo(chapter.start_time)}
+														class="flex w-full items-center justify-between gap-3 py-3 text-left text-sm transition-colors hover:bg-muted/40"
+													>
+														<span class="flex min-w-0 items-center gap-2.5">
+															<span
+																class="size-2 shrink-0 rounded-full {index === activeChapterIndex
+																	? 'bg-primary'
+																	: 'bg-transparent'}"
+																aria-hidden="true"
+															></span>
+															<span class="truncate {index === activeChapterIndex ? 'font-medium text-foreground' : 'text-muted-foreground'}">
+																{chapter.title}
+															</span>
+														</span>
+														<span class="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+															{formatDuration(chapter.start_time)}
+														</span>
+													</button>
+												</li>
+											{/each}
+										</ul>
+									{/if}
+								</Tabs.Content>
+							</div>
+						</Tabs.Root>
+
+						<p class="shrink-0 text-xs text-muted-foreground">{t.player.shortcutsHint}</p>
+					</div>
+				</div>
+			{/if}
+		</div>
+	</Sheet.Content>
+</Sheet.Root>
