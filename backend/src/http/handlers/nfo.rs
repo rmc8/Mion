@@ -87,7 +87,6 @@ pub async fn podcast(Authenticated(user): Authenticated<User>, Params(id): Param
     Ok(nfo_response(xml, "tvshow.nfo"))
 }
 
-#[expect(clippy::needless_pass_by_value, reason = "axum IntoResponse takes owned String")]
 fn nfo_response(xml: String, filename: &str) -> Response {
     let mut response = (StatusCode::OK, xml).into_response();
     response.headers_mut().insert(
