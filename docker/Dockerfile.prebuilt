@@ -4,21 +4,20 @@
 # Expects build context containing:
 #   - mion-server (Linux binary matching TARGETARCH)
 #   - static/     (built SvelteKit SPA files)
-FROM debian:bookworm-slim AS runtime
+FROM ubuntu:24.04 AS runtime
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates libssl3 tzdata \
-    && useradd --system --create-home --home-dir /app --uid 1000 mion
+    ca-certificates libssl3 tzdata
 
 WORKDIR /app
 RUN mkdir -p /app/data/db /app/data/media/.tmp /app/static \
-    && chown -R mion:mion /app
+    && chown -R 1000:1000 /app
 
-COPY --chown=mion:mion mion-server /app/mion-server
-COPY --chown=mion:mion static /app/static
+COPY --chown=1000:1000 mion-server /app/mion-server
+COPY --chown=1000:1000 static /app/static
 
-USER mion
+USER 1000:1000
 EXPOSE 8000
 
 ENV HOST=0.0.0.0
