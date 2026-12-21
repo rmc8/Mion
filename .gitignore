@@ -1,0 +1,14 @@
+# Rust
+backend/target/
+
+# Web (pnpm / SvelteKit)
+web/node_modules/
+web/.svelte-kit/
+web/build/
+
+# Environment & local data
+.env
+data/
+
+# OS / Editor
+.DS_Store

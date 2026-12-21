@@ -1,0 +1,18 @@
+services:
+  mion:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: mion:local
+    restart: unless-stopped
+    ports:
+      - "${MION_PORT:-8000}:8000"
+    env_file:
+      - .env.example
+    volumes:
+      - mion-db:/app/data/db
+      - mion-media:/app/data/media
+
+volumes:
+  mion-db:
+  mion-media:
