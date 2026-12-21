@@ -7,7 +7,7 @@
 
 <div class="flex min-h-screen flex-col">
 	<header class="sticky top-0 z-10 bg-background/95 backdrop-blur">
-		<div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
+		<div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
 			<a class="inline-flex items-center gap-2 font-semibold tracking-tight" href="/">
 				<img class="brand-logo size-6" src="/mion.svg" alt="" width="24" height="24" />
 				<span>Mion</span>
@@ -23,22 +23,20 @@
 		<Separator />
 	</header>
 
-	<main class="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-20">
+	<main class="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-20 sm:px-6">
 		{@render children()}
 	</main>
 
 	<footer class="fixed inset-x-0 bottom-0 bg-background/95 backdrop-blur">
 		<Separator />
-		<div class="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 text-sm text-muted-foreground">
+		<div class="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 text-sm text-muted-foreground sm:px-6">
 			<span>Player ready</span>
 		</div>
 	</footer>
 </div>
 
 <style>
-	@media (prefers-color-scheme: dark) {
-		.brand-logo {
-			filter: invert(1);
-		}
+	:global(.dark) .brand-logo {
+		filter: invert(1);
 	}
 </style>

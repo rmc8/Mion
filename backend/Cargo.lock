@@ -255,10 +255,13 @@ dependencies = [
 name = "backend"
 version = "0.1.0"
 dependencies = [
+ "hex",
  "laravel-rust",
  "mimalloc",
+ "rand",
  "serde",
  "serde_json",
+ "sha2",
  "thiserror",
  "tokio",
  "tracing",

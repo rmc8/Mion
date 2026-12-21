@@ -4,6 +4,11 @@ use std::path::{Path, PathBuf};
 
 use crate::config::mion::Mion;
 
+/// Creates Mion's runtime directories (`DATA_DIR/db`, `MEDIA_DIR`, `MEDIA_DIR/.tmp`) and verifies writability.
+///
+/// # Errors
+///
+/// Returns an `io::Error` if any directory cannot be created or written to.
 pub fn ensure_runtime_dirs(config: &Mion, base_path: &Path) -> io::Result<()> {
     let data_dir = resolve_path(base_path, &config.data_dir);
     let media_dir = resolve_path(base_path, &config.media_dir);

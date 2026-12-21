@@ -21,19 +21,19 @@
 <div class="flex flex-col gap-6">
 	<div class="flex flex-col gap-1">
 		<h1 class="text-2xl font-semibold tracking-tight">Mion</h1>
-		<p class="text-sm text-muted-foreground">Self-hosted podcast server.</p>
+		<p class="text-sm text-muted-foreground">Self-hosted podcast server</p>
 	</div>
 
 	<Card.Root class="max-w-md">
 		<Card.Header>
-			<Card.Title>Backend Status</Card.Title>
+			<Card.Title>Backend status</Card.Title>
 			<Card.Description>Laravel for Rust API connection</Card.Description>
 		</Card.Header>
 		<Card.Content>
 			{#if apiVersion}
 				<div class="flex items-center gap-2">
 					<Badge>Connected</Badge>
-					<span class="font-mono text-sm text-muted-foreground">{apiVersion}</span>
+					<span class="font-mono text-sm text-muted-foreground tabular-nums">{apiVersion}</span>
 				</div>
 			{:else if error}
 				<div class="flex items-center gap-2">

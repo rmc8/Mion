@@ -1,14 +1,53 @@
-# Rust
+# Rust (backend/)
 backend/target/
+**/*.rs.bk
+*.pdb
+# Keep Cargo.lock tracked for reproducible binary & Docker builds.
 
-# Web (pnpm / SvelteKit)
-web/node_modules/
-web/.svelte-kit/
+# Web / SvelteKit / pnpm (web/)
+node_modules/
+.svelte-kit/
 web/build/
+.pnpm-debug.log*
+*.tsbuildinfo
 
-# Environment & local data
+# Test & coverage outputs
+coverage/
+*.lcov
+playwright-report/
+test-results/
+
+# Environment & secrets
 .env
-data/
+.env.*
+!.env.example
 
-# OS / Editor
+# Local runtime data (SQLite, media downloads, temp files)
+data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+*.db-shm
+*.db-wal
+
+# Logs & temporary files
+*.log
+*.tmp
+*~
+
+# OS files
 .DS_Store
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+[Dd]esktop.ini
+
+# Editors
+.idea/
+.vscode/
+.zed/
+.cursor/
+.codex/
+.nova/
