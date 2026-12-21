@@ -64,6 +64,12 @@ export const zhHans: Messages = {
 		tabSearch: '搜索',
 		tabCharts: '排行榜',
 		tabRss: 'RSS 链接',
+
+		shared: '已共享',
+
+		shareWithAll: '与所有用户共享',
+
+		shareUpdated: '共享设置已更新',
 		tabPodcastIndex: 'Podcast Index',
 		youtubeHint: '也支持 YouTube 频道、播放列表和视频网址',
 		chartsEmpty: '暂无该地区的排行榜数据',
@@ -136,6 +142,22 @@ export const zhHans: Messages = {
 		episodeNumber: '集',
 		jumpToTimestamp: '跳转到该时间点',
 		moreActions: '更多操作',
+
+		selectAll: '全选',
+
+		clearSelection: '清除',
+
+		bulkSelected: '已选择',
+
+		bulkMarkPlayed: '标为已播放',
+
+		bulkMarkUnplayed: '标为未播放',
+
+		bulkQueue: '添加到队列',
+
+		bulkDeleteDownloads: '删除下载',
+
+		bulkDone: '已应用批量操作',
 		viewDetails: '查看详情',
 		saveOffline: '离线保存',
 		removeOffline: '删除离线副本',
@@ -250,6 +272,8 @@ export const zhHans: Messages = {
 		themeDark: '深色',
 		themeSystem: '跟随系统',
 		toggleTheme: '切换主题',
+
+		role: '角色',
 
 		density: '布局密度',
 
@@ -371,6 +395,14 @@ export const zhHans: Messages = {
 		nextInQueue: '下一集',
 		expand: '展开播放器',
 		nowPlaying: '正在播放',
+
+		cast: '投放',
+
+		castStop: '停止投放',
+
+		casting: '投放中',
+
+		castFailed: '无法开始投放',
 		upNext: '接下来',
 		tabQueue: '队列',
 		tabNotes: '简介',

@@ -48,8 +48,11 @@
 	import ChevronUpIcon from '@lucide/svelte/icons/chevron-up';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import HardDriveIcon from '@lucide/svelte/icons/hard-drive';
+	import CastIcon from '@lucide/svelte/icons/cast';
+	import { castAvailable, castState, startCast, stopCast } from '$lib/cast.svelte';
 
 	const t = $derived(messages());
+	const canCast = castAvailable();
 	const SLEEP_PRESETS = [15, 30, 45, 60];
 
 	let sheetOpen = $state(false);
@@ -168,6 +171,16 @@
 		} else if (next === 'queue') {
 			void loadQueuePreview();
 		}
+	}
+
+	async function handleCastToggle() {
+		if (!player.current) return;
+		if (player.casting) {
+			stopCast();
+			return;
+		}
+		const ok = await startCast(player.current);
+		if (!ok) toast.error(t.player.castFailed);
 	}
 </script>
 
@@ -292,8 +305,23 @@
 				</div>
 			</div>
 
-			<!-- Right: speed, sleep timer, volume, expand -->
+			<!-- Right: cast, speed, sleep timer, volume, expand -->
 			<div class="flex shrink-0 items-center gap-1">
+				{#if canCast}
+					<Button
+						variant={player.casting ? 'secondary' : 'ghost'}
+						size={player.casting ? 'sm' : 'icon-sm'}
+						disabled={castState.loading}
+						onclick={() => void handleCastToggle()}
+						aria-label={player.casting ? t.player.castStop : t.player.cast}
+						title={player.casting ? t.player.castStop : t.player.cast}
+					>
+						<CastIcon data-icon={player.casting ? 'inline-start' : undefined} />
+						{#if player.casting}
+							<span class="hidden text-xs sm:inline">{t.player.casting}</span>
+						{/if}
+					</Button>
+				{/if}
 				<Popover.Root>
 					<Popover.Trigger>
 						{#snippet child({ props })}

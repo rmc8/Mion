@@ -64,6 +64,12 @@ export const it: Messages = {
 		tabSearch: 'Cerca',
 		tabCharts: 'Classifiche',
 		tabRss: 'URL RSS',
+
+		shared: 'Condiviso',
+
+		shareWithAll: 'Condividi con tutti gli utenti',
+
+		shareUpdated: 'Condivisione aggiornata',
 		tabPodcastIndex: 'Podcast Index',
 		youtubeHint: 'Sono supportati anche URL di canali, playlist e video di YouTube',
 		chartsEmpty: 'Nessuna classifica disponibile per questo paese',
@@ -136,6 +142,22 @@ export const it: Messages = {
 		episodeNumber: 'Episodio',
 		jumpToTimestamp: 'Vai a questo minuto',
 		moreActions: 'Altre azioni',
+
+		selectAll: 'Seleziona tutto',
+
+		clearSelection: 'Cancella',
+
+		bulkSelected: 'selezionati',
+
+		bulkMarkPlayed: 'Segna come ascoltato',
+
+		bulkMarkUnplayed: 'Segna come non ascoltato',
+
+		bulkQueue: 'Aggiungi alla coda',
+
+		bulkDeleteDownloads: 'Elimina download',
+
+		bulkDone: 'Azione multipla applicata',
 		viewDetails: 'Vedi dettagli',
 		saveOffline: 'Salva offline',
 		removeOffline: 'Rimuovi copia offline',
@@ -250,6 +272,8 @@ export const it: Messages = {
 		themeDark: 'Scuro',
 		themeSystem: 'Sistema',
 		toggleTheme: 'Cambia tema',
+
+		role: 'Ruolo',
 
 		density: 'Densità del layout',
 
@@ -371,6 +395,14 @@ export const it: Messages = {
 		nextInQueue: 'Prossimo in coda',
 		expand: 'Espandi lettore',
 		nowPlaying: 'In riproduzione',
+
+		cast: 'Trasmetti',
+
+		castStop: 'Interrompi trasmissione',
+
+		casting: 'Trasmissione in corso',
+
+		castFailed: 'Impossibile avviare la trasmissione',
 		upNext: 'A seguire',
 		tabQueue: 'Coda',
 		tabNotes: 'Note',

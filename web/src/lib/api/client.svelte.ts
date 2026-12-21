@@ -57,10 +57,24 @@ export interface Podcast {
 	categories: string[];
 	tags: Tag[];
 	is_favorited?: boolean;
+	is_shared?: boolean;
+	subscribed?: boolean;
 	image_url: string | null;
 	consecutive_failures: number;
 	last_error: string | null;
 	last_fetched_at: string | null;
+}
+
+export interface CastSessionResponse {
+	episode_id: number;
+	token: string;
+	media_url: string;
+	content_type: string;
+	title: string;
+	subtitle: string | null;
+	artwork_url: string | null;
+	duration_seconds: number | null;
+	position_seconds: number;
 }
 
 export interface Episode {

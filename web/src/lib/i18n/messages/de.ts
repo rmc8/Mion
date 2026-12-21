@@ -64,6 +64,12 @@ export const de: Messages = {
 		tabSearch: 'Suche',
 		tabCharts: 'Charts',
 		tabRss: 'RSS-URL',
+
+		shared: 'Geteilt',
+
+		shareWithAll: 'Mit allen Benutzern teilen',
+
+		shareUpdated: 'Freigabe aktualisiert',
 		tabPodcastIndex: 'Podcast Index',
 		youtubeHint: 'YouTube-Kanal-, Playlist- und Video-URLs werden ebenfalls unterstützt',
 		chartsEmpty: 'Keine Chart-Ergebnisse für diese Region verfügbar',
@@ -136,6 +142,22 @@ export const de: Messages = {
 		episodeNumber: 'Folge',
 		jumpToTimestamp: 'Zur Zeitmarke springen',
 		moreActions: 'Weitere Aktionen',
+
+		selectAll: 'Alle auswählen',
+
+		clearSelection: 'Auswahl aufheben',
+
+		bulkSelected: 'ausgewählt',
+
+		bulkMarkPlayed: 'Als gehört markieren',
+
+		bulkMarkUnplayed: 'Als ungehört markieren',
+
+		bulkQueue: 'Zur Warteschlange',
+
+		bulkDeleteDownloads: 'Downloads löschen',
+
+		bulkDone: 'Sammelaktion angewendet',
 		viewDetails: 'Details anzeigen',
 		saveOffline: 'Offline speichern',
 		removeOffline: 'Offline-Kopie entfernen',
@@ -250,6 +272,8 @@ export const de: Messages = {
 		themeDark: 'Dunkel',
 		themeSystem: 'System',
 		toggleTheme: 'Theme wechseln',
+
+		role: 'Rolle',
 
 		density: 'Layoutdichte',
 
@@ -371,6 +395,14 @@ export const de: Messages = {
 		nextInQueue: 'Nächste Folge',
 		expand: 'Player vergrößern',
 		nowPlaying: 'Läuft gerade',
+
+		cast: 'Cast',
+
+		castStop: 'Cast beenden',
+
+		casting: 'Cast läuft',
+
+		castFailed: 'Cast konnte nicht gestartet werden',
 		upNext: 'Als Nächstes',
 		tabQueue: 'Warteschlange',
 		tabNotes: 'Notizen',

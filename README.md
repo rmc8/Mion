@@ -24,13 +24,16 @@ Mion brings subscriptions, playback, downloads, and sync together in a self-host
 
 ## Features
 
-- Multi-user accounts with roles, API keys, and OIDC (SSO) login
+- Multi-user accounts with roles (admin / manager / user / guest), API keys, and OIDC (SSO) login
+- Shared library: mark podcasts as shared so every active user can browse, listen, and keep progress
 - RSS subscriptions with scheduled refresh (ETag / Last-Modified, feed move tracking) and OPML import/export
 - Apple Podcasts directory search and charts
 - Optional Podcast Index directory search, and subscriptions from YouTube channel, playlist, or video URLs
 - Streaming playback with HTTP Range / If-Range / HEAD support, plus local downloads
 - Video podcast episodes (video enclosure playback in a small overlay player; YouTube episodes open externally)
 - Playback position save and restore, play queue, continuous playback, playlists, favorites, tags
+- Bulk episode actions (mark played/unplayed, queue, delete downloads) from show pages
+- Chromecast casting from Chromium browsers with a short-lived signed media URL
 - Per-show auto-download and auto-cleanup settings
 - Listening stats dashboard (period totals, heatmap, show rankings)
 - Podcasting 2.0 `podcast:transcript` import and full-text transcript search
@@ -43,6 +46,7 @@ Mion brings subscriptions, playback, downloads, and sync together in a self-host
 - Subscription and playback-position sync with AntennaPod / Kasts via the gPodder API v2
 - Installable as a PWA, with offline playback and a multilingual UI (Japanese among them)
 - OpenAPI schema and MCP (HTTP JSON-RPC 2.0) for external agents
+- External player and ecosystem exports: M3U playlists for Mopidy/Kodi and a minimal Audiobookshelf-compatible API under `/abs`
 - Webhook notifications (generic JSON, ntfy, Gotify, Telegram Bot)
 - SQLite backup API and admin screen
 
@@ -132,9 +136,14 @@ The main environment variables are listed below. See `.env.example` for every va
 | Podcast Index | `GET /api/v1/podcasts/podcastindex/config` and `/search` when API keys are configured |
 | SponsorBlock | `GET /api/v1/episodes/{id}/skip-segments` merges chapter ads with SponsorBlock segments |
 | YouTube | Paste a channel, `@handle`, playlist, or video URL into the RSS subscription field or `POST /api/v1/podcasts` |
+| Chromecast | The cast button in the player bar creates a 12-hour signed token via `POST /api/v1/cast/sessions?episode_id=...` |
+| M3U (Mopidy / Kodi) | `GET /api/v1/library/m3u`, `/podcasts/{id}/m3u`, `/playlists/{id}/m3u`, and `/queue/m3u` (rotates a dedicated player token) |
+| Audiobookshelf-compatible API | Set the server URL to `https://<host>/abs`; login, libraries, items, search, cover, download/play (Range), and progress endpoints are available |
 | Transcription | Configure the provider, API key, base URL, model, and language under Settings → Automation. Podcasting 2.0 transcripts are fetched on demand; search transcripts at `/search` or `GET /api/v1/transcripts/search` |
 
 Webhooks pick the sender from the URL. ntfy receives plain text, Gotify receives `title` / `message` / `priority`, and Telegram receives `chat_id` and `text` at a Bot API URL with a `chat_id` query parameter. Any other URL receives a generic JSON payload.
+
+Roles control what each account can do: `admin` manages users, server settings, and library sharing; `manager` manages shared library flags and can refresh shared shows; `user` manages their own subscriptions, progress, queues, downloads, and transcription; `guest` can browse and listen to the shared library (including progress and queue) but cannot subscribe, download, or transcribe. Bulk actions live at `POST /api/v1/library/bulk`. See `mion-docs/guide/integrations.md` for the external integration details and Audiobookshelf compatibility scope.
 
 Video episodes play in a small overlay `<video>` player using the episode artwork as poster. YouTube episodes (`video/youtube`) resolve through the YouTube Atom feed and open in a new tab when played. Downloading YouTube episodes and transcribing video episodes are rejected with a clear error message.
 

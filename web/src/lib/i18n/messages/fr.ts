@@ -64,6 +64,12 @@ export const fr: Messages = {
 		tabSearch: 'Recherche',
 		tabCharts: 'Classements',
 		tabRss: 'URL RSS',
+
+		shared: 'Partagé',
+
+		shareWithAll: 'Partager avec tous les utilisateurs',
+
+		shareUpdated: 'Partage mis à jour',
 		tabPodcastIndex: 'Podcast Index',
 		youtubeHint: 'Les URL de chaînes, playlists ou vidéos YouTube sont également prises en charge',
 		chartsEmpty: 'Aucun classement disponible pour cette région',
@@ -136,6 +142,22 @@ export const fr: Messages = {
 		episodeNumber: 'Épisode',
 		jumpToTimestamp: 'Aller au repère',
 		moreActions: 'Plus d’actions',
+
+		selectAll: 'Tout sélectionner',
+
+		clearSelection: 'Effacer',
+
+		bulkSelected: 'sélectionnés',
+
+		bulkMarkPlayed: 'Marquer comme lu',
+
+		bulkMarkUnplayed: 'Marquer comme non lu',
+
+		bulkQueue: 'Ajouter à la file',
+
+		bulkDeleteDownloads: 'Supprimer les téléchargements',
+
+		bulkDone: 'Action groupée appliquée',
 		viewDetails: 'Voir les détails',
 		saveOffline: 'Enregistrer hors ligne',
 		removeOffline: 'Supprimer la copie hors ligne',
@@ -250,6 +272,8 @@ export const fr: Messages = {
 		themeDark: 'Sombre',
 		themeSystem: 'Système',
 		toggleTheme: 'Changer de thème',
+
+		role: 'Rôle',
 
 		density: 'Densité de mise en page',
 
@@ -371,6 +395,14 @@ export const fr: Messages = {
 		nextInQueue: 'Suivant',
 		expand: 'Agrandir le lecteur',
 		nowPlaying: 'En cours',
+
+		cast: 'Caster',
+
+		castStop: 'Arrêter la diffusion',
+
+		casting: 'Diffusion en cours',
+
+		castFailed: 'Impossible de démarrer la diffusion',
 		upNext: 'À suivre',
 		tabQueue: 'File',
 		tabNotes: 'Notes',

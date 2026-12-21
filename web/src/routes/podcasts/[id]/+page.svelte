@@ -79,10 +79,21 @@
 	});
 	let loading = $state(true);
 	let refreshing = $state(false);
+	let sharingBusy = $state(false);
 	let savedNotice = $state(false);
 	let error = $state<string | null>(null);
 	let descriptionExpanded = $state(false);
 	let episodesTopEl = $state<HTMLDivElement | null>(null);
+	let selectedEpisodeIds = $state<Set<number>>(new Set());
+	let bulkBusy = $state(false);
+
+	const canManageLibrary = $derived(
+		authStore.user?.role === 'admin' || authStore.user?.role === 'manager'
+	);
+	const isSubscribed = $derived(podcast?.subscribed !== false);
+	const allOnPageSelected = $derived(
+		episodes.length > 0 && episodes.every((episode) => selectedEpisodeIds.has(episode.id))
+	);
 
 	const canToggleDescription = $derived(
 		Boolean(
@@ -138,6 +149,8 @@
 			}
 			const result = await apiRequestWithTotal<Episode[]>(`/api/v1/episodes?${params.toString()}`);
 			episodes = result.data;
+			const visibleIds = new Set(episodes.map((episode) => episode.id));
+			selectedEpisodeIds = new Set([...selectedEpisodeIds].filter((id) => visibleIds.has(id)));
 			filteredTotal = result.total;
 			if (!appliedQuery && !favoritesOnly && statusFilter === 'all') {
 				showEpisodeCount = result.total;
@@ -218,6 +231,58 @@
 			podcastFavorited = next;
 		} catch (err) {
 			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		}
+	}
+
+	async function toggleShared(next: boolean) {
+		if (sharingBusy) return;
+		sharingBusy = true;
+		try {
+			const updated = await apiRequest<{ id: number; is_shared: boolean }>(
+				`/api/v1/podcasts/${podcastId}/sharing`,
+				{ method: 'PATCH', body: JSON.stringify({ shared: next }) }
+			);
+			if (podcast) {
+				podcast = { ...podcast, is_shared: updated.is_shared };
+			}
+			toast(t.podcasts.shareUpdated);
+		} catch (err) {
+			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
+		} finally {
+			sharingBusy = false;
+		}
+	}
+
+	function toggleEpisodeSelected(id: number) {
+		const next = new Set(selectedEpisodeIds);
+		if (next.has(id)) next.delete(id);
+		else next.add(id);
+		selectedEpisodeIds = next;
+	}
+
+	function toggleAllOnPage() {
+		selectedEpisodeIds = allOnPageSelected ? new Set() : new Set(episodes.map((episode) => episode.id));
+	}
+
+	function clearSelection() {
+		selectedEpisodeIds = new Set();
+	}
+
+	async function runBulk(action: string) {
+		if (selectedEpisodeIds.size === 0 || bulkBusy) return;
+		bulkBusy = true;
+		try {
+			await apiRequest('/api/v1/library/bulk', {
+				method: 'POST',
+				body: JSON.stringify({ action, episode_ids: [...selectedEpisodeIds] })
+			});
+			toast(t.episode.bulkDone);
+			selectedEpisodeIds = new Set();
+			await fetchEpisodes(true);
+		} catch (err) {
+			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		} finally {
+			bulkBusy = false;
 		}
 	}
 
@@ -436,7 +501,21 @@
 							<p class="text-sm text-muted-foreground">{podcast.author}</p>
 						{/if}
 					</div>
-					<div class="flex items-center gap-1.5">
+					<div class="flex flex-wrap items-center gap-1.5">
+						{#if podcast.is_shared}
+							<Badge variant="secondary">{t.podcasts.shared}</Badge>
+						{/if}
+						{#if canManageLibrary}
+							<Button
+								size="sm"
+								variant={podcast.is_shared ? 'secondary' : 'outline'}
+								disabled={sharingBusy}
+								aria-pressed={Boolean(podcast?.is_shared)}
+								onclick={() => void toggleShared(!podcast?.is_shared)}
+							>
+								{t.podcasts.shareWithAll}
+							</Button>
+						{/if}
 						<Button
 							size="sm"
 							variant={podcastFavorited ? 'secondary' : 'outline'}
@@ -446,13 +525,17 @@
 							<HeartIcon data-icon="inline-start" class={podcastFavorited ? 'fill-current' : ''} />
 							{podcastFavorited ? t.podcasts.unfavorite : t.podcasts.favorite}
 						</Button>
-						<Button size="sm" variant="outline" disabled={refreshing} onclick={refreshFeed}>
-							<RefreshCwIcon data-icon="inline-start" class={refreshing ? 'animate-spin' : ''} />
-							{t.podcasts.refreshAll}
-						</Button>
-						<Button size="sm" variant="ghost" onclick={() => void unsubscribePodcast()}>
-							{t.podcasts.unsubscribe}
-						</Button>
+						{#if isSubscribed || canManageLibrary}
+							<Button size="sm" variant="outline" disabled={refreshing} onclick={refreshFeed}>
+								<RefreshCwIcon data-icon="inline-start" class={refreshing ? 'animate-spin' : ''} />
+								{t.podcasts.refreshAll}
+							</Button>
+						{/if}
+						{#if isSubscribed}
+							<Button size="sm" variant="ghost" onclick={() => void unsubscribePodcast()}>
+								{t.podcasts.unsubscribe}
+							</Button>
+						{/if}
 					</div>
 				</div>
 
@@ -576,6 +659,41 @@
 					{@render pager(false)}
 				{/if}
 
+				{#if episodes.length > 0}
+					<div class="flex flex-wrap items-center gap-2 text-xs">
+						<label class="flex items-center gap-1.5 text-muted-foreground">
+							<input
+								type="checkbox"
+								class="size-4 accent-primary"
+								checked={allOnPageSelected}
+								onchange={toggleAllOnPage}
+								aria-label={t.episode.selectAll}
+							/>
+							{t.episode.selectAll}
+						</label>
+						{#if selectedEpisodeIds.size > 0}
+							<span class="text-muted-foreground">
+								{selectedEpisodeIds.size} {t.episode.bulkSelected}
+							</span>
+							<Button size="xs" variant="outline" disabled={bulkBusy} onclick={() => void runBulk('mark_played')}>
+								{t.episode.bulkMarkPlayed}
+							</Button>
+							<Button size="xs" variant="outline" disabled={bulkBusy} onclick={() => void runBulk('mark_unplayed')}>
+								{t.episode.bulkMarkUnplayed}
+							</Button>
+							<Button size="xs" variant="outline" disabled={bulkBusy} onclick={() => void runBulk('queue_append')}>
+								{t.episode.bulkQueue}
+							</Button>
+							<Button size="xs" variant="outline" disabled={bulkBusy} onclick={() => void runBulk('delete_downloads')}>
+								{t.episode.bulkDeleteDownloads}
+							</Button>
+							<Button size="xs" variant="ghost" disabled={bulkBusy} onclick={clearSelection}>
+								{t.episode.clearSelection}
+							</Button>
+						{/if}
+					</div>
+				{/if}
+
 				{#if episodesLoading}
 					<div class="flex flex-col divide-y divide-border border-y border-border">
 						{#each [0, 1, 2, 3, 4] as row (row)}
@@ -594,6 +712,13 @@
 						{#each episodes as episode (episode.id)}
 							<li class="flex items-center justify-between gap-4 py-3 transition-colors hover:bg-muted/40">
 								<div class="flex min-w-0 items-center gap-3">
+									<input
+										type="checkbox"
+										class="size-4 shrink-0 accent-primary"
+										checked={selectedEpisodeIds.has(episode.id)}
+										onchange={() => toggleEpisodeSelected(episode.id)}
+										aria-label={`${t.episode.selectAll}: ${episode.title}`}
+									/>
 									<span
 										class="size-2 shrink-0 rounded-full {player.current?.id === episode.id
 											? 'bg-primary'

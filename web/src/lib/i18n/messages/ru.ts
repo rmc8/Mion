@@ -64,6 +64,12 @@ export const ru: Messages = {
 		tabSearch: 'Поиск',
 		tabCharts: 'Чарты',
 		tabRss: 'RSS URL',
+
+		shared: 'Общий доступ',
+
+		shareWithAll: 'Поделиться со всеми пользователями',
+
+		shareUpdated: 'Общий доступ обновлён',
 		tabPodcastIndex: 'Podcast Index',
 		youtubeHint: 'Также поддерживаются URL каналов, плейлистов и видео YouTube',
 		chartsEmpty: 'Чарты для этого региона недоступны',
@@ -136,6 +142,22 @@ export const ru: Messages = {
 		episodeNumber: 'Выпуск',
 		jumpToTimestamp: 'Перейти к этому моменту',
 		moreActions: 'Другие действия',
+
+		selectAll: 'Выбрать все',
+
+		clearSelection: 'Сбросить',
+
+		bulkSelected: 'выбрано',
+
+		bulkMarkPlayed: 'Отметить прослушанным',
+
+		bulkMarkUnplayed: 'Отметить непрослушанным',
+
+		bulkQueue: 'Добавить в очередь',
+
+		bulkDeleteDownloads: 'Удалить загрузки',
+
+		bulkDone: 'Массовое действие выполнено',
 		viewDetails: 'Подробнее',
 		saveOffline: 'Сохранить офлайн',
 		removeOffline: 'Удалить офлайн-копию',
@@ -250,6 +272,8 @@ export const ru: Messages = {
 		themeDark: 'Тёмная',
 		themeSystem: 'Системная',
 		toggleTheme: 'Переключить тему',
+
+		role: 'Роль',
 
 		density: 'Плотность интерфейса',
 
@@ -371,6 +395,14 @@ export const ru: Messages = {
 		nextInQueue: 'Далее в очереди',
 		expand: 'Развернуть плеер',
 		nowPlaying: 'Сейчас играет',
+
+		cast: 'Трансляция',
+
+		castStop: 'Остановить трансляцию',
+
+		casting: 'Трансляция',
+
+		castFailed: 'Не удалось начать трансляцию',
 		upNext: 'Далее',
 		tabQueue: 'Очередь',
 		tabNotes: 'Описание',

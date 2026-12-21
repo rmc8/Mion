@@ -64,6 +64,12 @@ export const es: Messages = {
 		tabSearch: 'Buscar',
 		tabCharts: 'Top',
 		tabRss: 'URL RSS',
+
+		shared: 'Compartido',
+
+		shareWithAll: 'Compartir con todos los usuarios',
+
+		shareUpdated: 'Uso compartido actualizado',
 		tabPodcastIndex: 'Podcast Index',
 		youtubeHint: 'También se admiten URL de canales, listas o videos de YouTube',
 		chartsEmpty: 'No hay rankings disponibles para esta región',
@@ -136,6 +142,22 @@ export const es: Messages = {
 		episodeNumber: 'Episodio',
 		jumpToTimestamp: 'Ir a la marca de tiempo',
 		moreActions: 'Más acciones',
+
+		selectAll: 'Seleccionar todo',
+
+		clearSelection: 'Limpiar',
+
+		bulkSelected: 'seleccionados',
+
+		bulkMarkPlayed: 'Marcar como reproducido',
+
+		bulkMarkUnplayed: 'Marcar como no reproducido',
+
+		bulkQueue: 'Añadir a la cola',
+
+		bulkDeleteDownloads: 'Eliminar descargas',
+
+		bulkDone: 'Acción masiva aplicada',
 		viewDetails: 'Ver detalles',
 		saveOffline: 'Guardar sin conexión',
 		removeOffline: 'Eliminar copia local',
@@ -250,6 +272,8 @@ export const es: Messages = {
 		themeDark: 'Oscuro',
 		themeSystem: 'Sistema',
 		toggleTheme: 'Cambiar tema',
+
+		role: 'Rol',
 
 		density: 'Densidad de diseño',
 
@@ -371,6 +395,14 @@ export const es: Messages = {
 		nextInQueue: 'Siguiente',
 		expand: 'Expandir reproductor',
 		nowPlaying: 'Reproduciendo',
+
+		cast: 'Transmitir',
+
+		castStop: 'Detener transmisión',
+
+		casting: 'Transmitiendo',
+
+		castFailed: 'No se pudo iniciar la transmisión',
 		upNext: 'A continuación',
 		tabQueue: 'Cola',
 		tabNotes: 'Notas',

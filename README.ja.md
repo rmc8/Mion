@@ -24,13 +24,16 @@ Mionは購読・再生・ダウンロード・同期をひとつにまとめた�
 
 ## 機能
 
-- マルチユーザーとロール管理、APIキー、OIDC (SSO)ログイン
+- マルチユーザーとロール管理（admin / manager / user / guest）、APIキー、OIDC (SSO)ログイン
+- 共有ライブラリ（番組を共有指定すると全ユーザーが閲覧・再生・進捗保存可能）
 - RSS購読と定期更新（ETag / Last-Modified、フィード移転の追従）、OPMLのインポート / エクスポート
 - Apple Podcastsのディレクトリ検索とチャート取得
 - 任意のPodcast Indexディレクトリ検索と、YouTubeのチャンネル・プレイリスト・動画URLからの購読
 - HTTP Range / If-Range / HEADに対応したストリーミング再生とローカルダウンロード
 - 動画ポッドキャストの再生（動画エピソードは小窓プレイヤーで再生、YouTubeエピソードは外部で開く）
 - 再生位置の保存・復元、再生キュー、連続再生、プレイリスト、お気に入り、タグ
+- エピソードの一括操作（再生済み・未再生・キュー追加・ダウンロード削除）
+- Chromium系ブラウザからのChromecastキャスト（短期署名付きメディアURL）
 - 番組ごとの自動ダウンロード・自動クリーンアップ設定
 - 聴取統計ダッシュボード（期間別集計、ヒートマップ、番組ランキング）
 - Podcasting 2.0の`podcast:transcript`取り込みと文字起こしの全文検索
@@ -43,6 +46,7 @@ Mionは購読・再生・ダウンロード・同期をひとつにまとめた�
 - gPodder API v2によるAntennaPod / Kastsとの購読・再生位置同期
 - PWAとしてインストール可能。オフライン再生と多言語UI（日本語を含む）に対応
 - OpenAPIスキーマ公開、MCP (HTTP JSON-RPC 2.0)による外部エージェント連携
+- 外部プレイヤー・エコシステム連携: Mopidy / Kodi向けM3U出力、`/abs`配下の最小Audiobookshelf互換API
 - Webhook通知（汎用JSON、ntfy、Gotify、Telegram Bot）
 - SQLiteバックアップAPIと管理画面
 
@@ -132,9 +136,14 @@ pnpm dev
 | Podcast Index | APIキー設定時に`GET /api/v1/podcasts/podcastindex/config`と`/search`を利用可能 |
 | SponsorBlock | `GET /api/v1/episodes/{id}/skip-segments`がチャプター由来の広告区間とSponsorBlock区間を統合して返す |
 | YouTube | RSS購読欄または`POST /api/v1/podcasts`にチャンネル・`@handle`・プレイリスト・動画URLを指定可能 |
+| Chromecast | プレイヤーバーのキャストボタンが`POST /api/v1/cast/sessions?episode_id=...`で12時間有効な署名付きトークンを発行 |
+| M3U (Mopidy / Kodi) | `GET /api/v1/library/m3u`、`/podcasts/{id}/m3u`、`/playlists/{id}/m3u`、`/queue/m3u`（専用プレイヤートークンをローテーション） |
+| Audiobookshelf互換API | サーバーURLに`https://<host>/abs`を指定。ログイン、ライブラリ、アイテム、検索、カバー、ダウンロード・再生（Range対応）、進捗APIを提供 |
 | 文字起こし | 設定画面の「Automation & notifications」でプロバイダー・APIキー・ベースURL・モデル・言語を設定。Podcasting 2.0の文字起こしは必要時に取得し、`/search`または`GET /api/v1/transcripts/search`で全文検索できます |
 
 WebhookはURLから送信先を判定します。ntfyはプレーンテキスト、Gotifyは`title` / `message` / `priority`、Telegramは`chat_id`クエリ付きのBot API URLに`chat_id`と`text`を送り、それ以外は汎用JSONを送信します。
+
+ロールごとの権限は次のとおりです。`admin`はユーザー・サーバー設定・共有ライブラリを管理し、`manager`は共有ライブラリ設定と共有番組の更新を担当し、`user`は自分の購読・進捗・キュー・ダウンロード・文字起こしを操作し、`guest`は共有ライブラリの閲覧・再生（進捗とキューを含む）のみ可能で購読・ダウンロード・文字起こしはできません。一括操作は`POST /api/v1/library/bulk`です。外部連携の詳細とAudiobookshelf互換の範囲は`mion-docs/guide/integrations.md`を参照してください。
 
 動画エピソードはカバー画像をポスターにした小窓の`<video>`プレイヤーで再生します。YouTubeエピソード（`video/youtube`）はYouTubeのAtomフィードから取り込み、再生時は新しいタブで開きます。YouTubeエピソードのダウンロードと動画エピソードの文字起こしは、分かりやすいエラーで拒否します。
 

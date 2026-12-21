@@ -64,6 +64,12 @@ export const ja: Messages = {
 		tabSearch: '検索',
 		tabCharts: 'ランキング',
 		tabRss: 'RSS URL',
+
+		shared: '共有',
+
+		shareWithAll: '全ユーザーに共有',
+
+		shareUpdated: '共有設定を更新しました',
 		tabPodcastIndex: 'Podcast Index',
 		youtubeHint: 'YouTubeのチャンネル・プレイリスト・動画URLにも対応しています',
 		chartsEmpty: 'この地域のランキングを取得できませんでした',
@@ -136,6 +142,22 @@ export const ja: Messages = {
 		episodeNumber: 'エピソード',
 		jumpToTimestamp: 'この位置から再生',
 		moreActions: 'その他の操作',
+
+		selectAll: 'すべて選択',
+
+		clearSelection: '選択解除',
+
+		bulkSelected: '件選択中',
+
+		bulkMarkPlayed: '再生済みにする',
+
+		bulkMarkUnplayed: '未再生にする',
+
+		bulkQueue: 'キューに追加',
+
+		bulkDeleteDownloads: 'ダウンロードを削除',
+
+		bulkDone: '一括操作を適用しました',
 		viewDetails: '詳細を見る',
 		saveOffline: '端末に保存',
 		removeOffline: '端末から削除',
@@ -250,6 +272,8 @@ export const ja: Messages = {
 		themeDark: 'ダーク',
 		themeSystem: 'システム',
 		toggleTheme: 'テーマ切替',
+
+		role: 'ロール',
 
 		density: 'レイアウト密度',
 
@@ -371,6 +395,14 @@ export const ja: Messages = {
 		nextInQueue: '次のエピソードへ',
 		expand: 'プレイヤーを拡大',
 		nowPlaying: '再生中',
+
+		cast: 'キャスト',
+
+		castStop: 'キャストを停止',
+
+		casting: 'キャスト中',
+
+		castFailed: 'キャストを開始できませんでした',
 		upNext: '再生キュー',
 		tabQueue: 'キュー',
 		tabNotes: '概要',

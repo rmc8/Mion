@@ -162,7 +162,8 @@
 	let currentPassword = $state('');
 	let newPassword = $state('');
 	let passwordBusy = $state(false);
-	let inviteRole = $state<'user' | 'admin'>('user');
+	let inviteRole = $state('user');
+	const roleOptions = ['admin', 'manager', 'user', 'guest'];
 	let inviteCode = $state<string | null>(null);
 	let inviteBusy = $state(false);
 	let managedUsers = $state<ManagedUser[]>([]);
@@ -329,6 +330,18 @@
 			const updated = await apiRequest<ManagedUser>(`/api/v1/users/${target.id}`, {
 				method: 'PATCH',
 				body: JSON.stringify({ disabled: !target.disabled })
+			});
+			managedUsers = managedUsers.map((u) => (u.id === updated.id ? updated : u));
+		} catch (err) {
+			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
+		}
+	}
+
+	async function updateUserRole(target: ManagedUser, role: string) {
+		try {
+			const updated = await apiRequest<ManagedUser>(`/api/v1/users/${target.id}`, {
+				method: 'PATCH',
+				body: JSON.stringify({ role })
 			});
 			managedUsers = managedUsers.map((u) => (u.id === updated.id ? updated : u));
 		} catch (err) {
@@ -1027,13 +1040,14 @@
 										<Select.Root
 											type="single"
 											value={inviteRole}
-											onValueChange={(v) => (inviteRole = v as 'user' | 'admin')}
+											onValueChange={(v) => (inviteRole = v)}
 										>
 											<Select.Trigger class="w-28">{inviteRole}</Select.Trigger>
 											<Select.Content>
 												<Select.Group>
-													<Select.Item value="user" label="user" />
-													<Select.Item value="admin" label="admin" />
+													{#each roleOptions as role (role)}
+														<Select.Item value={role} label={role} />
+													{/each}
 												</Select.Group>
 											</Select.Content>
 										</Select.Root>
@@ -1047,18 +1061,32 @@
 								</div>
 
 								{#each managedUsers as u (u.id)}
-									<div class="flex items-center justify-between gap-4 py-3">
+									<div class="flex flex-wrap items-center justify-between gap-4 py-3">
 										<div class="flex min-w-0 flex-col">
-											<span class="truncate text-sm font-medium">
-												{u.name}
-												<span class="ml-1.5 font-mono text-xs text-muted-foreground">{u.role}</span>
-											</span>
+											<span class="truncate text-sm font-medium">{u.name}</span>
 											<span class="truncate text-xs text-muted-foreground">{u.email}</span>
 										</div>
 										<div class="flex items-center gap-2">
 											{#if u.disabled}
 												<Badge variant="secondary">{t.settings.disabled}</Badge>
 											{/if}
+											{#if u.id === authStore.user?.id}
+												<span class="font-mono text-xs text-muted-foreground">{u.role}</span>
+											{:else}
+												<Select.Root
+													type="single"
+													value={u.role}
+													onValueChange={(v) => void updateUserRole(u, v)}
+												>
+													<Select.Trigger class="w-28" aria-label={t.settings.role}>{u.role}</Select.Trigger>
+													<Select.Content>
+														<Select.Group>
+															{#each roleOptions as role (role)}
+																<Select.Item value={role} label={role} />
+															{/each}
+														</Select.Group>
+													</Select.Content>
+												</Select.Root>
 											{#if u.id !== authStore.user?.id}
 												<Button
 													size="sm"
@@ -1067,6 +1095,7 @@
 												>
 													{u.disabled ? t.settings.enable : t.settings.disable}
 												</Button>
+											{/if}
 											{/if}
 										</div>
 									</div>

@@ -62,6 +62,12 @@ export const en = {
 		tabSearch: 'Search',
 		tabCharts: 'Charts',
 		tabRss: 'RSS URL',
+
+		shared: 'Shared',
+
+		shareWithAll: 'Share with all users',
+
+		shareUpdated: 'Sharing updated',
 		tabPodcastIndex: 'Podcast Index',
 		youtubeHint: 'YouTube channel, playlist, or video URLs are also supported',
 		chartsEmpty: 'No chart results available for this region',
@@ -134,6 +140,22 @@ export const en = {
 		episodeNumber: 'Episode',
 		jumpToTimestamp: 'Jump to timestamp',
 		moreActions: 'More actions',
+
+		selectAll: 'Select all',
+
+		clearSelection: 'Clear',
+
+		bulkSelected: 'selected',
+
+		bulkMarkPlayed: 'Mark played',
+
+		bulkMarkUnplayed: 'Mark unplayed',
+
+		bulkQueue: 'Add to queue',
+
+		bulkDeleteDownloads: 'Delete downloads',
+
+		bulkDone: 'Bulk action applied',
 		viewDetails: 'View details',
 		saveOffline: 'Save offline',
 		removeOffline: 'Remove offline copy',
@@ -248,6 +270,8 @@ export const en = {
 		themeDark: 'Dark',
 		themeSystem: 'System',
 		toggleTheme: 'Toggle theme',
+
+		role: 'Role',
 
 		density: 'Layout density',
 
@@ -369,6 +393,14 @@ export const en = {
 		nextInQueue: 'Next in queue',
 		expand: 'Expand player',
 		nowPlaying: 'Now playing',
+
+		cast: 'Cast',
+
+		castStop: 'Stop casting',
+
+		casting: 'Casting',
+
+		castFailed: 'Could not start casting',
 		upNext: 'Up next',
 		tabQueue: 'Queue',
 		tabNotes: 'Notes',

@@ -64,6 +64,12 @@ export const ptBR: Messages = {
 		tabSearch: 'Buscar',
 		tabCharts: 'Rankings',
 		tabRss: 'URL RSS',
+
+		shared: 'Compartilhado',
+
+		shareWithAll: 'Compartilhar com todos os usuários',
+
+		shareUpdated: 'Compartilhamento atualizado',
 		tabPodcastIndex: 'Podcast Index',
 		youtubeHint: 'URLs de canais, playlists ou vídeos do YouTube também são aceitas',
 		chartsEmpty: 'Nenhum ranking disponível para esta região',
@@ -136,6 +142,22 @@ export const ptBR: Messages = {
 		episodeNumber: 'Episódio',
 		jumpToTimestamp: 'Ir para este tempo',
 		moreActions: 'Mais ações',
+
+		selectAll: 'Selecionar tudo',
+
+		clearSelection: 'Limpar',
+
+		bulkSelected: 'selecionados',
+
+		bulkMarkPlayed: 'Marcar como reproduzido',
+
+		bulkMarkUnplayed: 'Marcar como não reproduzido',
+
+		bulkQueue: 'Adicionar à fila',
+
+		bulkDeleteDownloads: 'Excluir downloads',
+
+		bulkDone: 'Ação em massa aplicada',
 		viewDetails: 'Ver detalhes',
 		saveOffline: 'Salvar offline',
 		removeOffline: 'Remover cópia offline',
@@ -250,6 +272,8 @@ export const ptBR: Messages = {
 		themeDark: 'Escuro',
 		themeSystem: 'Sistema',
 		toggleTheme: 'Alternar tema',
+
+		role: 'Função',
 
 		density: 'Densidade do layout',
 
@@ -371,6 +395,14 @@ export const ptBR: Messages = {
 		nextInQueue: 'Próximo na fila',
 		expand: 'Expandir player',
 		nowPlaying: 'Reproduzindo agora',
+
+		cast: 'Transmitir',
+
+		castStop: 'Parar transmissão',
+
+		casting: 'Transmitindo',
+
+		castFailed: 'Não foi possível iniciar a transmissão',
 		upNext: 'A seguir',
 		tabQueue: 'Fila',
 		tabNotes: 'Notas',

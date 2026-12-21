@@ -64,6 +64,12 @@ export const zhHant: Messages = {
 		tabSearch: '搜尋',
 		tabCharts: '排行榜',
 		tabRss: 'RSS 網址',
+
+		shared: '已分享',
+
+		shareWithAll: '與所有使用者分享',
+
+		shareUpdated: '已更新分享設定',
 		tabPodcastIndex: 'Podcast Index',
 		youtubeHint: '也支援 YouTube 頻道、播放清單和影片網址',
 		chartsEmpty: '目前無法取得此地區的排行榜',
@@ -136,6 +142,22 @@ export const zhHant: Messages = {
 		episodeNumber: '單集',
 		jumpToTimestamp: '跳至此時間播放',
 		moreActions: '更多操作',
+
+		selectAll: '全選',
+
+		clearSelection: '清除',
+
+		bulkSelected: '已選取',
+
+		bulkMarkPlayed: '標為已播放',
+
+		bulkMarkUnplayed: '標為未播放',
+
+		bulkQueue: '加入佇列',
+
+		bulkDeleteDownloads: '刪除下載',
+
+		bulkDone: '已套用批次操作',
 		viewDetails: '檢視詳情',
 		saveOffline: '離線儲存',
 		removeOffline: '移除離線檔案',
@@ -250,6 +272,8 @@ export const zhHant: Messages = {
 		themeDark: '深色',
 		themeSystem: '跟隨系統',
 		toggleTheme: '切換主題',
+
+		role: '角色',
 
 		density: '版面密度',
 
@@ -371,6 +395,14 @@ export const zhHant: Messages = {
 		nextInQueue: '佇列下一集',
 		expand: '展開播放器',
 		nowPlaying: '現正播放',
+
+		cast: '投放',
+
+		castStop: '停止投放',
+
+		casting: '投放中',
+
+		castFailed: '無法開始投放',
 		upNext: '即將播放',
 		tabQueue: '佇列',
 		tabNotes: '簡介',

@@ -64,6 +64,12 @@ export const ko: Messages = {
 		tabSearch: '검색',
 		tabCharts: '차트',
 		tabRss: 'RSS URL',
+
+		shared: '공유됨',
+
+		shareWithAll: '모든 사용자와 공유',
+
+		shareUpdated: '공유 설정을 업데이트했습니다',
 		tabPodcastIndex: 'Podcast Index',
 		youtubeHint: 'YouTube 채널, 재생목록, 동영상 URL도 지원합니다',
 		chartsEmpty: '이 지역의 차트를 불러올 수 없습니다',
@@ -136,6 +142,22 @@ export const ko: Messages = {
 		episodeNumber: '에피소드',
 		jumpToTimestamp: '이 위치로 이동',
 		moreActions: '더 보기',
+
+		selectAll: '모두 선택',
+
+		clearSelection: '선택 해제',
+
+		bulkSelected: '개 선택됨',
+
+		bulkMarkPlayed: '재생 완료로 표시',
+
+		bulkMarkUnplayed: '재생 안 함으로 표시',
+
+		bulkQueue: '대기열에 추가',
+
+		bulkDeleteDownloads: '다운로드 삭제',
+
+		bulkDone: '일괄 작업을 적용했습니다',
 		viewDetails: '상세 보기',
 		saveOffline: '오프라인 저장',
 		removeOffline: '오프라인 삭제',
@@ -250,6 +272,8 @@ export const ko: Messages = {
 		themeDark: '다크',
 		themeSystem: '시스템',
 		toggleTheme: '테마 전환',
+
+		role: '역할',
 
 		density: '레이아웃 밀도',
 
@@ -371,6 +395,14 @@ export const ko: Messages = {
 		nextInQueue: '다음 에피소드',
 		expand: '플레이어 확대',
 		nowPlaying: '재생 중',
+
+		cast: '캐스트',
+
+		castStop: '캐스트 중지',
+
+		casting: '캐스트 중',
+
+		castFailed: '캐스트를 시작할 수 없습니다',
 		upNext: '다음 항목',
 		tabQueue: '대기열',
 		tabNotes: '노트',

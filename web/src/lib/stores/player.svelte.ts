@@ -148,6 +148,7 @@ export const player = $state<{
 	skipSegments: SkipSegment[];
 	sleepMode: SleepTimerMode;
 	sleepRemainingSeconds: number;
+	casting: boolean;
 }>({
 	current: initialLastPlayed?.episode ?? null,
 	playing: false,
@@ -169,10 +170,32 @@ export const player = $state<{
 	chapters: [],
 	skipSegments: [],
 	sleepMode: 'off',
-	sleepRemainingSeconds: 0
+	sleepRemainingSeconds: 0,
+	casting: false
 });
 
 let audioEl: HTMLMediaElement | null = null;
+
+export interface CastController {
+	play(): void;
+	pause(): void;
+	seek(seconds: number): void;
+	stop(): void;
+}
+
+let castController: CastController | null = null;
+
+export function registerCastController(controller: CastController | null) {
+	castController = controller;
+}
+
+export function setCasting(value: boolean) {
+	player.casting = value;
+}
+
+export function pauseLocalAudio() {
+	audioEl?.pause();
+}
 let audioCtx: AudioContext | null = null;
 let sourceNode: MediaElementAudioSourceNode | null = null;
 let compressorNode: DynamicsCompressorNode | null = null;
@@ -298,6 +321,10 @@ export function playEpisode(episode: Episode, startAt?: number) {
 		}
 		return;
 	}
+	if (player.casting) {
+		castController?.stop();
+		setCasting(false);
+	}
 	const resumeAt = resumePosition(episode, startAt);
 	player.current = episode;
 	player.position = resumeAt;
@@ -350,6 +377,12 @@ export function playEpisode(episode: Episode, startAt?: number) {
 }
 
 export function togglePlay() {
+	if (player.casting) {
+		if (!castController) return;
+		if (player.playing) castController.pause();
+		else castController.play();
+		return;
+	}
 	if (!audioEl || !player.current) return;
 	// If restored from localStorage after a hard reload, lazily load audio before playing.
 	if (!audioEl.src) {
@@ -367,8 +400,13 @@ export function togglePlay() {
 }
 
 export function seekTo(seconds: number) {
-	if (!audioEl) return;
 	const clamped = Math.max(0, Math.min(seconds, player.duration || seconds));
+	if (player.casting) {
+		castController?.seek(clamped);
+		player.position = clamped;
+		return;
+	}
+	if (!audioEl) return;
 	audioEl.currentTime = clamped;
 	player.position = clamped;
 }
