@@ -38,7 +38,8 @@ export const es: Messages = {
 		signIn: 'Entrar',
 		signOut: 'Salir',
 		signedInAs: 'Conectado como',
-		notSignedIn: 'No conectado'
+		notSignedIn: 'No conectado',
+		mfaCode: 'Código de autenticación',
 	},
 	home: {
 		subtitle: 'Servidor de podcasts autoalojado',
@@ -117,7 +118,13 @@ export const es: Messages = {
 		unfavorite: 'Quitar favorito',
 		favorites: 'Favoritos',
 		showMore: 'Ver más',
-		showLess: 'Ver menos'
+		showLess: 'Ver menos',
+		minDuration: 'Duración mínima (s)',
+		maxDuration: 'Duración máxima (s)',
+		excludeKeywords: 'Palabras excluidas',
+		excludeKeywordsPlaceholder: 'separadas por comas',
+		autoCleanupDays: 'Limpieza automática (días)',
+		keepLatest: 'Conservar últimos',
 	},
 	episode: {
 		backToShow: 'Volver al programa',
@@ -166,7 +173,13 @@ export const es: Messages = {
 		namePlaceholder: 'Nombre de la lista',
 		create: 'Crear',
 		enqueueAll: 'Añadir todo',
-		empty: 'Aún no hay listas'
+		empty: 'Aún no hay listas',
+		savedTitle: 'Búsquedas guardadas',
+		savedEmpty: 'Aún no hay búsquedas guardadas',
+		queueSaved: 'Añadir resultados a la cola',
+		saveSearch: 'Guardar búsqueda',
+		searchNamePlaceholder: 'Nombre de la búsqueda…',
+		savedSearchSaved: 'Guardado',
 	},
 	stats: {
 		title: 'Estadísticas',
@@ -307,6 +320,22 @@ export const es: Messages = {
 		transcriptionLocalModel: 'Ruta del modelo local (whisper.cpp ggml)',
 		testTranscription: 'Probar configuración',
 		transcriptionTestSucceeded: 'La configuración de transcripción es válida',
+		accentCustom: 'Personalizado',
+		skipAds: 'Saltar segmentos de anuncios',
+		downloadedFeed: 'RSS de episodios descargados',
+		downloadedFeedDescription: 'Crea un feed personal de episodios descargados con un token dedicado',
+		generateFeedUrl: 'Generar URL del feed',
+		mfa: 'Autenticación en dos pasos',
+		mfaDescription: 'Protege el inicio de sesión con una app TOTP y códigos de recuperación',
+		mfaEnable: 'Activar MFA',
+		mfaDisable: 'Desactivar MFA',
+		mfaCode: 'Código de 6 dígitos',
+		mfaRecoveryCodes: 'Códigos de recuperación (se muestran una vez)',
+		mfaSecret: 'Secreto de configuración',
+		mfaScanHint: 'Añade este secreto a tu app de autenticación',
+		mfaEnabled: 'MFA está activada',
+		mfaNotEnabled: 'MFA no está activada',
+		mfaDisablePassword: 'Confirma la contraseña para desactivar',
 	},
 	player: {
 		ready: 'Reproductor listo',
@@ -366,6 +395,8 @@ export const es: Messages = {
 		TRANSCRIPTION_NOT_CONFIGURED: 'La transcripción no está configurada',
 		TRANSCRIPTION_FAILED: 'La transcripción falló',
 		TRANSCRIPT_FETCH_FAILED: 'No se pudo cargar la transcripción',
-		NETWORK_ERROR: 'Error de red'
+		NETWORK_ERROR: 'Error de red',
+		MFA_REQUIRED: 'Se requiere código de autenticación',
+		INVALID_MFA_CODE: 'Código de autenticación no válido'
 	}
 };

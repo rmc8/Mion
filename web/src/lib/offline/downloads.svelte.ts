@@ -1,4 +1,4 @@
-import { authStore, type Episode } from '$lib/api/client.svelte';
+import { authStore, usesApiKeyHeader, type Episode } from '$lib/api/client.svelte';
 import { withBase } from '$lib/api/base';
 import {
 	addOfflineMeta,
@@ -61,7 +61,7 @@ export async function downloadEpisodeOffline(episode: Episode): Promise<boolean>
 	try {
 		// Prefer Mion's authenticated media proxy (handles CORS & server-side cache).
 		const headers = new Headers();
-		if (authStore.token) {
+		if (usesApiKeyHeader(authStore.token)) {
 			headers.set('X-API-Key', authStore.token);
 		}
 		const sourceUrl = withBase(`/media/episodes/${episode.id}`);

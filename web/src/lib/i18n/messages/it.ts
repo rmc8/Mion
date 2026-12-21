@@ -38,7 +38,8 @@ export const it: Messages = {
 		signIn: 'Accedi',
 		signOut: 'Esci',
 		signedInAs: 'Connesso come',
-		notSignedIn: 'Non connesso'
+		notSignedIn: 'Non connesso',
+		mfaCode: 'Codice di autenticazione',
 	},
 	home: {
 		subtitle: 'Server podcast self-hosted',
@@ -117,7 +118,13 @@ export const it: Messages = {
 		unfavorite: 'Rimuovi dai preferiti',
 		favorites: 'Preferiti',
 		showMore: 'Mostra altro',
-		showLess: 'Mostra meno'
+		showLess: 'Mostra meno',
+		minDuration: 'Durata minima (s)',
+		maxDuration: 'Durata massima (s)',
+		excludeKeywords: 'Parole escluse',
+		excludeKeywordsPlaceholder: 'separate da virgole',
+		autoCleanupDays: 'Pulizia automatica (giorni)',
+		keepLatest: 'Mantieni ultimi',
 	},
 	episode: {
 		backToShow: 'Torna al podcast',
@@ -166,7 +173,13 @@ export const it: Messages = {
 		namePlaceholder: 'Nome nuova playlist',
 		create: 'Crea',
 		enqueueAll: 'Metti tutto in coda',
-		empty: 'Nessuna playlist ancora'
+		empty: 'Nessuna playlist ancora',
+		savedTitle: 'Ricerche salvate',
+		savedEmpty: 'Nessuna ricerca salvata',
+		queueSaved: 'Metti i risultati in coda',
+		saveSearch: 'Salva ricerca',
+		searchNamePlaceholder: 'Nome della ricerca…',
+		savedSearchSaved: 'Salvato',
 	},
 	stats: {
 		title: 'Statistiche',
@@ -307,6 +320,22 @@ export const it: Messages = {
 		transcriptionLocalModel: 'Percorso modello locale (whisper.cpp ggml)',
 		testTranscription: 'Testa configurazione',
 		transcriptionTestSucceeded: 'La configurazione di trascrizione è valida',
+		accentCustom: 'Personalizzato',
+		skipAds: 'Salta segmenti pubblicitari',
+		downloadedFeed: 'RSS episodi scaricati',
+		downloadedFeedDescription: 'Crea un feed personale degli episodi scaricati con un token dedicato',
+		generateFeedUrl: 'Genera URL del feed',
+		mfa: 'Autenticazione a due fattori',
+		mfaDescription: 'Proteggi l accesso con un app TOTP e codici di recupero',
+		mfaEnable: 'Attiva MFA',
+		mfaDisable: 'Disattiva MFA',
+		mfaCode: 'Codice a 6 cifre',
+		mfaRecoveryCodes: 'Codici di recupero (mostrati una volta)',
+		mfaSecret: 'Segreto di configurazione',
+		mfaScanHint: 'Aggiungi questo segreto alla tua app di autenticazione',
+		mfaEnabled: 'MFA è attivo',
+		mfaNotEnabled: 'MFA non è attivo',
+		mfaDisablePassword: 'Conferma la password per disattivare',
 	},
 	player: {
 		ready: 'Lettore pronto',
@@ -366,6 +395,8 @@ export const it: Messages = {
 		TRANSCRIPTION_NOT_CONFIGURED: 'La trascrizione non è configurata',
 		TRANSCRIPTION_FAILED: 'Trascrizione non riuscita',
 		TRANSCRIPT_FETCH_FAILED: 'Impossibile caricare la trascrizione',
-		NETWORK_ERROR: 'Errore di rete'
+		NETWORK_ERROR: 'Errore di rete',
+		MFA_REQUIRED: 'Codice di autenticazione richiesto',
+		INVALID_MFA_CODE: 'Codice di autenticazione non valido'
 	}
 };

@@ -12,6 +12,7 @@
 		ApiClientError,
 		apiRequest,
 		authStore,
+		SESSION_TOKEN,
 		setAuthToken,
 		type Episode,
 		type User
@@ -81,6 +82,8 @@
 	let name = $state('');
 	let email = $state('');
 	let password = $state('');
+	let totpCode = $state('');
+	let mfaRequired = $state(false);
 	let submitting = $state(false);
 	let oidcConfig = $state<{ enabled: boolean; provider_name: string; login_url: string | null }>({
 		enabled: false,
@@ -148,19 +151,32 @@
 					method: 'POST',
 					body: JSON.stringify({ name, email, password })
 				});
-				setAuthToken(res.plaintext_key, res.user);
+				setAuthToken(SESSION_TOKEN, res.user);
 				needsSetup = false;
 			} else {
 				const res = await apiRequest<{ user: User; plaintext_key: string }>('/api/v1/auth/login', {
 					method: 'POST',
-					body: JSON.stringify({ email, password, device_name: 'Web' })
+					body: JSON.stringify({
+						email,
+						password,
+						device_name: 'Web',
+						totp_code: mfaRequired ? totpCode : undefined
+					})
 				});
-				setAuthToken(res.plaintext_key, res.user);
+				setAuthToken(SESSION_TOKEN, res.user);
 			}
 			password = '';
+			totpCode = '';
+			mfaRequired = false;
+			authError = null;
 			episodes = await apiRequest<Episode[]>('/api/v1/episodes?limit=30');
 		} catch (err) {
-			authError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+			if (err instanceof ApiClientError && err.code === 'MFA_REQUIRED') {
+				mfaRequired = true;
+				authError = t.errors.MFA_REQUIRED;
+			} else {
+				authError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+			}
 		} finally {
 			submitting = false;
 		}
@@ -300,6 +316,18 @@
 					<Label for="auth-password">{t.auth.password}</Label>
 					<Input id="auth-password" type="password" bind:value={password} required />
 				</div>
+				{#if mfaRequired}
+					<div class="flex flex-col gap-1.5">
+						<Label for="auth-mfa">{t.auth.mfaCode}</Label>
+						<Input
+							id="auth-mfa"
+							inputmode="numeric"
+							autocomplete="one-time-code"
+							bind:value={totpCode}
+							required
+						/>
+					</div>
+				{/if}
 				{#if authError}
 					<p class="text-sm text-destructive">{authError}</p>
 				{/if}

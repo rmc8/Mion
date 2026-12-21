@@ -38,7 +38,8 @@ export const ptBR: Messages = {
 		signIn: 'Entrar',
 		signOut: 'Sair',
 		signedInAs: 'Conectado como',
-		notSignedIn: 'Desconectado'
+		notSignedIn: 'Desconectado',
+		mfaCode: 'Código de autenticação',
 	},
 	home: {
 		subtitle: 'Servidor de podcasts auto-hospedado',
@@ -117,7 +118,13 @@ export const ptBR: Messages = {
 		unfavorite: 'Remover favorito',
 		favorites: 'Favoritos',
 		showMore: 'Mostrar mais',
-		showLess: 'Mostrar menos'
+		showLess: 'Mostrar menos',
+		minDuration: 'Duração mínima (s)',
+		maxDuration: 'Duração máxima (s)',
+		excludeKeywords: 'Palavras excluídas',
+		excludeKeywordsPlaceholder: 'separadas por vírgula',
+		autoCleanupDays: 'Limpeza automática (dias)',
+		keepLatest: 'Manter últimos',
 	},
 	episode: {
 		backToShow: 'Voltar ao programa',
@@ -166,7 +173,13 @@ export const ptBR: Messages = {
 		namePlaceholder: 'Nome da nova playlist',
 		create: 'Criar',
 		enqueueAll: 'Enfileirar tudo',
-		empty: 'Nenhuma playlist ainda'
+		empty: 'Nenhuma playlist ainda',
+		savedTitle: 'Buscas salvas',
+		savedEmpty: 'Nenhuma busca salva',
+		queueSaved: 'Adicionar resultados à fila',
+		saveSearch: 'Salvar busca',
+		searchNamePlaceholder: 'Nome da busca…',
+		savedSearchSaved: 'Salvo',
 	},
 	stats: {
 		title: 'Estatísticas',
@@ -307,6 +320,22 @@ export const ptBR: Messages = {
 		transcriptionLocalModel: 'Caminho do modelo local (whisper.cpp ggml)',
 		testTranscription: 'Testar configuração',
 		transcriptionTestSucceeded: 'A configuração de transcrição é válida',
+		accentCustom: 'Personalizado',
+		skipAds: 'Pular trechos de anúncio',
+		downloadedFeed: 'RSS de episódios baixados',
+		downloadedFeedDescription: 'Crie um feed pessoal dos episódios baixados com um token dedicado',
+		generateFeedUrl: 'Gerar URL do feed',
+		mfa: 'Autenticação em dois fatores',
+		mfaDescription: 'Proteja o login com um app TOTP e códigos de recuperação',
+		mfaEnable: 'Ativar MFA',
+		mfaDisable: 'Desativar MFA',
+		mfaCode: 'Código de 6 dígitos',
+		mfaRecoveryCodes: 'Códigos de recuperação (mostrados uma vez)',
+		mfaSecret: 'Segredo de configuração',
+		mfaScanHint: 'Adicione este segredo ao seu app autenticador',
+		mfaEnabled: 'MFA está ativado',
+		mfaNotEnabled: 'MFA não está ativado',
+		mfaDisablePassword: 'Confirme a senha para desativar',
 	},
 	player: {
 		ready: 'Player pronto',
@@ -366,6 +395,8 @@ export const ptBR: Messages = {
 		TRANSCRIPTION_NOT_CONFIGURED: 'A transcrição não está configurada',
 		TRANSCRIPTION_FAILED: 'Falha na transcrição',
 		TRANSCRIPT_FETCH_FAILED: 'Não foi possível carregar a transcrição',
-		NETWORK_ERROR: 'Erro de rede'
+		NETWORK_ERROR: 'Erro de rede',
+		MFA_REQUIRED: 'Código de autenticação obrigatório',
+		INVALID_MFA_CODE: 'Código de autenticação inválido'
 	}
 };

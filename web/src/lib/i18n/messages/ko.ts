@@ -38,7 +38,8 @@ export const ko: Messages = {
 		signIn: '로그인',
 		signOut: '로그아웃',
 		signedInAs: '로그인됨',
-		notSignedIn: '로그인되지 않음'
+		notSignedIn: '로그인되지 않음',
+		mfaCode: '인증 코드',
 	},
 	home: {
 		subtitle: '셀프 호스팅 팟캐스트 서버',
@@ -117,7 +118,13 @@ export const ko: Messages = {
 		unfavorite: '즐겨찾기 해제',
 		favorites: '즐겨찾기',
 		showMore: '더 보기',
-		showLess: '접기'
+		showLess: '접기',
+		minDuration: '최소 길이(초)',
+		maxDuration: '최대 길이(초)',
+		excludeKeywords: '제외 키워드',
+		excludeKeywordsPlaceholder: '쉼표로 구분',
+		autoCleanupDays: '자동 정리(일)',
+		keepLatest: '최신 개수 유지',
 	},
 	episode: {
 		backToShow: '프로그램으로 돌아가기',
@@ -166,7 +173,13 @@ export const ko: Messages = {
 		namePlaceholder: '새 플레이리스트 이름',
 		create: '만들기',
 		enqueueAll: '전체 추가',
-		empty: '플레이리스트가 없습니다'
+		empty: '플레이리스트가 없습니다',
+		savedTitle: '저장한 검색',
+		savedEmpty: '저장한 검색이 없습니다',
+		queueSaved: '결과를 대기열에 추가',
+		saveSearch: '검색 저장',
+		searchNamePlaceholder: '검색 이름…',
+		savedSearchSaved: '저장됨',
 	},
 	stats: {
 		title: '청취 통계',
@@ -307,6 +320,22 @@ export const ko: Messages = {
 		transcriptionLocalModel: '로컬 모델 경로(whisper.cpp ggml)',
 		testTranscription: '설정 테스트',
 		transcriptionTestSucceeded: '스크립트 변환 설정이 유효합니다',
+		accentCustom: '사용자 지정',
+		skipAds: '광고 구간 건너뛰기',
+		downloadedFeed: '다운로드한 에피소드 RSS',
+		downloadedFeedDescription: '전용 토큰으로 다운로드한 에피소드의 개인 피드를 만듭니다',
+		generateFeedUrl: '피드 URL 생성',
+		mfa: '2단계 인증',
+		mfaDescription: 'TOTP 인증 앱과 복구 코드로 로그인을 보호합니다',
+		mfaEnable: 'MFA 활성화',
+		mfaDisable: 'MFA 비활성화',
+		mfaCode: '6자리 코드',
+		mfaRecoveryCodes: '복구 코드(한 번만 표시)',
+		mfaSecret: '설정 시크릿',
+		mfaScanHint: '인증 앱에 이 시크릿을 추가하세요',
+		mfaEnabled: 'MFA가 활성화되어 있습니다',
+		mfaNotEnabled: 'MFA가 비활성화되어 있습니다',
+		mfaDisablePassword: '비활성화하려면 비밀번호 확인',
 	},
 	player: {
 		ready: '재생 대기 중',
@@ -366,6 +395,8 @@ export const ko: Messages = {
 		TRANSCRIPTION_NOT_CONFIGURED: '스크립트 변환이 설정되지 않았습니다',
 		TRANSCRIPTION_FAILED: '스크립트 변환에 실패했습니다',
 		TRANSCRIPT_FETCH_FAILED: '스크립트를 불러오지 못했습니다',
-		NETWORK_ERROR: '네트워크 오류'
+		NETWORK_ERROR: '네트워크 오류',
+		MFA_REQUIRED: '인증 코드가 필요합니다',
+		INVALID_MFA_CODE: '인증 코드가 올바르지 않습니다'
 	}
 };

@@ -3,7 +3,9 @@ import {
 	type ChapterItem,
 	type ChaptersResponse,
 	type Episode,
-	type QueueResponse
+	type QueueResponse,
+	type SkipSegment,
+	type SkipSegmentsResponse
 } from '$lib/api/client.svelte';
 import { getOfflineAudioUrl } from '$lib/offline/downloads.svelte';
 import {
@@ -86,6 +88,7 @@ function savePrefs() {
 			autoPlay: player.autoPlay,
 			showRemaining: player.showRemaining,
 			voiceBoost: player.voiceBoost,
+			skipAds: player.skipAds,
 			skipBackSeconds: player.skipBackSeconds,
 			skipForwardSeconds: player.skipForwardSeconds,
 			autoCompleteRemainingSeconds: player.autoCompleteRemainingSeconds,
@@ -133,6 +136,7 @@ export const player = $state<{
 	autoPlay: boolean;
 	showRemaining: boolean;
 	voiceBoost: boolean;
+	skipAds: boolean;
 	skipBackSeconds: number;
 	skipForwardSeconds: number;
 	autoCompleteRemainingSeconds: number;
@@ -140,6 +144,7 @@ export const player = $state<{
 	defaultSkipOutroSeconds: number;
 	playingFromOffline: boolean;
 	chapters: ChapterItem[];
+	skipSegments: SkipSegment[];
 	sleepMode: SleepTimerMode;
 	sleepRemainingSeconds: number;
 }>({
@@ -153,6 +158,7 @@ export const player = $state<{
 	autoPlay: initialPrefs.autoPlay,
 	showRemaining: initialPrefs.showRemaining,
 	voiceBoost: initialPrefs.voiceBoost,
+	skipAds: initialPrefs.skipAds,
 	skipBackSeconds: initialPrefs.skipBackSeconds,
 	skipForwardSeconds: initialPrefs.skipForwardSeconds,
 	autoCompleteRemainingSeconds: initialPrefs.autoCompleteRemainingSeconds,
@@ -160,6 +166,7 @@ export const player = $state<{
 	defaultSkipOutroSeconds: initialPrefs.defaultSkipOutroSeconds,
 	playingFromOffline: false,
 	chapters: [],
+	skipSegments: [],
 	sleepMode: 'off',
 	sleepRemainingSeconds: 0
 });
@@ -270,16 +277,33 @@ async function fetchChaptersForEpisode(episodeId: number) {
 	}
 }
 
+async function fetchSkipSegmentsForEpisode(episodeId: number) {
+	try {
+		const res = await apiRequest<SkipSegmentsResponse>(`/api/v1/episodes/${episodeId}/skip-segments`);
+		if (player.current?.id === episodeId) {
+			player.skipSegments = res.segments;
+		}
+	} catch {
+		if (player.current?.id === episodeId) {
+			player.skipSegments = [];
+		}
+	}
+}
+
 export function playEpisode(episode: Episode, startAt?: number) {
 	const resumeAt = resumePosition(episode, startAt);
 	player.current = episode;
 	player.position = resumeAt;
 	player.duration = episode.duration_seconds ?? 0;
 	player.chapters = [];
+	player.skipSegments = [];
 	lastTickMs = Date.now();
 	listenedSinceFlush = 0;
 
 	void fetchChaptersForEpisode(episode.id);
+	if (player.skipAds) {
+		void fetchSkipSegmentsForEpisode(episode.id);
+	}
 
 	if (!audioEl) return;
 	const targetId = episode.id;
@@ -400,6 +424,14 @@ export function toggleShowRemaining() {
 	savePrefs();
 }
 
+export function toggleSkipAds() {
+	player.skipAds = !player.skipAds;
+	if (player.skipAds && player.current && player.skipSegments.length === 0) {
+		void fetchSkipSegmentsForEpisode(player.current.id);
+	}
+	savePrefs();
+}
+
 export function setSleepTimerMinutes(minutes: number) {
 	stopSleepInterval();
 	if (minutes <= 0) {
@@ -459,6 +491,16 @@ export function handleTimeUpdate() {
 	player.position = audioEl.currentTime;
 	if (Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
 		player.duration = audioEl.duration;
+	}
+
+	if (player.skipAds && player.skipSegments.length > 0) {
+		const segment = player.skipSegments.find(
+			(item) => player.position >= item.start_time && player.position < item.end_time - 0.25
+		);
+		if (segment) {
+			audioEl.currentTime = segment.end_time;
+			player.position = segment.end_time;
+		}
 	}
 
 	const now = Date.now();

@@ -4,7 +4,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { messages } from '$lib/i18n/index.svelte';
-	import { apiRequest, authStore, type Playlist } from '$lib/api/client.svelte';
+	import { apiRequest, authStore, type Playlist, type SavedSearch } from '$lib/api/client.svelte';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import ListStartIcon from '@lucide/svelte/icons/list-start';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
@@ -12,11 +12,25 @@
 	const t = $derived(messages());
 
 	let playlists = $state<Playlist[]>([]);
+	let savedSearches = $state<SavedSearch[]>([]);
 	let name = $state('');
 
 	async function load() {
 		if (!authStore.token) return;
 		playlists = await apiRequest<Playlist[]>('/api/v1/playlists');
+		savedSearches = await apiRequest<SavedSearch[]>('/api/v1/saved-searches');
+	}
+
+	async function queueSavedSearch(id: number) {
+		await apiRequest(`/api/v1/saved-searches/${id}/queue`, {
+			method: 'POST',
+			body: JSON.stringify({ mode: 'append' })
+		});
+	}
+
+	async function removeSavedSearch(id: number) {
+		await apiRequest(`/api/v1/saved-searches/${id}`, { method: 'DELETE' });
+		savedSearches = savedSearches.filter((item) => item.id !== id);
 	}
 
 	async function createPlaylist(event: SubmitEvent) {
@@ -84,4 +98,36 @@
 			{/each}
 		</div>
 	{/if}
+
+	<section class="flex flex-col gap-3">
+		<h2 class="text-lg font-medium">{t.playlists.savedTitle}</h2>
+		{#if savedSearches.length === 0}
+			<p class="text-sm text-muted-foreground">{t.playlists.savedEmpty}</p>
+		{:else}
+			<div class="flex flex-col divide-y divide-border border-y border-border">
+				{#each savedSearches as saved (saved.id)}
+					<div class="flex items-center justify-between gap-4 py-3">
+						<div class="flex min-w-0 flex-col">
+							<span class="truncate text-sm font-medium">{saved.name}</span>
+							<span class="truncate text-xs text-muted-foreground">{saved.term}</span>
+						</div>
+						<div class="flex shrink-0 items-center gap-2">
+							<Button size="sm" variant="secondary" onclick={() => void queueSavedSearch(saved.id)}>
+								<ListStartIcon data-icon="inline-start" />
+								{t.playlists.queueSaved}
+							</Button>
+							<Button
+								size="icon-sm"
+								variant="ghost"
+								onclick={() => void removeSavedSearch(saved.id)}
+								aria-label={t.common.delete}
+							>
+								<Trash2Icon />
+							</Button>
+						</div>
+					</div>
+				{/each}
+			</div>
+		{/if}
+	</section>
 </div>

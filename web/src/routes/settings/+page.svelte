@@ -8,7 +8,15 @@
 	import { Badge } from '$lib/components/ui/badge';
 	import { Switch } from '$lib/components/ui/switch';
 	import { i18n, LOCALES, messages, setLocale, translateError, type Locale } from '$lib/i18n/index.svelte';
-	import { applyAccent, applyTheme, THEME_ACCENTS, themeState, type ThemeAccent, type ThemeMode } from '$lib/theme.svelte';
+	import {
+		applyAccent,
+		applyCustomAccent,
+		applyTheme,
+		THEME_ACCENTS,
+		themeState,
+		type ThemeAccent,
+		type ThemeMode
+	} from '$lib/theme.svelte';
 	import {
 		player,
 		setAutoCompleteRemaining,
@@ -17,13 +25,16 @@
 		setSpeed,
 		toggleAutoPlay,
 		toggleShowRemaining,
+		toggleSkipAds,
 		toggleVoiceBoost
 	} from '$lib/stores/player.svelte';
 	import {
 		ApiClientError,
 		apiRequest,
 		authStore,
+		SESSION_TOKEN,
 		setAuthToken,
+		usesApiKeyHeader,
 		type ApiKeyInfo,
 		type StorageUsage,
 		type User
@@ -90,7 +101,8 @@
 		green: t.settings.accentGreen,
 		purple: t.settings.accentPurple,
 		orange: t.settings.accentOrange,
-		rose: t.settings.accentRose
+		rose: t.settings.accentRose,
+		custom: t.settings.accentCustom
 	});
 	const accents = $derived(THEME_ACCENTS.map((accent) => ({ accent, label: accentLabels[accent] })));
 	const currentLocaleLabel = $derived(
@@ -122,6 +134,16 @@
 	let opmlBusy = $state(false);
 	let maintenanceBusy = $state(false);
 	let opmlInputEl = $state<HTMLInputElement | null>(null);
+	let feedBusy = $state(false);
+	let feedUrl = $state<string | null>(null);
+	let feedError = $state<string | null>(null);
+	let mfaEnabled = $state(false);
+	let mfaSetupSecret = $state<string | null>(null);
+	let mfaCodeInput = $state('');
+	let mfaRecoveryCodes = $state<string[] | null>(null);
+	let mfaDisablePassword = $state('');
+	let mfaBusy = $state(false);
+	let mfaError = $state<string | null>(null);
 
 	// Account: password change, invites, users
 	let currentPassword = $state('');
@@ -185,18 +207,20 @@
 	]);
 
 	function isCurrentKey(key: ApiKeyInfo): boolean {
-		return Boolean(authStore.token && !key.revoked_at && authStore.token.startsWith(key.key_prefix));
+		return Boolean(authStore.token && !key.revoked_at && usesApiKeyHeader(authStore.token) && authStore.token.startsWith(key.key_prefix));
 	}
 
 	async function loadAccountData() {
 		if (!authStore.token) return;
 		try {
-			const [keysRes, usageRes] = await Promise.all([
+			const [keysRes, usageRes, mfaRes] = await Promise.all([
 				apiRequest<ApiKeyInfo[]>('/api/v1/api-keys'),
-				apiRequest<StorageUsage>('/api/v1/storage/usage')
+				apiRequest<StorageUsage>('/api/v1/storage/usage'),
+				apiRequest<{ enabled: boolean }>('/api/v1/auth/mfa')
 			]);
 			apiKeys = keysRes;
 			storage = usageRes;
+			mfaEnabled = mfaRes.enabled;
 		} catch {
 			// ignore transient errors
 		}
@@ -251,14 +275,14 @@
 		event.preventDefault();
 		passwordBusy = true;
 		try {
-			const res = await apiRequest<{ plaintext_key: string }>('/api/v1/auth/password', {
+			await apiRequest('/api/v1/auth/password', {
 				method: 'PATCH',
 				body: JSON.stringify({
 					current_password: currentPassword,
 					new_password: newPassword
 				})
 			});
-			setAuthToken(res.plaintext_key, authStore.user);
+			setAuthToken(SESSION_TOKEN, authStore.user);
 			currentPassword = '';
 			newPassword = '';
 			toast(t.settings.passwordUpdated);
@@ -354,7 +378,7 @@
 		if (!authStore.token) return;
 		try {
 			const res = await fetch(withBase('/api/v1/system/backup'), {
-				headers: { 'X-API-Key': authStore.token }
+				headers: usesApiKeyHeader(authStore.token) ? { 'X-API-Key': authStore.token } : {}
 			});
 			if (!res.ok) throw new Error(`HTTP ${res.status}`);
 			const blob = await res.blob();
@@ -369,7 +393,60 @@
 		}
 	}
 
-	function signOut() {
+	async function startMfaSetup() {
+		mfaBusy = true;
+		mfaError = null;
+		try {
+			const res = await apiRequest<{ secret: string }>('/api/v1/auth/mfa/setup', { method: 'POST' });
+			mfaSetupSecret = res.secret;
+		} catch (err) {
+			mfaError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		} finally {
+			mfaBusy = false;
+		}
+	}
+
+	async function enableMfa(event: SubmitEvent) {
+		event.preventDefault();
+		mfaBusy = true;
+		mfaError = null;
+		try {
+			const res = await apiRequest<{ enabled: boolean; recovery_codes: string[] }>(
+				'/api/v1/auth/mfa/enable',
+				{ method: 'POST', body: JSON.stringify({ code: mfaCodeInput }) }
+			);
+			mfaEnabled = res.enabled;
+			mfaRecoveryCodes = res.recovery_codes;
+			mfaSetupSecret = null;
+			mfaCodeInput = '';
+		} catch (err) {
+			mfaError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		} finally {
+			mfaBusy = false;
+		}
+	}
+
+	async function disableMfa(event: SubmitEvent) {
+		event.preventDefault();
+		mfaBusy = true;
+		mfaError = null;
+		try {
+			await apiRequest('/api/v1/auth/mfa/disable', {
+				method: 'POST',
+				body: JSON.stringify({ password: mfaDisablePassword })
+			});
+			mfaEnabled = false;
+			mfaDisablePassword = '';
+			mfaRecoveryCodes = null;
+		} catch (err) {
+			mfaError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		} finally {
+			mfaBusy = false;
+		}
+	}
+
+	async function signOut() {
+		void apiRequest('/api/v1/auth/logout', { method: 'POST' }).catch(() => {});
 		setAuthToken(null, null);
 		apiKeys = [];
 		storage = null;
@@ -378,12 +455,27 @@
 		activeSection = 'general';
 	}
 
+	async function generateFeedUrl() {
+		feedBusy = true;
+		feedError = null;
+		try {
+			const res = await apiRequest<{ feed_url: string }>('/api/v1/feeds/downloaded/token', {
+				method: 'POST'
+			});
+			feedUrl = res.feed_url;
+		} catch (err) {
+			feedError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		} finally {
+			feedBusy = false;
+		}
+	}
+
 	async function exportOpml() {
 		if (!authStore.token) return;
 		opmlBusy = true;
 		try {
 			const res = await fetch(withBase('/api/v1/opml/export'), {
-				headers: { 'X-API-Key': authStore.token }
+				headers: usesApiKeyHeader(authStore.token) ? { 'X-API-Key': authStore.token } : {}
 			});
 			if (!res.ok) throw new Error(`HTTP ${res.status}`);
 			const blob = await res.blob();
@@ -524,6 +616,15 @@
 									<ToggleGroup.Item value={item.accent}>{item.label}</ToggleGroup.Item>
 								{/each}
 							</ToggleGroup.Root>
+							{#if themeState.accent === 'custom'}
+								<Input
+									type="color"
+									class="h-8 w-14 cursor-pointer p-1"
+									value={themeState.customColor}
+									oninput={(event) => applyCustomAccent(event.currentTarget.value)}
+									aria-label={t.settings.accentCustom}
+								/>
+							{/if}
 						</div>
 
 						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
@@ -658,6 +759,11 @@
 						</div>
 
 						<div class="flex items-center justify-between gap-4 py-4">
+							<span class="text-sm font-medium">{t.settings.skipAds}</span>
+							<Switch checked={player.skipAds} onCheckedChange={toggleSkipAds} />
+						</div>
+
+						<div class="flex items-center justify-between gap-4 py-4">
 							<span class="text-sm font-medium">{t.settings.autoPlayNext}</span>
 							<Switch checked={player.autoPlay} onCheckedChange={toggleAutoPlay} />
 						</div>
@@ -755,6 +861,65 @@
 									{authStore.user?.email ?? t.auth.signedInAs}
 								</span>
 								<Button variant="outline" size="sm" onclick={signOut}>{t.auth.signOut}</Button>
+							</div>
+
+							<div class="flex flex-col gap-3 py-4">
+								<div class="flex flex-col gap-0.5">
+									<span class="text-sm font-medium">{t.settings.mfa}</span>
+									<span class="text-xs text-muted-foreground">{t.settings.mfaDescription}</span>
+								</div>
+								{#if mfaEnabled}
+									<p class="text-sm">{t.settings.mfaEnabled}</p>
+									<form class="flex max-w-md flex-col gap-2 sm:flex-row" onsubmit={disableMfa}>
+										<Input
+											type="password"
+											bind:value={mfaDisablePassword}
+											placeholder={t.settings.mfaDisablePassword}
+											required
+										/>
+										<Button type="submit" variant="outline" disabled={mfaBusy}>
+											{t.settings.mfaDisable}
+										</Button>
+									</form>
+								{:else}
+									<p class="text-sm text-muted-foreground">{t.settings.mfaNotEnabled}</p>
+									{#if !mfaSetupSecret}
+										<div>
+											<Button variant="outline" size="sm" disabled={mfaBusy} onclick={() => void startMfaSetup()}>
+												{t.settings.mfaEnable}
+											</Button>
+										</div>
+									{:else}
+										<div class="flex flex-col gap-2 rounded-md border border-border p-3">
+											<span class="text-xs text-muted-foreground">{t.settings.mfaScanHint}</span>
+											<span class="text-xs font-medium">{t.settings.mfaSecret}</span>
+											<code class="break-all font-mono text-sm">{mfaSetupSecret}</code>
+											<form class="flex max-w-md flex-col gap-2 sm:flex-row" onsubmit={enableMfa}>
+												<Input
+													inputmode="numeric"
+													autocomplete="one-time-code"
+													placeholder={t.settings.mfaCode}
+													bind:value={mfaCodeInput}
+													required
+												/>
+												<Button type="submit" disabled={mfaBusy}>{t.settings.mfaEnable}</Button>
+											</form>
+										</div>
+									{/if}
+								{/if}
+								{#if mfaRecoveryCodes}
+									<div class="flex flex-col gap-1 rounded-md bg-muted/60 p-3">
+										<span class="text-xs font-medium">{t.settings.mfaRecoveryCodes}</span>
+										<code class="grid grid-cols-2 gap-1 font-mono text-xs">
+											{#each mfaRecoveryCodes as code (code)}
+												<span>{code}</span>
+											{/each}
+										</code>
+									</div>
+								{/if}
+								{#if mfaError}
+									<p class="text-sm text-destructive">{mfaError}</p>
+								{/if}
 							</div>
 
 							<div class="flex flex-col gap-3 py-4">
@@ -1025,6 +1190,29 @@
 										{t.settings.opmlExport}
 									</Button>
 								</div>
+							</div>
+
+							<div class="flex flex-col gap-3 py-4">
+								<div class="flex flex-wrap items-center justify-between gap-3">
+									<div class="flex flex-col gap-0.5">
+										<span class="text-sm font-medium">{t.settings.downloadedFeed}</span>
+										<span class="text-xs text-muted-foreground">{t.settings.downloadedFeedDescription}</span>
+									</div>
+									<Button
+										variant="outline"
+										size="sm"
+										disabled={feedBusy}
+										onclick={() => void generateFeedUrl()}
+									>
+										{t.settings.generateFeedUrl}
+									</Button>
+								</div>
+								{#if feedUrl}
+									<code class="break-all rounded-md bg-muted/60 px-3 py-2 font-mono text-xs">{feedUrl}</code>
+								{/if}
+								{#if feedError}
+									<p class="text-sm text-destructive">{feedError}</p>
+								{/if}
 							</div>
 
 							{#if isAdmin}

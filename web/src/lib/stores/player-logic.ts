@@ -7,6 +7,7 @@ export interface PlayerPrefs {
 	autoPlay: boolean;
 	showRemaining: boolean;
 	voiceBoost: boolean;
+	skipAds: boolean;
 	skipBackSeconds: number;
 	skipForwardSeconds: number;
 	autoCompleteRemainingSeconds: number;
@@ -21,6 +22,7 @@ export const DEFAULT_PLAYER_PREFS: PlayerPrefs = {
 	autoPlay: true,
 	showRemaining: false,
 	voiceBoost: false,
+	skipAds: false,
 	skipBackSeconds: 15,
 	skipForwardSeconds: 30,
 	autoCompleteRemainingSeconds: 30,
@@ -63,6 +65,7 @@ export function parsePlayerPrefs(raw: string | null): PlayerPrefs {
 			autoPlay: typeof parsed.autoPlay === 'boolean' ? parsed.autoPlay : defaults.autoPlay,
 			showRemaining: Boolean(parsed.showRemaining),
 			voiceBoost: Boolean(parsed.voiceBoost),
+			skipAds: Boolean(parsed.skipAds),
 			skipBackSeconds:
 				typeof parsed.skipBackSeconds === 'number'
 					? clamp(parsed.skipBackSeconds, 5, 120)

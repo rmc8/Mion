@@ -38,7 +38,8 @@ export const zhHant: Messages = {
 		signIn: '登入',
 		signOut: '登出',
 		signedInAs: '目前已登入',
-		notSignedIn: '尚未登入'
+		notSignedIn: '尚未登入',
+		mfaCode: '驗證碼',
 	},
 	home: {
 		subtitle: '自架 Podcast 伺服器',
@@ -117,7 +118,13 @@ export const zhHant: Messages = {
 		unfavorite: '取消最愛',
 		favorites: '最愛',
 		showMore: '顯示更多',
-		showLess: '收合'
+		showLess: '收合',
+		minDuration: '最短長度（秒）',
+		maxDuration: '最長長度（秒）',
+		excludeKeywords: '排除關鍵字',
+		excludeKeywordsPlaceholder: '以逗號分隔',
+		autoCleanupDays: '自動清理（天）',
+		keepLatest: '保留最新數量',
 	},
 	episode: {
 		backToShow: '返回節目頁面',
@@ -166,7 +173,13 @@ export const zhHant: Messages = {
 		namePlaceholder: '新播放清單名稱',
 		create: '建立',
 		enqueueAll: '全部加入佇列',
-		empty: '尚無播放清單'
+		empty: '尚無播放清單',
+		savedTitle: '已儲存的搜尋',
+		savedEmpty: '尚無儲存的搜尋',
+		queueSaved: '將結果加入佇列',
+		saveSearch: '儲存搜尋',
+		searchNamePlaceholder: '搜尋名稱…',
+		savedSearchSaved: '已儲存',
 	},
 	stats: {
 		title: '收聽統計',
@@ -307,6 +320,22 @@ export const zhHant: Messages = {
 		transcriptionLocalModel: '本機模型路徑（whisper.cpp ggml）',
 		testTranscription: '測試設定',
 		transcriptionTestSucceeded: '轉錄設定有效',
+		accentCustom: '自訂',
+		skipAds: '略過廣告片段',
+		downloadedFeed: '已下載單集 RSS',
+		downloadedFeedDescription: '使用專用權杖建立已下載單集的個人訂閱源',
+		generateFeedUrl: '產生訂閱源 URL',
+		mfa: '雙因素驗證',
+		mfaDescription: '使用TOTP驗證器應用程式與復原代碼保護登入',
+		mfaEnable: '啟用MFA',
+		mfaDisable: '停用MFA',
+		mfaCode: '6位驗證碼',
+		mfaRecoveryCodes: '復原代碼（僅顯示一次）',
+		mfaSecret: '設定密鑰',
+		mfaScanHint: '將此密鑰加入驗證器應用程式',
+		mfaEnabled: 'MFA已啟用',
+		mfaNotEnabled: 'MFA未啟用',
+		mfaDisablePassword: '確認密碼以停用',
 	},
 	player: {
 		ready: '播放器就緒',
@@ -366,6 +395,8 @@ export const zhHant: Messages = {
 		TRANSCRIPTION_NOT_CONFIGURED: '尚未設定語音轉錄',
 		TRANSCRIPTION_FAILED: '語音轉錄失敗',
 		TRANSCRIPT_FETCH_FAILED: '無法載入逐字稿',
-		NETWORK_ERROR: '網路連線錯誤'
+		NETWORK_ERROR: '網路連線錯誤',
+		MFA_REQUIRED: '需要驗證碼',
+		INVALID_MFA_CODE: '驗證碼無效'
 	}
 };

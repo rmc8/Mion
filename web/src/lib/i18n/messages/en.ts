@@ -36,7 +36,8 @@ export const en = {
 		signIn: 'Sign in',
 		signOut: 'Sign out',
 		signedInAs: 'Signed in as',
-		notSignedIn: 'Not signed in'
+		notSignedIn: 'Not signed in',
+		mfaCode: 'Authentication code',
 	},
 	home: {
 		subtitle: 'Self-hosted podcast server',
@@ -115,7 +116,13 @@ export const en = {
 		unfavorite: 'Unfavorite',
 		favorites: 'Favorites',
 		showMore: 'Show more',
-		showLess: 'Show less'
+		showLess: 'Show less',
+		minDuration: 'Min duration (sec)',
+		maxDuration: 'Max duration (sec)',
+		excludeKeywords: 'Exclude keywords',
+		excludeKeywordsPlaceholder: 'comma separated',
+		autoCleanupDays: 'Auto-cleanup (days)',
+		keepLatest: 'Keep latest',
 	},
 	episode: {
 		backToShow: 'Back to show',
@@ -164,7 +171,13 @@ export const en = {
 		namePlaceholder: 'New playlist name',
 		create: 'Create',
 		enqueueAll: 'Queue all',
-		empty: 'No playlists yet'
+		empty: 'No playlists yet',
+		savedTitle: 'Saved searches',
+		savedEmpty: 'No saved searches yet',
+		queueSaved: 'Queue results',
+		saveSearch: 'Save search',
+		searchNamePlaceholder: 'Name this search…',
+		savedSearchSaved: 'Saved',
 	},
 	stats: {
 		title: 'Stats',
@@ -305,6 +318,22 @@ export const en = {
 		transcriptionLocalModel: 'Local model path (whisper.cpp ggml)',
 		testTranscription: 'Test configuration',
 		transcriptionTestSucceeded: 'Transcription configuration is valid',
+		accentCustom: 'Custom',
+		skipAds: 'Skip ad segments',
+		downloadedFeed: 'Downloaded episodes RSS',
+		downloadedFeedDescription: 'Create a personal feed of downloaded episodes using a dedicated token',
+		generateFeedUrl: 'Generate feed URL',
+		mfa: 'Two-factor authentication',
+		mfaDescription: 'Protect sign-in with a TOTP authenticator app and recovery codes',
+		mfaEnable: 'Enable MFA',
+		mfaDisable: 'Disable MFA',
+		mfaCode: '6-digit code',
+		mfaRecoveryCodes: 'Recovery codes (shown once)',
+		mfaSecret: 'Setup secret',
+		mfaScanHint: 'Add this secret to your authenticator app',
+		mfaEnabled: 'MFA is enabled',
+		mfaNotEnabled: 'MFA is not enabled',
+		mfaDisablePassword: 'Confirm password to disable',
 	},
 	player: {
 		ready: 'Player ready',
@@ -364,7 +393,9 @@ export const en = {
 		TRANSCRIPTION_NOT_CONFIGURED: 'Transcription is not configured',
 		TRANSCRIPTION_FAILED: 'Transcription failed',
 		TRANSCRIPT_FETCH_FAILED: 'Could not load transcript',
-		NETWORK_ERROR: 'Network error'
+		NETWORK_ERROR: 'Network error',
+		MFA_REQUIRED: 'Authentication code required',
+		INVALID_MFA_CODE: 'Invalid authentication code',
 	}
 } as const;
 

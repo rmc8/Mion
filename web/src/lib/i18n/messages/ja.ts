@@ -38,7 +38,8 @@ export const ja: Messages = {
 		signIn: 'ログイン',
 		signOut: 'ログアウト',
 		signedInAs: 'ログイン中',
-		notSignedIn: '未ログイン'
+		notSignedIn: '未ログイン',
+		mfaCode: '認証コード',
 	},
 	home: {
 		subtitle: 'セルフホスト型ポッドキャストサーバー',
@@ -117,7 +118,13 @@ export const ja: Messages = {
 		unfavorite: 'お気に入り解除',
 		favorites: 'お気に入り',
 		showMore: 'もっと読む',
-		showLess: '折りたたむ'
+		showLess: '折りたたむ',
+		minDuration: '最短再生時間（秒）',
+		maxDuration: '最長再生時間（秒）',
+		excludeKeywords: '除外キーワード',
+		excludeKeywordsPlaceholder: 'カンマ区切り',
+		autoCleanupDays: '自動削除（日数）',
+		keepLatest: '最新の保持数',
 	},
 	episode: {
 		backToShow: '番組ページに戻る',
@@ -166,7 +173,13 @@ export const ja: Messages = {
 		namePlaceholder: '新しいプレイリスト名',
 		create: '作成',
 		enqueueAll: '全件キュー追加',
-		empty: 'プレイリストはまだありません'
+		empty: 'プレイリストはまだありません',
+		savedTitle: '保存検索',
+		savedEmpty: '保存検索はまだありません',
+		queueSaved: '結果をキューに追加',
+		saveSearch: '検索を保存',
+		searchNamePlaceholder: '検索の名前…',
+		savedSearchSaved: '保存しました',
 	},
 	stats: {
 		title: '聴取統計',
@@ -307,6 +320,22 @@ export const ja: Messages = {
 		transcriptionLocalModel: 'ローカルモデルのパス（whisper.cppのggml）',
 		testTranscription: '設定をテスト',
 		transcriptionTestSucceeded: '文字起こしの設定は有効です',
+		accentCustom: 'カスタム',
+		skipAds: '広告区間をスキップ',
+		downloadedFeed: 'ダウンロード済みRSS',
+		downloadedFeedDescription: '専用トークンでダウンロード済みエピソードの個人フィードを作成します',
+		generateFeedUrl: 'フィードURLを生成',
+		mfa: '二段階認証',
+		mfaDescription: 'TOTP認証アプリとリカバリコードでログインを保護します',
+		mfaEnable: '二段階認証を有効化',
+		mfaDisable: '二段階認証を無効化',
+		mfaCode: '6桁コード',
+		mfaRecoveryCodes: 'リカバリコード（一度だけ表示）',
+		mfaSecret: 'セットアップ用シークレット',
+		mfaScanHint: '認証アプリにこのシークレットを追加してください',
+		mfaEnabled: '二段階認証は有効です',
+		mfaNotEnabled: '二段階認証は無効です',
+		mfaDisablePassword: '無効化するにはパスワードを確認',
 	},
 	player: {
 		ready: '再生待機中',
@@ -366,6 +395,8 @@ export const ja: Messages = {
 		TRANSCRIPTION_NOT_CONFIGURED: '文字起こしが設定されていません',
 		TRANSCRIPTION_FAILED: '文字起こしに失敗しました',
 		TRANSCRIPT_FETCH_FAILED: '文字起こしを取得できませんでした',
-		NETWORK_ERROR: '通信エラーが発生しました'
+		NETWORK_ERROR: '通信エラーが発生しました',
+		MFA_REQUIRED: '認証コードが必要です',
+		INVALID_MFA_CODE: '認証コードが正しくありません'
 	}
 };

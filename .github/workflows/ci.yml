@@ -61,6 +61,32 @@ jobs:
       # Sub-path deployment must keep building.
       - run: BASE_PATH=/podcast pnpm build
 
+  e2e:
+    name: E2E (Playwright)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend -> target
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: cargo build --manifest-path ../backend/Cargo.toml
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+
   docker:
     name: Docker image
     runs-on: ubuntu-latest

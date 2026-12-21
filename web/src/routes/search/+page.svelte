@@ -6,6 +6,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import * as ToggleGroup from '$lib/components/ui/toggle-group';
+	import { toast } from 'svelte-sonner';
 	import { i18n, messages, translateError } from '$lib/i18n/index.svelte';
 	import {
 		ApiClientError,
@@ -22,6 +23,8 @@
 
 	let query = $state('');
 	let mode = $state<'transcripts' | 'library'>('transcripts');
+	let savedName = $state('');
+	let savingSearch = $state(false);
 	let results = $state<TranscriptSearchResult[]>([]);
 	let library = $state<LibrarySearchResponse | null>(null);
 	let total = $state(0);
@@ -81,6 +84,25 @@
 		}
 	}
 
+	async function saveSearch() {
+		const term = query.trim();
+		if (!term) return;
+		const name = savedName.trim() || term;
+		savingSearch = true;
+		try {
+			await apiRequest('/api/v1/saved-searches', {
+				method: 'POST',
+				body: JSON.stringify({ name, query: term })
+			});
+			savedName = '';
+			toast(t.playlists.savedSearchSaved);
+		} catch (err) {
+			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		} finally {
+			savingSearch = false;
+		}
+	}
+
 	onMount(() => {
 		const initial = page.url.searchParams.get('q');
 		if (initial) {
@@ -123,6 +145,19 @@
 			{loading ? t.search.searching : t.search.button}
 		</Button>
 	</form>
+
+	{#if mode === 'library'}
+		<form class="flex max-w-md flex-col gap-2 sm:flex-row" onsubmit={(event) => { event.preventDefault(); void saveSearch(); }}>
+			<Input
+				bind:value={savedName}
+				placeholder={t.playlists.searchNamePlaceholder}
+				aria-label={t.playlists.searchNamePlaceholder}
+			/>
+			<Button type="submit" variant="outline" disabled={savingSearch || !query.trim()}>
+				{t.playlists.saveSearch}
+			</Button>
+		</form>
+	{/if}
 
 	{#if error}
 		<p class="text-sm text-destructive">{error}</p>

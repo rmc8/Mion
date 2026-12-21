@@ -1,6 +1,11 @@
 import { withBase } from './base';
 
 const TOKEN_STORAGE_KEY = 'mion-api-key';
+export const SESSION_TOKEN = 'session';
+
+export function usesApiKeyHeader(token: string | null): token is string {
+	return Boolean(token && token !== SESSION_TOKEN);
+}
 
 export interface User {
 	id: number;
@@ -26,6 +31,11 @@ export interface Tag {
 export interface PodcastSetting {
 	auto_download: boolean;
 	auto_queue_mode: 'none' | 'play_next' | 'append';
+	auto_cleanup_days: number | null;
+	keep_latest: number | null;
+	min_duration_seconds: number | null;
+	max_duration_seconds: number | null;
+	exclude_keywords: string | null;
 	playback_speed: number;
 	skip_intro_seconds: number;
 	skip_outro_seconds: number;
@@ -161,6 +171,17 @@ export interface TranscriptResponse {
 	transcript: EpisodeTranscript | null;
 }
 
+export interface SkipSegment {
+	start_time: number;
+	end_time: number;
+	category: string;
+	title: string;
+}
+
+export interface SkipSegmentsResponse {
+	segments: SkipSegment[];
+}
+
 export interface TranscriptSearchResult {
 	episode_id: number;
 	podcast_id: number;
@@ -189,6 +210,12 @@ export interface LibrarySearchEpisode {
 	published_at: string | null;
 	duration_seconds: number | null;
 	description_plain: string | null;
+}
+
+export interface SavedSearch {
+	id: number;
+	name: string;
+	term: string;
 }
 
 export interface LibrarySearchResponse {
@@ -308,7 +335,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
 	if (init.body && !headers.has('Content-Type')) {
 		headers.set('Content-Type', 'application/json');
 	}
-	if (authStore.token) {
+	if (usesApiKeyHeader(authStore.token)) {
 		headers.set('X-API-Key', authStore.token);
 	}
 
@@ -340,7 +367,7 @@ export async function apiRequestWithTotal<T>(
 	if (init.body && !headers.has('Content-Type')) {
 		headers.set('Content-Type', 'application/json');
 	}
-	if (authStore.token) {
+	if (usesApiKeyHeader(authStore.token)) {
 		headers.set('X-API-Key', authStore.token);
 	}
 

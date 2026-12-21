@@ -67,6 +67,11 @@
 	let setting = $state<PodcastSetting>({
 		auto_download: false,
 		auto_queue_mode: 'none',
+		auto_cleanup_days: null,
+		keep_latest: null,
+		min_duration_seconds: null,
+		max_duration_seconds: null,
+		exclude_keywords: null,
 		playback_speed: 1,
 		skip_intro_seconds: 0,
 		skip_outro_seconds: 0,
@@ -793,6 +798,60 @@
 					<div class="flex items-center justify-between gap-4 py-3.5">
 						<Label for="ps-dl">{t.podcasts.autoDownload}</Label>
 						<Switch id="ps-dl" bind:checked={setting.auto_download} />
+					</div>
+
+					<div class="flex items-center justify-between gap-4 py-3.5">
+						<Label for="ps-keep">{t.podcasts.keepLatest}</Label>
+						<Input
+							id="ps-keep"
+							type="number"
+							min="1"
+							max="50"
+							class="w-24 font-mono tabular-nums"
+							bind:value={setting.keep_latest}
+						/>
+					</div>
+
+					<div class="flex items-center justify-between gap-4 py-3.5">
+						<Label for="ps-min">{t.podcasts.minDuration}</Label>
+						<Input
+							id="ps-min"
+							type="number"
+							min="0"
+							class="w-28 font-mono tabular-nums"
+							bind:value={setting.min_duration_seconds}
+						/>
+					</div>
+
+					<div class="flex items-center justify-between gap-4 py-3.5">
+						<Label for="ps-max">{t.podcasts.maxDuration}</Label>
+						<Input
+							id="ps-max"
+							type="number"
+							min="0"
+							class="w-28 font-mono tabular-nums"
+							bind:value={setting.max_duration_seconds}
+						/>
+					</div>
+
+					<div class="flex items-center justify-between gap-4 py-3.5">
+						<Label for="ps-clean">{t.podcasts.autoCleanupDays}</Label>
+						<Input
+							id="ps-clean"
+							type="number"
+							min="0"
+							class="w-24 font-mono tabular-nums"
+							bind:value={setting.auto_cleanup_days}
+						/>
+					</div>
+
+					<div class="flex flex-col gap-2 py-3.5">
+						<Label for="ps-exclude">{t.podcasts.excludeKeywords}</Label>
+						<Input
+							id="ps-exclude"
+							placeholder={t.podcasts.excludeKeywordsPlaceholder}
+							bind:value={setting.exclude_keywords}
+						/>
 					</div>
 
 					<div class="flex items-center gap-3 py-4">

@@ -38,7 +38,8 @@ export const ru: Messages = {
 		signIn: 'Войти',
 		signOut: 'Выйти',
 		signedInAs: 'Вы вошли как',
-		notSignedIn: 'Не выполнен вход'
+		notSignedIn: 'Не выполнен вход',
+		mfaCode: 'Код подтверждения',
 	},
 	home: {
 		subtitle: 'Самостоятельно размещаемый сервер подкастов',
@@ -117,7 +118,13 @@ export const ru: Messages = {
 		unfavorite: 'Убрать из избранного',
 		favorites: 'Избранное',
 		showMore: 'Показать ещё',
-		showLess: 'Свернуть'
+		showLess: 'Свернуть',
+		minDuration: 'Мин. длительность (сек)',
+		maxDuration: 'Макс. длительность (сек)',
+		excludeKeywords: 'Исключаемые слова',
+		excludeKeywordsPlaceholder: 'через запятую',
+		autoCleanupDays: 'Автоочистка (дни)',
+		keepLatest: 'Хранить последних',
 	},
 	episode: {
 		backToShow: 'Назад к подкасту',
@@ -166,7 +173,13 @@ export const ru: Messages = {
 		namePlaceholder: 'Название нового плейлиста',
 		create: 'Создать',
 		enqueueAll: 'Все в очередь',
-		empty: 'Плейлистов пока нет'
+		empty: 'Плейлистов пока нет',
+		savedTitle: 'Сохранённые поиски',
+		savedEmpty: 'Сохранённых поисков пока нет',
+		queueSaved: 'Добавить результаты в очередь',
+		saveSearch: 'Сохранить поиск',
+		searchNamePlaceholder: 'Название поиска…',
+		savedSearchSaved: 'Сохранено',
 	},
 	stats: {
 		title: 'Статистика',
@@ -307,6 +320,22 @@ export const ru: Messages = {
 		transcriptionLocalModel: 'Путь к локальной модели (whisper.cpp ggml)',
 		testTranscription: 'Проверить настройки',
 		transcriptionTestSucceeded: 'Настройки транскрипции корректны',
+		accentCustom: 'Свой цвет',
+		skipAds: 'Пропускать рекламные блоки',
+		downloadedFeed: 'RSS скачанных выпусков',
+		downloadedFeedDescription: 'Создайте личную ленту скачанных выпусков с отдельным токеном',
+		generateFeedUrl: 'Создать URL ленты',
+		mfa: 'Двухфакторная аутентификация',
+		mfaDescription: 'Защитите вход с помощью TOTP-приложения и кодов восстановления',
+		mfaEnable: 'Включить MFA',
+		mfaDisable: 'Отключить MFA',
+		mfaCode: '6-значный код',
+		mfaRecoveryCodes: 'Коды восстановления (показываются один раз)',
+		mfaSecret: 'Секрет настройки',
+		mfaScanHint: 'Добавьте этот секрет в приложение-аутентификатор',
+		mfaEnabled: 'MFA включена',
+		mfaNotEnabled: 'MFA не включена',
+		mfaDisablePassword: 'Подтвердите пароль для отключения',
 	},
 	player: {
 		ready: 'Плеер готов',
@@ -366,6 +395,8 @@ export const ru: Messages = {
 		TRANSCRIPTION_NOT_CONFIGURED: 'Транскрипция не настроена',
 		TRANSCRIPTION_FAILED: 'Не удалось выполнить транскрипцию',
 		TRANSCRIPT_FETCH_FAILED: 'Не удалось загрузить транскрипт',
-		NETWORK_ERROR: 'Ошибка сети'
+		NETWORK_ERROR: 'Ошибка сети',
+		MFA_REQUIRED: 'Требуется код подтверждения',
+		INVALID_MFA_CODE: 'Неверный код подтверждения'
 	}
 };

@@ -38,7 +38,8 @@ export const zhHans: Messages = {
 		signIn: '登录',
 		signOut: '退出登录',
 		signedInAs: '已登录',
-		notSignedIn: '未登录'
+		notSignedIn: '未登录',
+		mfaCode: '验证码',
 	},
 	home: {
 		subtitle: '自托管播客服务器',
@@ -117,7 +118,13 @@ export const zhHans: Messages = {
 		unfavorite: '取消收藏',
 		favorites: '收藏',
 		showMore: '展开全部',
-		showLess: '收起'
+		showLess: '收起',
+		minDuration: '最短时长（秒）',
+		maxDuration: '最长时长（秒）',
+		excludeKeywords: '排除关键词',
+		excludeKeywordsPlaceholder: '逗号分隔',
+		autoCleanupDays: '自动清理（天）',
+		keepLatest: '保留最新数量',
 	},
 	episode: {
 		backToShow: '返回节目页',
@@ -166,7 +173,13 @@ export const zhHans: Messages = {
 		namePlaceholder: '新播放列表名称',
 		create: '创建',
 		enqueueAll: '全部加入队列',
-		empty: '暂无播放列表'
+		empty: '暂无播放列表',
+		savedTitle: '已保存的搜索',
+		savedEmpty: '尚无保存的搜索',
+		queueSaved: '将结果加入队列',
+		saveSearch: '保存搜索',
+		searchNamePlaceholder: '搜索名称…',
+		savedSearchSaved: '已保存',
 	},
 	stats: {
 		title: '收听统计',
@@ -307,6 +320,22 @@ export const zhHans: Messages = {
 		transcriptionLocalModel: '本地模型路径（whisper.cpp ggml）',
 		testTranscription: '测试配置',
 		transcriptionTestSucceeded: '转写配置有效',
+		accentCustom: '自定义',
+		skipAds: '跳过广告片段',
+		downloadedFeed: '已下载单集 RSS',
+		downloadedFeedDescription: '使用专用令牌创建已下载单集的个人订阅源',
+		generateFeedUrl: '生成订阅源 URL',
+		mfa: '双因素认证',
+		mfaDescription: '使用TOTP验证器应用和恢复代码保护登录',
+		mfaEnable: '启用MFA',
+		mfaDisable: '停用MFA',
+		mfaCode: '6位验证码',
+		mfaRecoveryCodes: '恢复代码（仅显示一次）',
+		mfaSecret: '设置密钥',
+		mfaScanHint: '将此密钥添加到验证器应用',
+		mfaEnabled: 'MFA已启用',
+		mfaNotEnabled: 'MFA未启用',
+		mfaDisablePassword: '确认密码以停用',
 	},
 	player: {
 		ready: '播放器就绪',
@@ -366,6 +395,8 @@ export const zhHans: Messages = {
 		TRANSCRIPTION_NOT_CONFIGURED: '未配置文字转写',
 		TRANSCRIPTION_FAILED: '文字转写失败',
 		TRANSCRIPT_FETCH_FAILED: '无法加载文字稿',
-		NETWORK_ERROR: '网络错误'
+		NETWORK_ERROR: '网络错误',
+		MFA_REQUIRED: '需要验证码',
+		INVALID_MFA_CODE: '验证码无效'
 	}
 };
