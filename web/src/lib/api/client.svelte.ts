@@ -31,6 +31,7 @@ export interface Podcast {
 export interface Episode {
 	id: number;
 	podcast_id: number;
+	podcast_title?: string | null;
 	guid: string;
 	title: string;
 	description_plain: string | null;
@@ -39,6 +40,24 @@ export interface Episode {
 	duration_seconds: number | null;
 	image_url: string | null;
 	published_at: string | null;
+}
+
+export interface PodcastSearchResult {
+	id: number | null;
+	title: string;
+	author: string | null;
+	rss_url: string;
+	image_url: string | null;
+	genre: string | null;
+	country: string | null;
+	episode_count: number | null;
+}
+
+export interface PodcastSearchResponse {
+	results: PodcastSearchResult[];
+	page: number;
+	page_size: number;
+	has_more: boolean;
 }
 
 export interface QueueItemView {

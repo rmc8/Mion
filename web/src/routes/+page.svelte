@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import * as Card from '$lib/components/ui/card';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
@@ -13,7 +12,7 @@
 		setAuthToken,
 		type Episode,
 		type User
-	} from '$lib/api/client';
+	} from '$lib/api/client.svelte';
 	import { player, playEpisode } from '$lib/stores/player.svelte';
 	import { formatDuration } from '$lib/utils/format';
 	import PlayIcon from '@lucide/svelte/icons/play';
@@ -50,7 +49,7 @@
 
 		if (authStore.token) {
 			try {
-				episodes = await apiRequest<Episode[]>('/api/v1/episodes?limit=20');
+				episodes = await apiRequest<Episode[]>('/api/v1/episodes?limit=30');
 			} catch {
 				episodes = [];
 			}
@@ -77,7 +76,7 @@
 				setAuthToken(res.plaintext_key, res.user);
 			}
 			password = '';
-			episodes = await apiRequest<Episode[]>('/api/v1/episodes?limit=20');
+			episodes = await apiRequest<Episode[]>('/api/v1/episodes?limit=30');
 		} catch (err) {
 			authError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
 		} finally {
@@ -100,7 +99,7 @@
 </script>
 
 <div class="flex flex-col gap-8">
-	<div class="flex flex-wrap items-end justify-between gap-4">
+	<div class="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
 		<div class="flex flex-col gap-1">
 			<h1 class="text-2xl font-semibold tracking-tight">Mion</h1>
 			<p class="text-sm text-muted-foreground">{t.home.subtitle}</p>
@@ -117,83 +116,96 @@
 	</div>
 
 	{#if !authStore.token}
-		<Card.Root class="max-w-md">
-			<Card.Header>
-				<Card.Title>{needsSetup ? t.auth.setupTitle : t.auth.loginTitle}</Card.Title>
-				<Card.Description>
+		<section class="max-w-sm">
+			<div class="mb-4 flex flex-col gap-1">
+				<h2 class="text-lg font-medium">{needsSetup ? t.auth.setupTitle : t.auth.loginTitle}</h2>
+				<p class="text-sm text-muted-foreground">
 					{needsSetup ? t.auth.setupDescription : t.auth.loginDescription}
-				</Card.Description>
-			</Card.Header>
-			<Card.Content>
-				<form class="flex flex-col gap-4" onsubmit={handleSubmit}>
-					{#if needsSetup}
-						<div class="flex flex-col gap-1.5">
-							<Label for="setup-name">{t.auth.name}</Label>
-							<Input id="setup-name" bind:value={name} required />
-						</div>
-					{/if}
+				</p>
+			</div>
+
+			<form class="flex flex-col gap-4" onsubmit={handleSubmit}>
+				{#if needsSetup}
 					<div class="flex flex-col gap-1.5">
-						<Label for="auth-email">{t.auth.email}</Label>
-						<Input id="auth-email" type="email" bind:value={email} required />
+						<Label for="setup-name">{t.auth.name}</Label>
+						<Input id="setup-name" bind:value={name} required />
 					</div>
-					<div class="flex flex-col gap-1.5">
-						<Label for="auth-password">{t.auth.password}</Label>
-						<Input id="auth-password" type="password" bind:value={password} required />
-					</div>
-					{#if authError}
-						<p class="text-sm text-destructive">{authError}</p>
-					{/if}
-					<Button type="submit" disabled={submitting}>
-						{needsSetup ? t.auth.createAdmin : t.auth.signIn}
-					</Button>
-				</form>
-			</Card.Content>
-		</Card.Root>
+				{/if}
+				<div class="flex flex-col gap-1.5">
+					<Label for="auth-email">{t.auth.email}</Label>
+					<Input id="auth-email" type="email" bind:value={email} required />
+				</div>
+				<div class="flex flex-col gap-1.5">
+					<Label for="auth-password">{t.auth.password}</Label>
+					<Input id="auth-password" type="password" bind:value={password} required />
+				</div>
+				{#if authError}
+					<p class="text-sm text-destructive">{authError}</p>
+				{/if}
+				<Button type="submit" disabled={submitting}>
+					{needsSetup ? t.auth.createAdmin : t.auth.signIn}
+				</Button>
+			</form>
+		</section>
 	{:else}
-		<section class="flex flex-col gap-4">
-			<h2 class="text-base font-medium">{t.home.recentEpisodes}</h2>
+		<section class="flex flex-col gap-3">
+			<h2 class="text-sm font-medium text-muted-foreground">{t.home.recentEpisodes}</h2>
 
 			{#if episodes.length === 0}
-				<p class="text-sm text-muted-foreground">{t.home.noEpisodes}</p>
+				<p class="border-t border-border py-8 text-sm text-muted-foreground">{t.home.noEpisodes}</p>
 			{:else}
-				<div class="flex flex-col gap-2">
+				<ul class="divide-y divide-border border-y border-border">
 					{#each episodes as episode (episode.id)}
-						<Card.Root class="py-3">
-							<Card.Content class="flex items-center justify-between gap-4 px-4">
-								<div class="flex min-w-0 items-center gap-3">
-									<span
-										class="size-2 shrink-0 rounded-full {player.current?.id === episode.id
-											? 'bg-primary'
-											: 'bg-transparent'}"
-										aria-hidden="true"
-									></span>
-									<div class="flex min-w-0 flex-col">
+						<li class="flex items-center justify-between gap-4 py-3 transition-colors hover:bg-muted/40">
+							<div class="flex min-w-0 items-center gap-3">
+								{#if episode.image_url}
+									<img
+										src={episode.image_url}
+										alt=""
+										loading="lazy"
+										class="size-12 shrink-0 rounded-md object-cover"
+									/>
+								{:else}
+									<div class="size-12 shrink-0 rounded-md bg-secondary"></div>
+								{/if}
+
+								<div class="flex min-w-0 flex-col gap-0.5">
+									<div class="flex items-center gap-2">
+										{#if player.current?.id === episode.id}
+											<span class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
+										{/if}
 										<span class="truncate text-sm font-medium">{episode.title}</span>
+									</div>
+									<div class="flex items-center gap-2 text-xs text-muted-foreground">
+										{#if episode.podcast_title}
+											<span class="truncate">{episode.podcast_title}</span>
+										{/if}
 										{#if episode.duration_seconds}
-											<span class="font-mono text-xs text-muted-foreground tabular-nums">
+											<span class="shrink-0 font-mono tabular-nums">
 												{formatDuration(episode.duration_seconds)}
 											</span>
 										{/if}
 									</div>
 								</div>
-								<div class="flex shrink-0 items-center gap-1">
-									<Button size="sm" variant="secondary" onclick={() => playEpisode(episode)}>
-										<PlayIcon data-icon="inline-start" />
-										{t.common.play}
-									</Button>
-									<Button
-										size="icon-sm"
-										variant="ghost"
-										onclick={() => void enqueue(episode.id, 'play_next')}
-										aria-label={t.home.playNext}
-									>
-										<ListPlusIcon />
-									</Button>
-								</div>
-							</Card.Content>
-						</Card.Root>
+							</div>
+
+							<div class="flex shrink-0 items-center gap-1">
+								<Button size="sm" variant="ghost" onclick={() => playEpisode(episode)}>
+									<PlayIcon data-icon="inline-start" />
+									{t.common.play}
+								</Button>
+								<Button
+									size="icon-sm"
+									variant="ghost"
+									onclick={() => void enqueue(episode.id, 'play_next')}
+									aria-label={t.home.playNext}
+								>
+									<ListPlusIcon />
+								</Button>
+							</div>
+						</li>
 					{/each}
-				</div>
+				</ul>
 			{/if}
 		</section>
 	{/if}

@@ -1,4 +1,4 @@
-import { apiRequest, type Episode, type QueueResponse } from '$lib/api/client';
+import { apiRequest, type Episode, type QueueResponse } from '$lib/api/client.svelte';
 
 export const player = $state<{
 	current: Episode | null;

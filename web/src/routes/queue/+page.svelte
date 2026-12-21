@@ -4,7 +4,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Badge } from '$lib/components/ui/badge';
 	import { messages } from '$lib/i18n/index.svelte';
-	import { apiRequest, authStore, type QueueItemView, type QueueResponse } from '$lib/api/client';
+	import { apiRequest, authStore, type QueueItemView, type QueueResponse } from '$lib/api/client.svelte';
 	import { player, playEpisode } from '$lib/stores/player.svelte';
 	import { formatDuration, formatHumanDuration } from '$lib/utils/format';
 	import PlayIcon from '@lucide/svelte/icons/play';

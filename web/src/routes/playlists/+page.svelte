@@ -4,7 +4,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { messages } from '$lib/i18n/index.svelte';
-	import { apiRequest, authStore, type Playlist } from '$lib/api/client';
+	import { apiRequest, authStore, type Playlist } from '$lib/api/client.svelte';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import ListStartIcon from '@lucide/svelte/icons/list-start';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';

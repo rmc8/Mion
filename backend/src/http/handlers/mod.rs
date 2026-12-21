@@ -8,6 +8,7 @@ pub mod playlists;
 pub mod podcasts;
 pub mod progress;
 pub mod queue;
+pub mod search;
 pub mod setup;
 pub mod spa;
 pub mod stats;

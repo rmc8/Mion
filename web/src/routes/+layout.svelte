@@ -5,7 +5,8 @@
 	import { Separator } from '$lib/components/ui/separator';
 	import { Button } from '$lib/components/ui/button';
 	import { i18n, messages } from '$lib/i18n/index.svelte';
-	import { apiRequest, authStore, setAuthToken, type User } from '$lib/api/client';
+	import { applyTheme, themeState } from '$lib/theme.svelte';
+	import { apiRequest, authStore, setAuthToken, type User } from '$lib/api/client.svelte';
 	import {
 		attachAudio,
 		flushProgress,
@@ -22,6 +23,8 @@
 	import PauseIcon from '@lucide/svelte/icons/pause';
 	import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
 	import RotateCwIcon from '@lucide/svelte/icons/rotate-cw';
+	import SunIcon from '@lucide/svelte/icons/sun';
+	import MoonIcon from '@lucide/svelte/icons/moon';
 
 	let { children } = $props();
 	let audioEl = $state<HTMLAudioElement>();
@@ -45,6 +48,15 @@
 		const rates = [1, 1.25, 1.5, 2];
 		const idx = rates.indexOf(player.speed);
 		setSpeed(rates[(idx + 1) % rates.length]);
+	}
+
+	function toggleTheme() {
+		const currentlyDark =
+			themeState.mode === 'dark' ||
+			(themeState.mode === 'system' &&
+				typeof window !== 'undefined' &&
+				document.documentElement.classList.contains('dark'));
+		applyTheme(currentlyDark ? 'light' : 'dark');
 	}
 
 	onMount(() => {
@@ -86,18 +98,30 @@
 				<span>Mion</span>
 			</a>
 
-			<nav class="flex items-center gap-3 overflow-x-auto text-sm sm:gap-5">
-				{#each navItems as item (item.href)}
-					<a
-						class="whitespace-nowrap transition-colors {isActive(item.href)
-							? 'font-medium text-foreground'
-							: 'text-muted-foreground hover:text-foreground'}"
-						href={item.href}
-					>
-						{item.label}
-					</a>
-				{/each}
-			</nav>
+			<div class="flex min-w-0 items-center gap-3 sm:gap-5">
+				<nav class="flex items-center gap-3 overflow-x-auto text-sm sm:gap-5">
+					{#each navItems as item (item.href)}
+						<a
+							class="whitespace-nowrap transition-colors {isActive(item.href)
+								? 'font-medium text-foreground'
+								: 'text-muted-foreground hover:text-foreground'}"
+							href={item.href}
+						>
+							{item.label}
+						</a>
+					{/each}
+				</nav>
+
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					onclick={toggleTheme}
+					aria-label={t.settings.toggleTheme}
+				>
+					<SunIcon class="hidden dark:block" />
+					<MoonIcon class="block dark:hidden" />
+				</Button>
+			</div>
 		</div>
 		<Separator />
 	</header>
@@ -115,6 +139,9 @@
 						class="size-2 shrink-0 rounded-full {player.playing ? 'bg-primary' : 'bg-muted-foreground/40'}"
 						aria-hidden="true"
 					></span>
+					{#if player.current.image_url}
+						<img src={player.current.image_url} alt="" class="size-9 shrink-0 rounded object-cover" />
+					{/if}
 					<div class="flex min-w-0 flex-col">
 						<span class="truncate text-sm font-medium">{player.current.title}</span>
 						<span class="font-mono text-xs text-muted-foreground tabular-nums">
@@ -143,7 +170,12 @@
 					<Button variant="ghost" size="icon-sm" onclick={() => skipBy(-15)} aria-label="-15s">
 						<RotateCcwIcon />
 					</Button>
-					<Button variant="default" size="icon-sm" onclick={togglePlay} aria-label={player.playing ? t.common.pause : t.common.play}>
+					<Button
+						variant="default"
+						size="icon-sm"
+						onclick={togglePlay}
+						aria-label={player.playing ? t.common.pause : t.common.play}
+					>
 						{#if player.playing}
 							<PauseIcon />
 						{:else}

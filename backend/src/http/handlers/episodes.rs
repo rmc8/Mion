@@ -1,6 +1,9 @@
-use laravel::prelude::*;
+use std::collections::HashMap;
 
-use crate::models::{Episode, Subscription, User};
+use laravel::prelude::*;
+use serde_json::json;
+
+use crate::models::{Episode, Podcast, Subscription, User};
 use crate::support::api_error::ApiError;
 
 const DEFAULT_LIMIT: u64 = 50;
@@ -17,7 +20,7 @@ pub struct EpisodeQuery {
 pub async fn index(
     Authenticated(user): Authenticated<User>,
     Query(filters): Query<EpisodeQuery>,
-) -> laravel::Result<Json<Vec<Episode>>> {
+) -> laravel::Result<Json<Vec<serde_json::Value>>> {
     let subs = Subscription::query()
         .filter(Subscription::user_id.eq(user.id) & Subscription::deleted_at.is_null())
         .get()
@@ -36,7 +39,7 @@ pub async fn index(
     let offset = filters.offset.unwrap_or(0);
 
     let mut query = Episode::query()
-        .filter(Episode::podcast_id.is_in(allowed_ids))
+        .filter(Episode::podcast_id.is_in(allowed_ids.clone()))
         .order_by(Episode::published_at.desc())
         .order_by(Episode::id.desc());
 
@@ -45,7 +48,48 @@ pub async fn index(
     }
 
     let episodes = query.limit(limit).offset(offset).get().await?;
-    Ok(Json(episodes))
+    let podcasts: HashMap<u64, Podcast> = Podcast::query()
+        .filter(Podcast::id.is_in(allowed_ids))
+        .get()
+        .await?
+        .into_iter()
+        .map(|podcast| (podcast.id, podcast))
+        .collect();
+
+    let payload = episodes
+        .into_iter()
+        .map(|episode| {
+            let podcast = podcasts.get(&episode.podcast_id);
+            let artwork = episode
+                .image_url
+                .as_deref()
+                .or_else(|| podcast.and_then(|p| p.image_url.as_deref()));
+
+            json!({
+                "id": episode.id,
+                "podcast_id": episode.podcast_id,
+                "podcast_title": podcast.map(|p| p.title.as_str()),
+                "guid": episode.guid,
+                "title": episode.title,
+                "description": episode.description,
+                "description_plain": episode.description_plain,
+                "audio_url": episode.audio_url,
+                "media_type": episode.media_type,
+                "file_size_bytes": episode.file_size_bytes,
+                "duration_seconds": episode.duration_seconds,
+                "episode_number": episode.episode_number,
+                "season_number": episode.season_number,
+                "image_url": artwork,
+                "chapters_url": episode.chapters_url,
+                "chapters_type": episode.chapters_type,
+                "published_at": episode.published_at,
+                "created_at": episode.created_at,
+                "updated_at": episode.updated_at,
+            })
+        })
+        .collect();
+
+    Ok(Json(payload))
 }
 
 pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<u64>) -> laravel::Result<Response> {

@@ -4,7 +4,7 @@ use serde_json::json;
 
 use crate::http::guards::ApiKeyGuard;
 use crate::http::handlers::{
-    api_keys, auth, episodes, invites, media, playlists, podcasts, progress, queue, setup, stats,
+    api_keys, auth, episodes, invites, media, playlists, podcasts, progress, queue, search, setup, stats,
 };
 use crate::support::api_error::ApiError;
 
@@ -26,6 +26,7 @@ pub fn routes(route: &mut Router) {
         route.post("/invites", invites::store);
 
         route.get("/podcasts", podcasts::index);
+        route.get("/podcasts/search", search::index);
         route.post("/podcasts", podcasts::store);
         route.get("/podcasts/{id}", podcasts::show);
         route.patch("/podcasts/{id}/settings", podcasts::update_settings);

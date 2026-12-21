@@ -1,0 +1,12 @@
+.git
+.gitignore
+**/target
+**/node_modules
+**/.svelte-kit
+**/build
+**/.env
+data
+backend/storage/app/media
+backend/storage/app/*.sqlite*
+mion-docs
+ref
