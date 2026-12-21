@@ -111,6 +111,8 @@
 							<img
 								src={result.image_url}
 								alt=""
+								loading="lazy"
+								decoding="async"
 								class="size-16 shrink-0 rounded-md object-cover"
 							/>
 						{:else}

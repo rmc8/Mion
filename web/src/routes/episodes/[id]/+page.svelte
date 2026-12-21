@@ -418,7 +418,7 @@
 			{:else if transcript && transcript.segments.length > 0}
 				<div class="flex flex-col divide-y divide-border border-y border-border">
 					{#each transcript.segments as segment, index (index)}
-						<div class="flex items-start gap-3 py-3">
+						<div class="flex items-start gap-3 py-3 [content-visibility:auto] [contain-intrinsic-size:auto_3.5rem]">
 							<button
 								type="button"
 								onclick={() => episode && seekEpisodeTo(episode, segment.start_time)}

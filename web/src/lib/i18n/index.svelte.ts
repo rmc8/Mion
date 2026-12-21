@@ -1,14 +1,4 @@
 import { en, type Messages } from './messages/en';
-import { ja } from './messages/ja';
-import { de } from './messages/de';
-import { zhHans } from './messages/zh-Hans';
-import { fr } from './messages/fr';
-import { es } from './messages/es';
-import { ko } from './messages/ko';
-import { ptBR } from './messages/pt-BR';
-import { zhHant } from './messages/zh-Hant';
-import { it } from './messages/it';
-import { ru } from './messages/ru';
 
 export type Locale =
 	| 'ja'
@@ -38,22 +28,27 @@ export const LOCALES: readonly { code: Locale; label: string }[] = [
 ];
 
 const STORAGE_KEY = 'mion-locale';
-const DICTIONARIES: Record<Locale, Messages> = {
-	ja,
-	en,
-	de,
-	'zh-Hans': zhHans,
-	'zh-Hant': zhHant,
-	fr,
-	es,
-	ko,
-	'pt-BR': ptBR,
-	it,
-	ru
+
+const LOADERS: Record<Locale, () => Promise<Messages>> = {
+	en: async () => en,
+	ja: async () => (await import('./messages/ja')).ja,
+	de: async () => (await import('./messages/de')).de,
+	'zh-Hans': async () => (await import('./messages/zh-Hans')).zhHans,
+	'zh-Hant': async () => (await import('./messages/zh-Hant')).zhHant,
+	fr: async () => (await import('./messages/fr')).fr,
+	es: async () => (await import('./messages/es')).es,
+	ko: async () => (await import('./messages/ko')).ko,
+	'pt-BR': async () => (await import('./messages/pt-BR')).ptBR,
+	it: async () => (await import('./messages/it')).it,
+	ru: async () => (await import('./messages/ru')).ru
 };
 
+const loaded = $state<Partial<Record<Locale, Messages>>>({ en });
+const pending = new Map<Locale, Promise<void>>();
+let localeRequest = 0;
+
 function isLocale(value: string | null): value is Locale {
-	return value !== null && value in DICTIONARIES;
+	return value !== null && Object.prototype.hasOwnProperty.call(LOADERS, value);
 }
 
 function detectInitialLocale(): Locale {
@@ -88,7 +83,31 @@ if (typeof document !== 'undefined') {
 	document.documentElement.lang = i18n.locale;
 }
 
-export function setLocale(next: Locale) {
+export async function ensureLocale(locale: Locale): Promise<void> {
+	if (loaded[locale]) return;
+	let promise = pending.get(locale);
+	if (!promise) {
+		promise = LOADERS[locale]()
+			.then((dictionary) => {
+				loaded[locale] = dictionary;
+			})
+			.finally(() => {
+				pending.delete(locale);
+			});
+		pending.set(locale, promise);
+	}
+	await promise;
+}
+
+export async function setLocale(next: Locale) {
+	if (!isLocale(next)) return;
+	const request = ++localeRequest;
+	try {
+		await ensureLocale(next);
+	} catch {
+		return;
+	}
+	if (request !== localeRequest) return;
 	i18n.locale = next;
 	if (typeof document !== 'undefined') {
 		document.documentElement.lang = next;
@@ -101,7 +120,7 @@ export function setLocale(next: Locale) {
 }
 
 export function messages(): Messages {
-	return DICTIONARIES[i18n.locale];
+	return loaded[i18n.locale] ?? en;
 }
 
 export function translateError(code?: string): string {

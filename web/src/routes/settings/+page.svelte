@@ -503,7 +503,7 @@
 							<Select.Root
 								type="single"
 								value={i18n.locale}
-								onValueChange={(value) => setLocale(value as Locale)}
+								onValueChange={(value) => void setLocale(value as Locale)}
 							>
 								<Select.Trigger class="w-44" aria-label={t.settings.language}>
 									{currentLocaleLabel}
