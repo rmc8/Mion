@@ -20,4 +20,5 @@ pub mod setup;
 pub mod spa;
 pub mod stats;
 pub mod tags;
+pub mod transcripts;
 pub mod users;

@@ -488,10 +488,20 @@ async fn upsert_episodes(podcast_id: u64, feed: &ParsedFeed) -> laravel::Result<
 }
 
 async fn insert_episode_if_missing(podcast_id: u64, ep: &ParsedEpisode) -> laravel::Result<bool> {
-    let exists = Episode::first_where(Episode::podcast_id.eq(podcast_id) & Episode::guid.eq(&ep.guid))
-        .await?
-        .is_some();
-    if exists {
+    if let Some(mut existing) =
+        Episode::first_where(Episode::podcast_id.eq(podcast_id) & Episode::guid.eq(&ep.guid)).await?
+    {
+        let transcript_changed = existing.transcript_url.as_deref() != ep.transcript_url.as_deref()
+            || existing.transcript_type.as_deref() != ep.transcript_type.as_deref()
+            || existing.transcript_language.as_deref() != ep.transcript_language.as_deref();
+        if transcript_changed {
+            update!(existing {
+                transcript_url: ep.transcript_url.as_deref(),
+                transcript_type: ep.transcript_type.as_deref(),
+                transcript_language: ep.transcript_language.as_deref(),
+            })
+            .await?;
+        }
         return Ok(false);
     }
 
@@ -506,6 +516,9 @@ async fn insert_episode_if_missing(podcast_id: u64, ep: &ParsedEpisode) -> larav
         file_size_bytes: ep.file_size_bytes,
         duration_seconds: ep.duration_seconds,
         image_url: ep.image_url.as_deref(),
+        transcript_url: ep.transcript_url.as_deref(),
+        transcript_type: ep.transcript_type.as_deref(),
+        transcript_language: ep.transcript_language.as_deref(),
         published_at: ep.published_at,
     })
     .await?;

@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::time::Duration;
 
 use feed_rs::model::{Entry, Feed};
@@ -64,6 +65,16 @@ pub struct ParsedEpisode {
     pub duration_seconds: Option<i64>,
     pub image_url: Option<String>,
     pub published_at: Option<Timestamp>,
+    pub transcript_url: Option<String>,
+    pub transcript_type: Option<String>,
+    pub transcript_language: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+struct TranscriptMeta {
+    url: String,
+    media_type: Option<String>,
+    language: Option<String>,
 }
 
 #[derive(Debug)]
@@ -195,7 +206,150 @@ async fn read_limited_body(response: reqwest::Response) -> Result<Vec<u8>, FeedE
 /// Returns `FeedError::Parse` if `feed-rs` rejects the XML.
 pub fn parse_feed_bytes(bytes: &[u8]) -> Result<ParsedFeed, FeedError> {
     let feed = parser::parse(bytes).map_err(|err| FeedError::Parse(err.to_string()))?;
-    Ok(normalize_feed(feed))
+    let mut parsed = normalize_feed(feed);
+    let transcripts = extract_transcript_map(bytes);
+    if !transcripts.is_empty() {
+        for episode in &mut parsed.episodes {
+            if let Some(meta) = transcripts.get(&episode.guid) {
+                episode.transcript_url = Some(meta.url.clone());
+                episode.transcript_type = meta.media_type.clone();
+                episode.transcript_language = meta.language.clone();
+            }
+        }
+    }
+    Ok(parsed)
+}
+
+/// Extracts Podcasting 2.0 `<podcast:transcript>` elements keyed by the item's `<guid>`/`<id>`.
+///
+/// `feed-rs` does not expose the podcast namespace, so this runs a lightweight XML pass over the
+/// same bytes. Items without a guid are skipped because they cannot be matched reliably.
+fn extract_transcript_map(bytes: &[u8]) -> HashMap<String, TranscriptMeta> {
+    use quick_xml::Reader;
+    use quick_xml::events::Event;
+
+    let mut reader = Reader::from_reader(bytes);
+    let mut buf = Vec::new();
+    let mut map = HashMap::new();
+
+    let mut in_item = false;
+    let mut guid: Option<String> = None;
+    let mut capture_guid = false;
+    let mut candidates: Vec<TranscriptMeta> = Vec::new();
+
+    loop {
+        match reader.read_event_into(&mut buf) {
+            Ok(Event::Eof) | Err(_) => break,
+            Ok(Event::Start(e)) => {
+                let name = e.local_name();
+                match name.as_ref() {
+                    b"item" | b"entry" => {
+                        in_item = true;
+                        guid = None;
+                        candidates.clear();
+                    }
+                    b"guid" | b"id" if in_item => capture_guid = true,
+                    b"transcript" if in_item => {
+                        if let Some(meta) = transcript_meta(&e, reader.decoder()) {
+                            candidates.push(meta);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            Ok(Event::Empty(e)) => {
+                if in_item
+                    && e.local_name().as_ref() == b"transcript"
+                    && let Some(meta) = transcript_meta(&e, reader.decoder())
+                {
+                    candidates.push(meta);
+                }
+            }
+            Ok(Event::Text(e)) if capture_guid => {
+                if let Ok(text) = e.unescape() {
+                    let trimmed = text.trim();
+                    if !trimmed.is_empty() {
+                        guid.get_or_insert_with(String::new).push_str(trimmed);
+                    }
+                }
+            }
+            Ok(Event::CData(e)) if capture_guid => {
+                let raw = e.into_inner();
+                let text = String::from_utf8_lossy(&raw);
+                let trimmed = text.trim();
+                if !trimmed.is_empty() {
+                    guid.get_or_insert_with(String::new).push_str(trimmed);
+                }
+            }
+            Ok(Event::End(e)) => match e.local_name().as_ref() {
+                b"guid" | b"id" => capture_guid = false,
+                b"item" | b"entry" => {
+                    in_item = false;
+                    capture_guid = false;
+                    if let Some(key) = guid.take() {
+                        let key = key.trim().to_string();
+                        if !key.is_empty()
+                            && let Some(meta) = pick_transcript(std::mem::take(&mut candidates))
+                        {
+                            map.insert(key, meta);
+                        }
+                    }
+                    candidates.clear();
+                }
+                _ => {}
+            },
+            _ => {}
+        }
+        buf.clear();
+    }
+
+    map
+}
+
+fn transcript_meta(e: &quick_xml::events::BytesStart<'_>, decoder: quick_xml::Decoder) -> Option<TranscriptMeta> {
+    let mut url = None;
+    let mut media_type = None;
+    let mut language = None;
+    for attr in e.attributes().flatten() {
+        let Ok(value) = attr.decode_and_unescape_value(decoder) else {
+            continue;
+        };
+        let value = value.trim();
+        if value.is_empty() {
+            continue;
+        }
+        match attr.key.local_name().as_ref() {
+            b"url" => url = Some(value.to_string()),
+            b"type" => media_type = Some(value.to_string()),
+            b"language" => language = Some(value.to_string()),
+            _ => {}
+        }
+    }
+    let url = url?;
+    if Url::parse(&url).is_err() {
+        return None;
+    }
+    Some(TranscriptMeta {
+        url,
+        media_type,
+        language,
+    })
+}
+
+fn pick_transcript(candidates: Vec<TranscriptMeta>) -> Option<TranscriptMeta> {
+    let score = |meta: &TranscriptMeta| -> u8 {
+        let raw = meta.media_type.clone().unwrap_or_default().to_ascii_lowercase();
+        let hint = raw.split(';').next().unwrap_or("").trim();
+        match hint {
+            "application/json" => 0,
+            "text/vtt" => 1,
+            "application/x-subrip" | "application/srt" | "text/srt" => 2,
+            "text/plain" => 3,
+            "" => 4,
+            _ => 8,
+        }
+    };
+    candidates.into_iter().min_by_key(|meta| score(meta))
 }
 
 fn normalize_feed(feed: Feed) -> ParsedFeed {
@@ -294,6 +448,9 @@ fn normalize_entry(entry: Entry) -> Option<ParsedEpisode> {
         duration_seconds,
         image_url,
         published_at,
+        transcript_url: None,
+        transcript_type: None,
+        transcript_language: None,
     })
 }
 
@@ -479,6 +636,32 @@ mod tests {
         assert_eq!(parse_duration_seconds("01:02:03"), Some(3723));
         assert_eq!(parse_duration_seconds("-5"), None);
         assert_eq!(parse_duration_seconds(""), None);
+    }
+
+    #[test]
+    fn parse_feed_bytes_should_extract_podcast_transcript_metadata() {
+        let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0" xmlns:podcast="https://podcastindex.org/namespace/1.0">
+          <channel>
+            <title>Transcript Show</title>
+            <item>
+              <guid>ep-1</guid>
+              <title>Episode 1</title>
+              <enclosure url="https://cdn.example.com/ep1.mp3" type="audio/mpeg" />
+              <podcast:transcript url="https://cdn.example.com/ep1.vtt" type="text/vtt" language="ja" />
+              <podcast:transcript url="https://cdn.example.com/ep1.json" type="application/json" language="ja" />
+            </item>
+          </channel>
+        </rss>"#;
+
+        let feed = parse_feed_bytes(xml.as_bytes()).expect("valid rss should parse");
+        assert_eq!(feed.episodes.len(), 1);
+        assert_eq!(
+            feed.episodes[0].transcript_url.as_deref(),
+            Some("https://cdn.example.com/ep1.json")
+        );
+        assert_eq!(feed.episodes[0].transcript_type.as_deref(), Some("application/json"));
+        assert_eq!(feed.episodes[0].transcript_language.as_deref(), Some("ja"));
     }
 
     #[test]

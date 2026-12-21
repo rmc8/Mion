@@ -1,6 +1,7 @@
 mod api_key;
 mod episode;
 mod episode_file;
+mod episode_transcript;
 mod favorite_episode;
 mod favorite_podcast;
 mod gpodder_device;
@@ -20,6 +21,7 @@ mod user;
 pub use api_key::ApiKey;
 pub use episode::Episode;
 pub use episode_file::EpisodeFile;
+pub use episode_transcript::EpisodeTranscript;
 pub use favorite_episode::FavoriteEpisode;
 pub use favorite_podcast::FavoritePodcast;
 pub use gpodder_device::GpodderDevice;

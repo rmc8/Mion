@@ -8,7 +8,8 @@ export const fr: Messages = {
 		queue: 'File',
 		playlists: 'Playlists',
 		stats: 'Stats',
-		settings: 'Paramètres'
+		settings: 'Paramètres',
+		search: 'Rechercher'
 	},
 	common: {
 		loading: 'Chargement…',
@@ -141,7 +142,12 @@ export const fr: Messages = {
 		markCompleted: 'Marquer comme écouté',
 		markUnplayed: 'Marquer comme non lu',
 		resume: 'Reprendre',
-		remainingPrefix: 'restant'
+		remainingPrefix: 'restant',
+		transcript: 'Transcription',
+		transcribe: 'Transcrire',
+		transcribing: 'Transcription…',
+		noTranscript: 'Aucune transcription disponible',
+		transcriptReadyToast: 'Transcription créée'
 	},
 	queue: {
 		title: 'File de lecture',
@@ -280,6 +286,20 @@ export const fr: Messages = {
 		podcastsEpisodes: 'Podcasts / Épisodes',
 		failedFeeds: 'Flux en échec',
 		apiMcp: 'API & MCP',
+		transcription: 'Transcription (STT)',
+		transcriptionProvider: 'Fournisseur de transcription',
+		transcriptionDisabled: 'Désactivé',
+		transcriptionApiKey: 'Clé API',
+		transcriptionApiKeyPlaceholder: 'Saisir la clé API',
+		transcriptionApiKeySet: 'Clé API définie (laisser vide pour la conserver)',
+		transcriptionClearKey: 'Supprimer la clé',
+		transcriptionBaseUrl: 'URL de base (facultatif)',
+		transcriptionModel: 'Modèle (facultatif)',
+		transcriptionLanguage: 'Code de langue (facultatif)',
+		transcriptionLocalBinary: 'Binaire local (whisper-cli)',
+		transcriptionLocalModel: 'Chemin du modèle local (whisper.cpp ggml)',
+		testTranscription: 'Tester la configuration',
+		transcriptionTestSucceeded: 'La configuration de transcription est valide',
 	},
 	player: {
 		ready: 'Lecteur prêt',
@@ -306,6 +326,16 @@ export const fr: Messages = {
 		offlineSource: 'Lecture hors ligne',
 		shortcutsHint: 'Space/K lecture, ←/→ -15/+30s, M muet, [ / ] vitesse'
 	},
+	search: {
+		title: 'Recherche dans les transcriptions',
+		subtitle: 'Rechercher les paroles dans les épisodes',
+		placeholder: 'Rechercher dans les transcriptions…',
+		button: 'Rechercher',
+		searching: 'Recherche…',
+		empty: 'Aucun passage de transcription correspondant',
+		prompt: 'Saisissez un mot ou une phrase à rechercher',
+		resultsCount: 'résultats'
+	},
 	errors: {
 		UNAUTHORIZED: 'Authentification requise',
 		FORBIDDEN: 'Action non autorisée',
@@ -319,6 +349,9 @@ export const fr: Messages = {
 		DOWNLOAD_REJECTED: 'Téléchargement refusé',
 		SEARCH_FAILED: 'Échec de la recherche',
 		CHARTS_FAILED: 'Impossible de charger les classements',
+		TRANSCRIPTION_NOT_CONFIGURED: "La transcription n'est pas configurée",
+		TRANSCRIPTION_FAILED: 'La transcription a échoué',
+		TRANSCRIPT_FETCH_FAILED: 'Impossible de charger la transcription',
 		NETWORK_ERROR: 'Erreur réseau'
 	}
 };

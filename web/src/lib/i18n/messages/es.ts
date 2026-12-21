@@ -8,7 +8,8 @@ export const es: Messages = {
 		queue: 'Cola',
 		playlists: 'Listas',
 		stats: 'Estadísticas',
-		settings: 'Ajustes'
+		settings: 'Ajustes',
+		search: 'Buscar'
 	},
 	common: {
 		loading: 'Cargando…',
@@ -141,7 +142,12 @@ export const es: Messages = {
 		markCompleted: 'Marcar como escuchado',
 		markUnplayed: 'Marcar como no escuchado',
 		resume: 'Reanudar',
-		remainingPrefix: 'restante'
+		remainingPrefix: 'restante',
+		transcript: 'Transcripción',
+		transcribe: 'Transcribir',
+		transcribing: 'Transcribiendo…',
+		noTranscript: 'No hay transcripción disponible',
+		transcriptReadyToast: 'Transcripción creada'
 	},
 	queue: {
 		title: 'Cola',
@@ -280,6 +286,20 @@ export const es: Messages = {
 		podcastsEpisodes: 'Podcasts / Episodios',
 		failedFeeds: 'Feeds fallidos',
 		apiMcp: 'API & MCP',
+		transcription: 'Transcripción (STT)',
+		transcriptionProvider: 'Proveedor de transcripción',
+		transcriptionDisabled: 'Desactivado',
+		transcriptionApiKey: 'Clave API',
+		transcriptionApiKeyPlaceholder: 'Introduce la clave API',
+		transcriptionApiKeySet: 'La clave API está configurada (déjala vacía para conservarla)',
+		transcriptionClearKey: 'Eliminar clave',
+		transcriptionBaseUrl: 'URL base (opcional)',
+		transcriptionModel: 'Modelo (opcional)',
+		transcriptionLanguage: 'Código de idioma (opcional)',
+		transcriptionLocalBinary: 'Binario local (whisper-cli)',
+		transcriptionLocalModel: 'Ruta del modelo local (whisper.cpp ggml)',
+		testTranscription: 'Probar configuración',
+		transcriptionTestSucceeded: 'La configuración de transcripción es válida',
 	},
 	player: {
 		ready: 'Reproductor listo',
@@ -306,6 +326,16 @@ export const es: Messages = {
 		offlineSource: 'Sin conexión',
 		shortcutsHint: 'Space/K reproducir, ←/→ -15/+30s, M silencio, [ / ] velocidad'
 	},
+	search: {
+		title: 'Búsqueda en transcripciones',
+		subtitle: 'Busca palabras habladas en los episodios',
+		placeholder: 'Buscar en transcripciones…',
+		button: 'Buscar',
+		searching: 'Buscando…',
+		empty: 'No hay fragmentos de transcripción coincidentes',
+		prompt: 'Introduce una palabra o frase para buscar',
+		resultsCount: 'resultados'
+	},
 	errors: {
 		UNAUTHORIZED: 'Autenticación requerida',
 		FORBIDDEN: 'Sin permiso para esta acción',
@@ -319,6 +349,9 @@ export const es: Messages = {
 		DOWNLOAD_REJECTED: 'Descarga rechazada',
 		SEARCH_FAILED: 'Error al buscar podcasts',
 		CHARTS_FAILED: 'No se pudieron cargar los rankings',
+		TRANSCRIPTION_NOT_CONFIGURED: 'La transcripción no está configurada',
+		TRANSCRIPTION_FAILED: 'La transcripción falló',
+		TRANSCRIPT_FETCH_FAILED: 'No se pudo cargar la transcripción',
 		NETWORK_ERROR: 'Error de red'
 	}
 };

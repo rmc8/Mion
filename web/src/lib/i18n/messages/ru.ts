@@ -8,7 +8,8 @@ export const ru: Messages = {
 		queue: 'Очередь',
 		playlists: 'Плейлисты',
 		stats: 'Статистика',
-		settings: 'Настройки'
+		settings: 'Настройки',
+		search: 'Поиск'
 	},
 	common: {
 		loading: 'Загрузка…',
@@ -141,7 +142,12 @@ export const ru: Messages = {
 		markCompleted: 'Отметить прослушанным',
 		markUnplayed: 'Отметить непрослушанным',
 		resume: 'Продолжить',
-		remainingPrefix: 'осталось'
+		remainingPrefix: 'осталось',
+		transcript: 'Транскрипт',
+		transcribe: 'Расшифровать',
+		transcribing: 'Расшифровка…',
+		noTranscript: 'Транскрипт недоступен',
+		transcriptReadyToast: 'Транскрипт создан'
 	},
 	queue: {
 		title: 'Очередь',
@@ -280,6 +286,20 @@ export const ru: Messages = {
 		podcastsEpisodes: 'Подкасты / Эпизоды',
 		failedFeeds: 'Неудачные ленты',
 		apiMcp: 'API & MCP',
+		transcription: 'Транскрипция (STT)',
+		transcriptionProvider: 'Провайдер транскрипции',
+		transcriptionDisabled: 'Отключено',
+		transcriptionApiKey: 'API-ключ',
+		transcriptionApiKeyPlaceholder: 'Введите API-ключ',
+		transcriptionApiKeySet: 'API-ключ задан (оставьте пустым, чтобы сохранить)',
+		transcriptionClearKey: 'Удалить ключ',
+		transcriptionBaseUrl: 'Базовый URL (необязательно)',
+		transcriptionModel: 'Модель (необязательно)',
+		transcriptionLanguage: 'Код языка (необязательно)',
+		transcriptionLocalBinary: 'Локальный бинарник (whisper-cli)',
+		transcriptionLocalModel: 'Путь к локальной модели (whisper.cpp ggml)',
+		testTranscription: 'Проверить настройки',
+		transcriptionTestSucceeded: 'Настройки транскрипции корректны',
 	},
 	player: {
 		ready: 'Плеер готов',
@@ -306,6 +326,16 @@ export const ru: Messages = {
 		offlineSource: 'Офлайн-воспроизведение',
 		shortcutsHint: 'Space/K пауза, ←/→ -15/+30с, M без звука, [ / ] скорость'
 	},
+	search: {
+		title: 'Поиск по транскриптам',
+		subtitle: 'Поиск по произнесённым словам в выпусках',
+		placeholder: 'Поиск по транскриптам…',
+		button: 'Найти',
+		searching: 'Поиск…',
+		empty: 'Подходящих фрагментов транскрипта нет',
+		prompt: 'Введите слово или фразу для поиска',
+		resultsCount: 'результатов'
+	},
 	errors: {
 		UNAUTHORIZED: 'Требуется авторизация',
 		FORBIDDEN: 'Недостаточно прав для этого действия',
@@ -319,6 +349,9 @@ export const ru: Messages = {
 		DOWNLOAD_REJECTED: 'Загрузка отклонена',
 		SEARCH_FAILED: 'Ошибка поиска подкастов',
 		CHARTS_FAILED: 'Не удалось загрузить чарты',
+		TRANSCRIPTION_NOT_CONFIGURED: 'Транскрипция не настроена',
+		TRANSCRIPTION_FAILED: 'Не удалось выполнить транскрипцию',
+		TRANSCRIPT_FETCH_FAILED: 'Не удалось загрузить транскрипт',
 		NETWORK_ERROR: 'Ошибка сети'
 	}
 };

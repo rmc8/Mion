@@ -8,7 +8,8 @@ export const it: Messages = {
 		queue: 'Coda',
 		playlists: 'Playlist',
 		stats: 'Statistiche',
-		settings: 'Impostazioni'
+		settings: 'Impostazioni',
+		search: 'Cerca'
 	},
 	common: {
 		loading: 'Caricamento…',
@@ -141,7 +142,12 @@ export const it: Messages = {
 		markCompleted: 'Segna come ascoltato',
 		markUnplayed: 'Segna come non ascoltato',
 		resume: 'Riprendi',
-		remainingPrefix: 'rimanenti'
+		remainingPrefix: 'rimanenti',
+		transcript: 'Trascrizione',
+		transcribe: 'Trascrivi',
+		transcribing: 'Trascrizione…',
+		noTranscript: 'Nessuna trascrizione disponibile',
+		transcriptReadyToast: 'Trascrizione creata'
 	},
 	queue: {
 		title: 'Coda',
@@ -280,6 +286,20 @@ export const it: Messages = {
 		podcastsEpisodes: 'Podcast / Episodi',
 		failedFeeds: 'Feed non riusciti',
 		apiMcp: 'API & MCP',
+		transcription: 'Trascrizione (STT)',
+		transcriptionProvider: 'Fornitore di trascrizione',
+		transcriptionDisabled: 'Disattivato',
+		transcriptionApiKey: 'Chiave API',
+		transcriptionApiKeyPlaceholder: 'Inserisci la chiave API',
+		transcriptionApiKeySet: 'Chiave API impostata (lascia vuoto per mantenerla)',
+		transcriptionClearKey: 'Rimuovi chiave',
+		transcriptionBaseUrl: 'URL di base (facoltativo)',
+		transcriptionModel: 'Modello (facoltativo)',
+		transcriptionLanguage: 'Codice lingua (facoltativo)',
+		transcriptionLocalBinary: 'Eseguibile locale (whisper-cli)',
+		transcriptionLocalModel: 'Percorso modello locale (whisper.cpp ggml)',
+		testTranscription: 'Testa configurazione',
+		transcriptionTestSucceeded: 'La configurazione di trascrizione è valida',
 	},
 	player: {
 		ready: 'Lettore pronto',
@@ -306,6 +326,16 @@ export const it: Messages = {
 		offlineSource: 'Riproduzione offline',
 		shortcutsHint: 'Spazio/K riproduci, ←/→ -15/+30s, M muto, [ / ] velocità'
 	},
+	search: {
+		title: 'Ricerca nelle trascrizioni',
+		subtitle: 'Cerca le parole pronunciate negli episodi',
+		placeholder: 'Cerca nelle trascrizioni…',
+		button: 'Cerca',
+		searching: 'Ricerca…',
+		empty: 'Nessun passaggio di trascrizione corrispondente',
+		prompt: 'Inserisci una parola o frase da cercare',
+		resultsCount: 'risultati'
+	},
 	errors: {
 		UNAUTHORIZED: 'Autenticazione richiesta',
 		FORBIDDEN: 'Non hai i permessi per questa azione',
@@ -319,6 +349,9 @@ export const it: Messages = {
 		DOWNLOAD_REJECTED: 'Download rifiutato',
 		SEARCH_FAILED: 'Ricerca podcast fallita',
 		CHARTS_FAILED: 'Impossibile caricare le classifiche',
+		TRANSCRIPTION_NOT_CONFIGURED: 'La trascrizione non è configurata',
+		TRANSCRIPTION_FAILED: 'Trascrizione non riuscita',
+		TRANSCRIPT_FETCH_FAILED: 'Impossibile caricare la trascrizione',
 		NETWORK_ERROR: 'Errore di rete'
 	}
 };

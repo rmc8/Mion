@@ -148,6 +148,8 @@ async fn mcp_should_list_and_call_tools(app: Application) {
         "refresh_podcast",
         "list_playlists",
         "get_playlist",
+        "search_transcripts",
+        "get_episode_transcript",
     ] {
         assert!(names.contains(&expected), "missing tool {expected} in {names:?}");
     }

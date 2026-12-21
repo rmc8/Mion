@@ -8,7 +8,8 @@ export const zhHant: Messages = {
 		queue: '佇列',
 		playlists: '播放清單',
 		stats: '統計',
-		settings: '設定'
+		settings: '設定',
+		search: '搜尋'
 	},
 	common: {
 		loading: '載入中…',
@@ -141,7 +142,12 @@ export const zhHant: Messages = {
 		markCompleted: '標記為已播放',
 		markUnplayed: '標記為未播放',
 		resume: '繼續播放',
-		remainingPrefix: '剩餘'
+		remainingPrefix: '剩餘',
+		transcript: '逐字稿',
+		transcribe: '轉錄',
+		transcribing: '轉錄中…',
+		noTranscript: '尚無逐字稿',
+		transcriptReadyToast: '逐字稿已建立'
 	},
 	queue: {
 		title: '播放佇列',
@@ -280,6 +286,20 @@ export const zhHant: Messages = {
 		podcastsEpisodes: '節目 / 單集',
 		failedFeeds: '失敗的訂閱來源',
 		apiMcp: 'API & MCP',
+		transcription: '語音轉錄（STT）',
+		transcriptionProvider: '轉錄服務供應商',
+		transcriptionDisabled: '已停用',
+		transcriptionApiKey: 'API金鑰',
+		transcriptionApiKeyPlaceholder: '輸入API金鑰',
+		transcriptionApiKeySet: '已設定API金鑰（留空則保留）',
+		transcriptionClearKey: '移除金鑰',
+		transcriptionBaseUrl: '基礎URL（選填）',
+		transcriptionModel: '模型（選填）',
+		transcriptionLanguage: '語言代碼（選填）',
+		transcriptionLocalBinary: '本機執行檔（whisper-cli）',
+		transcriptionLocalModel: '本機模型路徑（whisper.cpp ggml）',
+		testTranscription: '測試設定',
+		transcriptionTestSucceeded: '轉錄設定有效',
 	},
 	player: {
 		ready: '播放器就緒',
@@ -306,6 +326,16 @@ export const zhHant: Messages = {
 		offlineSource: '離線播放中',
 		shortcutsHint: 'Space/K 播放／暫停、←/→ -15/+30秒、M 靜音、[ / ] 速度'
 	},
+	search: {
+		title: '逐字稿搜尋',
+		subtitle: '搜尋各集節目中的語音內容',
+		placeholder: '搜尋逐字稿…',
+		button: '搜尋',
+		searching: '搜尋中…',
+		empty: '沒有符合的逐字稿段落',
+		prompt: '輸入要搜尋的詞或詞組',
+		resultsCount: '筆結果'
+	},
 	errors: {
 		UNAUTHORIZED: '需要驗證身分',
 		FORBIDDEN: '沒有權限執行此操作',
@@ -319,6 +349,9 @@ export const zhHant: Messages = {
 		DOWNLOAD_REJECTED: '下載請求遭拒',
 		SEARCH_FAILED: '搜尋節目目錄失敗',
 		CHARTS_FAILED: '載入排行榜失敗',
+		TRANSCRIPTION_NOT_CONFIGURED: '尚未設定語音轉錄',
+		TRANSCRIPTION_FAILED: '語音轉錄失敗',
+		TRANSCRIPT_FETCH_FAILED: '無法載入逐字稿',
 		NETWORK_ERROR: '網路連線錯誤'
 	}
 };

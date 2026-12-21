@@ -6,7 +6,8 @@ export const en = {
 		queue: 'Queue',
 		playlists: 'Playlists',
 		stats: 'Stats',
-		settings: 'Settings'
+		settings: 'Settings',
+		search: 'Search'
 	},
 	common: {
 		loading: 'Loading…',
@@ -139,7 +140,12 @@ export const en = {
 		markCompleted: 'Mark as played',
 		markUnplayed: 'Mark as unplayed',
 		resume: 'Resume',
-		remainingPrefix: 'left'
+		remainingPrefix: 'left',
+		transcript: 'Transcript',
+		transcribe: 'Transcribe',
+		transcribing: 'Transcribing…',
+		noTranscript: 'No transcript available',
+		transcriptReadyToast: 'Transcript created'
 	},
 	queue: {
 		title: 'Queue',
@@ -278,6 +284,20 @@ export const en = {
 		podcastsEpisodes: 'Podcasts / Episodes',
 		failedFeeds: 'Failed feeds',
 		apiMcp: 'API & MCP',
+		transcription: 'Transcription (STT)',
+		transcriptionProvider: 'Transcription provider',
+		transcriptionDisabled: 'Disabled',
+		transcriptionApiKey: 'API key',
+		transcriptionApiKeyPlaceholder: 'Enter API key',
+		transcriptionApiKeySet: 'API key is set (leave blank to keep)',
+		transcriptionClearKey: 'Remove key',
+		transcriptionBaseUrl: 'Base URL (optional)',
+		transcriptionModel: 'Model (optional)',
+		transcriptionLanguage: 'Language code (optional)',
+		transcriptionLocalBinary: 'Local binary (whisper-cli)',
+		transcriptionLocalModel: 'Local model path (whisper.cpp ggml)',
+		testTranscription: 'Test configuration',
+		transcriptionTestSucceeded: 'Transcription configuration is valid',
 	},
 	player: {
 		ready: 'Player ready',
@@ -304,6 +324,16 @@ export const en = {
 		offlineSource: 'Playing offline',
 		shortcutsHint: 'Space/K play, ←/→ -15/+30s, M mute, [ / ] speed'
 	},
+	search: {
+		title: 'Transcript search',
+		subtitle: 'Search spoken words across episodes',
+		placeholder: 'Search transcripts…',
+		button: 'Search',
+		searching: 'Searching…',
+		empty: 'No matching transcript passages',
+		prompt: 'Enter a word or phrase to search transcripts',
+		resultsCount: 'results'
+	},
 	errors: {
 		UNAUTHORIZED: 'Authentication required',
 		FORBIDDEN: 'You do not have permission for this action',
@@ -317,6 +347,9 @@ export const en = {
 		DOWNLOAD_REJECTED: 'Media download was rejected',
 		SEARCH_FAILED: 'Could not search podcast directory',
 		CHARTS_FAILED: 'Could not load podcast charts',
+		TRANSCRIPTION_NOT_CONFIGURED: 'Transcription is not configured',
+		TRANSCRIPTION_FAILED: 'Transcription failed',
+		TRANSCRIPT_FETCH_FAILED: 'Could not load transcript',
 		NETWORK_ERROR: 'Network error'
 	}
 } as const;

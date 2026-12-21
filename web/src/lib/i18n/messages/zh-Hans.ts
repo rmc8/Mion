@@ -8,7 +8,8 @@ export const zhHans: Messages = {
 		queue: '队列',
 		playlists: '播放列表',
 		stats: '统计',
-		settings: '设置'
+		settings: '设置',
+		search: '搜索'
 	},
 	common: {
 		loading: '加载中…',
@@ -141,7 +142,12 @@ export const zhHans: Messages = {
 		markCompleted: '标记为已播',
 		markUnplayed: '标记为未播',
 		resume: '继续播放',
-		remainingPrefix: '剩余'
+		remainingPrefix: '剩余',
+		transcript: '文字稿',
+		transcribe: '转写',
+		transcribing: '转写中…',
+		noTranscript: '暂无文字稿',
+		transcriptReadyToast: '文字稿已生成'
 	},
 	queue: {
 		title: '播放队列',
@@ -280,6 +286,20 @@ export const zhHans: Messages = {
 		podcastsEpisodes: '播客 / 单集',
 		failedFeeds: '失败的订阅源',
 		apiMcp: 'API & MCP',
+		transcription: '语音转写（STT）',
+		transcriptionProvider: '转写提供商',
+		transcriptionDisabled: '已禁用',
+		transcriptionApiKey: 'API 密钥',
+		transcriptionApiKeyPlaceholder: '输入API密钥',
+		transcriptionApiKeySet: '已设置API密钥（留空则保持不变）',
+		transcriptionClearKey: '移除密钥',
+		transcriptionBaseUrl: '基础URL（可选）',
+		transcriptionModel: '模型（可选）',
+		transcriptionLanguage: '语言代码（可选）',
+		transcriptionLocalBinary: '本地可执行文件（whisper-cli）',
+		transcriptionLocalModel: '本地模型路径（whisper.cpp ggml）',
+		testTranscription: '测试配置',
+		transcriptionTestSucceeded: '转写配置有效',
 	},
 	player: {
 		ready: '播放器就绪',
@@ -306,6 +326,16 @@ export const zhHans: Messages = {
 		offlineSource: '离线播放中',
 		shortcutsHint: 'Space/K 播放暂停、←/→ -15/+30秒、M 静音、[ / ] 倍速'
 	},
+	search: {
+		title: '文字稿搜索',
+		subtitle: '搜索剧集中说出的内容',
+		placeholder: '搜索文字稿…',
+		button: '搜索',
+		searching: '搜索中…',
+		empty: '没有匹配的文字稿片段',
+		prompt: '输入要搜索的词或短语',
+		resultsCount: '条结果'
+	},
 	errors: {
 		UNAUTHORIZED: '需要登录认证',
 		FORBIDDEN: '无权限执行此操作',
@@ -319,6 +349,9 @@ export const zhHans: Messages = {
 		DOWNLOAD_REJECTED: '下载被拒绝',
 		SEARCH_FAILED: '搜索播客目录失败',
 		CHARTS_FAILED: '获取排行榜失败',
+		TRANSCRIPTION_NOT_CONFIGURED: '未配置文字转写',
+		TRANSCRIPTION_FAILED: '文字转写失败',
+		TRANSCRIPT_FETCH_FAILED: '无法加载文字稿',
 		NETWORK_ERROR: '网络错误'
 	}
 };

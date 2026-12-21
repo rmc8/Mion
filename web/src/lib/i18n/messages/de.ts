@@ -8,7 +8,8 @@ export const de: Messages = {
 		queue: 'Warteschlange',
 		playlists: 'Playlists',
 		stats: 'Statistik',
-		settings: 'Einstellungen'
+		settings: 'Einstellungen',
+		search: 'Suche'
 	},
 	common: {
 		loading: 'Wird geladen…',
@@ -141,7 +142,12 @@ export const de: Messages = {
 		markCompleted: 'Als gehört markieren',
 		markUnplayed: 'Als ungespielt markieren',
 		resume: 'Fortsetzen',
-		remainingPrefix: 'übrig'
+		remainingPrefix: 'übrig',
+		transcript: 'Transkript',
+		transcribe: 'Transkribieren',
+		transcribing: 'Wird transkribiert…',
+		noTranscript: 'Kein Transkript verfügbar',
+		transcriptReadyToast: 'Transkript erstellt'
 	},
 	queue: {
 		title: 'Warteschlange',
@@ -280,6 +286,20 @@ export const de: Messages = {
 		podcastsEpisodes: 'Podcasts / Episoden',
 		failedFeeds: 'Fehlgeschlagene Feeds',
 		apiMcp: 'API & MCP',
+		transcription: 'Transkription (STT)',
+		transcriptionProvider: 'Transkriptionsanbieter',
+		transcriptionDisabled: 'Deaktiviert',
+		transcriptionApiKey: 'API-Schlüssel',
+		transcriptionApiKeyPlaceholder: 'API-Schlüssel eingeben',
+		transcriptionApiKeySet: 'API-Schlüssel ist gesetzt (leer lassen zum Behalten)',
+		transcriptionClearKey: 'Schlüssel entfernen',
+		transcriptionBaseUrl: 'Basis-URL (optional)',
+		transcriptionModel: 'Modell (optional)',
+		transcriptionLanguage: 'Sprachcode (optional)',
+		transcriptionLocalBinary: 'Lokale Binärdatei (whisper-cli)',
+		transcriptionLocalModel: 'Pfad zum lokalen Modell (whisper.cpp ggml)',
+		testTranscription: 'Konfiguration testen',
+		transcriptionTestSucceeded: 'Transkriptionskonfiguration ist gültig',
 	},
 	player: {
 		ready: 'Player bereit',
@@ -306,6 +326,16 @@ export const de: Messages = {
 		offlineSource: 'Offline-Wiedergabe',
 		shortcutsHint: 'Space/K Start, ←/→ -15/+30s, M Stumm, [ / ] Tempo'
 	},
+	search: {
+		title: 'Transkriptsuche',
+		subtitle: 'Gesprochene Wörter in Folgen durchsuchen',
+		placeholder: 'Transkripte durchsuchen…',
+		button: 'Suchen',
+		searching: 'Suche…',
+		empty: 'Keine passenden Transkriptpassagen',
+		prompt: 'Geben Sie ein Wort oder eine Phrase ein',
+		resultsCount: 'Treffer'
+	},
 	errors: {
 		UNAUTHORIZED: 'Anmeldung erforderlich',
 		FORBIDDEN: 'Keine Berechtigung für diese Aktion',
@@ -319,6 +349,9 @@ export const de: Messages = {
 		DOWNLOAD_REJECTED: 'Download abgelehnt',
 		SEARCH_FAILED: 'Podcast-Suche fehlgeschlagen',
 		CHARTS_FAILED: 'Charts konnten nicht geladen werden',
+		TRANSCRIPTION_NOT_CONFIGURED: 'Transkription ist nicht konfiguriert',
+		TRANSCRIPTION_FAILED: 'Transkription fehlgeschlagen',
+		TRANSCRIPT_FETCH_FAILED: 'Transkript konnte nicht geladen werden',
 		NETWORK_ERROR: 'Netzwerkfehler'
 	}
 };

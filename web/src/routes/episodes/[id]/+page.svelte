@@ -6,7 +6,14 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { i18n, messages, translateError } from '$lib/i18n/index.svelte';
-	import { ApiClientError, apiRequest, authStore, type Episode } from '$lib/api/client.svelte';
+	import {
+		ApiClientError,
+		apiRequest,
+		authStore,
+		type Episode,
+		type EpisodeTranscript,
+		type TranscriptResponse
+	} from '$lib/api/client.svelte';
 	import { player, playEpisode, seekEpisodeTo, togglePlay } from '$lib/stores/player.svelte';
 	import {
 		canUseOfflineStorage,
@@ -25,6 +32,7 @@
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import HeartIcon from '@lucide/svelte/icons/heart';
 	import CheckIcon from '@lucide/svelte/icons/check';
+	import FileTextIcon from '@lucide/svelte/icons/file-text';
 
 	const t = $derived(messages());
 	const episodeId = $derived(Number(page.params.id));
@@ -32,6 +40,10 @@
 	let episode = $state<Episode | null>(null);
 	let loading = $state(true);
 	let error = $state<string | null>(null);
+	let transcript = $state<EpisodeTranscript | null>(null);
+	let transcriptLoading = $state(false);
+	let transcriptError = $state<string | null>(null);
+	let transcribing = $state(false);
 
 	const isCurrent = $derived(episode !== null && player.current?.id === episode.id);
 	const noteSegments = $derived(tokenizeShowNotes(episode?.description_plain ?? ''));
@@ -43,12 +55,57 @@
 		}
 		loading = true;
 		error = null;
+		transcript = null;
+		transcriptError = null;
 		try {
 			episode = await apiRequest<Episode>(`/api/v1/episodes/${episodeId}`);
 		} catch (err) {
 			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
 		} finally {
 			loading = false;
+		}
+		if (episode) {
+			void loadTranscript();
+		}
+	}
+
+	async function loadTranscript() {
+		if (!episode) return;
+		const currentEpisodeId = episode.id;
+		transcriptLoading = true;
+		transcriptError = null;
+		try {
+			const res = await apiRequest<TranscriptResponse>(
+				`/api/v1/episodes/${currentEpisodeId}/transcript`
+			);
+			if (episode?.id === currentEpisodeId) transcript = res.transcript;
+		} catch (err) {
+			transcriptError =
+				err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		} finally {
+			transcriptLoading = false;
+		}
+	}
+
+	async function transcribeEpisode() {
+		if (!episode) return;
+		const currentEpisodeId = episode.id;
+		transcribing = true;
+		transcriptError = null;
+		try {
+			const res = await apiRequest<TranscriptResponse>(
+				`/api/v1/episodes/${currentEpisodeId}/transcribe`,
+				{ method: 'POST' }
+			);
+			if (episode?.id === currentEpisodeId) transcript = res.transcript;
+			toast(t.episode.transcriptReadyToast);
+		} catch (err) {
+			const message =
+				err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+			transcriptError = message;
+			toast.error(message);
+		} finally {
+			transcribing = false;
 		}
 	}
 
@@ -333,6 +390,55 @@
 						{/if}
 					{/each}
 				</div>
+			{/if}
+		</section>
+
+		<section class="flex max-w-3xl flex-col gap-3">
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<h2 class="text-sm font-medium text-muted-foreground">{t.episode.transcript}</h2>
+				<Button
+					size="sm"
+					variant="outline"
+					disabled={transcribing}
+					onclick={() => void transcribeEpisode()}
+				>
+					<FileTextIcon data-icon="inline-start" />
+					{transcribing ? t.episode.transcribing : t.episode.transcribe}
+				</Button>
+			</div>
+
+			{#if transcriptLoading}
+				<div class="flex flex-col gap-2">
+					<Skeleton class="h-4 w-full" />
+					<Skeleton class="h-4 w-5/6" />
+					<Skeleton class="h-4 w-2/3" />
+				</div>
+			{:else if transcriptError}
+				<p class="text-sm text-destructive">{transcriptError}</p>
+			{:else if transcript && transcript.segments.length > 0}
+				<div class="flex flex-col divide-y divide-border border-y border-border">
+					{#each transcript.segments as segment, index (index)}
+						<div class="flex items-start gap-3 py-3">
+							<button
+								type="button"
+								onclick={() => episode && seekEpisodeTo(episode, segment.start_time)}
+								title={t.episode.jumpToTimestamp}
+								class="shrink-0 rounded px-1 font-mono text-xs text-primary tabular-nums underline decoration-primary/40 underline-offset-2 hover:bg-muted"
+							>
+								{formatDuration(segment.start_time)}
+							</button>
+							<p class="whitespace-pre-wrap break-words text-sm leading-6 text-foreground/90">
+								{segment.text}
+							</p>
+						</div>
+					{/each}
+				</div>
+			{:else if transcript}
+				<p class="whitespace-pre-wrap break-words text-sm leading-7 text-foreground/90">
+					{transcript.content}
+				</p>
+			{:else}
+				<p class="text-sm text-muted-foreground">{t.episode.noTranscript}</p>
 			{/if}
 		</section>
 	{/if}

@@ -12,10 +12,13 @@ use crate::http::handlers::{
     podcasts::{self, CreatePodcastRequest},
     queue::{self, AddToQueueRequest},
     stats::{self, StatsQuery},
+    transcripts,
 };
 use crate::models::{
-    Episode, FavoriteEpisode, FavoritePodcast, PlaybackPosition, Playlist, PlaylistItem, Podcast, Subscription, User,
+    Episode, EpisodeTranscript, FavoriteEpisode, FavoritePodcast, PlaybackPosition, Playlist, PlaylistItem, Podcast,
+    Subscription, User,
 };
+use crate::services::transcript as transcript_service;
 
 const PROTOCOL_VERSION: &str = "2024-11-05";
 const SERVER_NAME: &str = "mion";
@@ -262,6 +265,29 @@ fn tool_definitions() -> Value {
                     "playlist_id": { "type": "integer" }
                 }
             }
+        },
+        {
+            "name": "search_transcripts",
+            "description": "Search episode transcript text across the user's subscribed podcasts.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["q"],
+                "properties": {
+                    "q": { "type": "string", "description": "Text to search for in transcripts." },
+                    "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 }
+                }
+            }
+        },
+        {
+            "name": "get_episode_transcript",
+            "description": "Get the stored transcript for an episode, fetching a Podcasting 2.0 transcript when available.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["episode_id"],
+                "properties": {
+                    "episode_id": { "type": "integer" }
+                }
+            }
         }
     ])
 }
@@ -318,7 +344,63 @@ async fn call_tool(user: User, mion: Section<Mion>, name: &str, args: &Value) ->
         }
         "list_playlists" => tool_list_playlists(&user).await,
         "get_playlist" => tool_get_playlist(&user, args).await,
+        "search_transcripts" => tool_search_transcripts(&user, args).await,
+        "get_episode_transcript" => tool_get_episode_transcript(&user, mion, args).await,
         other => Err(format!("Unknown tool: {other}")),
+    }
+}
+
+async fn tool_search_transcripts(user: &User, args: &Value) -> Result<Value, String> {
+    let q = args
+        .get("q")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| "Missing required string parameter: q".to_string())?;
+    let limit = args.get("limit").and_then(Value::as_u64).unwrap_or(20).clamp(1, 100);
+    let (items, total) = transcripts::run_search(user.id, q, limit, 0)
+        .await
+        .map_err(|err| err.to_string())?;
+    Ok(tool_text(&json!({ "results": items, "total": total }), false))
+}
+
+async fn tool_get_episode_transcript(user: &User, mion: Section<Mion>, args: &Value) -> Result<Value, String> {
+    let episode_id = args
+        .get("episode_id")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| "Missing required integer parameter: episode_id".to_string())?;
+    let Some(episode) = transcripts::accessible_episode(user.id, episode_id)
+        .await
+        .map_err(|err| err.to_string())?
+    else {
+        return Ok(tool_text(&json!({ "error": "Episode not found." }), true));
+    };
+    if let Some(row) = EpisodeTranscript::first_where(EpisodeTranscript::episode_id.eq(episode.id))
+        .await
+        .map_err(|err| err.to_string())?
+    {
+        return Ok(tool_text(&transcripts::transcript_payload(episode.id, &row), false));
+    }
+    let Some(url) = episode
+        .transcript_url
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    else {
+        return Ok(tool_text(&json!({ "transcript": null }), false));
+    };
+    match transcript_service::fetch_transcript(url, episode.transcript_type.as_deref(), mion.allow_private_urls).await {
+        Ok(parsed) => {
+            let parsed = transcript_service::ParsedTranscript {
+                language: parsed.language.clone().or_else(|| episode.transcript_language.clone()),
+                ..parsed
+            };
+            let row = transcripts::save_transcript(episode.id, "podcast_transcript", None, &parsed)
+                .await
+                .map_err(|err| err.to_string())?;
+            Ok(tool_text(&transcripts::transcript_payload(episode.id, &row), false))
+        }
+        Err(err) => Ok(tool_text(&json!({ "error": err.to_string() }), true)),
     }
 }
 

@@ -70,6 +70,9 @@ export interface Episode {
 	image_url: string | null;
 	chapters_url?: string | null;
 	chapters_type?: string | null;
+	transcript_url?: string | null;
+	transcript_type?: string | null;
+	transcript_language?: string | null;
 	is_favorited?: boolean;
 	position_seconds?: number;
 	completed?: boolean;
@@ -136,6 +139,37 @@ export interface ChapterItem {
 
 export interface ChaptersResponse {
 	chapters: ChapterItem[];
+}
+
+export interface TranscriptSegment {
+	start_time: number;
+	end_time?: number | null;
+	text: string;
+}
+
+export interface EpisodeTranscript {
+	episode_id: number;
+	source: string;
+	provider: string | null;
+	language: string | null;
+	content: string;
+	segments: TranscriptSegment[];
+	updated_at?: string;
+}
+
+export interface TranscriptResponse {
+	transcript: EpisodeTranscript | null;
+}
+
+export interface TranscriptSearchResult {
+	episode_id: number;
+	podcast_id: number;
+	podcast_title: string | null;
+	episode_title: string;
+	image_url: string | null;
+	published_at: string | null;
+	snippet: string;
+	start_time: number;
 }
 
 export interface QueueItemView {

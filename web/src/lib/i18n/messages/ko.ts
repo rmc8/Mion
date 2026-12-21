@@ -8,7 +8,8 @@ export const ko: Messages = {
 		queue: '대기열',
 		playlists: '플레이리스트',
 		stats: '통계',
-		settings: '설정'
+		settings: '설정',
+		search: '검색'
 	},
 	common: {
 		loading: '불러오는 중…',
@@ -141,7 +142,12 @@ export const ko: Messages = {
 		markCompleted: '재생 완료로 표시',
 		markUnplayed: '미재생으로 표시',
 		resume: '이어서 재생',
-		remainingPrefix: '남음'
+		remainingPrefix: '남음',
+		transcript: '스크립트',
+		transcribe: '스크립트 생성',
+		transcribing: '스크립트 생성 중…',
+		noTranscript: '스크립트가 없습니다',
+		transcriptReadyToast: '스크립트를 생성했습니다'
 	},
 	queue: {
 		title: '대기열',
@@ -280,6 +286,20 @@ export const ko: Messages = {
 		podcastsEpisodes: '팟캐스트 / 에피소드',
 		failedFeeds: '실패한 피드',
 		apiMcp: 'API & MCP',
+		transcription: '스크립트 변환(STT)',
+		transcriptionProvider: '스크립트 변환 제공자',
+		transcriptionDisabled: '사용 안 함',
+		transcriptionApiKey: 'API 키',
+		transcriptionApiKeyPlaceholder: 'API 키 입력',
+		transcriptionApiKeySet: 'API 키가 설정됨(비워 두면 유지)',
+		transcriptionClearKey: '키 삭제',
+		transcriptionBaseUrl: '기본 URL(선택)',
+		transcriptionModel: '모델(선택)',
+		transcriptionLanguage: '언어 코드(선택)',
+		transcriptionLocalBinary: '로컬 실행 파일(whisper-cli)',
+		transcriptionLocalModel: '로컬 모델 경로(whisper.cpp ggml)',
+		testTranscription: '설정 테스트',
+		transcriptionTestSucceeded: '스크립트 변환 설정이 유효합니다',
 	},
 	player: {
 		ready: '재생 대기 중',
@@ -306,6 +326,16 @@ export const ko: Messages = {
 		offlineSource: '오프라인 재생 중',
 		shortcutsHint: 'Space/K 재생, ←/→ -15/+30초, M 음소거, [ / ] 배속'
 	},
+	search: {
+		title: '스크립트 검색',
+		subtitle: '에피소드의 발화 내용 검색',
+		placeholder: '스크립트 검색…',
+		button: '검색',
+		searching: '검색 중…',
+		empty: '일치하는 스크립트 구간이 없습니다',
+		prompt: '검색할 단어나 구를 입력하세요',
+		resultsCount: '건'
+	},
 	errors: {
 		UNAUTHORIZED: '인증이 필요합니다',
 		FORBIDDEN: '권한이 없습니다',
@@ -319,6 +349,9 @@ export const ko: Messages = {
 		DOWNLOAD_REJECTED: '다운로드가 거부되었습니다',
 		SEARCH_FAILED: '팟캐스트 검색에 실패했습니다',
 		CHARTS_FAILED: '차트를 불러오지 못했습니다',
+		TRANSCRIPTION_NOT_CONFIGURED: '스크립트 변환이 설정되지 않았습니다',
+		TRANSCRIPTION_FAILED: '스크립트 변환에 실패했습니다',
+		TRANSCRIPT_FETCH_FAILED: '스크립트를 불러오지 못했습니다',
 		NETWORK_ERROR: '네트워크 오류'
 	}
 };

@@ -6,11 +6,12 @@ use laravel::http::{StatusCode, header};
 use laravel::prelude::*;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
-use serde_json::json;
+use serde_json::{Value, json};
 use tokio::fs;
 
 use crate::config::mion::Mion;
 use crate::models::{Episode, EpisodeFile, Podcast, User};
+use crate::services::transcript::{self, TranscriptionConfig};
 use crate::support::api_error::ApiError;
 use crate::support::ssrf;
 use crate::support::storage::{TempFileGuard, resolve_path};
@@ -28,6 +29,13 @@ pub struct ServerSettings {
     pub webhook_enabled: bool,
     pub webhook_url: String,
     pub webhook_events: Vec<String>,
+    pub transcription_provider: String,
+    pub transcription_api_key: String,
+    pub transcription_base_url: String,
+    pub transcription_model: String,
+    pub transcription_language: String,
+    pub transcription_local_binary: String,
+    pub transcription_local_model: String,
 }
 
 impl Default for ServerSettings {
@@ -41,6 +49,13 @@ impl Default for ServerSettings {
             webhook_enabled: false,
             webhook_url: String::new(),
             webhook_events: vec!["new_episode".to_string(), "feed_error".to_string()],
+            transcription_provider: String::new(),
+            transcription_api_key: String::new(),
+            transcription_base_url: String::new(),
+            transcription_model: String::new(),
+            transcription_language: String::new(),
+            transcription_local_binary: String::new(),
+            transcription_local_model: String::new(),
         }
     }
 }
@@ -56,6 +71,39 @@ pub struct UpdateServerSettingsRequest {
     pub webhook_enabled: Option<bool>,
     pub webhook_url: Option<String>,
     pub webhook_events: Option<Vec<String>>,
+    pub transcription_provider: Option<String>,
+    pub transcription_api_key: Option<String>,
+    pub transcription_base_url: Option<String>,
+    pub transcription_model: Option<String>,
+    pub transcription_language: Option<String>,
+    pub transcription_local_binary: Option<String>,
+    pub transcription_local_model: Option<String>,
+}
+
+/// Builds the transcription configuration from persisted server settings.
+#[must_use]
+pub fn transcription_config(settings: &ServerSettings) -> TranscriptionConfig {
+    TranscriptionConfig {
+        provider: settings.transcription_provider.clone(),
+        api_key: settings.transcription_api_key.clone(),
+        base_url: settings.transcription_base_url.clone(),
+        model: settings.transcription_model.clone(),
+        language: settings.transcription_language.clone(),
+        local_binary: settings.transcription_local_binary.clone(),
+        local_model: settings.transcription_local_model.clone(),
+    }
+}
+
+fn settings_payload(settings: &ServerSettings) -> Value {
+    let mut value = serde_json::to_value(settings).unwrap_or_else(|_| json!({}));
+    if let Some(obj) = value.as_object_mut() {
+        obj.insert("transcription_api_key".to_string(), json!(""));
+        obj.insert(
+            "transcription_api_key_set".to_string(),
+            json!(!settings.transcription_api_key.trim().is_empty()),
+        );
+    }
+    value
 }
 
 #[laravel::input]
@@ -241,7 +289,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, mion: Section<Mion>)
         return Ok(ApiError::forbidden("Administrator privileges are required.").into_response());
     }
     let settings = load_settings(&mion).await;
-    Ok(Json(settings).into_response())
+    Ok(Json(settings_payload(&settings)).into_response())
 }
 
 pub async fn update(
@@ -287,12 +335,64 @@ pub async fn update(
             .filter(|e| matches!(e.as_str(), "new_episode" | "feed_error"))
             .collect();
     }
+    if let Some(provider) = input.transcription_provider {
+        let trimmed = provider.trim().to_ascii_lowercase();
+        if !trimmed.is_empty() && transcript::Provider::parse(&trimmed).is_none() {
+            return Ok(ApiError::bad_request(format!("Unknown transcription provider: {trimmed}")).into_response());
+        }
+        current.transcription_provider = trimmed;
+    }
+    if let Some(api_key) = input.transcription_api_key {
+        current.transcription_api_key = api_key.trim().to_string();
+    }
+    if let Some(base_url) = input.transcription_base_url {
+        let trimmed = base_url.trim().to_string();
+        if !trimmed.is_empty()
+            && let Err(err) = ssrf::validate_outbound_url(&trimmed, mion.allow_private_urls).await
+        {
+            return Ok(ApiError::bad_request(err.to_string()).into_response());
+        }
+        current.transcription_base_url = trimmed;
+    }
+    if let Some(model) = input.transcription_model {
+        current.transcription_model = model.trim().to_string();
+    }
+    if let Some(language) = input.transcription_language {
+        current.transcription_language = language.trim().to_string();
+    }
+    if let Some(binary) = input.transcription_local_binary {
+        current.transcription_local_binary = binary.trim().to_string();
+    }
+    if let Some(local_model) = input.transcription_local_model {
+        current.transcription_local_model = local_model.trim().to_string();
+    }
 
     if let Err(err) = save_settings(&mion, &current).await {
         return Ok(ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", err.to_string()).into_response());
     }
 
-    Ok(Json(current).into_response())
+    Ok(Json(settings_payload(&current)).into_response())
+}
+
+pub async fn test_transcription(
+    Authenticated(user): Authenticated<User>,
+    mion: Section<Mion>,
+) -> laravel::Result<Response> {
+    if !user.is_admin() {
+        return Ok(ApiError::forbidden("Administrator privileges are required.").into_response());
+    }
+
+    let settings = load_settings(&mion).await;
+    let config = transcription_config(&settings);
+    let provider = match transcript::validate_config(&config) {
+        Ok(provider) => provider,
+        Err(err) => return Ok(ApiError::bad_request(err.to_string()).into_response()),
+    };
+    if provider == transcript::Provider::Local && !std::path::Path::new(&config.local_model).is_file() {
+        return Ok(ApiError::bad_request("Local transcription model file was not found.").into_response());
+    }
+
+    Ok(Json(json!({ "ok": true, "provider": provider.as_str() })).into_response())
 }
 
 pub async fn test_webhook(

@@ -8,7 +8,8 @@ export const ptBR: Messages = {
 		queue: 'Fila',
 		playlists: 'Playlists',
 		stats: 'Estatísticas',
-		settings: 'Configurações'
+		settings: 'Configurações',
+		search: 'Buscar'
 	},
 	common: {
 		loading: 'Carregando…',
@@ -141,7 +142,12 @@ export const ptBR: Messages = {
 		markCompleted: 'Marcar como reproduzido',
 		markUnplayed: 'Marcar como não reproduzido',
 		resume: 'Retomar',
-		remainingPrefix: 'restantes'
+		remainingPrefix: 'restantes',
+		transcript: 'Transcrição',
+		transcribe: 'Transcrever',
+		transcribing: 'Transcrevendo…',
+		noTranscript: 'Nenhuma transcrição disponível',
+		transcriptReadyToast: 'Transcrição criada'
 	},
 	queue: {
 		title: 'Fila',
@@ -280,6 +286,20 @@ export const ptBR: Messages = {
 		podcastsEpisodes: 'Podcasts / Episódios',
 		failedFeeds: 'Feeds com falha',
 		apiMcp: 'API & MCP',
+		transcription: 'Transcrição (STT)',
+		transcriptionProvider: 'Provedor de transcrição',
+		transcriptionDisabled: 'Desativado',
+		transcriptionApiKey: 'Chave de API',
+		transcriptionApiKeyPlaceholder: 'Informe a chave de API',
+		transcriptionApiKeySet: 'Chave de API configurada (deixe em branco para manter)',
+		transcriptionClearKey: 'Remover chave',
+		transcriptionBaseUrl: 'URL base (opcional)',
+		transcriptionModel: 'Modelo (opcional)',
+		transcriptionLanguage: 'Código de idioma (opcional)',
+		transcriptionLocalBinary: 'Binário local (whisper-cli)',
+		transcriptionLocalModel: 'Caminho do modelo local (whisper.cpp ggml)',
+		testTranscription: 'Testar configuração',
+		transcriptionTestSucceeded: 'A configuração de transcrição é válida',
 	},
 	player: {
 		ready: 'Player pronto',
@@ -306,6 +326,16 @@ export const ptBR: Messages = {
 		offlineSource: 'Reproduzindo offline',
 		shortcutsHint: 'Espaço/K reproduzir, ←/→ -15/+30s, M silenciar, [ / ] velocidade'
 	},
+	search: {
+		title: 'Busca em transcrições',
+		subtitle: 'Pesquise palavras faladas nos episódios',
+		placeholder: 'Buscar nas transcrições…',
+		button: 'Buscar',
+		searching: 'Buscando…',
+		empty: 'Nenhum trecho de transcrição correspondente',
+		prompt: 'Digite uma palavra ou frase para buscar',
+		resultsCount: 'resultados'
+	},
 	errors: {
 		UNAUTHORIZED: 'Autenticação necessária',
 		FORBIDDEN: 'Você não tem permissão para esta ação',
@@ -319,6 +349,9 @@ export const ptBR: Messages = {
 		DOWNLOAD_REJECTED: 'Download rejeitado',
 		SEARCH_FAILED: 'Falha ao buscar no diretório de podcasts',
 		CHARTS_FAILED: 'Falha ao carregar os rankings',
+		TRANSCRIPTION_NOT_CONFIGURED: 'A transcrição não está configurada',
+		TRANSCRIPTION_FAILED: 'Falha na transcrição',
+		TRANSCRIPT_FETCH_FAILED: 'Não foi possível carregar a transcrição',
 		NETWORK_ERROR: 'Erro de rede'
 	}
 };

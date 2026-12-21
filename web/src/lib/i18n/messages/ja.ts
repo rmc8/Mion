@@ -8,7 +8,8 @@ export const ja: Messages = {
 		queue: 'キュー',
 		playlists: 'プレイリスト',
 		stats: '統計',
-		settings: '設定'
+		settings: '設定',
+		search: '検索'
 	},
 	common: {
 		loading: '読み込み中…',
@@ -141,7 +142,12 @@ export const ja: Messages = {
 		markCompleted: '再生済みにする',
 		markUnplayed: '未再生に戻す',
 		resume: '続きから再生',
-		remainingPrefix: '残り'
+		remainingPrefix: '残り',
+		transcript: '文字起こし',
+		transcribe: '文字起こしを作成',
+		transcribing: '文字起こし中…',
+		noTranscript: '文字起こしはありません',
+		transcriptReadyToast: '文字起こしを作成しました'
 	},
 	queue: {
 		title: '再生キュー',
@@ -280,6 +286,20 @@ export const ja: Messages = {
 		podcastsEpisodes: '番組 / エピソード',
 		failedFeeds: '失敗フィード',
 		apiMcp: 'API & MCP',
+		transcription: '文字起こし（STT）',
+		transcriptionProvider: '文字起こしプロバイダー',
+		transcriptionDisabled: '無効',
+		transcriptionApiKey: 'APIキー',
+		transcriptionApiKeyPlaceholder: 'APIキーを入力',
+		transcriptionApiKeySet: 'APIキーは設定済み（空欄なら維持）',
+		transcriptionClearKey: 'キーを削除',
+		transcriptionBaseUrl: 'ベースURL（任意）',
+		transcriptionModel: 'モデル（任意）',
+		transcriptionLanguage: '言語コード（任意）',
+		transcriptionLocalBinary: 'ローカル実行ファイル（whisper-cli）',
+		transcriptionLocalModel: 'ローカルモデルのパス（whisper.cppのggml）',
+		testTranscription: '設定をテスト',
+		transcriptionTestSucceeded: '文字起こしの設定は有効です',
 	},
 	player: {
 		ready: '再生待機中',
@@ -306,6 +326,16 @@ export const ja: Messages = {
 		offlineSource: '端末から再生中',
 		shortcutsHint: 'Space/K 再生・停止、←/→ -15/+30秒、M ミュート、[ / ] 速度'
 	},
+	search: {
+		title: '文字起こし検索',
+		subtitle: 'エピソード内の発話を全文検索',
+		placeholder: '文字起こしを検索…',
+		button: '検索',
+		searching: '検索中…',
+		empty: '一致する文字起こしがありません',
+		prompt: '検索する語句を入力してください',
+		resultsCount: '件'
+	},
 	errors: {
 		UNAUTHORIZED: '認証が必要です',
 		FORBIDDEN: 'この操作の権限がありません',
@@ -319,6 +349,9 @@ export const ja: Messages = {
 		DOWNLOAD_REJECTED: 'ダウンロードが拒否されました',
 		SEARCH_FAILED: '番組ディレクトリの検索に失敗しました',
 		CHARTS_FAILED: 'ランキングの取得に失敗しました',
+		TRANSCRIPTION_NOT_CONFIGURED: '文字起こしが設定されていません',
+		TRANSCRIPTION_FAILED: '文字起こしに失敗しました',
+		TRANSCRIPT_FETCH_FAILED: '文字起こしを取得できませんでした',
 		NETWORK_ERROR: '通信エラーが発生しました'
 	}
 };

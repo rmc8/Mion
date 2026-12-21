@@ -42,6 +42,14 @@
 		webhook_enabled: boolean;
 		webhook_url: string;
 		webhook_events: string[];
+		transcription_provider: string;
+		transcription_api_key: string;
+		transcription_api_key_set: boolean;
+		transcription_base_url: string;
+		transcription_model: string;
+		transcription_language: string;
+		transcription_local_binary: string;
+		transcription_local_model: string;
 	}
 
 	interface SystemInfo {
@@ -124,11 +132,40 @@
 		exclude_keywords: '',
 		webhook_enabled: false,
 		webhook_url: '',
-		webhook_events: ['new_episode', 'feed_error']
+		webhook_events: ['new_episode', 'feed_error'],
+		transcription_provider: '',
+		transcription_api_key: '',
+		transcription_api_key_set: false,
+		transcription_base_url: '',
+		transcription_model: '',
+		transcription_language: '',
+		transcription_local_binary: '',
+		transcription_local_model: ''
 	});
 	let savingServer = $state(false);
 	let testingWebhook = $state(false);
+	let testingTranscription = $state(false);
+	let transcriptionClearKey = $state(false);
 	let systemInfo = $state<SystemInfo | null>(null);
+
+	const transcriptionProviders = [
+		'openai',
+		'groq',
+		'google',
+		'openrouter',
+		'bifrost',
+		'opencodego',
+		'openai_compatible',
+		'ollama',
+		'deepgram',
+		'assemblyai',
+		'elevenlabs',
+		'mistral',
+		'together',
+		'fireworks',
+		'azure_openai',
+		'local'
+	];
 
 	const projectLinks = $derived([
 		{ label: t.settings.website, href: 'https://mion.rmc-8.com/' },
@@ -257,15 +294,35 @@
 		event.preventDefault();
 		savingServer = true;
 		try {
+			const payload: Record<string, unknown> = { ...serverSettings };
+			delete payload.transcription_api_key_set;
+			if (transcriptionClearKey) {
+				payload.transcription_api_key = '';
+			} else if (!serverSettings.transcription_api_key) {
+				delete payload.transcription_api_key;
+			}
 			serverSettings = await apiRequest<ServerSettings>('/api/v1/settings/server', {
 				method: 'PATCH',
-				body: JSON.stringify(serverSettings)
+				body: JSON.stringify(payload)
 			});
+			transcriptionClearKey = false;
 			toast(t.podcasts.saved);
 		} catch (err) {
 			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
 		} finally {
 			savingServer = false;
+		}
+	}
+
+	async function testTranscription() {
+		testingTranscription = true;
+		try {
+			await apiRequest('/api/v1/settings/transcription/test', { method: 'POST' });
+			toast(t.settings.transcriptionTestSucceeded);
+		} catch (err) {
+			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
+		} finally {
+			testingTranscription = false;
 		}
 	}
 
@@ -818,6 +875,90 @@
 									{t.settings.testWebhook}
 								</Button>
 							</div>
+						</div>
+						<div class="flex flex-col gap-2 border-t border-border pt-4">
+							<span class="text-sm font-medium">{t.settings.transcription}</span>
+						</div>
+						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+							<span class="text-sm font-medium">{t.settings.transcriptionProvider}</span>
+							<Select.Root
+								type="single"
+								value={serverSettings.transcription_provider || 'none'}
+								onValueChange={(value) => {
+									const next = String(value ?? 'none');
+									serverSettings.transcription_provider = next === 'none' ? '' : next;
+								}}
+							>
+								<Select.Trigger class="w-56" aria-label={t.settings.transcriptionProvider}>
+									{serverSettings.transcription_provider || t.settings.transcriptionDisabled}
+								</Select.Trigger>
+								<Select.Content>
+									<Select.Group>
+										<Select.Item value="none" label={t.settings.transcriptionDisabled} />
+										{#each transcriptionProviders as provider (provider)}
+											<Select.Item value={provider} label={provider} />
+										{/each}
+									</Select.Group>
+								</Select.Content>
+							</Select.Root>
+						</div>
+						<div class="flex flex-col gap-2 py-4">
+							<span class="text-sm font-medium">{t.settings.transcriptionApiKey}</span>
+							<div class="flex flex-col gap-2 sm:flex-row">
+								<Input
+									type="password"
+									autocomplete="off"
+									bind:value={serverSettings.transcription_api_key}
+									placeholder={serverSettings.transcription_api_key_set
+										? t.settings.transcriptionApiKeySet
+										: t.settings.transcriptionApiKeyPlaceholder}
+								/>
+								{#if serverSettings.transcription_api_key_set}
+									<Button
+										type="button"
+										variant={transcriptionClearKey ? 'destructive' : 'outline'}
+										onclick={() => (transcriptionClearKey = !transcriptionClearKey)}
+									>
+										{t.settings.transcriptionClearKey}
+									</Button>
+								{/if}
+							</div>
+						</div>
+						<div class="flex flex-col gap-2 py-4">
+							<span class="text-sm font-medium">{t.settings.transcriptionBaseUrl}</span>
+							<Input
+								bind:value={serverSettings.transcription_base_url}
+								placeholder="https://api.openai.com/v1"
+							/>
+						</div>
+						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+							<span class="text-sm font-medium">{t.settings.transcriptionModel}</span>
+							<Input class="w-full sm:w-64" bind:value={serverSettings.transcription_model} />
+						</div>
+						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+							<span class="text-sm font-medium">{t.settings.transcriptionLanguage}</span>
+							<Input class="w-full sm:w-32" bind:value={serverSettings.transcription_language} placeholder="ja" />
+						</div>
+						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+							<span class="text-sm font-medium">{t.settings.transcriptionLocalBinary}</span>
+							<Input class="w-full sm:w-64" bind:value={serverSettings.transcription_local_binary} placeholder="whisper-cli" />
+						</div>
+						<div class="flex flex-col gap-2 py-4">
+							<span class="text-sm font-medium">{t.settings.transcriptionLocalModel}</span>
+							<Input
+								bind:value={serverSettings.transcription_local_model}
+								placeholder="/models/ggml-large-v3-turbo.bin"
+							/>
+						</div>
+						<div class="flex justify-end py-4">
+							<Button
+								type="button"
+								variant="outline"
+								disabled={testingTranscription}
+								onclick={() => void testTranscription()}
+							>
+								{t.settings.testTranscription}
+							</Button>
 						</div>
 						<div class="flex justify-end py-4">
 							<Button type="submit" disabled={savingServer}>{t.common.save}</Button>

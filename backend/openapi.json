@@ -115,6 +115,9 @@
           "image_url": { "type": ["string", "null"], "format": "uri" },
           "chapters_url": { "type": ["string", "null"], "format": "uri" },
           "chapters_type": { "type": ["string", "null"] },
+          "transcript_url": { "type": ["string", "null"], "format": "uri" },
+          "transcript_type": { "type": ["string", "null"] },
+          "transcript_language": { "type": ["string", "null"] },
           "is_favorited": { "type": "boolean" },
           "position_seconds": { "type": "integer" },
           "completed": { "type": "boolean" },
@@ -316,6 +319,45 @@
               }
             }
           }
+        }
+      },
+      "TranscriptSegment": {
+        "type": "object",
+        "required": ["start_time", "text"],
+        "properties": {
+          "start_time": { "type": "number" },
+          "end_time": { "type": ["number", "null"] },
+          "text": { "type": "string" }
+        }
+      },
+      "EpisodeTranscript": {
+        "type": "object",
+        "required": ["episode_id", "source", "content", "segments"],
+        "properties": {
+          "episode_id": { "type": "integer", "format": "int64" },
+          "source": { "type": "string", "enum": ["podcast_transcript", "transcription", "whisper"] },
+          "provider": { "type": ["string", "null"] },
+          "language": { "type": ["string", "null"] },
+          "content": { "type": "string" },
+          "segments": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/TranscriptSegment" }
+          },
+          "updated_at": { "type": "string" }
+        }
+      },
+      "TranscriptSearchResult": {
+        "type": "object",
+        "required": ["episode_id", "podcast_id", "episode_title", "snippet", "start_time"],
+        "properties": {
+          "episode_id": { "type": "integer", "format": "int64" },
+          "podcast_id": { "type": "integer", "format": "int64" },
+          "podcast_title": { "type": ["string", "null"] },
+          "episode_title": { "type": "string" },
+          "image_url": { "type": ["string", "null"], "format": "uri" },
+          "published_at": { "type": ["string", "null"] },
+          "snippet": { "type": "string" },
+          "start_time": { "type": "number" }
         }
       }
     }
@@ -584,6 +626,65 @@
         "responses": { "200": { "description": "Chapters list" } }
       }
     },
+    "/episodes/{id}/transcript": {
+      "get": {
+        "summary": "Get an episode transcript, fetching and caching a Podcasting 2.0 transcript when available",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": {
+            "description": "Stored transcript or null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "transcript": {
+                      "oneOf": [
+                        { "$ref": "#/components/schemas/EpisodeTranscript" },
+                        { "type": "null" }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/episodes/{id}/transcribe": {
+      "post": {
+        "summary": "Transcribe an episode with the configured STT provider and store the transcript",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "Transcription created" },
+          "400": { "description": "Transcription is not configured" }
+        }
+      }
+    },
+    "/transcripts/search": {
+      "get": {
+        "summary": "Search transcript text across subscribed podcasts",
+        "parameters": [
+          { "name": "q", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 } },
+          { "name": "offset", "in": "query", "schema": { "type": "integer", "minimum": 0, "default": 0 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching transcript passages (X-Total-Count header contains the total)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/TranscriptSearchResult" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/episodes/{id}/favorite": {
       "post": {
         "summary": "Favorite an episode",
@@ -752,6 +853,31 @@
       "post": {
         "summary": "Trigger RSS refresh, auto-download, and cleanup (admin only)",
         "responses": { "200": { "description": "Maintenance run result" } }
+      }
+    },
+    "/settings/server": {
+      "get": {
+        "summary": "Get server settings including transcription configuration (admin only; API key is masked)",
+        "responses": { "200": { "description": "Server settings" } }
+      },
+      "patch": {
+        "summary": "Update server settings, webhook, and transcription configuration (admin only)",
+        "responses": { "200": { "description": "Updated server settings" } }
+      }
+    },
+    "/settings/webhook/test": {
+      "post": {
+        "summary": "Send a test webhook notification (admin only)",
+        "responses": { "200": { "description": "Webhook test result" } }
+      }
+    },
+    "/settings/transcription/test": {
+      "post": {
+        "summary": "Validate the stored transcription configuration (admin only)",
+        "responses": {
+          "200": { "description": "Configuration is valid" },
+          "400": { "description": "Configuration is incomplete or invalid" }
+        }
       }
     },
     "/mcp": {
