@@ -3,9 +3,11 @@
 	import '@fontsource-variable/jetbrains-mono';
 	import '../app.css';
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { Separator } from '$lib/components/ui/separator';
 	import { Button } from '$lib/components/ui/button';
+	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { Toaster } from '$lib/components/ui/sonner';
 	import PlayerBar from '$lib/components/PlayerBar.svelte';
 	import { i18n, messages } from '$lib/i18n/index.svelte';
@@ -31,6 +33,9 @@
 	} from '$lib/stores/player.svelte';
 	import SunIcon from '@lucide/svelte/icons/sun';
 	import MoonIcon from '@lucide/svelte/icons/moon';
+	import UserIcon from '@lucide/svelte/icons/circle-user';
+	import LogOutIcon from '@lucide/svelte/icons/log-out';
+	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import { withBase } from '$lib/api/base';
 	import { isVideoMediaType } from '$lib/media';
 
@@ -108,6 +113,12 @@
 				typeof window !== 'undefined' &&
 				document.documentElement.classList.contains('dark'));
 		applyTheme(currentlyDark ? 'light' : 'dark');
+	}
+
+	async function signOut() {
+		void apiRequest('/api/v1/auth/logout', { method: 'POST' }).catch(() => {});
+		setAuthToken(null, null);
+		await goto(withBase('/'));
 	}
 
 	onMount(() => {
@@ -201,6 +212,40 @@
 					<SunIcon class="hidden dark:block" />
 					<MoonIcon class="block dark:hidden" />
 				</Button>
+
+				{#if authStore.token}
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger>
+							<Button
+								variant="ghost"
+								size="icon-sm"
+								aria-label={authStore.user?.name ?? t.settings.sectionAccount}
+								class="rounded-full"
+							>
+								<UserIcon />
+							</Button>
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Content align="end" class="w-56">
+							{#if authStore.user}
+								<DropdownMenu.Label>
+									<span class="block truncate text-sm font-medium text-foreground">
+										{authStore.user.name}
+									</span>
+									<span class="block truncate">{authStore.user.email}</span>
+								</DropdownMenu.Label>
+								<DropdownMenu.Separator />
+							{/if}
+							<DropdownMenu.Item onSelect={() => goto(withBase('/settings'))}>
+								<SettingsIcon />
+								{t.nav.settings}
+							</DropdownMenu.Item>
+							<DropdownMenu.Item variant="destructive" onSelect={() => void signOut()}>
+								<LogOutIcon />
+								{t.auth.signOut}
+							</DropdownMenu.Item>
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
+				{/if}
 			</div>
 		</div>
 		<Separator />

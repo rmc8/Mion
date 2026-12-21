@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { toast } from 'svelte-sonner';
 	import * as Select from '$lib/components/ui/select';
 	import * as ToggleGroup from '$lib/components/ui/toggle-group';
@@ -558,6 +559,7 @@
 		managedUsers = [];
 		systemInfo = null;
 		activeSection = 'general';
+		await goto(withBase('/'));
 	}
 
 	async function generateFeedUrl() {
