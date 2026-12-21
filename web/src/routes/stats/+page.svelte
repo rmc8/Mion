@@ -416,7 +416,7 @@
 									title={`${hour}:00 — ${formatHumanDuration(secs)}`}
 								></div>
 							</div>
-							<span class="mt-1.5 font-mono text-[11px] text-muted-foreground tabular-nums">
+							<span class="mt-1.5 h-4 font-mono text-[11px] leading-4 text-muted-foreground tabular-nums">
 								{hour % 6 === 0 ? hour : ''}
 							</span>
 						</div>
