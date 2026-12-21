@@ -60,8 +60,14 @@
 :root[lang='zh-Hans'],
 :root[lang='zh'] {
 	--font-sans-stack:
-		'Inter Variable', 'Noto Sans SC Variable', 'Noto Sans JP Variable', 'Noto Sans KR Variable',
-		ui-sans-serif, system-ui, sans-serif;
+		'Inter Variable', 'Noto Sans SC Variable', 'Noto Sans TC Variable', 'Noto Sans JP Variable',
+		'Noto Sans KR Variable', ui-sans-serif, system-ui, sans-serif;
+}
+
+:root[lang='zh-Hant'] {
+	--font-sans-stack:
+		'Inter Variable', 'Noto Sans TC Variable', 'Noto Sans SC Variable', 'Noto Sans JP Variable',
+		'Noto Sans KR Variable', ui-sans-serif, system-ui, sans-serif;
 }
 
 :root[lang='ko'] {
