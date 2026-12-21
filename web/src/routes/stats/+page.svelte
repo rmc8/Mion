@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import {
+		CalendarRange,
 		ChevronLeft,
 		ChevronRight,
 		Clock,
 		Flame,
 		Headphones,
-		Sparkles,
 		Trophy
 	} from '@lucide/svelte';
 	import * as Table from '$lib/components/ui/table';
@@ -211,7 +211,7 @@
 				</Select.Root>
 
 				<Button variant="outline" size="default" onclick={openYearReview}>
-					<Sparkles data-icon="inline-start" class="size-4" />
+					<CalendarRange data-icon="inline-start" class="size-4" />
 					{t.stats.openYearReview}
 				</Button>
 			</div>
@@ -366,7 +366,7 @@
 									title={`${monthLabels[idx]}: ${formatHumanDuration(secs)}`}
 								></div>
 							</div>
-							<span class="mt-1.5 font-mono text-[10px] text-muted-foreground tabular-nums">
+							<span class="mt-1.5 font-mono text-[11px] text-muted-foreground tabular-nums">
 								{idx + 1}
 							</span>
 						</div>
@@ -386,7 +386,7 @@
 									title={`${hour}:00 — ${formatHumanDuration(secs)}`}
 								></div>
 							</div>
-							<span class="mt-1.5 font-mono text-[10px] text-muted-foreground tabular-nums">
+							<span class="mt-1.5 font-mono text-[11px] text-muted-foreground tabular-nums">
 								{hour % 6 === 0 ? hour : ''}
 							</span>
 						</div>
@@ -519,7 +519,7 @@
 	<Dialog.Content class="overflow-hidden sm:max-w-lg">
 		<Dialog.Header class="min-w-0">
 			<Dialog.Title class="flex items-center gap-2">
-				<Sparkles class="size-4 text-primary" />
+				<CalendarRange class="size-4 text-primary" />
 				{reviewStats ? `${reviewStats.year_review.year} — ${t.stats.reviewTitle}` : t.stats.reviewTitle}
 			</Dialog.Title>
 			<Dialog.Description>
@@ -547,7 +547,7 @@
 				{#if reviewSlide === 0}
 					<div class="flex flex-col items-center gap-6 py-4 text-center">
 						<div class="flex flex-col gap-1">
-							<span class="font-mono text-xs tracking-widest text-muted-foreground uppercase">
+							<span class="font-mono text-xs text-muted-foreground tabular-nums">
 								{reviewStats.year_review.year}
 							</span>
 							<p class="font-mono text-5xl font-semibold tracking-tight tabular-nums">
@@ -707,7 +707,7 @@
 				{#each [0, 1, 2, 3] as idx (idx)}
 					<button
 						type="button"
-						class="h-1.5 rounded-full transition-all {reviewSlide === idx
+						class="h-1.5 rounded-full transition-[width,background-color] duration-200 {reviewSlide === idx
 							? 'w-5 bg-primary'
 							: 'w-1.5 bg-muted-foreground/30'}"
 						aria-label={`Slide ${idx + 1}`}

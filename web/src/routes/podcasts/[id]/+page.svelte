@@ -615,7 +615,7 @@
 												<span class="tabular-nums">{formatDate(episode.published_at, i18n.locale)}</span>
 											{/if}
 											{#if episode.completed}
-												<Badge variant="secondary" class="h-4 px-1.5 text-[10px]">
+												<Badge variant="secondary" class="h-5 px-1.5 text-[11px]">
 													{t.episode.statusCompleted}
 												</Badge>
 											{:else if episode.duration_seconds && (episode.position_seconds ?? 0) > 0}
