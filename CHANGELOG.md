@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.3] - 2026-12-22
+
+### Added
+
+- Stats: month labels above the activity heatmap
+- Stats: CSV (daily activity) and JSON (full overview) export buttons
+- Stats: instant hover/focus readout for heatmap cells and month-over-month (`MoM`) badge on the monthly chart
+
+### Fixed
+
+- Stats: scale heatmap gradient using the 90th percentile of active days so outliers stay at maximum without flattening normal days
+- Stats: soften peak heatmap cell opacity (`bg-primary/80`)
+- Stats: align hourly chart bar bottoms with a fixed label height
+- Stats: scale top podcast bars relative to the #1 show (100% width) while keeping total share percentages
+- Navigation: remove duplicate Settings link from top nav (kept in account menu)
+
 ## [0.1.2] - 2026-12-22
 
 ### Added
