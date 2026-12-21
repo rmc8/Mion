@@ -1,3 +1,4 @@
+use laravel::config::Section;
 use laravel::db;
 use laravel::hash::{self, Password};
 use laravel::http::StatusCode;
@@ -5,6 +6,8 @@ use laravel::model::create;
 use laravel::prelude::*;
 use serde_json::json;
 
+use crate::config::mion::Mion;
+use crate::http::handlers::auth::with_auth_cookie;
 use crate::models::{ApiKey, ROLE_ADMIN, User};
 use crate::support::api_error::ApiError;
 use crate::support::auth::{API_KEY_PREFIX, generate_token};
@@ -26,7 +29,7 @@ pub async fn status() -> laravel::Result<Json<serde_json::Value>> {
     Ok(Json(json!({ "needs_setup": user_count == 0 })))
 }
 
-pub async fn store(Valid(input): Valid<SetupRequest>) -> laravel::Result<Response> {
+pub async fn store(mion: Section<Mion>, Valid(input): Valid<SetupRequest>) -> laravel::Result<Response> {
     let password = hash::make(&input.password).await?;
     let token = generate_token(API_KEY_PREFIX);
 
@@ -60,7 +63,7 @@ pub async fn store(Valid(input): Valid<SetupRequest>) -> laravel::Result<Respons
         return Ok(ApiError::conflict("Initial setup has already been completed.").into_response());
     };
 
-    Ok((
+    let response = (
         StatusCode::CREATED,
         Json(json!({
             "user": user,
@@ -68,5 +71,6 @@ pub async fn store(Valid(input): Valid<SetupRequest>) -> laravel::Result<Respons
             "plaintext_key": token.plaintext,
         })),
     )
-        .into_response())
+        .into_response();
+    Ok(with_auth_cookie(response, &token.plaintext, &mion))
 }

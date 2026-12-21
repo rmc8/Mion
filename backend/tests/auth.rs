@@ -1,7 +1,15 @@
 use app::models::{ApiKey, User};
 use app::support::auth::{API_KEY_PREFIX, generate_token};
+use app::support::totp;
 use laravel::model::create;
 use laravel::testing::prelude::*;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+fn now_secs() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |duration| duration.as_secs())
+}
 
 async fn run_initial_setup(app: &Application) -> (u64, String) {
     let response = app
@@ -190,6 +198,116 @@ async fn invite_creation_should_require_admin_and_foreign_key_revoke_should_retu
 
     app.get("/api/v1/auth/me")
         .header("X-API-Key", &admin_key)
+        .await
+        .assert_ok();
+}
+
+#[laravel::test]
+async fn login_cookie_and_mfa_should_work(app: Application) {
+    let setup = app
+        .post("/api/v1/setup")
+        .json(json!({
+            "name": "Admin",
+            "email": "admin@example.com",
+            "password": "StrongPassword123!"
+        }))
+        .await;
+    setup.assert_status(201);
+    let key = setup.json()["plaintext_key"].as_str().expect("key").to_string();
+    let set_cookie = setup.header("set-cookie").expect("setup should set cookie").to_string();
+    assert!(set_cookie.contains("mion_auth="));
+    assert!(set_cookie.to_ascii_lowercase().contains("httponly"));
+
+    // Cookie authentication works without any API key header.
+    let cookie = format!("mion_auth={key}");
+    app.get("/api/v1/auth/me").header("Cookie", &cookie).await.assert_ok();
+
+    let status = app.get("/api/v1/auth/mfa").header("X-API-Key", &key).await;
+    status.assert_ok();
+    assert_eq!(status.json()["enabled"].as_bool(), Some(false));
+
+    let setup_mfa = app.post("/api/v1/auth/mfa/setup").header("X-API-Key", &key).await;
+    setup_mfa.assert_ok();
+    let secret = setup_mfa.json()["secret"].as_str().expect("secret").to_string();
+    assert!(setup_mfa.json()["otpauth_url"].as_str().is_some());
+
+    let code = totp::code_at(&secret, now_secs()).expect("code");
+    let enabled = app
+        .post("/api/v1/auth/mfa/enable")
+        .header("X-API-Key", &key)
+        .json(json!({ "code": code }))
+        .await;
+    enabled.assert_ok();
+    let recovery_codes = enabled.json()["recovery_codes"]
+        .as_array()
+        .expect("recovery codes")
+        .iter()
+        .map(|value| value.as_str().expect("recovery code").to_string())
+        .collect::<Vec<_>>();
+    assert_eq!(recovery_codes.len(), 8);
+
+    let missing = app
+        .post("/api/v1/auth/login")
+        .json(json!({ "email": "admin@example.com", "password": "StrongPassword123!" }))
+        .await;
+    missing.assert_status(401);
+    assert_eq!(missing.json()["error_code"].as_str(), Some("MFA_REQUIRED"));
+
+    let invalid = app
+        .post("/api/v1/auth/login")
+        .json(json!({
+            "email": "admin@example.com",
+            "password": "StrongPassword123!",
+            "totp_code": "000000"
+        }))
+        .await;
+    invalid.assert_status(401);
+    assert_eq!(invalid.json()["error_code"].as_str(), Some("INVALID_MFA_CODE"));
+
+    let login_code = totp::code_at(&secret, now_secs()).expect("code");
+    let login = app
+        .post("/api/v1/auth/login")
+        .json(json!({
+            "email": "admin@example.com",
+            "password": "StrongPassword123!",
+            "totp_code": login_code,
+            "device_name": "Web"
+        }))
+        .await;
+    login.assert_ok();
+    assert!(login.json()["plaintext_key"].as_str().is_some());
+    let login_cookie = login.header("set-cookie").expect("login cookie").to_string();
+    assert!(login_cookie.contains("mion_auth="));
+
+    let recovery_login = app
+        .post("/api/v1/auth/login")
+        .json(json!({
+            "email": "admin@example.com",
+            "password": "StrongPassword123!",
+            "totp_code": recovery_codes[0]
+        }))
+        .await;
+    recovery_login.assert_ok();
+    let reused = app
+        .post("/api/v1/auth/login")
+        .json(json!({
+            "email": "admin@example.com",
+            "password": "StrongPassword123!",
+            "totp_code": recovery_codes[0]
+        }))
+        .await;
+    reused.assert_status(401);
+
+    let disabled = app
+        .post("/api/v1/auth/mfa/disable")
+        .header("X-API-Key", &key)
+        .json(json!({ "password": "StrongPassword123!" }))
+        .await;
+    disabled.assert_ok();
+    assert_eq!(disabled.json()["enabled"].as_bool(), Some(false));
+
+    app.post("/api/v1/auth/login")
+        .json(json!({ "email": "admin@example.com", "password": "StrongPassword123!" }))
         .await
         .assert_ok();
 }

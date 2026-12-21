@@ -36,28 +36,8 @@ pub async fn search(
         return Ok(Json(json!({ "podcasts": [], "episodes": [] })).into_response());
     }
 
-    let podcasts = Podcast::query()
-        .filter(
-            Podcast::id.is_in(podcast_ids.clone())
-                & (Podcast::title.contains(term)
-                    | Podcast::author.contains(term)
-                    | Podcast::description_plain.contains(term)),
-        )
-        .order_by(Podcast::title.asc())
-        .limit(limit)
-        .get()
-        .await?;
-
-    let episodes = Episode::query()
-        .filter(
-            Episode::podcast_id.is_in(podcast_ids)
-                & (Episode::title.contains(term) | Episode::description_plain.contains(term)),
-        )
-        .order_by(Episode::published_at.desc())
-        .order_by(Episode::id.desc())
-        .limit(limit)
-        .get()
-        .await?;
+    let episodes = matching_episodes(user.id, term, limit).await?;
+    let podcasts = matching_podcasts(user.id, term, limit).await?;
 
     let podcast_map: std::collections::HashMap<u64, Podcast> = if episodes.is_empty() {
         std::collections::HashMap::new()
@@ -102,4 +82,47 @@ pub async fn search(
         .collect::<Vec<_>>();
 
     Ok(Json(json!({ "podcasts": podcasts, "episodes": episodes })).into_response())
+}
+
+pub(crate) async fn matching_podcasts(user_id: u64, term: &str, limit: u64) -> laravel::Result<Vec<Podcast>> {
+    let podcast_ids = subscribed_podcast_ids(user_id).await?;
+    if podcast_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    Podcast::query()
+        .filter(
+            Podcast::id.is_in(podcast_ids)
+                & (Podcast::title.contains(term)
+                    | Podcast::author.contains(term)
+                    | Podcast::description_plain.contains(term)),
+        )
+        .order_by(Podcast::title.asc())
+        .limit(limit)
+        .get()
+        .await
+}
+
+pub(crate) async fn matching_episodes(user_id: u64, term: &str, limit: u64) -> laravel::Result<Vec<Episode>> {
+    let podcast_ids = subscribed_podcast_ids(user_id).await?;
+    if podcast_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    Episode::query()
+        .filter(
+            Episode::podcast_id.is_in(podcast_ids)
+                & (Episode::title.contains(term) | Episode::description_plain.contains(term)),
+        )
+        .order_by(Episode::published_at.desc())
+        .order_by(Episode::id.desc())
+        .limit(limit)
+        .get()
+        .await
+}
+
+async fn subscribed_podcast_ids(user_id: u64) -> laravel::Result<Vec<u64>> {
+    let subs = Subscription::query()
+        .filter(Subscription::user_id.eq(user_id) & Subscription::deleted_at.is_null())
+        .get()
+        .await?;
+    Ok(subs.iter().map(|sub| sub.podcast_id).collect())
 }

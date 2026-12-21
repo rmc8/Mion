@@ -277,8 +277,13 @@ pub async fn callback(mion: Section<Mion>, Query(query): Query<CallbackQuery>) -
     })
     .await?;
 
-    let location = format!("/#oidc_token={}", token.plaintext);
-    Ok((StatusCode::FOUND, [(header::LOCATION, location)]).into_response())
+    let location = "/#oidc_token=session";
+    let response = (StatusCode::FOUND, [(header::LOCATION, location)]).into_response();
+    Ok(crate::http::handlers::auth::with_auth_cookie(
+        response,
+        &token.plaintext,
+        &mion,
+    ))
 }
 
 async fn fetch_discovery(mion: &Mion) -> Result<DiscoveryDoc, String> {

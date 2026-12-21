@@ -173,6 +173,45 @@ async fn library_search_finds_subscribed_podcasts_and_episodes(app: Application)
 }
 
 #[laravel::test(app = app_with_private_urls)]
+async fn saved_searches_can_be_managed_and_queued(app: Application) {
+    let key = setup_admin(&app).await;
+    let (_, episode_ids) = subscribe(&app, &key).await;
+
+    let created = app
+        .post("/api/v1/saved-searches")
+        .header("X-API-Key", &key)
+        .json(json!({ "name": "Rust picks", "query": "Rust" }))
+        .await;
+    created.assert_status(201);
+    let saved_id = created.json()["id"].as_u64().expect("saved search id");
+
+    let listed = app.get("/api/v1/saved-searches").header("X-API-Key", &key).await;
+    listed.assert_ok();
+    assert_eq!(listed.json().as_array().map(Vec::len), Some(1));
+
+    let queued = app
+        .post(format!("/api/v1/saved-searches/{saved_id}/queue"))
+        .header("X-API-Key", &key)
+        .json(json!({ "mode": "append" }))
+        .await;
+    queued.assert_ok();
+    assert_eq!(queued.json()["enqueued"].as_u64(), Some(1));
+    let queue = app.get("/api/v1/queue").header("X-API-Key", &key).await;
+    queue.assert_ok();
+    let queue_json = queue.json();
+    let items = queue_json["items"].as_array().expect("queue items");
+    assert_eq!(items.len(), 1);
+    assert!(episode_ids.contains(&items[0]["episode"]["id"].as_u64().expect("episode id")));
+
+    app.delete(format!("/api/v1/saved-searches/{saved_id}"))
+        .header("X-API-Key", &key)
+        .await
+        .assert_status(204);
+    let listed_after = app.get("/api/v1/saved-searches").header("X-API-Key", &key).await;
+    assert_eq!(listed_after.json().as_array().map(Vec::len), Some(0));
+}
+
+#[laravel::test(app = app_with_private_urls)]
 async fn nfo_endpoints_export_media_center_metadata(app: Application) {
     let key = setup_admin(&app).await;
     let (podcast_id, episode_ids) = subscribe(&app, &key).await;

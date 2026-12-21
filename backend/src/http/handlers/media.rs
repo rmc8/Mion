@@ -217,7 +217,16 @@ pub async fn stream_episode(
     Params(id): Params<u64>,
     request: Request,
 ) -> laravel::Result<Response> {
-    let Some(episode) = find_accessible_episode(user.id, id).await? else {
+    stream_episode_for_user(user.id, id, &mion, request).await
+}
+
+pub(crate) async fn stream_episode_for_user(
+    user_id: u64,
+    id: u64,
+    mion: &Mion,
+    request: Request,
+) -> laravel::Result<Response> {
+    let Some(episode) = find_accessible_episode(user_id, id).await? else {
         return Ok(ApiError::not_found("Episode not found.").into_response());
     };
 
@@ -225,7 +234,7 @@ pub async fn stream_episode(
         return Ok(Redirect::to(&episode.audio_url).into_response());
     };
 
-    let storage = match media_storage(&mion) {
+    let storage = match media_storage(mion) {
         Ok(storage) => storage,
         Err(err) => return Ok(err.into_response()),
     };

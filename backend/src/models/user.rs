@@ -20,6 +20,11 @@ pub struct User {
     #[default]
     pub role: String,
     pub disabled_at: Option<Timestamp>,
+    #[serde(skip)]
+    pub totp_secret: Option<String>,
+    pub totp_enabled_at: Option<Timestamp>,
+    #[serde(skip)]
+    pub totp_recovery_codes: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

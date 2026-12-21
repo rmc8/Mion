@@ -128,12 +128,22 @@ async fn podcast_lifecycle_should_subscribe_refresh_304_update_settings_and_unsu
             "auto_queue_mode": "play_next",
             "playback_speed": 1.5,
             "skip_intro_seconds": 30,
-            "skip_outro_seconds": 45
+            "skip_outro_seconds": 45,
+            "min_duration_seconds": 60,
+            "max_duration_seconds": 3600,
+            "keep_latest": 2,
+            "auto_cleanup_days": 30,
+            "exclude_keywords": "trailer, 予告"
         }))
         .await;
     settings.assert_ok();
     assert_eq!(settings.json()["auto_queue_mode"].as_str(), Some("play_next"));
     assert_eq!(settings.json()["skip_intro_seconds"].as_i64(), Some(30));
+    assert_eq!(settings.json()["min_duration_seconds"].as_i64(), Some(60));
+    assert_eq!(settings.json()["max_duration_seconds"].as_i64(), Some(3600));
+    assert_eq!(settings.json()["keep_latest"].as_i64(), Some(2));
+    assert_eq!(settings.json()["auto_cleanup_days"].as_i64(), Some(30));
+    assert_eq!(settings.json()["exclude_keywords"].as_str(), Some("trailer, 予告"));
 
     app.delete(format!("/api/v1/subscriptions/{podcast_id}"))
         .header("X-API-Key", &key)

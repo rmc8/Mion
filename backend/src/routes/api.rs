@@ -4,8 +4,9 @@ use serde_json::json;
 
 use crate::http::guards::ApiKeyGuard;
 use crate::http::handlers::{
-    api_keys, auth, episodes, favorites, invites, library, mcp, media, nfo, oidc, opml, playlists, podcast_covers,
-    podcasts, progress, queue, search, server_settings, setup, stats, tags, transcripts, users,
+    api_keys, auth, episodes, favorites, feeds, invites, library, mcp, media, nfo, oidc, opml, playlists,
+    podcast_covers, podcasts, progress, queue, saved_searches, search, server_settings, setup, stats, tags,
+    transcripts, users,
 };
 use crate::services::scheduler;
 use crate::support::api_error::ApiError;
@@ -22,14 +23,22 @@ pub fn routes(route: &mut Router) {
     route.get("/setup/status", setup::status);
     route.post("/setup", setup::store);
     route.post("/auth/login", auth::login);
+    route.post("/auth/logout", auth::logout);
     route.get("/auth/oidc/config", oidc::config);
     route.get("/auth/oidc/login", oidc::login);
     route.get("/auth/oidc/callback", oidc::callback);
     route.get("/podcasts/{id}/cover", podcast_covers::show);
+    route.get("/feeds/downloaded/{filename}", feeds::downloaded);
+    route.get("/feeds/downloaded/{filename}/media/{episode_id}", feeds::media);
 
     route.middleware(Authenticate::via::<ApiKeyGuard>()).group(|route| {
         route.get("/auth/me", auth::me);
         route.patch("/auth/password", auth::update_password);
+        route.get("/auth/mfa", auth::mfa_status);
+        route.post("/auth/mfa/setup", auth::mfa_setup);
+        route.post("/auth/mfa/enable", auth::mfa_enable);
+        route.post("/auth/mfa/disable", auth::mfa_disable);
+        route.post("/feeds/downloaded/token", feeds::issue_token);
 
         route.get("/api-keys", api_keys::index);
         route.post("/api-keys", api_keys::store);
@@ -42,6 +51,10 @@ pub fn routes(route: &mut Router) {
         route.get("/podcasts/top", search::top);
         route.get("/podcasts/preview", search::preview);
         route.get("/library/search", library::search);
+        route.get("/saved-searches", saved_searches::index);
+        route.post("/saved-searches", saved_searches::store);
+        route.delete("/saved-searches/{id}", saved_searches::destroy);
+        route.post("/saved-searches/{id}/queue", saved_searches::enqueue);
         route.post("/podcasts", podcasts::store);
         route.get("/podcasts/{id}", podcasts::show);
         route.get("/podcasts/{id}/nfo", nfo::podcast);
@@ -61,6 +74,7 @@ pub fn routes(route: &mut Router) {
         route.get("/episodes/{id}", episodes::show);
         route.get("/episodes/{id}/nfo", nfo::episode);
         route.get("/episodes/{id}/chapters", episodes::chapters);
+        route.get("/episodes/{id}/skip-segments", episodes::skip_segments);
         route.get("/episodes/{id}/transcript", transcripts::show);
         route.post("/episodes/{id}/transcribe", transcripts::transcribe);
         route.get("/transcripts/search", transcripts::search);

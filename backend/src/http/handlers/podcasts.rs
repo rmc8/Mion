@@ -31,6 +31,7 @@ pub struct UpdatePodcastSettingsRequest {
     pub keep_latest: Option<i64>,
     pub min_duration_seconds: Option<i64>,
     pub max_duration_seconds: Option<i64>,
+    pub exclude_keywords: Option<String>,
     pub playback_speed: Option<f64>,
     pub skip_intro_seconds: Option<i64>,
     pub skip_outro_seconds: Option<i64>,
@@ -236,6 +237,10 @@ pub async fn update_settings(
     let keep_latest = input.keep_latest.or(setting.keep_latest);
     let min_duration_seconds = input.min_duration_seconds.or(setting.min_duration_seconds);
     let max_duration_seconds = input.max_duration_seconds.or(setting.max_duration_seconds);
+    let exclude_keywords = input
+        .exclude_keywords
+        .map(|value| value.trim().to_string())
+        .or_else(|| setting.exclude_keywords.clone());
     let playback_speed = input.playback_speed.unwrap_or(setting.playback_speed);
     let skip_intro_seconds = input.skip_intro_seconds.unwrap_or(setting.skip_intro_seconds).max(0);
     let skip_outro_seconds = input.skip_outro_seconds.unwrap_or(setting.skip_outro_seconds).max(0);
@@ -251,6 +256,7 @@ pub async fn update_settings(
         keep_latest,
         min_duration_seconds,
         max_duration_seconds,
+        exclude_keywords,
         playback_speed,
         skip_intro_seconds,
         skip_outro_seconds,
@@ -494,11 +500,15 @@ async fn insert_episode_if_missing(podcast_id: u64, ep: &ParsedEpisode) -> larav
         let transcript_changed = existing.transcript_url.as_deref() != ep.transcript_url.as_deref()
             || existing.transcript_type.as_deref() != ep.transcript_type.as_deref()
             || existing.transcript_language.as_deref() != ep.transcript_language.as_deref();
-        if transcript_changed {
+        let chapters_changed = existing.chapters_url.as_deref() != ep.chapters_url.as_deref()
+            || existing.chapters_type.as_deref() != ep.chapters_type.as_deref();
+        if transcript_changed || chapters_changed {
             update!(existing {
                 transcript_url: ep.transcript_url.as_deref(),
                 transcript_type: ep.transcript_type.as_deref(),
                 transcript_language: ep.transcript_language.as_deref(),
+                chapters_url: ep.chapters_url.as_deref(),
+                chapters_type: ep.chapters_type.as_deref(),
             })
             .await?;
         }
@@ -519,6 +529,8 @@ async fn insert_episode_if_missing(podcast_id: u64, ep: &ParsedEpisode) -> larav
         transcript_url: ep.transcript_url.as_deref(),
         transcript_type: ep.transcript_type.as_deref(),
         transcript_language: ep.transcript_language.as_deref(),
+        chapters_url: ep.chapters_url.as_deref(),
+        chapters_type: ep.chapters_type.as_deref(),
         published_at: ep.published_at,
     })
     .await?;

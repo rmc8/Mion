@@ -1,14 +1,18 @@
+use laravel::config::Section;
 use laravel::db;
 use laravel::hash::{self, Password, PasswordHash};
+use laravel::http::{StatusCode, header};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::ValidRequest;
 use serde_json::json;
 
+use crate::config::mion::Mion;
 use crate::models::{ApiKey, User};
 use crate::support::api_error::ApiError;
 use crate::support::auth::{API_KEY_PREFIX, generate_token};
+use crate::support::totp;
 
 const DEFAULT_DEVICE_NAME: &str = "API Client";
 const PASSWORD_ROTATION_KEY_NAME: &str = "Password Change Session";
@@ -25,6 +29,21 @@ pub struct LoginRequest {
     pub password: Password,
     #[validate(max_length(120))]
     pub device_name: Option<String>,
+    pub totp_code: Option<String>,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct EnableMfaRequest {
+    #[validate(required, max_length(16))]
+    pub code: String,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct DisableMfaRequest {
+    #[validate(required)]
+    pub password: Password,
 }
 
 #[laravel::input]
@@ -36,7 +55,7 @@ pub struct ChangePasswordRequest {
     pub new_password: Password,
 }
 
-pub async fn login(input: ValidRequest<LoginRequest>) -> laravel::Result<Response> {
+pub async fn login(mion: Section<Mion>, input: ValidRequest<LoginRequest>) -> laravel::Result<Response> {
     let limit = Limit::per(10, 5.minutes());
     let key = format!(
         "login:{}|{}",
@@ -46,7 +65,7 @@ pub async fn login(input: ValidRequest<LoginRequest>) -> laravel::Result<Respons
     rate_limit::check(&key, limit).await??;
 
     let maybe_user = User::first_where(User::email.eq(&input.email)).await?;
-    let Some(user) = maybe_user else {
+    let Some(mut user) = maybe_user else {
         let dummy = PasswordHash::from(DUMMY_BCRYPT_HASH.to_string());
         let _ = hash::check(&input.password, &dummy).await;
         rate_limit::hit(&key, limit).await?;
@@ -57,6 +76,51 @@ pub async fn login(input: ValidRequest<LoginRequest>) -> laravel::Result<Respons
     if user.is_disabled() || !password_matches {
         rate_limit::hit(&key, limit).await?;
         return Ok(ApiError::unauthorized("Invalid email or password.").into_response());
+    }
+
+    if user.totp_enabled_at.is_some() {
+        let Some(secret) = user.totp_secret.as_deref() else {
+            return Ok(ApiError::unauthorized("MFA is misconfigured for this account.").into_response());
+        };
+        let Some(code) = input
+            .totp_code
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+        else {
+            rate_limit::hit(&key, limit).await?;
+            return Ok(ApiError::new(
+                StatusCode::UNAUTHORIZED,
+                "MFA_REQUIRED",
+                "A two-factor authentication code is required.",
+            )
+            .into_response());
+        };
+        let valid_totp = totp::verify_code(secret, code, current_unix_seconds());
+        let used_recovery = if valid_totp {
+            None
+        } else if let Some(stored) = user.totp_recovery_codes.as_deref()
+            && let Some(remaining) = totp::consume_recovery_code(stored, code)
+        {
+            Some(serde_json::to_string(&remaining).unwrap_or_default())
+        } else {
+            None
+        };
+        if !valid_totp && used_recovery.is_none() {
+            rate_limit::hit(&key, limit).await?;
+            return Ok(ApiError::new(
+                StatusCode::UNAUTHORIZED,
+                "INVALID_MFA_CODE",
+                "Invalid two-factor authentication code.",
+            )
+            .into_response());
+        }
+        if let Some(remaining) = used_recovery {
+            update!(user {
+                totp_recovery_codes: Some(remaining)
+            })
+            .await?;
+        }
     }
 
     rate_limit::clear(&key).await?;
@@ -77,20 +141,127 @@ pub async fn login(input: ValidRequest<LoginRequest>) -> laravel::Result<Respons
     })
     .await?;
 
-    Ok(Json(json!({
+    let response = Json(json!({
         "user": user,
         "api_key": api_key,
         "plaintext_key": token.plaintext,
     }))
-    .into_response())
+    .into_response();
+    Ok(with_auth_cookie(response, &token.plaintext, &mion))
+}
+
+pub fn auth_cookie(token: &str, mion: &Mion) -> String {
+    let mut cookie = format!("mion_auth={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000");
+    if mion.cookie_secure {
+        cookie.push_str("; Secure");
+    }
+    cookie
+}
+
+pub fn with_auth_cookie(mut response: Response, token: &str, mion: &Mion) -> Response {
+    if let Ok(value) = auth_cookie(token, mion).parse() {
+        response.headers_mut().insert(header::SET_COOKIE, value);
+    }
+    response
+}
+
+pub fn with_clear_auth_cookie(mut response: Response, mion: &Mion) -> Response {
+    let mut cookie = "mion_auth=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0".to_string();
+    if mion.cookie_secure {
+        cookie.push_str("; Secure");
+    }
+    if let Ok(value) = cookie.parse() {
+        response.headers_mut().insert(header::SET_COOKIE, value);
+    }
+    response
+}
+
+pub async fn logout(mion: Section<Mion>) -> Response {
+    with_clear_auth_cookie(StatusCode::NO_CONTENT.into_response(), &mion)
 }
 
 pub async fn me(Authenticated(user): Authenticated<User>) -> Json<User> {
     Json(user)
 }
 
+fn current_unix_seconds() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |duration| duration.as_secs())
+}
+
+/// Returns whether MFA is enabled for the current user (`GET /api/v1/auth/mfa`).
+pub async fn mfa_status(Authenticated(user): Authenticated<User>) -> Json<serde_json::Value> {
+    Json(json!({
+        "enabled": user.totp_enabled_at.is_some(),
+        "pending": user.totp_secret.is_some() && user.totp_enabled_at.is_none(),
+    }))
+}
+
+/// Starts TOTP enrollment and returns the shared secret (`POST /api/v1/auth/mfa/setup`).
+pub async fn mfa_setup(Authenticated(mut user): Authenticated<User>) -> laravel::Result<Response> {
+    if user.totp_enabled_at.is_some() {
+        return Ok(ApiError::conflict("Disable MFA before enrolling again.").into_response());
+    }
+    let secret = totp::generate_secret();
+    update!(user {
+        totp_secret: Some(secret.clone())
+    })
+    .await?;
+    let label = format!("Mion:{}", user.email);
+    let encoded_label: String = url::form_urlencoded::byte_serialize(label.as_bytes()).collect();
+    let otpauth =
+        format!("otpauth://totp/{encoded_label}?secret={secret}&issuer=Mion&algorithm=SHA1&digits=6&period=30");
+    Ok(Json(json!({ "secret": secret, "otpauth_url": otpauth })).into_response())
+}
+
+/// Confirms a TOTP code, enables MFA, and returns one-time recovery codes (`POST /api/v1/auth/mfa/enable`).
+pub async fn mfa_enable(
+    Authenticated(mut user): Authenticated<User>,
+    Valid(input): Valid<EnableMfaRequest>,
+) -> laravel::Result<Response> {
+    if user.totp_enabled_at.is_some() {
+        return Ok(ApiError::conflict("MFA is already enabled.").into_response());
+    }
+    let Some(secret) = user.totp_secret.as_deref() else {
+        return Ok(ApiError::bad_request("Start MFA setup before enabling it.").into_response());
+    };
+    if !totp::verify_code(secret, &input.code, current_unix_seconds()) {
+        return Ok(ApiError::bad_request("Invalid authentication code.").into_response());
+    }
+    let recovery_codes = totp::generate_recovery_codes(8);
+    let hashes: Vec<String> = recovery_codes
+        .iter()
+        .map(|code| totp::hash_recovery_code(code))
+        .collect();
+    update!(user {
+        totp_enabled_at: Some(laravel::now()),
+        totp_recovery_codes: Some(serde_json::to_string(&hashes).unwrap_or_default()),
+    })
+    .await?;
+    Ok(Json(json!({ "enabled": true, "recovery_codes": recovery_codes })).into_response())
+}
+
+/// Disables MFA after confirming the account password (`POST /api/v1/auth/mfa/disable`).
+pub async fn mfa_disable(
+    Authenticated(mut user): Authenticated<User>,
+    Valid(input): Valid<DisableMfaRequest>,
+) -> laravel::Result<Response> {
+    if !hash::check(&input.password, &user.password).await {
+        return Ok(ApiError::bad_request("Current password is incorrect.").into_response());
+    }
+    update!(user {
+        totp_secret: None::<String>,
+        totp_enabled_at: None::<laravel::time::Timestamp>,
+        totp_recovery_codes: None::<String>,
+    })
+    .await?;
+    Ok(Json(json!({ "enabled": false })).into_response())
+}
+
 pub async fn update_password(
     Authenticated(mut user): Authenticated<User>,
+    mion: Section<Mion>,
     Valid(input): Valid<ChangePasswordRequest>,
 ) -> laravel::Result<Response> {
     if !hash::check(&input.current_password, &user.password).await {
@@ -119,10 +290,11 @@ pub async fn update_password(
     })
     .await?;
 
-    Ok(Json(json!({
+    let response = Json(json!({
         "status": "password_updated",
         "api_key": api_key,
         "plaintext_key": token.plaintext,
     }))
-    .into_response())
+    .into_response();
+    Ok(with_auth_cookie(response, &token.plaintext, &mion))
 }

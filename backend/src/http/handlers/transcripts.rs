@@ -388,8 +388,8 @@ pub async fn transcribe(
     Ok(Json(json!({ "transcript": transcript_payload(episode.id, &row) })).into_response())
 }
 
-/// Uses the SQLite FTS5 trigram index for queries of three or more characters.
-/// Returns `None` when the caller should fall back to `LIKE` (short queries or PostgreSQL).
+/// Uses SQLite FTS5 (trigram) or PostgreSQL full-text search for queries of three or more characters.
+/// Returns `None` when the caller should fall back to `LIKE`.
 async fn matching_transcript_ids(needle: &str) -> laravel::Result<Option<Vec<u64>>> {
     if needle.chars().count() < 3 {
         return Ok(None);
@@ -398,19 +398,31 @@ async fn matching_transcript_ids(needle: &str) -> laravel::Result<Option<Vec<u64
         Ok(connection) => connection,
         Err(_) => return Ok(None),
     };
-    if connection.driver() != laravel::db::Driver::Sqlite {
-        return Ok(None);
-    }
 
-    let quoted = format!("\"{}\"", needle.replace('"', "\"\""));
-    let rows = connection
-        .query("SELECT rowid FROM episode_transcripts_fts WHERE episode_transcripts_fts MATCH ?")
-        .bind(quoted)
-        .select()
-        .await?;
+    let rows = match connection.driver() {
+        laravel::db::Driver::Sqlite => {
+            let quoted = format!("\"{}\"", needle.replace('"', "\"\""));
+            connection
+                .query("SELECT rowid AS id FROM episode_transcripts_fts WHERE episode_transcripts_fts MATCH ?")
+                .bind(quoted)
+                .select()
+                .await?
+        }
+        laravel::db::Driver::Postgres => {
+            connection
+                .query(
+                    "SELECT id FROM episode_transcripts \
+                     WHERE to_tsvector('simple', content) @@ plainto_tsquery('simple', $1)",
+                )
+                .bind(needle)
+                .select()
+                .await?
+        }
+        laravel::db::Driver::MySql | laravel::db::Driver::MariaDb => return Ok(None),
+    };
     let mut ids = Vec::with_capacity(rows.len());
     for row in rows {
-        let id: i64 = row.try_get("rowid")?;
+        let id: i64 = row.try_get("id")?;
         if let Ok(id) = u64::try_from(id) {
             ids.push(id);
         }
