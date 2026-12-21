@@ -18,7 +18,7 @@
   <a href="./README.md">English</a>
 </p>
 
-Mionは、購読・再生・ダウンロード・同期をひとつにまとめた自前運用向けのPodcastサーバーです。バックエンドはLaravel for Rust（axum）、フロントエンドはSvelteKit SPAで構成し、Web UI・API・メディア配信を同一オリジンで提供します。データは既定でSQLiteに保存するため、単一バイナリとボリュームだけで運用できます。
+Mionは購読・再生・ダウンロード・同期をひとつにまとめた自前運用向けのPodcastサーバーです。バックエンドはLaravel for Rust（axum）、フロントエンドはSvelteKit SPAで構成し、Web UI・API・メディア配信を同一オリジンで提供します。データは既定でSQLiteに保存するため、単一バイナリとボリュームだけで運用できます。
 
 ## 機能
 
@@ -29,6 +29,8 @@ Mionは、購読・再生・ダウンロード・同期をひとつにまとめ�
 - 再生位置の保存・復元、再生キュー、連続再生、プレイリスト、お気に入り、タグ
 - 番組ごとの自動ダウンロード・自動クリーンアップ設定
 - 聴取統計ダッシュボード（期間別集計、ヒートマップ、番組ランキング）
+- Podcasting 2.0の`podcast:transcript`取り込みと文字起こしの全文検索
+- 任意の文字起こし（OpenAI、Groq、Google AI、OpenRouter、Bifrost、OpenCodeGo、OpenAI互換API、Ollama、ローカルwhisper.cpp）
 - gPodder API v2によるAntennaPod / Kastsとの購読・再生位置同期
 - PWAとしてインストール可能。オフライン再生と多言語UI（日本語を含む）に対応
 - OpenAPIスキーマ公開、MCP (HTTP JSON-RPC 2.0)による外部エージェント連携
@@ -88,7 +90,13 @@ pnpm dev
 | `APP_KEY` | なし | セッション暗号化用のキー。生成必須 |
 | `APP_URL` | `http://localhost:8000` | 外部公開URL（OIDCのリダイレクト先などに使用） |
 | `DATA_DIR` | `storage/app` | SQLiteとサーバー設定の保存先 |
-| `MEDIA_DIR` | `storage/app/media` | ダウンロードした音声の保存先 |
+| `MEDIA_DIR` | `storage/app/media` | ダウンロードした音声と作業用ファイルの保存先。カバーキャッシュにも使用 |
+| `MEDIA_DISK` | `local` | メディア保存先。`local`または`s3` |
+| `S3_ENDPOINT` / `S3_BUCKET` / `S3_REGION` | 空 / 空 / `us-east-1` | S3互換エンドポイント、バケット、リージョン |
+| `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | 空 | S3の認証情報。標準のAWS環境変数でも指定可能 |
+| `S3_PREFIX` | 空 | バケット内のキー接頭辞 |
+| `S3_ALLOW_HTTP` | `false` | ローカルMinIOなどのHTTPエンドポイントを許可 |
+| `S3_VIRTUAL_HOSTED_STYLE` | `false` | パス形式ではなく仮想ホスト形式のS3リクエストを使用 |
 | `STATIC_DIR` | `../web/build` | ビルド済みSPAの配信元 |
 | `DB_CONNECTION` / `DATABASE_URL` | SQLite (WAL) | PostgreSQLを使う場合は`pgsql`と接続文字列を指定 |
 | `POLL_INTERVAL_SECONDS` | `3600` | スケジューラ（フィード更新・自動DL・クリーンアップ）の実行間隔 |
@@ -110,10 +118,36 @@ pnpm dev
 | OpenAPI | `/api/v1/openapi.json` |
 | MCP | `POST /api/v1/mcp`（JSON-RPC 2.0）。購読管理、検索、キュー操作、プレイリスト、統計ツールを提供 |
 | Webhook | 管理画面でURLと通知イベント（`new_episode` / `feed_error`）を設定 |
+| 文字起こし | 設定画面の「Automation & notifications」でプロバイダー・APIキー・ベースURL・モデル・言語を設定。Podcasting 2.0の文字起こしは必要時に取得し、`/search`または`GET /api/v1/transcripts/search`で全文検索できます |
 
 WebhookはURLから送信先を判定します。ntfyはプレーンテキスト、Gotifyは`title` / `message` / `priority`、Telegramは`chat_id`クエリ付きのBot API URLに`chat_id`と`text`を送り、それ以外は汎用JSONを送信します。
 
 ## 運用
+
+### S3互換ストレージ
+
+`MEDIA_DISK=s3`を設定すると、エピソード音声とカバーキャッシュをAWS S3、MinIO、Cloudflare R2、Backblaze B2などのS3互換オブジェクトストレージへ保存できます。
+
+```env
+MEDIA_DISK=s3
+S3_ENDPOINT=http://minio:9000
+S3_BUCKET=mion-media
+S3_REGION=us-east-1
+S3_ACCESS_KEY_ID=minioadmin
+S3_SECRET_ACCESS_KEY=minioadmin
+S3_PREFIX=mion
+S3_ALLOW_HTTP=true
+```
+
+オブジェクトキーは`episode_files.local_path`に保存されます（例: `podcasts/3/ep-42.mp3`）。既定はローカル保存のままで、アップグレード後も既存のローカルファイルを読み取れます。既存環境をS3へ切り替えても、以前にローカルへダウンロードしたファイルは移行されません。ローカル文字起こしは引き続き`MEDIA_DIR`配下の一時ファイルを使用します。`S3_ENDPOINT`は信頼できるサーバー環境変数として扱い、SSRF検証は行いません。
+
+### リリース
+
+`v0.2.0`のようなタグをpushすると、テストを実行したうえで以下を公開します。
+
+- マルチアーキテクチャDockerイメージ（`linux/amd64`、`linux/arm64`）を`ghcr.io/<owner>/<repo>`へ公開
+- Linux/macOS向けバイナリとSHA-256チェックサムを添えたGitHub Releaseを作成
+- 静的Webバンドル（`web/build`）のアーカイブを添付
 
 ### 逆プロキシとサブパス
 

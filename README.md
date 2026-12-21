@@ -29,6 +29,8 @@ Mion brings subscriptions, playback, downloads, and sync together in a self-host
 - Playback position save and restore, play queue, continuous playback, playlists, favorites, tags
 - Per-show auto-download and auto-cleanup settings
 - Listening stats dashboard (period totals, heatmap, show rankings)
+- Podcasting 2.0 `podcast:transcript` import and full-text transcript search
+- Optional transcription via OpenAI, Groq, Google AI, OpenRouter, Bifrost, OpenCodeGo, OpenAI-compatible endpoints, Ollama, or local whisper.cpp
 - Subscription and playback-position sync with AntennaPod / Kasts via the gPodder API v2
 - Installable as a PWA, with offline playback and a multilingual UI (Japanese among them)
 - OpenAPI schema and MCP (HTTP JSON-RPC 2.0) for external agents
@@ -88,7 +90,13 @@ The main environment variables are listed below. See `.env.example` for every va
 | `APP_KEY` | none | Session encryption key. Must be generated |
 | `APP_URL` | `http://localhost:8000` | Public URL (used for OIDC redirects and similar) |
 | `DATA_DIR` | `storage/app` | Directory for SQLite and server settings |
-| `MEDIA_DIR` | `storage/app/media` | Directory for downloaded audio |
+| `MEDIA_DIR` | `storage/app/media` | Local directory for downloaded audio and scratch files; also the local cover cache |
+| `MEDIA_DISK` | `local` | Media storage backend: `local` or `s3` |
+| `S3_ENDPOINT` / `S3_BUCKET` / `S3_REGION` | empty / empty / `us-east-1` | S3-compatible endpoint, bucket, and region |
+| `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | empty | S3 credentials (can also come from the standard AWS environment variables) |
+| `S3_PREFIX` | empty | Key prefix inside the bucket |
+| `S3_ALLOW_HTTP` | `false` | Allow HTTP endpoints such as local MinIO |
+| `S3_VIRTUAL_HOSTED_STYLE` | `false` | Use virtual-hosted-style S3 requests instead of path style |
 | `STATIC_DIR` | `../web/build` | Directory served as the built SPA |
 | `DB_CONNECTION` / `DATABASE_URL` | SQLite (WAL) | Set `pgsql` and a connection string to use PostgreSQL |
 | `POLL_INTERVAL_SECONDS` | `3600` | Scheduler interval (feed refresh, auto-download, cleanup) |
@@ -110,10 +118,36 @@ The main environment variables are listed below. See `.env.example` for every va
 | OpenAPI | `/api/v1/openapi.json` |
 | MCP | `POST /api/v1/mcp` (JSON-RPC 2.0). Tools for subscriptions, search, queue, playlists, and stats |
 | Webhook | Set the URL and events (`new_episode` / `feed_error`) in the admin screen |
+| Transcription | Configure the provider, API key, base URL, model, and language under Settings → Automation. Podcasting 2.0 transcripts are fetched on demand; search transcripts at `/search` or `GET /api/v1/transcripts/search` |
 
 Webhooks pick the sender from the URL. ntfy receives plain text, Gotify receives `title` / `message` / `priority`, and Telegram receives `chat_id` and `text` at a Bot API URL with a `chat_id` query parameter. Any other URL receives a generic JSON payload.
 
 ## Operations
+
+### S3-compatible media storage
+
+Set `MEDIA_DISK=s3` to store episode audio and cached podcast covers in S3-compatible object storage such as AWS S3, MinIO, Cloudflare R2, or Backblaze B2.
+
+```env
+MEDIA_DISK=s3
+S3_ENDPOINT=http://minio:9000
+S3_BUCKET=mion-media
+S3_REGION=us-east-1
+S3_ACCESS_KEY_ID=minioadmin
+S3_SECRET_ACCESS_KEY=minioadmin
+S3_PREFIX=mion
+S3_ALLOW_HTTP=true
+```
+
+Object keys are stored in `episode_files.local_path` (for example `podcasts/3/ep-42.mp3`). Local storage remains the default, and existing local files are still readable after an upgrade. Switching an existing deployment to S3 does not migrate previously downloaded local files. Local transcription may still use temporary files under `MEDIA_DIR`, and `S3_ENDPOINT` is not SSRF-filtered because it comes from the trusted server environment.
+
+### Releases
+
+Pushing a tag such as `v0.2.0` runs the test suite and publishes:
+
+- a multi-architecture Docker image (`linux/amd64`, `linux/arm64`) to `ghcr.io/<owner>/<repo>`
+- a GitHub Release with Linux and macOS binary archives plus SHA-256 checksums
+- a static web bundle archive (`web/build`)
 
 ### Reverse proxy and subpaths
 
