@@ -47,6 +47,7 @@
 	import VolumeXIcon from '@lucide/svelte/icons/volume-x';
 	import ChevronUpIcon from '@lucide/svelte/icons/chevron-up';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
+	import MarqueeText from '$lib/components/MarqueeText.svelte';
 	import HardDriveIcon from '@lucide/svelte/icons/hard-drive';
 	import CastIcon from '@lucide/svelte/icons/cast';
 	import { castAvailable, castState, startCast, stopCast } from '$lib/cast.svelte';
@@ -525,21 +526,25 @@
 						{/if}
 
 						<div class="flex w-full max-w-md flex-col items-center gap-1.5 text-center">
-							<a
-								href={withBase(`/episodes/${player.current.id}`)}
-								onclick={() => (sheetOpen = false)}
-								class="text-balance text-xl leading-snug font-semibold tracking-tight hover:underline sm:text-2xl"
-							>
-								{player.current.title}
-							</a>
-							{#if player.current.podcast_title}
+							<MarqueeText text={player.current.title} class="text-center">
 								<a
-									href={withBase(`/podcasts/${player.current.podcast_id}`)}
+									href={withBase(`/episodes/${player.current.id}`)}
 									onclick={() => (sheetOpen = false)}
-									class="text-sm text-muted-foreground hover:text-foreground"
+									class="text-xl leading-snug font-semibold tracking-tight hover:underline sm:text-2xl"
 								>
-									{player.current.podcast_title}
+									{player.current.title}
 								</a>
+							</MarqueeText>
+							{#if player.current.podcast_title}
+								<MarqueeText text={player.current.podcast_title} class="text-center">
+									<a
+										href={withBase(`/podcasts/${player.current.podcast_id}`)}
+										onclick={() => (sheetOpen = false)}
+										class="text-sm text-muted-foreground hover:text-foreground"
+									>
+										{player.current.podcast_title}
+									</a>
+								</MarqueeText>
 							{/if}
 							{#if activeChapterIndex >= 0}
 								<span class="mt-0.5 max-w-full truncate text-xs text-muted-foreground">
