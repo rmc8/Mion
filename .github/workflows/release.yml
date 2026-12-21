@@ -259,10 +259,17 @@ jobs:
     runs-on: ubuntu-latest
     needs: [docker, binaries, web]
     steps:
-      - uses: actions/download-artifact@v4
+      - name: Download binary artifacts
+        uses: actions/download-artifact@v4
         with:
           path: artifacts
+          pattern: binary-*
           merge-multiple: true
+      - name: Download web bundle artifact
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          name: web-bundle
       - name: Generate checksums
         working-directory: artifacts
         run: |
