@@ -245,6 +245,7 @@ export const ja: Messages = {
 		maintenanceRun: '今すぐ実行',
 		maintenanceDone: '更新・整理が完了しました',
 		sectionAbout: 'プロジェクト・支援',
+		website: '公式サイト',
 		sourceCode: 'ソースコード',
 		sponsorGithub: 'GitHub Sponsors',
 		buyMeACoffee: 'Buy Me a Coffee',

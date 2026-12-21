@@ -245,6 +245,7 @@ export const ru: Messages = {
 		maintenanceRun: 'Запустить сейчас',
 		maintenanceDone: 'Обслуживание завершено',
 		sectionAbout: 'Проект и поддержка',
+		website: 'Сайт',
 		sourceCode: 'Исходный код',
 		sponsorGithub: 'GitHub Sponsors',
 		buyMeACoffee: 'Buy Me a Coffee',

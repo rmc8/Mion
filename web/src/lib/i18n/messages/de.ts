@@ -245,6 +245,7 @@ export const de: Messages = {
 		maintenanceRun: 'Jetzt ausführen',
 		maintenanceDone: 'Wartung abgeschlossen',
 		sectionAbout: 'Projekt & Unterstützung',
+		website: 'Website',
 		sourceCode: 'Quellcode',
 		sponsorGithub: 'GitHub Sponsors',
 		buyMeACoffee: 'Buy Me a Coffee',

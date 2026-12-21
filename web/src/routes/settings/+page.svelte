@@ -131,6 +131,7 @@
 	let systemInfo = $state<SystemInfo | null>(null);
 
 	const projectLinks = $derived([
+		{ label: t.settings.website, href: 'https://mion.rmc-8.com/' },
 		{ label: t.settings.sourceCode, href: 'https://github.com/rmc8/Mion' },
 		{ label: t.settings.sponsorGithub, href: 'https://github.com/sponsors/rmc8' },
 		{ label: t.settings.buyMeACoffee, href: 'https://buymeacoffee.com/rmc8' },

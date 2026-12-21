@@ -245,6 +245,7 @@ export const ko: Messages = {
 		maintenanceRun: '지금 실행',
 		maintenanceDone: '완료되었습니다',
 		sectionAbout: '프로젝트 및 후원',
+		website: '웹사이트',
 		sourceCode: '소스 코드',
 		sponsorGithub: 'GitHub Sponsors',
 		buyMeACoffee: 'Buy Me a Coffee',

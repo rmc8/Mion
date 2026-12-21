@@ -243,6 +243,7 @@ export const en = {
 		maintenanceRun: 'Run now',
 		maintenanceDone: 'Maintenance complete',
 		sectionAbout: 'Project & support',
+		website: 'Website',
 		sourceCode: 'Source code',
 		sponsorGithub: 'GitHub Sponsors',
 		buyMeACoffee: 'Buy Me a Coffee',

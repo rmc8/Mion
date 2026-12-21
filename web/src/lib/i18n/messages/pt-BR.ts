@@ -245,6 +245,7 @@ export const ptBR: Messages = {
 		maintenanceRun: 'Executar agora',
 		maintenanceDone: 'Manutenção concluída',
 		sectionAbout: 'Projeto e apoio',
+		website: 'Site',
 		sourceCode: 'Código-fonte',
 		sponsorGithub: 'GitHub Sponsors',
 		buyMeACoffee: 'Buy Me a Coffee',

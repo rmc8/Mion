@@ -245,6 +245,7 @@ export const es: Messages = {
 		maintenanceRun: 'Ejecutar ahora',
 		maintenanceDone: 'Mantenimiento completo',
 		sectionAbout: 'Proyecto y apoyo',
+		website: 'Sitio web',
 		sourceCode: 'Código fuente',
 		sponsorGithub: 'GitHub Sponsors',
 		buyMeACoffee: 'Buy Me a Coffee',

@@ -245,6 +245,7 @@ export const zhHans: Messages = {
 		maintenanceRun: '立即执行',
 		maintenanceDone: '维护已完成',
 		sectionAbout: '项目与支持',
+		website: '官网',
 		sourceCode: '源代码',
 		sponsorGithub: 'GitHub Sponsors',
 		buyMeACoffee: 'Buy Me a Coffee',

@@ -245,6 +245,7 @@ export const zhHant: Messages = {
 		maintenanceRun: '立即執行',
 		maintenanceDone: '維護完成',
 		sectionAbout: '專案與贊助',
+		website: '官網',
 		sourceCode: '原始碼',
 		sponsorGithub: 'GitHub Sponsors',
 		buyMeACoffee: 'Buy Me a Coffee',
