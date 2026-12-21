@@ -880,6 +880,85 @@
         }
       }
     },
+    "/library/search": {
+      "get": {
+        "summary": "Search subscribed podcasts and episodes by title and description",
+        "parameters": [
+          { "name": "q", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 10 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching subscribed podcasts and episodes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["podcasts", "episodes"],
+                  "properties": {
+                    "podcasts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["id", "title"],
+                        "properties": {
+                          "id": { "type": "integer" },
+                          "title": { "type": "string" },
+                          "author": { "type": ["string", "null"] },
+                          "image_url": { "type": ["string", "null"] },
+                          "description_plain": { "type": ["string", "null"] }
+                        }
+                      }
+                    },
+                    "episodes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["id", "podcast_id", "title"],
+                        "properties": {
+                          "id": { "type": "integer" },
+                          "podcast_id": { "type": "integer" },
+                          "podcast_title": { "type": ["string", "null"] },
+                          "title": { "type": "string" },
+                          "image_url": { "type": ["string", "null"] },
+                          "published_at": { "type": ["string", "null"] },
+                          "duration_seconds": { "type": ["integer", "null"] },
+                          "description_plain": { "type": ["string", "null"] }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/podcasts/{id}/nfo": {
+      "get": {
+        "summary": "Export a subscribed podcast as Kodi-compatible tvshow.nfo",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "XML tvshow.nfo document", "content": { "application/xml": { "schema": { "type": "string" } } } },
+          "404": { "description": "Podcast not found or not subscribed" }
+        }
+      }
+    },
+    "/episodes/{id}/nfo": {
+      "get": {
+        "summary": "Export an accessible episode as Kodi-compatible episode.nfo",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "XML episode.nfo document", "content": { "application/xml": { "schema": { "type": "string" } } } },
+          "404": { "description": "Episode not found or not subscribed" }
+        }
+      }
+    },
     "/mcp": {
       "get": {
         "summary": "Get MCP server discovery metadata",

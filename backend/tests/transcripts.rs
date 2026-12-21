@@ -210,6 +210,15 @@ async fn podcast_transcript_should_be_fetched_cached_and_searchable(app: Applica
     assert!((results[0]["start_time"].as_f64().unwrap_or_default() - 5.0).abs() < 1e-6);
     assert!(results[0]["snippet"].as_str().is_some_and(|text| text.contains("検索")));
 
+    // A three-plus character query goes through the SQLite FTS5 trigram index.
+    let fts_search = app
+        .get("/api/v1/transcripts/search?q=全文検索")
+        .header("X-API-Key", &key)
+        .await;
+    fts_search.assert_ok();
+    assert_eq!(fts_search.header("x-total-count"), Some("1"));
+    assert_eq!(fts_search.json()[0]["episode_id"].as_u64(), Some(episode_id));
+
     // A non-subscribed user cannot see the episode transcript or search it.
     let regular_key = create_regular_user_key().await;
     app.get(format!("/api/v1/episodes/{episode_id}/transcript"))
@@ -223,6 +232,35 @@ async fn podcast_transcript_should_be_fetched_cached_and_searchable(app: Applica
     regular_search.assert_ok();
     assert_eq!(regular_search.header("x-total-count"), Some("0"));
     assert_eq!(regular_search.json().as_array().map(Vec::len), Some(0));
+
+    // Replacing the stored transcript keeps the FTS index in sync via the update trigger.
+    app.patch("/api/v1/settings/server")
+        .header("X-API-Key", &key)
+        .json(json!({
+            "transcription_provider": "openai",
+            "transcription_api_key": "sk-secret-test-key",
+            "transcription_base_url": format!("{}/v1", fixture.base_url),
+            "transcription_model": "whisper-1",
+            "transcription_language": "ja"
+        }))
+        .await
+        .assert_ok();
+    app.post(format!("/api/v1/episodes/{episode_id}/transcribe"))
+        .header("X-API-Key", &key)
+        .await
+        .assert_ok();
+    let updated_search = app
+        .get("/api/v1/transcripts/search?q=Whisper")
+        .header("X-API-Key", &key)
+        .await;
+    updated_search.assert_ok();
+    assert_eq!(updated_search.header("x-total-count"), Some("1"));
+    let stale_search = app
+        .get("/api/v1/transcripts/search?q=全文検索")
+        .header("X-API-Key", &key)
+        .await;
+    stale_search.assert_ok();
+    assert_eq!(stale_search.header("x-total-count"), Some("0"));
 }
 
 #[laravel::test(app = app_with_private_urls)]

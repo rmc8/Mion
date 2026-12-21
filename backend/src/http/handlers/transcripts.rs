@@ -388,6 +388,36 @@ pub async fn transcribe(
     Ok(Json(json!({ "transcript": transcript_payload(episode.id, &row) })).into_response())
 }
 
+/// Uses the SQLite FTS5 trigram index for queries of three or more characters.
+/// Returns `None` when the caller should fall back to `LIKE` (short queries or PostgreSQL).
+async fn matching_transcript_ids(needle: &str) -> laravel::Result<Option<Vec<u64>>> {
+    if needle.chars().count() < 3 {
+        return Ok(None);
+    }
+    let connection = match laravel::db::default_connection() {
+        Ok(connection) => connection,
+        Err(_) => return Ok(None),
+    };
+    if connection.driver() != laravel::db::Driver::Sqlite {
+        return Ok(None);
+    }
+
+    let quoted = format!("\"{}\"", needle.replace('"', "\"\""));
+    let rows = connection
+        .query("SELECT rowid FROM episode_transcripts_fts WHERE episode_transcripts_fts MATCH ?")
+        .bind(quoted)
+        .select()
+        .await?;
+    let mut ids = Vec::with_capacity(rows.len());
+    for row in rows {
+        let id: i64 = row.try_get("rowid")?;
+        if let Ok(id) = u64::try_from(id) {
+            ids.push(id);
+        }
+    }
+    Ok(Some(ids))
+}
+
 /// Searches transcript text across the user's subscribed podcasts.
 ///
 /// # Errors
@@ -417,11 +447,23 @@ pub async fn run_search(user_id: u64, query: &str, limit: u64, offset: u64) -> l
         return Ok((Vec::new(), 0));
     }
 
-    let transcripts = EpisodeTranscript::query()
-        .filter(EpisodeTranscript::content.contains(needle))
-        .order_by(EpisodeTranscript::updated_at.desc())
-        .get()
-        .await?;
+    let transcripts = match matching_transcript_ids(needle).await? {
+        Some(ids) if ids.is_empty() => Vec::new(),
+        Some(ids) => {
+            EpisodeTranscript::query()
+                .filter(EpisodeTranscript::id.is_in(ids))
+                .order_by(EpisodeTranscript::updated_at.desc())
+                .get()
+                .await?
+        }
+        None => {
+            EpisodeTranscript::query()
+                .filter(EpisodeTranscript::content.contains(needle))
+                .order_by(EpisodeTranscript::updated_at.desc())
+                .get()
+                .await?
+        }
+    };
 
     let mut matches: Vec<(Episode, EpisodeTranscript)> = transcripts
         .into_iter()

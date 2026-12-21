@@ -4,8 +4,8 @@ use serde_json::json;
 
 use crate::http::guards::ApiKeyGuard;
 use crate::http::handlers::{
-    api_keys, auth, episodes, favorites, invites, mcp, media, oidc, opml, playlists, podcast_covers, podcasts,
-    progress, queue, search, server_settings, setup, stats, tags, transcripts, users,
+    api_keys, auth, episodes, favorites, invites, library, mcp, media, nfo, oidc, opml, playlists, podcast_covers,
+    podcasts, progress, queue, search, server_settings, setup, stats, tags, transcripts, users,
 };
 use crate::services::scheduler;
 use crate::support::api_error::ApiError;
@@ -41,8 +41,10 @@ pub fn routes(route: &mut Router) {
         route.get("/podcasts/search", search::index);
         route.get("/podcasts/top", search::top);
         route.get("/podcasts/preview", search::preview);
+        route.get("/library/search", library::search);
         route.post("/podcasts", podcasts::store);
         route.get("/podcasts/{id}", podcasts::show);
+        route.get("/podcasts/{id}/nfo", nfo::podcast);
         route.patch("/podcasts/{id}/settings", podcasts::update_settings);
         route.post("/podcasts/{id}/refresh", podcasts::refresh);
         route.post("/podcasts/{podcast_id}/tags", tags::attach);
@@ -57,6 +59,7 @@ pub fn routes(route: &mut Router) {
 
         route.get("/episodes", episodes::index);
         route.get("/episodes/{id}", episodes::show);
+        route.get("/episodes/{id}/nfo", nfo::episode);
         route.get("/episodes/{id}/chapters", episodes::chapters);
         route.get("/episodes/{id}/transcript", transcripts::show);
         route.post("/episodes/{id}/transcribe", transcripts::transcribe);
