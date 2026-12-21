@@ -53,6 +53,7 @@
 		setAuthToken,
 		usesApiKeyHeader,
 		type ApiKeyInfo,
+		type SemanticStatus,
 		type StorageUsage,
 		type User
 	} from '$lib/api/client.svelte';
@@ -220,6 +221,8 @@
 	let mfaError = $state<string | null>(null);
 	let avatarBusy = $state(false);
 	let avatarInputEl = $state<HTMLInputElement | null>(null);
+	let semanticStatus = $state<SemanticStatus | null>(null);
+	let semanticBusy = $state(false);
 
 	// Account: password change, invites, users
 	let currentPassword = $state('');
@@ -327,6 +330,11 @@
 				serverSettings = srv;
 				systemInfo = sys;
 				managedUsers = usr;
+				try {
+					semanticStatus = await apiRequest<SemanticStatus>('/api/v1/semantic/status');
+				} catch {
+					// status is optional when semantic search is not configured
+				}
 			} catch {
 				// ignore when not authorized or offline
 			}
@@ -458,6 +466,7 @@
 			embeddingClearKey = false;
 			ragClearKey = false;
 			toast(t.podcasts.saved);
+			await loadSemanticStatus();
 		} catch (err) {
 			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
 		} finally {
@@ -482,6 +491,7 @@
 		try {
 			await apiRequest('/api/v1/settings/embedding/test', { method: 'POST' });
 			toast(t.settings.embeddingTestSucceeded);
+			await loadSemanticStatus();
 		} catch (err) {
 			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
 		} finally {
@@ -575,8 +585,29 @@
 		}
 	}
 
+	async function loadSemanticStatus() {
+		try {
+			semanticStatus = await apiRequest<SemanticStatus>('/api/v1/semantic/status');
+		} catch {
+			// keep the last known status
+		}
+	}
+
+	async function reindexSemantic() {
+		semanticBusy = true;
+		try {
+			await apiRequest('/api/v1/semantic/reindex', { method: 'POST' });
+			toast(t.settings.semanticReindexDone);
+			await loadSemanticStatus();
+		} catch (err) {
+			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
+		} finally {
+			semanticBusy = false;
+		}
+	}
+
 	async function signOut() {
-		void apiRequest('/api/v1/auth/logout', { method: 'POST' }).catch(() => {});
+		await apiRequest('/api/v1/auth/logout', { method: 'POST' }).catch(() => {});
 		setAuthToken(null, null);
 		apiKeys = [];
 		storage = null;
@@ -936,7 +967,7 @@
 									<p class="truncate text-sm font-medium">
 										{t.episode.episodeNumber} 42
 									</p>
-									<p class="truncate text-xs text-muted-foreground">Mion Radio</p>
+									<p class="truncate text-xs text-muted-foreground">Mion</p>
 								</div>
 							</div>
 							<div class="flex h-6 items-center gap-1">
@@ -1051,7 +1082,7 @@
 										aria-label={t.settings.playbackSpeed}
 										class="flex-1"
 									/>
-									<span class="w-12 shrink-0 text-right font-mono text-sm tabular-nums">
+									<span class="w-12 shrink-0 text-end font-mono text-sm tabular-nums">
 										{player.speed.toFixed(2).replace(/\.?0+$/, '')}x
 									</span>
 								</div>
@@ -1714,15 +1745,44 @@
 									/>
 								</div>
 							</div>
-							<div class="flex justify-end border-t border-border px-4 py-3">
-								<Button
-									type="button"
-									variant="outline"
-									disabled={testingEmbedding}
-									onclick={() => void testEmbedding()}
-								>
-									{t.settings.testEmbedding}
-								</Button>
+							<div class="flex flex-col gap-3 border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+								{#if semanticStatus}
+									<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+										<span>{t.settings.semanticIndex}</span>
+										<span class="font-mono tabular-nums">{semanticStatus.vector_backend}</span>
+										<span class="font-mono tabular-nums">
+											{t.settings.semanticChunks}: {semanticStatus.chunk_count}
+										</span>
+										<span class="font-mono tabular-nums">
+											{t.settings.semanticEpisodes}: {semanticStatus.indexed_episodes}
+										</span>
+										{#if semanticStatus.needs_reindex}
+											<span class="text-destructive">
+												{t.settings.semanticNeedsReindex} ({semanticStatus.stale_chunks})
+											</span>
+										{:else}
+											<span>{t.settings.semanticUpToDate}</span>
+										{/if}
+									</div>
+								{/if}
+								<div class="flex flex-wrap items-center justify-end gap-2">
+									<Button
+										type="button"
+										variant="outline"
+										disabled={testingEmbedding}
+										onclick={() => void testEmbedding()}
+									>
+										{t.settings.testEmbedding}
+									</Button>
+									<Button
+										type="button"
+										variant="outline"
+										disabled={semanticBusy}
+										onclick={() => void reindexSemantic()}
+									>
+										{t.settings.semanticReindex}
+									</Button>
+								</div>
 							</div>
 						</div>
 

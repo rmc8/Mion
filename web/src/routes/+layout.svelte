@@ -116,7 +116,7 @@
 	}
 
 	async function signOut() {
-		void apiRequest('/api/v1/auth/logout', { method: 'POST' }).catch(() => {});
+		await apiRequest('/api/v1/auth/logout', { method: 'POST' }).catch(() => {});
 		setAuthToken(null, null);
 		await goto(withBase('/'));
 	}

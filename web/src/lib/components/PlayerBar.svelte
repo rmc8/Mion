@@ -201,6 +201,7 @@
 	}
 </script>
 
+{#if player.current}
 <footer class="fixed inset-x-0 bottom-0 bg-background/95 backdrop-blur">
 	<Separator />
 
@@ -489,6 +490,7 @@
 		{/if}
 	</div>
 </footer>
+{/if}
 
 <Sheet.Root open={sheetOpen} onOpenChange={handleSheetOpenChange}>
 	<Sheet.Content
