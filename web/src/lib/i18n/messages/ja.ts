@@ -4,6 +4,7 @@ export const ja: Messages = {
 	nav: {
 		home: 'ホーム',
 		podcasts: '番組',
+		discover: '探す',
 		queue: 'キュー',
 		playlists: 'プレイリスト',
 		stats: '統計',
@@ -52,7 +53,9 @@ export const ja: Messages = {
 	},
 	podcasts: {
 		title: '番組',
-		subtitle: '購読中のポッドキャスト・ディレクトリ検索・RSS 登録',
+		subtitle: '購読中のポッドキャスト・カテゴリー・マイタグ',
+		discoverTitle: '番組を探す',
+		discoverSubtitle: '地域・言語で検索、または RSS URL から購読',
 		tabSearch: '検索',
 		tabRss: 'RSS URL',
 		searchPlaceholder: '番組名やキーワードで検索…',
@@ -69,7 +72,13 @@ export const ja: Messages = {
 		refreshAll: '更新',
 		unsubscribe: '解除',
 		empty: '購読中の番組はまだありません',
-		feedError: 'フィード異常'
+		feedError: 'フィード異常',
+		viewList: 'リスト',
+		viewGrid: 'タイル',
+		all: 'すべて',
+		categories: 'カテゴリー',
+		tags: 'タグ',
+		addTagPlaceholder: 'タグを追加…'
 	},
 	queue: {
 		title: '再生キュー',

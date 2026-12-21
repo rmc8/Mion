@@ -16,12 +16,19 @@ export interface ApiKeyInfo {
 	created_at: string;
 }
 
+export interface Tag {
+	id: number;
+	name: string;
+}
+
 export interface Podcast {
 	id: number;
 	rss_url: string;
 	title: string;
 	author: string | null;
 	description_plain: string | null;
+	categories: string[];
+	tags: Tag[];
 	image_url: string | null;
 	consecutive_failures: number;
 	last_error: string | null;

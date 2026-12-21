@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use laravel::config::Section;
 use laravel::db;
 use laravel::http::StatusCode;
@@ -7,7 +9,8 @@ use serde_json::json;
 
 use crate::config::mion::Mion;
 use crate::models::{
-    AUTO_QUEUE_APPEND, AUTO_QUEUE_NONE, AUTO_QUEUE_PLAY_NEXT, Episode, Podcast, PodcastSetting, Subscription, User,
+    AUTO_QUEUE_APPEND, AUTO_QUEUE_NONE, AUTO_QUEUE_PLAY_NEXT, Episode, Podcast, PodcastSetting, PodcastTag,
+    Subscription, Tag, User,
 };
 use crate::services::rss::{self, FeedError, FetchOutcome, ParsedEpisode, ParsedFeed};
 use crate::support::api_error::ApiError;
@@ -34,7 +37,7 @@ pub struct UpdatePodcastSettingsRequest {
     pub resume_rewind_seconds: Option<i64>,
 }
 
-pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Vec<Podcast>>> {
+pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Vec<serde_json::Value>>> {
     let subs = Subscription::query()
         .filter(Subscription::user_id.eq(user.id) & Subscription::deleted_at.is_null())
         .get()
@@ -46,12 +49,62 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     }
 
     let podcasts = Podcast::query()
-        .filter(Podcast::id.is_in(podcast_ids))
+        .filter(Podcast::id.is_in(podcast_ids.clone()))
         .order_by(Podcast::title.asc())
         .get()
         .await?;
 
-    Ok(Json(podcasts))
+    let user_tags: HashMap<u64, Tag> = Tag::query()
+        .filter(Tag::user_id.eq(user.id))
+        .get()
+        .await?
+        .into_iter()
+        .map(|tag| (tag.id, tag))
+        .collect();
+
+    let mut tags_by_podcast: HashMap<u64, Vec<&Tag>> = HashMap::new();
+    if !user_tags.is_empty() {
+        let links = PodcastTag::query()
+            .filter(PodcastTag::podcast_id.is_in(podcast_ids))
+            .get()
+            .await?;
+
+        for link in links {
+            if let Some(tag) = user_tags.get(&link.tag_id) {
+                tags_by_podcast.entry(link.podcast_id).or_default().push(tag);
+            }
+        }
+    }
+
+    let payload = podcasts
+        .into_iter()
+        .map(|podcast| {
+            let categories: Vec<String> = podcast
+                .categories
+                .as_deref()
+                .and_then(|raw| serde_json::from_str(raw).ok())
+                .unwrap_or_default();
+            let mut tags = tags_by_podcast.remove(&podcast.id).unwrap_or_default();
+            tags.sort_by(|a, b| a.name.cmp(&b.name));
+
+            json!({
+                "id": podcast.id,
+                "rss_url": podcast.rss_url,
+                "title": podcast.title,
+                "author": podcast.author,
+                "description_plain": podcast.description_plain,
+                "categories": categories,
+                "tags": tags,
+                "image_url": podcast.image_url,
+                "language": podcast.language,
+                "consecutive_failures": podcast.consecutive_failures,
+                "last_error": podcast.last_error,
+                "last_fetched_at": podcast.last_fetched_at,
+            })
+        })
+        .collect();
+
+    Ok(Json(payload))
 }
 
 pub async fn store(

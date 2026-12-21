@@ -12,3 +12,4 @@ pub mod search;
 pub mod setup;
 pub mod spa;
 pub mod stats;
+pub mod tags;

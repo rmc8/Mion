@@ -2,6 +2,7 @@ export const en = {
 	nav: {
 		home: 'Home',
 		podcasts: 'Podcasts',
+		discover: 'Discover',
 		queue: 'Queue',
 		playlists: 'Playlists',
 		stats: 'Stats',
@@ -50,7 +51,9 @@ export const en = {
 	},
 	podcasts: {
 		title: 'Podcasts',
-		subtitle: 'Subscribed shows, directory search, and RSS feeds',
+		subtitle: 'Your subscribed shows, categories, and personal tags',
+		discoverTitle: 'Discover',
+		discoverSubtitle: 'Search by region and language or subscribe via RSS URL',
 		tabSearch: 'Search',
 		tabRss: 'RSS URL',
 		searchPlaceholder: 'Search podcasts…',
@@ -67,7 +70,13 @@ export const en = {
 		refreshAll: 'Refresh',
 		unsubscribe: 'Unsubscribe',
 		empty: 'No podcasts subscribed yet',
-		feedError: 'Feed error'
+		feedError: 'Feed error',
+		viewList: 'List',
+		viewGrid: 'Grid',
+		all: 'All',
+		categories: 'Categories',
+		tags: 'Tags',
+		addTagPlaceholder: 'Add tag…'
 	},
 	queue: {
 		title: 'Queue',
