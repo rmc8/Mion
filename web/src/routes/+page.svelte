@@ -103,11 +103,12 @@
 			}
 		})();
 		const versionTask = (async () => {
-			try {
+				try {
 				const res = await fetch(withBase('/api/v1/version'));
 				if (!res.ok) throw new Error(`HTTP ${res.status}`);
 				const data = await res.json();
-				apiVersion = data.laravel ?? 'ok';
+				if (typeof data.mion !== 'string' || !data.mion) throw new Error('missing mion version');
+				apiVersion = data.mion;
 			} catch (err) {
 				statusError = err instanceof Error ? err.message : t.home.unavailable;
 			}
@@ -285,7 +286,7 @@
 		<div class="flex items-center gap-2">
 			{#if apiVersion}
 				<Badge variant="secondary">{t.home.connected}</Badge>
-				<span class="font-mono text-xs text-muted-foreground tabular-nums">{apiVersion}</span>
+				<span class="font-mono text-xs text-muted-foreground tabular-nums">Mion {apiVersion}</span>
 			{:else if statusError}
 				<Badge variant="destructive">{t.home.unavailable}</Badge>
 			{/if}

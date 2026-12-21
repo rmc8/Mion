@@ -12,7 +12,9 @@ use crate::services::scheduler;
 use crate::support::api_error::ApiError;
 
 pub fn routes(route: &mut Router) {
-    route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));
+    route.get("/version", async || {
+        Json(json!({ "mion": env!("CARGO_PKG_VERSION"), "laravel": laravel::VERSION }))
+    });
     route.get("/openapi.json", async || {
         (
             [(http::header::CONTENT_TYPE, "application/json")],
