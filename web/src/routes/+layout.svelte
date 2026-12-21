@@ -8,6 +8,7 @@
 	import { Separator } from '$lib/components/ui/separator';
 	import { Button } from '$lib/components/ui/button';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
+	import * as Sheet from '$lib/components/ui/sheet';
 	import { Toaster } from '$lib/components/ui/sonner';
 	import PlayerBar from '$lib/components/PlayerBar.svelte';
 	import { i18n, messages } from '$lib/i18n/index.svelte';
@@ -36,11 +37,13 @@
 	import UserIcon from '@lucide/svelte/icons/circle-user';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
+	import MenuIcon from '@lucide/svelte/icons/menu';
 	import { withBase } from '$lib/api/base';
 	import { isVideoMediaType } from '$lib/media';
 
 	let { children } = $props();
 	let mediaEl = $state<HTMLVideoElement>();
+	let mobileNavOpen = $state(false);
 	const isVideoEpisode = $derived(player.current ? isVideoMediaType(player.current.media_type) : false);
 	const t = $derived(messages());
 
@@ -190,7 +193,7 @@
 			</a>
 
 			<div class="flex min-w-0 items-center gap-3 sm:gap-5">
-				<nav class="flex items-center gap-3 overflow-x-auto text-sm sm:gap-5">
+				<nav class="hidden items-center gap-5 text-sm sm:flex">
 					{#each navItems as item (item.href)}
 						<a
 							class="whitespace-nowrap transition-colors {isActive(item.href)
@@ -273,6 +276,16 @@
 						</DropdownMenu.Content>
 					</DropdownMenu.Root>
 				{/if}
+
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					class="sm:hidden"
+					aria-label={t.nav.menu}
+					onclick={() => (mobileNavOpen = true)}
+				>
+					<MenuIcon />
+				</Button>
 			</div>
 		</div>
 		<Separator />
@@ -284,6 +297,31 @@
 
 	<PlayerBar />
 </div>
+
+<Sheet.Root bind:open={mobileNavOpen}>
+	<Sheet.Content side="left" class="w-64">
+		<Sheet.Header>
+			<Sheet.Title class="flex items-center gap-2 font-semibold tracking-tight">
+				<img class="brand-logo size-6" src={withBase('/mion.svg')} alt="" width="24" height="24" />
+				<span>Mion</span>
+			</Sheet.Title>
+			<Sheet.Description class="sr-only">{t.nav.menu}</Sheet.Description>
+		</Sheet.Header>
+		<nav class="flex flex-col gap-1 px-3 pb-4">
+			{#each navItems as item (item.href)}
+				<a
+					class="rounded-md px-3 py-2 text-sm transition-colors {isActive(item.href)
+						? 'bg-secondary font-medium text-foreground'
+						: 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'}"
+					href={withBase(item.href)}
+					onclick={() => (mobileNavOpen = false)}
+				>
+					{item.label}
+				</a>
+			{/each}
+		</nav>
+	</Sheet.Content>
+</Sheet.Root>
 
 <Toaster />
 

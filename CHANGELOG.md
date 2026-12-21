@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Mopidy plugin (`mopidy-mion/`): browses Mion podcasts, queue, playlists and library search over the REST API and resolves streams per playback
 - `GET /api/v1/episodes/{id}/stream-url` returns a fresh player stream URL for one accessible episode
 - Web: semantic search mode switch (Hybrid / Semantic / Keyword) and embedding index status with a rebuild button in settings
+- Web: collapse header navigation into a menu sheet on small screens, label the settings player sample as a preview, localize the download label, and toggle the shared-library button between share and unshare
+- API: `GET /api/v1/version` includes the Mion version and the home header shows `Mion 0.1.1`
 - CI: Docker image smoke test that boots a fresh container and checks `/api/v1/setup/status`
 - Full-screen player: `MarqueeText` component that smoothly scrolls overflowing episode titles and podcast names (with edge fade and `prefers-reduced-motion` support)
 - Full-screen player: `<kbd>` keycap styling for keyboard shortcut hints

@@ -501,7 +501,7 @@
 							<p class="text-sm text-muted-foreground">{podcast.author}</p>
 						{/if}
 					</div>
-					<div class="flex flex-wrap items-center gap-1.5">
+					<div class="flex flex-wrap items-center gap-1 sm:gap-1.5">
 						{#if podcast.is_shared}
 							<Badge variant="secondary">{t.podcasts.shared}</Badge>
 						{/if}
@@ -513,7 +513,7 @@
 								aria-pressed={Boolean(podcast?.is_shared)}
 								onclick={() => void toggleShared(!podcast?.is_shared)}
 							>
-								{t.podcasts.shareWithAll}
+								{podcast.is_shared ? t.podcasts.unshare : t.podcasts.shareWithAll}
 							</Button>
 						{/if}
 						<Button

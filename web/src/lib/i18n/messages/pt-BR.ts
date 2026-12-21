@@ -9,6 +9,7 @@ export const ptBR: Messages = {
 		playlists: 'Playlists',
 		stats: 'Estatísticas',
 		settings: 'Configurações',
+		menu: 'Menu',
 		search: 'Buscar'
 	},
 	common: {
@@ -68,6 +69,7 @@ export const ptBR: Messages = {
 		shared: 'Compartilhado',
 
 		shareWithAll: 'Compartilhar com todos os usuários',
+		unshare: 'Parar de compartilhar',
 
 		shareUpdated: 'Compartilhamento atualizado',
 		tabPodcastIndex: 'Podcast Index',
@@ -441,6 +443,7 @@ export const ptBR: Messages = {
 		nextInQueue: 'Próximo na fila',
 		expand: 'Expandir player',
 		nowPlaying: 'Reproduzindo agora',
+		preview: 'Prévia',
 
 		cast: 'Transmitir',
 

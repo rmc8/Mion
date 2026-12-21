@@ -9,6 +9,7 @@ export const vi: Messages = {
 		playlists: 'Danh sách phát',
 		stats: 'Thống kê',
 		settings: 'Cài đặt',
+		menu: 'Menu',
 		search: 'Tìm kiếm'
 	},
 	common: {
@@ -68,6 +69,7 @@ export const vi: Messages = {
 		shared: 'Đã chia sẻ',
 
 		shareWithAll: 'Chia sẻ với tất cả người dùng',
+		unshare: 'Ngừng chia sẻ',
 
 		shareUpdated: 'Đã cập nhật chia sẻ',
 		tabPodcastIndex: 'Podcast Index',
@@ -441,6 +443,7 @@ export const vi: Messages = {
 		nextInQueue: 'Tiếp theo trong hàng đợi',
 		expand: 'Mở rộng trình phát',
 		nowPlaying: 'Đang phát',
+		preview: 'Xem trước',
 
 		cast: 'Truyền phát',
 

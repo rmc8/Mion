@@ -9,6 +9,7 @@ export const nl: Messages = {
 		playlists: 'Afspeellijsten',
 		stats: 'Statistieken',
 		settings: 'Instellingen',
+		menu: 'Menu',
 		search: 'Zoeken'
 	},
 	common: {
@@ -68,6 +69,7 @@ export const nl: Messages = {
 		shared: 'Gedeeld',
 
 		shareWithAll: 'Delen met alle gebruikers',
+		unshare: 'Delen stoppen',
 
 		shareUpdated: 'Delen bijgewerkt',
 		tabPodcastIndex: 'Podcast Index',
@@ -441,6 +443,7 @@ export const nl: Messages = {
 		nextInQueue: 'Volgende in wachtrij',
 		expand: 'Speler uitvouwen',
 		nowPlaying: 'Nu aan het afspelen',
+		preview: 'Voorbeeld',
 
 		cast: 'Casten',
 

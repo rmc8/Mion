@@ -9,6 +9,7 @@ export const zhHant: Messages = {
 		playlists: '播放清單',
 		stats: '統計',
 		settings: '設定',
+		menu: '選單',
 		search: '搜尋'
 	},
 	common: {
@@ -68,6 +69,7 @@ export const zhHant: Messages = {
 		shared: '已分享',
 
 		shareWithAll: '與所有使用者分享',
+		unshare: '取消共用',
 
 		shareUpdated: '已更新分享設定',
 		tabPodcastIndex: 'Podcast Index',
@@ -441,6 +443,7 @@ export const zhHant: Messages = {
 		nextInQueue: '佇列下一集',
 		expand: '展開播放器',
 		nowPlaying: '現正播放',
+		preview: '預覽',
 
 		cast: '投放',
 

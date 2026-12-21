@@ -9,6 +9,7 @@ export const hi: Messages = {
 		playlists: 'प्लेलिस्ट',
 		stats: 'आँकड़े',
 		settings: 'सेटिंग्स',
+		menu: 'मेनू',
 		search: 'खोजें'
 	},
 	common: {
@@ -68,6 +69,7 @@ export const hi: Messages = {
 		shared: 'साझा',
 
 		shareWithAll: 'सभी उपयोगकर्ताओं के साथ साझा करें',
+		unshare: 'साझा करना बंद करें',
 
 		shareUpdated: 'साझाकरण अपडेट हुआ',
 		tabPodcastIndex: 'Podcast Index',
@@ -441,6 +443,7 @@ export const hi: Messages = {
 		nextInQueue: 'कतार में अगला',
 		expand: 'प्लेयर बड़ा करें',
 		nowPlaying: 'अभी चल रहा है',
+		preview: 'पूर्वावलोकन',
 
 		cast: 'कास्ट',
 

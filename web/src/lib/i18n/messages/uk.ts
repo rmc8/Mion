@@ -9,6 +9,7 @@ export const uk: Messages = {
 		playlists: 'Плейлисти',
 		stats: 'Статистика',
 		settings: 'Налаштування',
+		menu: 'Меню',
 		search: 'Пошук'
 	},
 	common: {
@@ -68,6 +69,7 @@ export const uk: Messages = {
 		shared: 'Спільні',
 
 		shareWithAll: 'Поділитися з усіма користувачами',
+		unshare: 'Припинити спільний доступ',
 
 		shareUpdated: 'Налаштування доступу оновлено',
 		tabPodcastIndex: 'Podcast Index',
@@ -441,6 +443,7 @@ export const uk: Messages = {
 		nextInQueue: 'Наступний у черзі',
 		expand: 'Розгорнути плеєр',
 		nowPlaying: 'Зараз відтворюється',
+		preview: 'Попередній перегляд',
 
 		cast: 'Трансляція',
 

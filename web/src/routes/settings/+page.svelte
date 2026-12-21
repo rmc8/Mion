@@ -958,7 +958,7 @@
 							class="flex flex-col gap-3 self-start rounded-xl border border-border bg-card p-4 lg:sticky lg:top-20"
 							aria-hidden="true"
 						>
-							<span class="text-xs text-muted-foreground">{t.player.nowPlaying}</span>
+							<span class="text-xs text-muted-foreground">{t.player.preview}</span>
 							<div class="flex items-center gap-3">
 								<div class="flex size-12 shrink-0 items-center justify-center rounded-md bg-secondary text-secondary-foreground">
 									<PlayIcon class="size-4" />

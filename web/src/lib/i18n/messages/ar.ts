@@ -9,6 +9,7 @@ export const ar: Messages = {
 		playlists: 'قوائم التشغيل',
 		stats: 'الإحصائيات',
 		settings: 'الإعدادات',
+		menu: 'القائمة',
 		search: 'البحث'
 	},
 	common: {
@@ -68,6 +69,7 @@ export const ar: Messages = {
 		shared: 'مشترك',
 
 		shareWithAll: 'مشاركة مع جميع المستخدمين',
+		unshare: 'إيقاف المشاركة',
 
 		shareUpdated: 'تم تحديث المشاركة',
 		tabPodcastIndex: 'Podcast Index',
@@ -441,6 +443,7 @@ export const ar: Messages = {
 		nextInQueue: 'التالي في قائمة الانتظار',
 		expand: 'توسيع المشغّل',
 		nowPlaying: 'يُشغَّل الآن',
+		preview: 'معاينة',
 
 		cast: 'بث',
 

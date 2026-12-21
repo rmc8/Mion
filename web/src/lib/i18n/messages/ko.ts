@@ -9,6 +9,7 @@ export const ko: Messages = {
 		playlists: '플레이리스트',
 		stats: '통계',
 		settings: '설정',
+		menu: '메뉴',
 		search: '검색'
 	},
 	common: {
@@ -68,6 +69,7 @@ export const ko: Messages = {
 		shared: '공유됨',
 
 		shareWithAll: '모든 사용자와 공유',
+		unshare: '공유 중지',
 
 		shareUpdated: '공유 설정을 업데이트했습니다',
 		tabPodcastIndex: 'Podcast Index',
@@ -441,6 +443,7 @@ export const ko: Messages = {
 		nextInQueue: '다음 에피소드',
 		expand: '플레이어 확대',
 		nowPlaying: '재생 중',
+		preview: '미리보기',
 
 		cast: '캐스트',
 

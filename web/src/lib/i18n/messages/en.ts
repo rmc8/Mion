@@ -7,6 +7,7 @@ export const en = {
 		playlists: 'Playlists',
 		stats: 'Stats',
 		settings: 'Settings',
+		menu: 'Menu',
 		search: 'Search'
 	},
 	common: {
@@ -66,6 +67,7 @@ export const en = {
 		shared: 'Shared',
 
 		shareWithAll: 'Share with all users',
+		unshare: 'Stop sharing',
 
 		shareUpdated: 'Sharing updated',
 		tabPodcastIndex: 'Podcast Index',
@@ -439,6 +441,7 @@ export const en = {
 		nextInQueue: 'Next in queue',
 		expand: 'Expand player',
 		nowPlaying: 'Now playing',
+		preview: 'Preview',
 
 		cast: 'Cast',
 

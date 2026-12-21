@@ -9,6 +9,7 @@ export const ja: Messages = {
 		playlists: 'プレイリスト',
 		stats: '統計',
 		settings: '設定',
+		menu: 'メニュー',
 		search: '検索'
 	},
 	common: {
@@ -50,7 +51,7 @@ export const ja: Messages = {
 		noEpisodes: 'まだエピソードがありません。RSS フィードを購読してください',
 		playNext: '次に再生',
 		addToQueue: 'キュー追加',
-		download: 'DL',
+		download: 'ダウンロード',
 		downloaded: '保存済',
 		playToday: '今日の回をまとめて再生',
 		playLatest: '最新をまとめて再生',
@@ -67,7 +68,8 @@ export const ja: Messages = {
 
 		shared: '共有',
 
-		shareWithAll: '全ユーザーに共有',
+		shareWithAll: '共有する',
+		unshare: '共有を解除',
 
 		shareUpdated: '共有設定を更新しました',
 		tabPodcastIndex: 'Podcast Index',
@@ -441,6 +443,7 @@ export const ja: Messages = {
 		nextInQueue: '次のエピソードへ',
 		expand: 'プレイヤーを拡大',
 		nowPlaying: '再生中',
+		preview: 'プレビュー',
 
 		cast: 'キャスト',
 

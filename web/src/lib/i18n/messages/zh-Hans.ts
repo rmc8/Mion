@@ -9,6 +9,7 @@ export const zhHans: Messages = {
 		playlists: '播放列表',
 		stats: '统计',
 		settings: '设置',
+		menu: '菜单',
 		search: '搜索'
 	},
 	common: {
@@ -68,6 +69,7 @@ export const zhHans: Messages = {
 		shared: '已共享',
 
 		shareWithAll: '与所有用户共享',
+		unshare: '取消共享',
 
 		shareUpdated: '共享设置已更新',
 		tabPodcastIndex: 'Podcast Index',
@@ -441,6 +443,7 @@ export const zhHans: Messages = {
 		nextInQueue: '下一集',
 		expand: '展开播放器',
 		nowPlaying: '正在播放',
+		preview: '预览',
 
 		cast: '投放',
 

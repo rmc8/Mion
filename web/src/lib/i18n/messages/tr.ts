@@ -9,6 +9,7 @@ export const tr: Messages = {
 		playlists: 'Çalma listeleri',
 		stats: 'İstatistikler',
 		settings: 'Ayarlar',
+		menu: 'Menü',
 		search: 'Ara'
 	},
 	common: {
@@ -66,6 +67,7 @@ export const tr: Messages = {
 		tabRss: 'RSS URL',
 		shared: 'Paylaşıldı',
 		shareWithAll: 'Tüm kullanıcılarla paylaş',
+		unshare: 'Paylaşımı durdur',
 		shareUpdated: 'Paylaşım güncellendi',
 		tabPodcastIndex: 'Podcast Index',
 		youtubeHint: 'YouTube kanal, çalma listesi veya video URL\'leri de desteklenir',
@@ -419,6 +421,7 @@ export const tr: Messages = {
 		nextInQueue: 'Kuyruktaki sonraki',
 		expand: 'Oynatıcıyı genişlet',
 		nowPlaying: 'Şimdi oynatılıyor',
+		preview: 'Önizleme',
 		cast: 'Yayınla',
 		castStop: 'Yayını durdur',
 		casting: 'Yayınlanıyor',

@@ -9,6 +9,7 @@ export const id: Messages = {
 		playlists: 'Daftar putar',
 		stats: 'Statistik',
 		settings: 'Pengaturan',
+		menu: 'Menu',
 		search: 'Cari'
 	},
 	common: {
@@ -68,6 +69,7 @@ export const id: Messages = {
 		shared: 'Dibagikan',
 
 		shareWithAll: 'Bagikan ke semua pengguna',
+		unshare: 'Berhenti berbagi',
 
 		shareUpdated: 'Status berbagi diperbarui',
 		tabPodcastIndex: 'Podcast Index',
@@ -441,6 +443,7 @@ export const id: Messages = {
 		nextInQueue: 'Berikutnya di antrean',
 		expand: 'Perluas pemutar',
 		nowPlaying: 'Sedang diputar',
+		preview: 'Pratinjau',
 
 		cast: 'Siarkan',
 

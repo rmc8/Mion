@@ -9,6 +9,7 @@ export const ru: Messages = {
 		playlists: 'Плейлисты',
 		stats: 'Статистика',
 		settings: 'Настройки',
+		menu: 'Меню',
 		search: 'Поиск'
 	},
 	common: {
@@ -68,6 +69,7 @@ export const ru: Messages = {
 		shared: 'Общий доступ',
 
 		shareWithAll: 'Поделиться со всеми пользователями',
+		unshare: 'Прекратить общий доступ',
 
 		shareUpdated: 'Общий доступ обновлён',
 		tabPodcastIndex: 'Podcast Index',
@@ -441,6 +443,7 @@ export const ru: Messages = {
 		nextInQueue: 'Далее в очереди',
 		expand: 'Развернуть плеер',
 		nowPlaying: 'Сейчас играет',
+		preview: 'Предпросмотр',
 
 		cast: 'Трансляция',
 

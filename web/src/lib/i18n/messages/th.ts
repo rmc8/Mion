@@ -9,6 +9,7 @@ export const th: Messages = {
 		playlists: 'เพลย์ลิสต์',
 		stats: 'สถิติ',
 		settings: 'การตั้งค่า',
+		menu: 'เมนู',
 		search: 'ค้นหา'
 	},
 	common: {
@@ -68,6 +69,7 @@ export const th: Messages = {
 		shared: 'แชร์',
 
 		shareWithAll: 'แชร์ให้ผู้ใช้ทุกคน',
+		unshare: 'หยุดแชร์',
 
 		shareUpdated: 'อัปเดตการแชร์แล้ว',
 		tabPodcastIndex: 'Podcast Index',
@@ -441,6 +443,7 @@ export const th: Messages = {
 		nextInQueue: 'ถัดไปในคิว',
 		expand: 'ขยายเครื่องเล่น',
 		nowPlaying: 'กำลังเล่น',
+		preview: 'ตัวอย่าง',
 
 		cast: 'ส่งสัญญาณ',
 
