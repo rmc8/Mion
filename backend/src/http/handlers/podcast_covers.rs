@@ -3,13 +3,12 @@ use std::path::Path;
 use laravel::config::Section;
 use laravel::http::{StatusCode, header};
 use laravel::prelude::*;
-use tokio::fs;
 
 use crate::config::mion::Mion;
 use crate::models::Podcast;
 use crate::support::api_error::ApiError;
+use crate::support::media_storage::MediaStorage;
 use crate::support::ssrf;
-use crate::support::storage::{TempFileGuard, resolve_path};
 
 const MAX_COVER_BYTES: usize = 5 * 1024 * 1024;
 const COVER_EXTENSIONS: &[(&str, &str)] = &[
@@ -22,12 +21,19 @@ const COVER_EXTENSIONS: &[(&str, &str)] = &[
 
 pub async fn show(mion: Section<Mion>, Params(podcast_id): Params<u64>) -> laravel::Result<Response> {
     let base_path = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
-    let covers_dir = resolve_path(&base_path, &mion.media_dir).join("covers");
+    let storage = match MediaStorage::from_config(&mion, &base_path) {
+        Ok(storage) => storage,
+        Err(err) => {
+            return Ok(
+                ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "STORAGE_ERROR", err.to_string()).into_response(),
+            );
+        }
+    };
 
     for &(ext, mime) in COVER_EXTENSIONS {
-        let candidate = covers_dir.join(format!("{podcast_id}.{ext}"));
-        if candidate.exists()
-            && let Ok(bytes) = fs::read(&candidate).await
+        let key = format!("covers/{podcast_id}.{ext}");
+        if let Ok(Some(_)) = storage.head(&key).await
+            && let Ok(Some(bytes)) = storage.read_bytes(&key).await
         {
             return Ok((
                 StatusCode::OK,
@@ -98,13 +104,9 @@ pub async fn show(mion: Section<Mion>, Params(podcast_id): Params<u64>) -> larav
         .into_response());
     }
 
-    if fs::create_dir_all(&covers_dir).await.is_ok() {
-        let tmp_path = covers_dir.join(format!("{podcast_id}.{ext}.part"));
-        let final_path = covers_dir.join(format!("{podcast_id}.{ext}"));
-        let mut guard = TempFileGuard::new(tmp_path.clone());
-        if fs::write(&tmp_path, &bytes).await.is_ok() && fs::rename(&tmp_path, &final_path).await.is_ok() {
-            guard.disarm();
-        }
+    let key = format!("covers/{podcast_id}.{ext}");
+    if let Err(err) = storage.put_bytes(&key, &bytes).await {
+        tracing::warn!(error = %err, %key, "Failed to cache podcast cover");
     }
 
     Ok((

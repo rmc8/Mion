@@ -1,4 +1,5 @@
 use std::collections::{HashMap, HashSet};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use chrono::{Duration as ChronoDuration, Utc};
 use laravel::config::Section;
@@ -14,6 +15,7 @@ use crate::http::handlers::server_settings;
 use crate::models::{Episode, EpisodeFile, PlaybackPosition, Podcast, PodcastSetting, ROLE_ADMIN, Subscription, User};
 use crate::services::downloader;
 use crate::support::api_error::ApiError;
+use crate::support::media_storage::MediaStorage;
 use crate::support::storage::{extension_from_media_type_or_url, resolve_path, sanitize_filename_component};
 
 const MAX_AUTO_DOWNLOAD_PER_SHOW: u64 = 3;
@@ -41,6 +43,7 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
     let base_path = laravel::config().app.base_path.clone();
     let media_dir = resolve_path(&base_path, &mion.media_dir);
     let tmp_dir = media_dir.join(".tmp");
+    let storage = MediaStorage::from_config(mion, &base_path)?;
 
     // 1. Refresh all podcasts that have at least one active subscription.
     let active_subs = Subscription::query()
@@ -149,12 +152,15 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
             }
 
             let podcast_id = episode.podcast_id;
-            let show_dir = media_dir.join(podcast_id.to_string());
             let ext = extension_from_media_type_or_url(episode.media_type.as_deref(), &episode.audio_url);
             let filename = format!("{}.{ext}", sanitize_filename_component(&episode.id.to_string()));
+            let stamp = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map_or(0, |duration| duration.as_nanos());
+            let scratch_dir = tmp_dir.join(format!("auto-download-{}-{stamp}", episode.id));
             match downloader::download_audio_file(
                 &episode.audio_url,
-                &show_dir,
+                &scratch_dir,
                 &tmp_dir,
                 &filename,
                 mion.allow_private_urls,
@@ -162,20 +168,30 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
             .await
             {
                 Ok(downloaded) => {
-                    let local_path = format!("{podcast_id}/{filename}");
-                    let size = i64::try_from(downloaded.file_size_bytes).unwrap_or(i64::MAX);
-                    let _ = create!(EpisodeFile {
-                        episode_id: episode.id,
-                        local_path: &local_path,
-                        file_size_bytes: size,
-                        mime_type: downloaded.mime_type.as_deref(),
-                        etag: downloaded.etag.as_deref(),
-                        downloaded_at: laravel::now(),
-                    })
-                    .await;
-                    report.downloaded += 1;
+                    let object_key = format!("podcasts/{podcast_id}/{filename}");
+                    match storage.put_file(&object_key, &downloaded.path).await {
+                        Ok(size_bytes) => {
+                            let size = i64::try_from(size_bytes).unwrap_or(i64::MAX);
+                            let _ = create!(EpisodeFile {
+                                episode_id: episode.id,
+                                local_path: &object_key,
+                                file_size_bytes: size,
+                                mime_type: downloaded.mime_type.as_deref(),
+                                etag: downloaded.etag.as_deref(),
+                                downloaded_at: laravel::now(),
+                            })
+                            .await;
+                            report.downloaded += 1;
+                        }
+                        Err(err) => {
+                            tracing::warn!(error = %err, episode_id = episode.id, "Failed to store downloaded media");
+                            report.errors += 1;
+                        }
+                    }
+                    let _ = fs::remove_dir_all(&scratch_dir).await;
                 }
                 Err(_) => {
+                    let _ = fs::remove_dir_all(&scratch_dir).await;
                     report.errors += 1;
                 }
             }
@@ -223,8 +239,7 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
                 if file.created_at.as_second() > cutoff_secs {
                     continue;
                 }
-                let abs_path = media_dir.join(&file.local_path);
-                let _ = fs::remove_file(&abs_path).await;
+                let _ = storage.delete(&file.local_path).await;
                 let _ = file.delete().await;
                 report.cleaned_up += 1;
             }
@@ -238,8 +253,7 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
             if file.created_at.as_second() > cutoff_secs {
                 continue;
             }
-            let abs_path = media_dir.join(&file.local_path);
-            let _ = fs::remove_file(&abs_path).await;
+            let _ = storage.delete(&file.local_path).await;
             let _ = file.delete().await;
             report.cleaned_up += 1;
         }
@@ -259,8 +273,7 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
                 .get()
                 .await?;
             for file in files {
-                let abs_path = media_dir.join(&file.local_path);
-                let _ = fs::remove_file(&abs_path).await;
+                let _ = storage.delete(&file.local_path).await;
                 let _ = file.delete().await;
                 report.cleaned_up += 1;
             }
@@ -299,8 +312,7 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
             let count = counts_by_podcast.entry(podcast_id).or_insert(0);
             *count += 1;
             if *count > keep {
-                let abs_path = media_dir.join(&file.local_path);
-                let _ = fs::remove_file(&abs_path).await;
+                let _ = storage.delete(&file.local_path).await;
                 let _ = file.delete().await;
                 report.cleaned_up += 1;
             }

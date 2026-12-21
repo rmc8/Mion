@@ -9,6 +9,7 @@ use crate::http::handlers::{gpodder, health, media};
 use crate::http::middleware::example_middleware;
 use crate::models::User;
 use crate::routes;
+use crate::support::media_storage::MediaStorage;
 use crate::support::storage;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
@@ -21,6 +22,7 @@ impl ServiceProvider for RuntimeDirsProvider {
         let mion = config.section::<Mion>();
         let base_path = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
         storage::ensure_runtime_dirs(mion, &base_path)?;
+        MediaStorage::from_config(mion, &base_path)?;
         Ok(())
     }
 }

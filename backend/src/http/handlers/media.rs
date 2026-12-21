@@ -1,26 +1,20 @@
 use std::collections::HashMap;
-use std::io::SeekFrom;
-use std::path::Path;
-use std::time::UNIX_EPOCH;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use axum::body::Body;
-use bytes::Bytes;
-use futures_util::stream;
 use laravel::config::Section;
 use laravel::http::{StatusCode, header};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use serde_json::json;
-use tokio::fs::{self, File};
-use tokio::io::{AsyncReadExt, AsyncSeekExt};
+use tokio::fs;
 
 use crate::config::mion::Mion;
 use crate::models::{Episode, EpisodeFile, Podcast, Subscription, User};
 use crate::services::downloader::{self, DownloadError};
 use crate::support::api_error::ApiError;
+use crate::support::media_storage::{MediaStorage, StorageError};
 use crate::support::storage::{extension_from_media_type_or_url, resolve_path, sanitize_filename_component};
-
-const STREAM_CHUNK_SIZE: usize = 64 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ByteRange {
@@ -94,6 +88,15 @@ pub fn if_range_matches(if_range: &str, strong_etag: &str) -> bool {
     trimmed == strong_etag
 }
 
+fn map_storage_error(err: StorageError) -> ApiError {
+    ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "STORAGE_ERROR", err.to_string())
+}
+
+fn media_storage(mion: &Mion) -> Result<MediaStorage, ApiError> {
+    let base_path = laravel::config().app.base_path.clone();
+    MediaStorage::from_config(mion, &base_path).map_err(map_storage_error)
+}
+
 pub async fn download(
     Authenticated(user): Authenticated<User>,
     mion: Section<Mion>,
@@ -103,25 +106,33 @@ pub async fn download(
         return Ok(ApiError::not_found("Episode not found.").into_response());
     };
 
+    let storage = match media_storage(&mion) {
+        Ok(storage) => storage,
+        Err(err) => return Ok(err.into_response()),
+    };
+
     if let Some(existing) = active_episode_file(episode.id).await? {
-        let base_path = laravel::config().app.base_path.clone();
-        let full_path = resolve_path(&base_path, &existing.local_path);
-        if full_path.is_file() {
-            return Ok(Json(existing).into_response());
+        match storage.head(&existing.local_path).await {
+            Ok(Some(_)) => return Ok(Json(existing).into_response()),
+            Ok(None) => {}
+            Err(err) => return Ok(map_storage_error(err).into_response()),
         }
     }
 
     let base_path = laravel::config().app.base_path.clone();
     let media_dir = resolve_path(&base_path, &mion.media_dir);
     let tmp_dir = media_dir.join(".tmp");
-    let podcast_dir = media_dir.join("podcasts").join(episode.podcast_id.to_string());
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |duration| duration.as_nanos());
+    let scratch_dir = tmp_dir.join(format!("download-{}-{stamp}", episode.id));
 
     let ext = extension_from_media_type_or_url(episode.media_type.as_deref(), &episode.audio_url);
     let filename = sanitize_filename_component(&format!("ep-{}.{ext}", episode.id));
 
     let downloaded = match downloader::download_audio_file(
         &episode.audio_url,
-        &podcast_dir,
+        &scratch_dir,
         &tmp_dir,
         &filename,
         mion.allow_private_urls,
@@ -129,20 +140,26 @@ pub async fn download(
     .await
     {
         Ok(file) => file,
-        Err(err) => return Ok(map_download_error(err).into_response()),
+        Err(err) => {
+            let _ = fs::remove_dir_all(&scratch_dir).await;
+            return Ok(map_download_error(err).into_response());
+        }
     };
 
-    let relative_path = downloaded
-        .path
-        .strip_prefix(&base_path)
-        .unwrap_or(&downloaded.path)
-        .to_string_lossy()
-        .to_string();
-    let size_i64 = i64::try_from(downloaded.file_size_bytes).unwrap_or(i64::MAX);
+    let object_key = format!("podcasts/{}/{}", episode.podcast_id, filename);
+    let stored_size = match storage.put_file(&object_key, &downloaded.path).await {
+        Ok(size) => size,
+        Err(err) => {
+            let _ = fs::remove_dir_all(&scratch_dir).await;
+            return Ok(map_storage_error(err).into_response());
+        }
+    };
+    let _ = fs::remove_dir_all(&scratch_dir).await;
+    let size_i64 = i64::try_from(stored_size).unwrap_or(i64::MAX);
 
     let record = if let Some(mut existing) = EpisodeFile::first_where(EpisodeFile::episode_id.eq(episode.id)).await? {
         update!(existing {
-            local_path: &relative_path,
+            local_path: &object_key,
             file_size_bytes: size_i64,
             mime_type: downloaded.mime_type.as_deref(),
             etag: downloaded.etag.as_deref(),
@@ -154,7 +171,7 @@ pub async fn download(
     } else {
         create!(EpisodeFile {
             episode_id: episode.id,
-            local_path: &relative_path,
+            local_path: &object_key,
             file_size_bytes: size_i64,
             mime_type: downloaded.mime_type.as_deref(),
             etag: downloaded.etag.as_deref(),
@@ -168,6 +185,7 @@ pub async fn download(
 
 pub async fn delete_download(
     Authenticated(user): Authenticated<User>,
+    mion: Section<Mion>,
     Params(id): Params<u64>,
 ) -> laravel::Result<Response> {
     let Some(episode) = find_accessible_episode(user.id, id).await? else {
@@ -178,10 +196,12 @@ pub async fn delete_download(
         return Ok(ApiError::not_found("Downloaded file not found.").into_response());
     };
 
-    let base_path = laravel::config().app.base_path.clone();
-    let full_path = resolve_path(&base_path, &record.local_path);
-    if full_path.exists() {
-        let _ = fs::remove_file(&full_path).await;
+    let storage = match media_storage(&mion) {
+        Ok(storage) => storage,
+        Err(err) => return Ok(err.into_response()),
+    };
+    if let Err(err) = storage.delete(&record.local_path).await {
+        tracing::warn!(error = %err, key = %record.local_path, "Failed to delete stored media object");
     }
 
     update!(record {
@@ -193,6 +213,7 @@ pub async fn delete_download(
 
 pub async fn stream_episode(
     Authenticated(user): Authenticated<User>,
+    mion: Section<Mion>,
     Params(id): Params<u64>,
     request: Request,
 ) -> laravel::Result<Response> {
@@ -204,11 +225,16 @@ pub async fn stream_episode(
         return Ok(Redirect::to(&episode.audio_url).into_response());
     };
 
-    let base_path = laravel::config().app.base_path.clone();
-    let full_path = resolve_path(&base_path, &record.local_path);
-    if !full_path.is_file() {
+    let storage = match media_storage(&mion) {
+        Ok(storage) => storage,
+        Err(err) => return Ok(err.into_response()),
+    };
+    let Some(info) = (match storage.head(&record.local_path).await {
+        Ok(info) => info,
+        Err(err) => return Ok(map_storage_error(err).into_response()),
+    }) else {
         return Ok(Redirect::to(&episode.audio_url).into_response());
-    }
+    };
 
     let is_head = request.method() == laravel::http::Method::HEAD;
     let range_header = request.header("range").map(ToOwned::to_owned);
@@ -219,13 +245,16 @@ pub async fn stream_episode(
         .or(episode.media_type.as_deref())
         .unwrap_or("audio/mpeg");
 
-    serve_audio_file(
-        &full_path,
+    serve_audio_object(ServeObject {
+        storage: &storage,
+        key: &record.local_path,
+        file_len: info.size,
+        etag: &info.etag,
         content_type,
         is_head,
-        range_header.as_deref(),
-        if_range_header.as_deref(),
-    )
+        range_header: range_header.as_deref(),
+        if_range_header: if_range_header.as_deref(),
+    })
     .await
 }
 
@@ -290,27 +319,33 @@ pub async fn storage_usage(Authenticated(user): Authenticated<User>) -> laravel:
     })))
 }
 
-async fn serve_audio_file(
-    path: &Path,
-    content_type: &str,
+struct ServeObject<'a> {
+    storage: &'a MediaStorage,
+    key: &'a str,
+    file_len: u64,
+    etag: &'a str,
+    content_type: &'a str,
     is_head: bool,
-    range_header: Option<&str>,
-    if_range_header: Option<&str>,
-) -> laravel::Result<Response> {
-    let metadata = fs::metadata(path).await?;
-    let file_len = metadata.len();
-    let modified_secs = metadata
-        .modified()
-        .ok()
-        .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
-        .map_or(0, |dur| dur.as_secs());
-    let etag = format!("\"{file_len:x}-{modified_secs:x}\"");
+    range_header: Option<&'a str>,
+    if_range_header: Option<&'a str>,
+}
 
+async fn serve_audio_object(context: ServeObject<'_>) -> laravel::Result<Response> {
+    let ServeObject {
+        storage,
+        key,
+        file_len,
+        etag,
+        content_type,
+        is_head,
+        range_header,
+        if_range_header,
+    } = context;
     // RFC 9110: ignore Range/If-Range on HEAD requests.
     let effective_range = if is_head {
         None
     } else if let Some(if_range) = if_range_header
-        && !if_range_matches(if_range, &etag)
+        && !if_range_matches(if_range, etag)
     {
         None
     } else {
@@ -326,7 +361,7 @@ async fn serve_audio_file(
                     .status(StatusCode::RANGE_NOT_SATISFIABLE)
                     .header(header::ACCEPT_RANGES, "bytes")
                     .header(header::CONTENT_RANGE, format!("bytes */{file_len}"))
-                    .header(header::ETAG, &etag)
+                    .header(header::ETAG, etag)
                     .body(Body::empty());
                 return Ok(response
                     .map(Response::from_http)
@@ -344,7 +379,7 @@ async fn serve_audio_file(
         .header(header::CONTENT_TYPE, content_type)
         .header(header::ACCEPT_RANGES, "bytes")
         .header(header::CONTENT_LENGTH, content_len.to_string())
-        .header(header::ETAG, &etag);
+        .header(header::ETAG, etag);
 
     if status == StatusCode::PARTIAL_CONTENT {
         builder = builder.header(header::CONTENT_RANGE, format!("bytes {start}-{end}/{file_len}"));
@@ -357,27 +392,12 @@ async fn serve_audio_file(
             .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response()));
     }
 
-    let mut file = File::open(path).await?;
-    file.seek(SeekFrom::Start(start)).await?;
-
-    let body_stream = stream::unfold((file, content_len), |(mut file, remaining)| async move {
-        if remaining == 0 {
-            return None;
-        }
-        let to_read = usize::try_from(remaining.min(STREAM_CHUNK_SIZE as u64)).unwrap_or(STREAM_CHUNK_SIZE);
-        let mut buf = vec![0u8; to_read];
-        match file.read(&mut buf).await {
-            Ok(0) => None,
-            Ok(n) => {
-                buf.truncate(n);
-                let next_remaining = remaining.saturating_sub(n as u64);
-                Some((Ok::<_, std::io::Error>(Bytes::from(buf)), (file, next_remaining)))
-            }
-            Err(err) => Some((Err(err), (file, 0))),
-        }
-    });
-
-    let response = builder.body(Body::from_stream(body_stream));
+    let stream = match storage.stream_range(key, start, end).await {
+        Ok(Some(stream)) => stream,
+        Ok(None) => return Ok(ApiError::not_found("Episode media not found.").into_response()),
+        Err(err) => return Ok(map_storage_error(err).into_response()),
+    };
+    let response = builder.body(Body::from_stream(stream));
     Ok(response
         .map(Response::from_http)
         .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response()))

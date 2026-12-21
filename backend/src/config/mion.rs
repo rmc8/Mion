@@ -8,6 +8,33 @@ pub struct Mion {
     #[env("MEDIA_DIR", default = "storage/app/media")]
     pub media_dir: String,
 
+    #[env("MEDIA_DISK", default = "local")]
+    pub media_disk: String,
+
+    #[env("S3_ENDPOINT", default = "")]
+    pub s3_endpoint: String,
+
+    #[env("S3_BUCKET", default = "")]
+    pub s3_bucket: String,
+
+    #[env("S3_REGION", default = "us-east-1")]
+    pub s3_region: String,
+
+    #[env("S3_ACCESS_KEY_ID", default = "")]
+    pub s3_access_key_id: String,
+
+    #[env("S3_SECRET_ACCESS_KEY", default = "")]
+    pub s3_secret_access_key: String,
+
+    #[env("S3_PREFIX", default = "")]
+    pub s3_prefix: String,
+
+    #[env("S3_ALLOW_HTTP", default = false)]
+    pub s3_allow_http: bool,
+
+    #[env("S3_VIRTUAL_HOSTED_STYLE", default = false)]
+    pub s3_virtual_hosted_style: bool,
+
     #[env("STATIC_DIR", default = "../web/build")]
     pub static_dir: String,
 

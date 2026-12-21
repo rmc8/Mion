@@ -25,6 +25,7 @@ http = "1"
 ipnet = "2.12.3"
 laravel-rust = { version = "0.4", features = ["database-sqlite"] }
 mimalloc = "0.1"
+object_store = { version = "0.14.3", features = ["aws", "tokio"] }
 quick-xml = "0.37.5"
 rand = "0.10.5"
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "gzip", "deflate", "stream", "multipart"] }

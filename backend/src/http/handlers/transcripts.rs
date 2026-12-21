@@ -18,6 +18,7 @@ use crate::services::transcript::{
     self, ParsedTranscript, Provider, TranscriptError, TranscriptSegment, build_snippet, snippet_start_time,
 };
 use crate::support::api_error::ApiError;
+use crate::support::media_storage::MediaStorage;
 use crate::support::storage::{extension_from_media_type_or_url, sanitize_filename_component};
 
 const MAX_AUDIO_BYTES: u64 = 200 * 1024 * 1024;
@@ -157,15 +158,23 @@ fn map_download_error(err: DownloadError) -> ApiError {
     }
 }
 
-async fn resolve_audio_source(mion: &Mion, episode: &Episode) -> Result<AudioSource, ApiError> {
+async fn resolve_audio_source(mion: &Mion, storage: &MediaStorage, episode: &Episode) -> Result<AudioSource, ApiError> {
     let base_path = laravel::config().app.base_path.clone();
+    let media_dir = crate::support::storage::resolve_path(&base_path, &mion.media_dir);
+    let tmp_root = media_dir.join(".tmp");
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |value| value.as_nanos());
+    let work_dir = tmp_root.join(format!("transcribe-{}-{stamp}", episode.id));
+
     if let Some(file) =
         EpisodeFile::first_where(EpisodeFile::episode_id.eq(episode.id) & EpisodeFile::deleted_at.is_null())
             .await
             .map_err(|err| ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", err.to_string()))?
     {
-        let path = crate::support::storage::resolve_path(&base_path, &file.local_path);
-        if path.is_file() {
+        if let Some(path) = storage.local_path(&file.local_path)
+            && path.is_file()
+        {
             let mime = guess_audio_mime(file.mime_type.as_deref(), &path);
             return Ok(AudioSource {
                 path,
@@ -173,14 +182,29 @@ async fn resolve_audio_source(mion: &Mion, episode: &Episode) -> Result<AudioSou
                 cleanup_dir: None,
             });
         }
+        if storage.local_path(&file.local_path).is_none() {
+            match storage.materialize_to_file(&file.local_path, &work_dir).await {
+                Ok(Some(path)) => {
+                    let mime = guess_audio_mime(file.mime_type.as_deref(), &path);
+                    return Ok(AudioSource {
+                        path,
+                        mime,
+                        cleanup_dir: Some(work_dir),
+                    });
+                }
+                Ok(None) => {}
+                Err(err) => {
+                    let _ = fs::remove_dir_all(&work_dir).await;
+                    return Err(ApiError::new(
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        "STORAGE_ERROR",
+                        err.to_string(),
+                    ));
+                }
+            }
+        }
     }
 
-    let stamp = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |value| value.as_nanos());
-    let media_dir = crate::support::storage::resolve_path(&base_path, &mion.media_dir);
-    let tmp_root = media_dir.join(".tmp");
-    let work_dir = tmp_root.join(format!("transcribe-{}-{stamp}", episode.id));
     let ext = extension_from_media_type_or_url(episode.media_type.as_deref(), &episode.audio_url);
     let filename = sanitize_filename_component(&format!("episode-{}.{ext}", episode.id));
 
@@ -296,7 +320,17 @@ pub async fn transcribe(
         }
     };
 
-    let audio = match resolve_audio_source(&mion, &episode).await {
+    let base_path = laravel::config().app.base_path.clone();
+    let storage = match MediaStorage::from_config(&mion, &base_path) {
+        Ok(storage) => storage,
+        Err(err) => {
+            return Ok(
+                ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "STORAGE_ERROR", err.to_string()).into_response(),
+            );
+        }
+    };
+
+    let audio = match resolve_audio_source(&mion, &storage, &episode).await {
         Ok(audio) => audio,
         Err(err) => return Ok(err.into_response()),
     };
