@@ -13,6 +13,8 @@
 		apiRequest,
 		apiRequestWithTotal,
 		type LibrarySearchResponse,
+		type SemanticAskResponse,
+		type SemanticSearchResponse,
 		type TranscriptSearchResult
 	} from '$lib/api/client.svelte';
 	import { withBase } from '$lib/api/base';
@@ -22,15 +24,20 @@
 	const t = $derived(messages());
 
 	let query = $state('');
-	let mode = $state<'transcripts' | 'library'>('transcripts');
+	let mode = $state<'transcripts' | 'semantic' | 'library'>('transcripts');
 	let savedName = $state('');
 	let savingSearch = $state(false);
 	let results = $state<TranscriptSearchResult[]>([]);
+	let searchMeta = $state<{ modeUsed: string; semanticAvailable: boolean; warning: string | null } | null>(null);
 	let library = $state<LibrarySearchResponse | null>(null);
 	let total = $state(0);
 	let loading = $state(false);
 	let searched = $state(false);
 	let error = $state<string | null>(null);
+	let askQuestion = $state('');
+	let askLoading = $state(false);
+	let askResult = $state<SemanticAskResponse | null>(null);
+	let askError = $state<string | null>(null);
 
 	async function runSearch(term: string = query) {
 		const trimmed = term.trim();
@@ -52,6 +59,19 @@
 				);
 				results = res.data;
 				library = null;
+				searchMeta = null;
+				total = res.total;
+			} else if (mode === 'semantic') {
+				const res = await apiRequest<SemanticSearchResponse>(
+					`/api/v1/semantic/search?q=${encodeURIComponent(trimmed)}&mode=hybrid&limit=50`
+				);
+				results = res.results;
+				searchMeta = {
+					modeUsed: res.mode_used,
+					semanticAvailable: res.semantic_available,
+					warning: res.warning
+				};
+				library = null;
 				total = res.total;
 			} else {
 				const res = await apiRequest<LibrarySearchResponse>(
@@ -59,15 +79,36 @@
 				);
 				library = res;
 				results = [];
+				searchMeta = null;
 				total = res.podcasts.length + res.episodes.length;
 			}
 		} catch (err) {
 			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
 			results = [];
 			library = null;
+			searchMeta = null;
 			total = 0;
 		} finally {
 			loading = false;
+		}
+	}
+
+	async function askLibrary(event: SubmitEvent) {
+		event.preventDefault();
+		const question = askQuestion.trim();
+		if (!question) return;
+		askLoading = true;
+		askError = null;
+		askResult = null;
+		try {
+			askResult = await apiRequest<SemanticAskResponse>('/api/v1/semantic/ask', {
+				method: 'POST',
+				body: JSON.stringify({ question })
+			});
+		} catch (err) {
+			askError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		} finally {
+			askLoading = false;
 		}
 	}
 
@@ -77,7 +118,7 @@
 	}
 
 	function handleModeChange(next: string) {
-		if (next !== 'transcripts' && next !== 'library') return;
+		if (next !== 'transcripts' && next !== 'semantic' && next !== 'library') return;
 		mode = next;
 		if (searched && query.trim()) {
 			void runSearch();
@@ -116,7 +157,7 @@
 	<header class="flex flex-col gap-1">
 		<h1 class="text-2xl font-semibold tracking-tight">{t.nav.search}</h1>
 		<p class="text-sm text-muted-foreground">
-			{mode === 'transcripts' ? t.search.subtitle : t.search.libraryPrompt}
+			{mode === 'library' ? t.search.libraryPrompt : t.search.subtitle}
 		</p>
 	</header>
 
@@ -130,6 +171,7 @@
 		aria-label={t.nav.search}
 	>
 		<ToggleGroup.Item value="transcripts">{t.search.tabTranscripts}</ToggleGroup.Item>
+		<ToggleGroup.Item value="semantic">{t.search.tabSemantic}</ToggleGroup.Item>
 		<ToggleGroup.Item value="library">{t.search.tabLibrary}</ToggleGroup.Item>
 	</ToggleGroup.Root>
 
@@ -159,6 +201,48 @@
 		</form>
 	{/if}
 
+	{#if mode === 'semantic'}
+		<section class="flex max-w-3xl flex-col gap-3 rounded-md border border-border p-4">
+			<h2 class="text-sm font-medium">{t.search.askTitle}</h2>
+			<form class="flex flex-col gap-2 sm:flex-row" onsubmit={askLibrary}>
+				<Input
+					bind:value={askQuestion}
+					placeholder={t.search.askPlaceholder}
+					aria-label={t.search.askPlaceholder}
+					class="flex-1"
+				/>
+				<Button type="submit" disabled={askLoading || !askQuestion.trim()}>
+					{askLoading ? t.search.searching : t.search.askButton}
+				</Button>
+			</form>
+			{#if askError}
+				<p class="text-sm text-destructive">{askError}</p>
+			{/if}
+			{#if askResult}
+				{#if askResult.answer}
+					<p class="whitespace-pre-wrap text-sm leading-relaxed">{askResult.answer}</p>
+				{:else}
+					<p class="text-sm text-muted-foreground">{t.search.askNoContext}</p>
+				{/if}
+				{#if askResult.citations.length > 0}
+					<ul class="flex flex-col divide-y divide-border border-t border-border">
+						{#each askResult.citations as citation (citation.index)}
+							<li class="py-2 text-xs">
+								<a
+									href={withBase(`/episodes/${citation.episode_id}?t=${Math.floor(citation.start_time)}`)}
+									class="font-medium hover:underline"
+								>
+									[{citation.index}] {citation.podcast_title} — {citation.episode_title} · {formatDuration(citation.start_time)}
+								</a>
+								<p class="mt-1 line-clamp-2 text-muted-foreground">{citation.snippet}</p>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			{/if}
+		</section>
+	{/if}
+
 	{#if error}
 		<p class="text-sm text-destructive">{error}</p>
 	{:else if loading}
@@ -172,13 +256,16 @@
 			{/each}
 		</div>
 	{:else if searched}
-		{#if mode === 'transcripts'}
+		{#if mode === 'transcripts' || mode === 'semantic'}
+			{#if searchMeta?.warning}
+				<p class="text-xs text-muted-foreground">{t.search.semanticFallback}: {searchMeta.warning}</p>
+			{/if}
 			<p class="text-sm text-muted-foreground">{total} {t.search.resultsCount}</p>
 			{#if results.length === 0}
 				<p class="text-sm text-muted-foreground">{t.search.empty}</p>
 			{:else}
 				<div class="flex flex-col divide-y divide-border border-y border-border">
-					{#each results as result (result.episode_id)}
+					{#each results as result, index (`${result.episode_id}-${index}`)}
 						<a
 							href={withBase(`/episodes/${result.episode_id}`)}
 							class="flex gap-4 py-4 transition-colors hover:bg-muted/40"
@@ -205,6 +292,9 @@
 									<Badge variant="secondary" class="font-mono tabular-nums">
 										{formatDuration(result.start_time)}
 									</Badge>
+									{#if result.source}
+										<Badge variant="outline">{result.source}</Badge>
+									{/if}
 								</div>
 								<span class="truncate text-sm font-medium">{result.episode_title}</span>
 								<p class="whitespace-pre-wrap break-words text-sm leading-6 text-foreground/80">

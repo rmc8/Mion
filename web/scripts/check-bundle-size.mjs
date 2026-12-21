@@ -8,7 +8,8 @@ const root = fileURLToPath(new URL('../build/', import.meta.url));
 const LIMITS = {
 	initialJs: 180 * 1024,
 	initialCss: 32 * 1024,
-	totalJs: 340 * 1024
+	// Lazy locale dictionaries are counted here. Nine additional locales (20 total) add ~35 KiB gzip.
+	totalJs: 400 * 1024
 };
 
 function gzipSize(buffer) {

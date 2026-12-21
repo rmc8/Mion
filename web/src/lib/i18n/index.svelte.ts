@@ -11,7 +11,16 @@ export type Locale =
 	| 'ko'
 	| 'pt-BR'
 	| 'it'
-	| 'ru';
+	| 'ru'
+	| 'nl'
+	| 'pl'
+	| 'tr'
+	| 'vi'
+	| 'id'
+	| 'th'
+	| 'hi'
+	| 'uk'
+	| 'ar';
 
 export const LOCALES: readonly { code: Locale; label: string }[] = [
 	{ code: 'ja', label: '日本語' },
@@ -24,7 +33,16 @@ export const LOCALES: readonly { code: Locale; label: string }[] = [
 	{ code: 'ko', label: '한국어' },
 	{ code: 'pt-BR', label: 'Português (BR)' },
 	{ code: 'it', label: 'Italiano' },
-	{ code: 'ru', label: 'Русский' }
+	{ code: 'ru', label: 'Русский' },
+	{ code: 'nl', label: 'Nederlands' },
+	{ code: 'pl', label: 'Polski' },
+	{ code: 'tr', label: 'Türkçe' },
+	{ code: 'vi', label: 'Tiếng Việt' },
+	{ code: 'id', label: 'Bahasa Indonesia' },
+	{ code: 'th', label: 'ไทย' },
+	{ code: 'hi', label: 'हिन्दी' },
+	{ code: 'uk', label: 'Українська' },
+	{ code: 'ar', label: 'العربية' }
 ];
 
 const STORAGE_KEY = 'mion-locale';
@@ -40,7 +58,16 @@ const LOADERS: Record<Locale, () => Promise<Messages>> = {
 	ko: async () => (await import('./messages/ko')).ko,
 	'pt-BR': async () => (await import('./messages/pt-BR')).ptBR,
 	it: async () => (await import('./messages/it')).it,
-	ru: async () => (await import('./messages/ru')).ru
+	ru: async () => (await import('./messages/ru')).ru,
+	nl: async () => (await import('./messages/nl')).nl,
+	pl: async () => (await import('./messages/pl')).pl,
+	tr: async () => (await import('./messages/tr')).tr,
+	vi: async () => (await import('./messages/vi')).vi,
+	id: async () => (await import('./messages/id')).id,
+	th: async () => (await import('./messages/th')).th,
+	hi: async () => (await import('./messages/hi')).hi,
+	uk: async () => (await import('./messages/uk')).uk,
+	ar: async () => (await import('./messages/ar')).ar
 };
 
 const loaded = $state<Partial<Record<Locale, Messages>>>({ en });
@@ -72,7 +99,24 @@ function detectInitialLocale(): Locale {
 	if (nav.startsWith('pt')) return 'pt-BR';
 	if (nav.startsWith('it')) return 'it';
 	if (nav.startsWith('ru')) return 'ru';
+	if (nav.startsWith('nl')) return 'nl';
+	if (nav.startsWith('pl')) return 'pl';
+	if (nav.startsWith('tr')) return 'tr';
+	if (nav.startsWith('vi')) return 'vi';
+	if (nav.startsWith('id')) return 'id';
+	if (nav.startsWith('th')) return 'th';
+	if (nav.startsWith('hi')) return 'hi';
+	if (nav.startsWith('uk')) return 'uk';
+	if (nav.startsWith('ar')) return 'ar';
 	return 'en';
+}
+
+const RTL_LOCALES: ReadonlySet<Locale> = new Set(['ar']);
+
+function applyDocumentLocale(locale: Locale) {
+	if (typeof document === 'undefined') return;
+	document.documentElement.lang = locale;
+	document.documentElement.dir = RTL_LOCALES.has(locale) ? 'rtl' : 'ltr';
 }
 
 export const i18n = $state<{ locale: Locale }>({
@@ -80,7 +124,7 @@ export const i18n = $state<{ locale: Locale }>({
 });
 
 if (typeof document !== 'undefined') {
-	document.documentElement.lang = i18n.locale;
+	applyDocumentLocale(i18n.locale);
 }
 
 export async function ensureLocale(locale: Locale): Promise<void> {
@@ -110,7 +154,7 @@ export async function setLocale(next: Locale) {
 	if (request !== localeRequest) return;
 	i18n.locale = next;
 	if (typeof document !== 'undefined') {
-		document.documentElement.lang = next;
+		applyDocumentLocale(next);
 	}
 	try {
 		localStorage.setItem(STORAGE_KEY, next);

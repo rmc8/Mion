@@ -4,17 +4,26 @@ import {
 	DEFAULT_CUSTOM_ACCENT,
 	normalizeHex,
 	parseDensity,
+	parseFont,
+	parseRadius,
+	parseScale,
 	parseThemePresets,
 	removeThemePreset,
 	serializeThemePresets,
+	THEME_FONTS,
+	THEME_RADII,
+	THEME_SCALES,
 	type ThemeAccent,
 	type ThemeDensity,
+	type ThemeFont,
 	type ThemeMode,
-	type ThemePreset
+	type ThemePreset,
+	type ThemeRadius,
+	type ThemeScale
 } from './theme-logic';
 
-export type { ThemeAccent, ThemeDensity, ThemeMode, ThemePreset };
-export { THEME_DENSITIES } from './theme-logic';
+export type { ThemeAccent, ThemeDensity, ThemeFont, ThemeMode, ThemePreset, ThemeRadius, ThemeScale };
+export { THEME_DENSITIES, THEME_FONTS, THEME_RADII, THEME_SCALES } from './theme-logic';
 
 export const THEME_ACCENTS: readonly ThemeAccent[] = [
 	'neutral',
@@ -30,6 +39,9 @@ const STORAGE_KEY = 'mion-theme';
 const ACCENT_KEY = 'mion-accent';
 const CUSTOM_ACCENT_KEY = 'mion-accent-custom';
 const DENSITY_KEY = 'mion-density';
+const FONT_KEY = 'mion-theme-font';
+const RADIUS_KEY = 'mion-theme-radius';
+const SCALE_KEY = 'mion-theme-scale';
 const PRESETS_KEY = 'mion-theme-presets';
 
 function readInitialTheme(): ThemeMode {
@@ -74,6 +86,33 @@ function readInitialDensity(): ThemeDensity {
 	}
 }
 
+function readInitialFont(): ThemeFont {
+	if (typeof window === 'undefined') return 'sans';
+	try {
+		return parseFont(localStorage.getItem(FONT_KEY));
+	} catch {
+		return 'sans';
+	}
+}
+
+function readInitialRadius(): ThemeRadius {
+	if (typeof window === 'undefined') return 'default';
+	try {
+		return parseRadius(localStorage.getItem(RADIUS_KEY));
+	} catch {
+		return 'default';
+	}
+}
+
+function readInitialScale(): ThemeScale {
+	if (typeof window === 'undefined') return 'default';
+	try {
+		return parseScale(localStorage.getItem(SCALE_KEY));
+	} catch {
+		return 'default';
+	}
+}
+
 function readInitialPresets(): ThemePreset[] {
 	if (typeof window === 'undefined') return [];
 	try {
@@ -96,11 +135,17 @@ export const themeState = $state<{
 	accent: ThemeAccent;
 	customColor: string;
 	density: ThemeDensity;
+	font: ThemeFont;
+	radius: ThemeRadius;
+	scale: ThemeScale;
 }>({
 	mode: readInitialTheme(),
 	accent: readInitialAccent(),
 	customColor: readInitialCustomAccent(),
-	density: readInitialDensity()
+	density: readInitialDensity(),
+	font: readInitialFont(),
+	radius: readInitialRadius(),
+	scale: readInitialScale()
 });
 
 export const themePresets = $state<ThemePreset[]>(readInitialPresets());
@@ -185,6 +230,39 @@ export function applyDensity(density: ThemeDensity) {
 	document.documentElement.dataset.density = density;
 }
 
+export function applyFont(font: ThemeFont) {
+	themeState.font = parseFont(font);
+	if (typeof window === 'undefined') return;
+	try {
+		localStorage.setItem(FONT_KEY, themeState.font);
+	} catch {
+		// ignore storage errors
+	}
+	document.documentElement.dataset.font = themeState.font;
+}
+
+export function applyRadius(radius: ThemeRadius) {
+	themeState.radius = parseRadius(radius);
+	if (typeof window === 'undefined') return;
+	try {
+		localStorage.setItem(RADIUS_KEY, themeState.radius);
+	} catch {
+		// ignore storage errors
+	}
+	document.documentElement.dataset.radius = themeState.radius;
+}
+
+export function applyScale(scale: ThemeScale) {
+	themeState.scale = parseScale(scale);
+	if (typeof window === 'undefined') return;
+	try {
+		localStorage.setItem(SCALE_KEY, themeState.scale);
+	} catch {
+		// ignore storage errors
+	}
+	document.documentElement.dataset.scale = themeState.scale;
+}
+
 export function saveThemePreset(name: string): ThemePreset | null {
 	const trimmed = name.trim();
 	if (!trimmed) return null;
@@ -202,6 +280,9 @@ export function applyThemePreset(id: string): boolean {
 	if (!preset) return false;
 	applyTheme(preset.mode);
 	applyDensity(preset.density);
+	applyFont(preset.font);
+	applyRadius(preset.radius);
+	applyScale(preset.scale);
 	if (preset.accent === 'custom') {
 		applyCustomAccent(preset.customColor);
 	} else {
@@ -217,6 +298,9 @@ export function deleteThemePreset(id: string) {
 if (typeof document !== 'undefined') {
 	document.documentElement.dataset.accent = themeState.accent;
 	document.documentElement.dataset.density = themeState.density;
+	document.documentElement.dataset.font = themeState.font;
+	document.documentElement.dataset.radius = themeState.radius;
+	document.documentElement.dataset.scale = themeState.scale;
 	if (themeState.accent === 'custom') {
 		applyCustomProperties(themeState.customColor);
 	}

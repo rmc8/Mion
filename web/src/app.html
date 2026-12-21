@@ -26,6 +26,23 @@
 				if (localStorage.getItem('mion-density') === 'compact') {
 					document.documentElement.dataset.density = 'compact';
 				}
+				const font = localStorage.getItem('mion-theme-font');
+				if (['sans', 'system', 'serif', 'mono'].includes(font)) {
+					document.documentElement.dataset.font = font;
+				}
+				const radius = localStorage.getItem('mion-theme-radius');
+				if (['default', 'rounded', 'square'].includes(radius)) {
+					document.documentElement.dataset.radius = radius;
+				}
+				const scale = localStorage.getItem('mion-theme-scale');
+				if (['small', 'default', 'large'].includes(scale)) {
+					document.documentElement.dataset.scale = scale;
+				}
+				const locale = localStorage.getItem('mion-locale');
+				if (locale) {
+					document.documentElement.lang = locale;
+					document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
+				}
 				if (accent === 'custom') {
 					const custom = localStorage.getItem('mion-accent-custom') ?? '';
 					if (/^#[0-9a-f]{6}$/i.test(custom)) {

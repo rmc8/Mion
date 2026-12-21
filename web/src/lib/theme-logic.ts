@@ -1,8 +1,14 @@
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type ThemeAccent = 'neutral' | 'blue' | 'green' | 'purple' | 'orange' | 'rose' | 'custom';
 export type ThemeDensity = 'comfortable' | 'compact';
+export type ThemeFont = 'sans' | 'system' | 'serif' | 'mono';
+export type ThemeRadius = 'default' | 'rounded' | 'square';
+export type ThemeScale = 'small' | 'default' | 'large';
 
 export const THEME_DENSITIES: readonly ThemeDensity[] = ['comfortable', 'compact'];
+export const THEME_FONTS: readonly ThemeFont[] = ['sans', 'system', 'serif', 'mono'];
+export const THEME_RADII: readonly ThemeRadius[] = ['default', 'rounded', 'square'];
+export const THEME_SCALES: readonly ThemeScale[] = ['small', 'default', 'large'];
 export const MAX_THEME_PRESETS = 20;
 export const DEFAULT_CUSTOM_ACCENT = '#4f8ef7';
 
@@ -13,6 +19,9 @@ export interface ThemePreset {
 	accent: ThemeAccent;
 	customColor: string;
 	density: ThemeDensity;
+	font: ThemeFont;
+	radius: ThemeRadius;
+	scale: ThemeScale;
 }
 
 export function normalizeHex(value: string): string | null {
@@ -22,6 +31,18 @@ export function normalizeHex(value: string): string | null {
 
 export function parseDensity(raw: string | null | undefined): ThemeDensity {
 	return raw === 'compact' ? 'compact' : 'comfortable';
+}
+
+export function parseFont(raw: string | null | undefined): ThemeFont {
+	return raw === 'system' || raw === 'serif' || raw === 'mono' ? raw : 'sans';
+}
+
+export function parseRadius(raw: string | null | undefined): ThemeRadius {
+	return raw === 'rounded' || raw === 'square' ? raw : 'default';
+}
+
+export function parseScale(raw: string | null | undefined): ThemeScale {
+	return raw === 'small' || raw === 'large' ? raw : 'default';
 }
 
 function isMode(value: unknown): value is ThemeMode {
@@ -53,7 +74,10 @@ export function parseThemePresets(raw: string | null | undefined): ThemePreset[]
 				mode: record.mode,
 				accent: record.accent,
 				customColor: normalizeHex(String(record.customColor ?? '')) ?? DEFAULT_CUSTOM_ACCENT,
-				density: parseDensity(typeof record.density === 'string' ? record.density : null)
+				density: parseDensity(typeof record.density === 'string' ? record.density : null),
+				font: parseFont(typeof record.font === 'string' ? record.font : null),
+				radius: parseRadius(typeof record.radius === 'string' ? record.radius : null),
+				scale: parseScale(typeof record.scale === 'string' ? record.scale : null)
 			});
 			if (presets.length >= MAX_THEME_PRESETS) break;
 		}
@@ -81,7 +105,15 @@ export function removeThemePreset(presets: ThemePreset[], id: string): ThemePres
 
 export function createThemePreset(
 	name: string,
-	state: { mode: ThemeMode; accent: ThemeAccent; customColor: string; density: ThemeDensity },
+	state: {
+		mode: ThemeMode;
+		accent: ThemeAccent;
+		customColor: string;
+		density: ThemeDensity;
+		font: ThemeFont;
+		radius: ThemeRadius;
+		scale: ThemeScale;
+	},
 	id: string
 ): ThemePreset {
 	return {
@@ -90,6 +122,9 @@ export function createThemePreset(
 		mode: state.mode,
 		accent: state.accent,
 		customColor: normalizeHex(state.customColor) ?? DEFAULT_CUSTOM_ACCENT,
-		density: state.density
+		density: state.density,
+		font: state.font,
+		radius: state.radius,
+		scale: state.scale
 	};
 }

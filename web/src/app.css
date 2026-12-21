@@ -138,6 +138,23 @@
 		system-ui, sans-serif;
 }
 
+:root[data-font='system'] {
+	--font-sans-stack:
+		system-ui, -apple-system, 'Segoe UI', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI',
+		'Noto Sans CJK JP', 'Apple SD Gothic Neo', 'Malgun Gothic', 'PingFang SC', 'Microsoft YaHei',
+		'PingFang TC', 'Microsoft JhengHei', sans-serif;
+}
+
+:root[data-font='serif'] {
+	--font-sans-stack:
+		'Georgia Pro', Georgia, 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', 'Songti SC',
+		'SimSun', serif;
+}
+
+:root[data-font='mono'] {
+	--font-sans-stack: var(--font-mono-stack);
+}
+
 @theme inline {
 	--font-sans: var(--font-sans-stack);
 	--font-mono: var(--font-mono-stack);
@@ -193,6 +210,22 @@
 
 :root[data-density='compact'] .gap-4 {
 	gap: 0.75rem;
+}
+
+:root[data-radius='rounded'] {
+	--radius: 0.875rem;
+}
+
+:root[data-radius='square'] {
+	--radius: 0.125rem;
+}
+
+:root[data-scale='small'] {
+	font-size: 14px;
+}
+
+:root[data-scale='large'] {
+	font-size: 18px;
 }
 
 .quiet-scrollbar {

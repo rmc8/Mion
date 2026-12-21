@@ -12,17 +12,26 @@
 		applyAccent,
 		applyCustomAccent,
 		applyDensity,
+		applyFont,
+		applyRadius,
+		applyScale,
 		applyTheme,
 		applyThemePreset,
 		deleteThemePreset,
 		saveThemePreset,
 		THEME_ACCENTS,
 		THEME_DENSITIES,
+		THEME_FONTS,
+		THEME_RADII,
+		THEME_SCALES,
 		themePresets,
 		themeState,
 		type ThemeAccent,
 		type ThemeDensity,
-		type ThemeMode
+		type ThemeFont,
+		type ThemeMode,
+		type ThemeRadius,
+		type ThemeScale
 	} from '$lib/theme.svelte';
 	import {
 		player,
@@ -68,6 +77,16 @@
 		transcription_language: string;
 		transcription_local_binary: string;
 		transcription_local_model: string;
+		embedding_provider: string;
+		embedding_api_key: string;
+		embedding_api_key_set: boolean;
+		embedding_base_url: string;
+		embedding_model: string;
+		rag_provider: string;
+		rag_api_key: string;
+		rag_api_key_set: boolean;
+		rag_base_url: string;
+		rag_model: string;
 	}
 
 	interface SystemInfo {
@@ -117,6 +136,25 @@
 		compact: t.settings.densityCompact
 	});
 	const densities = $derived(THEME_DENSITIES.map((density) => ({ density, label: densityLabels[density] })));
+	const fontLabels: Record<ThemeFont, string> = $derived({
+		sans: t.settings.fontSans,
+		system: t.settings.fontSystem,
+		serif: t.settings.fontSerif,
+		mono: t.settings.fontMono
+	});
+	const fonts = $derived(THEME_FONTS.map((font) => ({ font, label: fontLabels[font] })));
+	const radiusLabels: Record<ThemeRadius, string> = $derived({
+		default: t.settings.radiusDefault,
+		rounded: t.settings.radiusRounded,
+		square: t.settings.radiusSquare
+	});
+	const radii = $derived(THEME_RADII.map((radius) => ({ radius, label: radiusLabels[radius] })));
+	const scaleLabels: Record<ThemeScale, string> = $derived({
+		small: t.settings.scaleSmall,
+		default: t.settings.scaleDefault,
+		large: t.settings.scaleLarge
+	});
+	const scales = $derived(THEME_SCALES.map((scale) => ({ scale, label: scaleLabels[scale] })));
 	let presetName = $state('');
 	const currentLocaleLabel = $derived(
 		LOCALES.find((l) => l.code === i18n.locale)?.label ?? i18n.locale
@@ -185,12 +223,27 @@
 		transcription_model: '',
 		transcription_language: '',
 		transcription_local_binary: '',
-		transcription_local_model: ''
+		transcription_local_model: '',
+		embedding_provider: '',
+		embedding_api_key: '',
+		embedding_api_key_set: false,
+		embedding_base_url: '',
+		embedding_model: '',
+		rag_provider: '',
+		rag_api_key: '',
+		rag_api_key_set: false,
+		rag_base_url: '',
+		rag_model: ''
 	});
 	let savingServer = $state(false);
 	let testingWebhook = $state(false);
 	let testingTranscription = $state(false);
 	let transcriptionClearKey = $state(false);
+	let testingEmbedding = $state(false);
+	let embeddingClearKey = $state(false);
+	let ragClearKey = $state(false);
+
+	const embeddingProviders = ['openai', 'openai_compatible', 'ollama'];
 	let systemInfo = $state<SystemInfo | null>(null);
 
 	const transcriptionProviders = [
@@ -360,11 +413,25 @@
 			} else if (!serverSettings.transcription_api_key) {
 				delete payload.transcription_api_key;
 			}
+			delete payload.embedding_api_key_set;
+			if (embeddingClearKey) {
+				payload.embedding_api_key = '';
+			} else if (!serverSettings.embedding_api_key) {
+				delete payload.embedding_api_key;
+			}
+			delete payload.rag_api_key_set;
+			if (ragClearKey) {
+				payload.rag_api_key = '';
+			} else if (!serverSettings.rag_api_key) {
+				delete payload.rag_api_key;
+			}
 			serverSettings = await apiRequest<ServerSettings>('/api/v1/settings/server', {
 				method: 'PATCH',
 				body: JSON.stringify(payload)
 			});
 			transcriptionClearKey = false;
+			embeddingClearKey = false;
+			ragClearKey = false;
 			toast(t.podcasts.saved);
 		} catch (err) {
 			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
@@ -382,6 +449,18 @@
 			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
 		} finally {
 			testingTranscription = false;
+		}
+	}
+
+	async function testEmbedding() {
+		testingEmbedding = true;
+		try {
+			await apiRequest('/api/v1/settings/embedding/test', { method: 'POST' });
+			toast(t.settings.embeddingTestSucceeded);
+		} catch (err) {
+			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
+		} finally {
+			testingEmbedding = false;
 		}
 	}
 
@@ -667,6 +746,60 @@
 							>
 								{#each densities as item (item.density)}
 									<ToggleGroup.Item value={item.density}>{item.label}</ToggleGroup.Item>
+								{/each}
+							</ToggleGroup.Root>
+						</div>
+
+						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+							<span class="text-sm font-medium">{t.settings.fontFamily}</span>
+							<ToggleGroup.Root
+								type="single"
+								variant="outline"
+								size="sm"
+								value={themeState.font}
+								onValueChange={(value) => {
+									if (value) applyFont(value as ThemeFont);
+								}}
+								aria-label={t.settings.fontFamily}
+							>
+								{#each fonts as item (item.font)}
+									<ToggleGroup.Item value={item.font}>{item.label}</ToggleGroup.Item>
+								{/each}
+							</ToggleGroup.Root>
+						</div>
+
+						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+							<span class="text-sm font-medium">{t.settings.cornerRadius}</span>
+							<ToggleGroup.Root
+								type="single"
+								variant="outline"
+								size="sm"
+								value={themeState.radius}
+								onValueChange={(value) => {
+									if (value) applyRadius(value as ThemeRadius);
+								}}
+								aria-label={t.settings.cornerRadius}
+							>
+								{#each radii as item (item.radius)}
+									<ToggleGroup.Item value={item.radius}>{item.label}</ToggleGroup.Item>
+								{/each}
+							</ToggleGroup.Root>
+						</div>
+
+						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+							<span class="text-sm font-medium">{t.settings.fontScale}</span>
+							<ToggleGroup.Root
+								type="single"
+								variant="outline"
+								size="sm"
+								value={themeState.scale}
+								onValueChange={(value) => {
+									if (value) applyScale(value as ThemeScale);
+								}}
+								aria-label={t.settings.fontScale}
+							>
+								{#each scales as item (item.scale)}
+									<ToggleGroup.Item value={item.scale}>{item.label}</ToggleGroup.Item>
 								{/each}
 							</ToggleGroup.Root>
 						</div>
@@ -1252,6 +1385,142 @@
 								onclick={() => void testTranscription()}
 							>
 								{t.settings.testTranscription}
+							</Button>
+						</div>
+						<div class="flex flex-col gap-2 border-t border-border pt-4">
+							<span class="text-sm font-medium">{t.settings.embeddingTitle}</span>
+						</div>
+						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+							<span class="text-sm font-medium">{t.settings.embeddingProvider}</span>
+							<Select.Root
+								type="single"
+								value={serverSettings.embedding_provider || 'none'}
+								onValueChange={(value) => {
+									const next = String(value ?? 'none');
+									serverSettings.embedding_provider = next === 'none' ? '' : next;
+								}}
+							>
+								<Select.Trigger class="w-56" aria-label={t.settings.embeddingProvider}>
+									{serverSettings.embedding_provider || t.settings.embeddingDisabled}
+								</Select.Trigger>
+								<Select.Content>
+									<Select.Group>
+										<Select.Item value="none" label={t.settings.embeddingDisabled} />
+										{#each embeddingProviders as provider (provider)}
+											<Select.Item value={provider} label={provider} />
+										{/each}
+									</Select.Group>
+								</Select.Content>
+							</Select.Root>
+						</div>
+						<div class="flex flex-col gap-2 py-4">
+							<span class="text-sm font-medium">{t.settings.embeddingApiKey}</span>
+							<div class="flex flex-col gap-2 sm:flex-row">
+								<Input
+									type="password"
+									autocomplete="off"
+									bind:value={serverSettings.embedding_api_key}
+									placeholder={serverSettings.embedding_api_key_set
+										? t.settings.embeddingApiKeySet
+										: t.settings.embeddingApiKeyPlaceholder}
+								/>
+								{#if serverSettings.embedding_api_key_set}
+									<Button
+										type="button"
+										variant={embeddingClearKey ? 'destructive' : 'outline'}
+										onclick={() => (embeddingClearKey = !embeddingClearKey)}
+									>
+										{t.settings.embeddingClearKey}
+									</Button>
+								{/if}
+							</div>
+						</div>
+						<div class="flex flex-col gap-2 py-4">
+							<span class="text-sm font-medium">{t.settings.embeddingBaseUrl}</span>
+							<Input
+								bind:value={serverSettings.embedding_base_url}
+								placeholder="https://api.openai.com/v1"
+							/>
+						</div>
+						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+							<span class="text-sm font-medium">{t.settings.embeddingModel}</span>
+							<Input
+								class="w-full sm:w-64"
+								bind:value={serverSettings.embedding_model}
+								placeholder="text-embedding-3-small"
+							/>
+						</div>
+						<div class="flex flex-col gap-2 border-t border-border pt-4">
+							<span class="text-sm font-medium">{t.settings.ragTitle}</span>
+						</div>
+						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+							<span class="text-sm font-medium">{t.settings.ragProvider}</span>
+							<Select.Root
+								type="single"
+								value={serverSettings.rag_provider || 'none'}
+								onValueChange={(value) => {
+									const next = String(value ?? 'none');
+									serverSettings.rag_provider = next === 'none' ? '' : next;
+								}}
+							>
+								<Select.Trigger class="w-56" aria-label={t.settings.ragProvider}>
+									{serverSettings.rag_provider || t.settings.embeddingDisabled}
+								</Select.Trigger>
+								<Select.Content>
+									<Select.Group>
+										<Select.Item value="none" label={t.settings.embeddingDisabled} />
+										{#each embeddingProviders as provider (provider)}
+											<Select.Item value={provider} label={provider} />
+										{/each}
+									</Select.Group>
+								</Select.Content>
+							</Select.Root>
+						</div>
+						<div class="flex flex-col gap-2 py-4">
+							<span class="text-sm font-medium">{t.settings.ragApiKey}</span>
+							<div class="flex flex-col gap-2 sm:flex-row">
+								<Input
+									type="password"
+									autocomplete="off"
+									bind:value={serverSettings.rag_api_key}
+									placeholder={serverSettings.rag_api_key_set
+										? t.settings.ragApiKeySet
+										: t.settings.ragApiKeyPlaceholder}
+								/>
+								{#if serverSettings.rag_api_key_set}
+									<Button
+										type="button"
+										variant={ragClearKey ? 'destructive' : 'outline'}
+										onclick={() => (ragClearKey = !ragClearKey)}
+									>
+										{t.settings.ragClearKey}
+									</Button>
+								{/if}
+							</div>
+						</div>
+						<div class="flex flex-col gap-2 py-4">
+							<span class="text-sm font-medium">{t.settings.ragBaseUrl}</span>
+							<Input
+								bind:value={serverSettings.rag_base_url}
+								placeholder="https://api.openai.com/v1"
+							/>
+						</div>
+						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+							<span class="text-sm font-medium">{t.settings.ragModel}</span>
+							<Input
+								class="w-full sm:w-64"
+								bind:value={serverSettings.rag_model}
+								placeholder="gpt-4o-mini"
+							/>
+						</div>
+						<div class="flex justify-end py-4">
+							<Button
+								type="button"
+								variant="outline"
+								disabled={testingEmbedding}
+								onclick={() => void testEmbedding()}
+							>
+								{t.settings.testEmbedding}
 							</Button>
 						</div>
 						<div class="flex justify-end py-4">

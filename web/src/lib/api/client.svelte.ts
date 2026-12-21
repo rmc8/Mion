@@ -205,6 +205,39 @@ export interface TranscriptSearchResult {
 	published_at: string | null;
 	snippet: string;
 	start_time: number;
+	end_time?: number | null;
+	score?: number;
+	source?: string;
+}
+
+export interface SemanticSearchResponse {
+	results: TranscriptSearchResult[];
+	total: number;
+	mode_used: string;
+	semantic_available: boolean;
+	warning: string | null;
+	vector_backend: string;
+}
+
+export interface SemanticCitation {
+	index: number;
+	episode_id: number;
+	podcast_title: string;
+	episode_title: string;
+	image_url: string | null;
+	published_at: string | null;
+	start_time: number;
+	snippet: string;
+	source?: string;
+}
+
+export interface SemanticAskResponse {
+	answer: string;
+	citations: SemanticCitation[];
+	model: string;
+	notice?: string;
+	semantic_available?: boolean;
+	warning?: string | null;
 }
 
 export interface LibrarySearchPodcast {

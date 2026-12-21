@@ -202,7 +202,14 @@
 	}
 
 	onMount(() => {
-		void load();
+		void load().then(() => {
+			const tParam = page.url.searchParams.get('t');
+			if (!episode || tParam === null) return;
+			const seconds = Number(tParam);
+			if (Number.isFinite(seconds) && seconds >= 0) {
+				seekEpisodeTo(episode, seconds);
+			}
+		});
 	});
 </script>
 
