@@ -211,7 +211,7 @@
 				</Select.Root>
 
 				<Button variant="outline" size="default" onclick={openYearReview}>
-					<CalendarRange data-icon="inline-start" class="size-4" />
+					<CalendarRange data-icon="inline-start" />
 					{t.stats.openYearReview}
 				</Button>
 			</div>
@@ -723,7 +723,7 @@
 					disabled={reviewSlide === 0}
 					onclick={() => (reviewSlide = Math.max(0, reviewSlide - 1))}
 				>
-					<ChevronLeft data-icon="inline-start" class="size-3.5" />
+					<ChevronLeft data-icon="inline-start" />
 					{t.stats.reviewPrev}
 				</Button>
 				{#if reviewSlide < REVIEW_SLIDE_COUNT - 1}
@@ -732,7 +732,7 @@
 						onclick={() => (reviewSlide = Math.min(REVIEW_SLIDE_COUNT - 1, reviewSlide + 1))}
 					>
 						{t.stats.reviewNext}
-						<ChevronRight data-icon="inline-end" class="size-3.5" />
+						<ChevronRight data-icon="inline-end" />
 					</Button>
 				{:else}
 					<Button size="sm" onclick={() => (reviewOpen = false)}>

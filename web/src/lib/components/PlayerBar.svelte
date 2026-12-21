@@ -475,24 +475,24 @@
 			</div>
 
 			{#if player.current}
-				<div class="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 gap-8 px-6 pt-2 pb-10 lg:grid-cols-12 lg:items-center lg:gap-12">
+				<div class="mx-auto grid w-full max-w-5xl flex-1 grid-cols-1 gap-10 px-6 pt-4 pb-10 lg:grid-cols-12 lg:items-center lg:gap-14">
 					<!-- Left: Artwork + Title + Transport -->
 					<div class="flex flex-col items-center gap-6 lg:col-span-6">
 						{#if player.current.image_url}
 							<img
 								src={player.current.image_url}
 								alt=""
-								class="size-64 rounded-xl object-cover ring-1 ring-border/50 sm:size-72 lg:size-80"
+								class="size-64 rounded-2xl object-cover shadow-md ring-1 ring-border/70 sm:size-72 lg:size-80"
 							/>
 						{:else}
-							<div class="size-64 rounded-xl bg-secondary ring-1 ring-border/50 sm:size-72 lg:size-80"></div>
+							<div class="size-64 rounded-2xl bg-secondary shadow-md ring-1 ring-border/70 sm:size-72 lg:size-80"></div>
 						{/if}
 
-						<div class="flex w-full max-w-md flex-col items-center gap-1 text-center">
+						<div class="flex w-full max-w-md flex-col items-center gap-1.5 text-center">
 							<a
 								href="/episodes/{player.current.id}"
 								onclick={() => (sheetOpen = false)}
-								class="text-xl leading-snug font-semibold tracking-tight hover:underline sm:text-2xl"
+								class="text-balance text-xl leading-snug font-semibold tracking-tight hover:underline sm:text-2xl"
 							>
 								{player.current.title}
 							</a>
@@ -542,14 +542,20 @@
 							</div>
 						</div>
 
-						<div class="flex items-center justify-center gap-4">
-							<Button variant="outline" size="icon-lg" onclick={() => skipBy(-15)} aria-label="-15s">
+						<div class="flex items-center justify-center gap-3">
+							<Button
+								variant="ghost"
+								size="icon-lg"
+								class="rounded-full"
+								onclick={() => skipBy(-15)}
+								aria-label="-15s"
+							>
 								<RotateCcwIcon />
 							</Button>
 							<Button
 								variant="default"
 								size="icon-lg"
-								class="size-14 rounded-full"
+								class="size-14 rounded-full shadow-sm"
 								onclick={togglePlay}
 								aria-label={player.playing ? t.common.pause : t.common.play}
 							>
@@ -559,12 +565,19 @@
 									<PlayIcon />
 								{/if}
 							</Button>
-							<Button variant="outline" size="icon-lg" onclick={() => skipBy(30)} aria-label="+30s">
+							<Button
+								variant="ghost"
+								size="icon-lg"
+								class="rounded-full"
+								onclick={() => skipBy(30)}
+								aria-label="+30s"
+							>
 								<RotateCwIcon />
 							</Button>
 							<Button
-								variant="outline"
+								variant="ghost"
 								size="icon-lg"
+								class="rounded-full"
 								onclick={() => void playNextInQueue()}
 								aria-label={t.player.nextInQueue}
 							>
@@ -572,11 +585,11 @@
 							</Button>
 						</div>
 
-						<div class="flex w-full max-w-md flex-wrap items-center justify-center gap-2 pt-1">
+						<div class="flex w-full max-w-md flex-wrap items-center justify-center gap-1.5">
 							<Popover.Root>
 								<Popover.Trigger>
 									{#snippet child({ props })}
-										<Button {...props} variant="outline" size="sm" class="font-mono tabular-nums">
+										<Button {...props} variant="ghost" size="sm" class="font-mono tabular-nums text-muted-foreground hover:text-foreground">
 											{player.speed}x
 										</Button>
 									{/snippet}
@@ -617,7 +630,12 @@
 							<Popover.Root>
 								<Popover.Trigger>
 									{#snippet child({ props })}
-										<Button {...props} variant={sleepBadge ? 'secondary' : 'outline'} size="sm">
+										<Button
+											{...props}
+											variant={sleepBadge ? 'secondary' : 'ghost'}
+											size="sm"
+											class={sleepBadge ? '' : 'text-muted-foreground hover:text-foreground'}
+										>
 											<MoonIcon data-icon="inline-start" />
 											{sleepBadge ?? t.player.sleepTimer}
 										</Button>
@@ -657,14 +675,16 @@
 
 							<Button
 								size="sm"
-								variant={player.autoPlay ? 'secondary' : 'outline'}
+								variant={player.autoPlay ? 'secondary' : 'ghost'}
+								class={player.autoPlay ? '' : 'text-muted-foreground hover:text-foreground'}
 								onclick={toggleAutoPlay}
 							>
 								{t.player.autoPlay}
 							</Button>
 							<Button
 								size="sm"
-								variant={player.voiceBoost ? 'secondary' : 'outline'}
+								variant={player.voiceBoost ? 'secondary' : 'ghost'}
+								class={player.voiceBoost ? '' : 'text-muted-foreground hover:text-foreground'}
 								onclick={() => {
 									const ok = toggleVoiceBoost();
 									if (!ok) {
@@ -698,15 +718,17 @@
 					</div>
 
 					<!-- Right: Feishin-style tabbed panel -->
-					<div class="flex h-full max-h-[65vh] min-h-72 flex-col gap-3 lg:col-span-6 lg:max-h-[72vh]">
-						<Tabs.Root value={activeSheetTab} onValueChange={handleSheetTabChange} class="flex min-h-0 flex-1 flex-col gap-3">
-							<Tabs.List class="w-full shrink-0 sm:w-fit">
-								<Tabs.Trigger value="queue">{t.player.tabQueue}</Tabs.Trigger>
-								<Tabs.Trigger value="notes">{t.player.tabNotes}</Tabs.Trigger>
-								<Tabs.Trigger value="chapters">{t.player.tabChapters}</Tabs.Trigger>
-							</Tabs.List>
+					<div class="flex h-full max-h-[65vh] min-h-72 flex-col lg:col-span-6 lg:max-h-[70vh]">
+						<Tabs.Root value={activeSheetTab} onValueChange={handleSheetTabChange} class="flex min-h-0 flex-1 flex-col gap-4">
+							<div class="border-b border-border/60 pb-3">
+								<Tabs.List class="grid w-full shrink-0 grid-cols-3 sm:inline-flex sm:w-fit">
+									<Tabs.Trigger value="queue">{t.player.tabQueue}</Tabs.Trigger>
+									<Tabs.Trigger value="notes">{t.player.tabNotes}</Tabs.Trigger>
+									<Tabs.Trigger value="chapters">{t.player.tabChapters}</Tabs.Trigger>
+								</Tabs.List>
+							</div>
 
-							<div class="min-h-0 flex-1 overflow-y-auto pr-1">
+							<div class="quiet-scrollbar min-h-0 flex-1 overflow-y-auto pr-3">
 								<Tabs.Content value="queue" class="mt-0 flex flex-col gap-2">
 									{#if queueLoading}
 										<p class="text-sm text-muted-foreground">{t.common.loading}</p>
@@ -808,7 +830,9 @@
 							</div>
 						</Tabs.Root>
 
-						<p class="shrink-0 text-xs text-muted-foreground">{t.player.shortcutsHint}</p>
+						<p class="mt-4 shrink-0 border-t border-border/60 pt-3 text-xs text-muted-foreground">
+							{t.player.shortcutsHint}
+						</p>
 					</div>
 				</div>
 			{/if}

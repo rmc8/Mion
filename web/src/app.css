@@ -111,3 +111,26 @@
 		@apply bg-background font-sans text-foreground antialiased;
 	}
 }
+
+.quiet-scrollbar {
+	scrollbar-width: thin;
+	scrollbar-color: oklch(from var(--foreground) l c h / 18%) transparent;
+}
+
+.quiet-scrollbar::-webkit-scrollbar {
+	width: 6px;
+	height: 6px;
+}
+
+.quiet-scrollbar::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+.quiet-scrollbar::-webkit-scrollbar-thumb {
+	background-color: oklch(from var(--foreground) l c h / 18%);
+	border-radius: 9999px;
+}
+
+.quiet-scrollbar::-webkit-scrollbar-thumb:hover {
+	background-color: oklch(from var(--foreground) l c h / 32%);
+}

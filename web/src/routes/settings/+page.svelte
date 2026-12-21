@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import * as Select from '$lib/components/ui/select';
+	import * as ToggleGroup from '$lib/components/ui/toggle-group';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Badge } from '$lib/components/ui/badge';
@@ -212,17 +213,20 @@
 					<div class="divide-y divide-border border-y border-border">
 						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
 							<span class="text-sm font-medium">{t.settings.appearance}</span>
-							<div class="flex flex-wrap gap-2">
+							<ToggleGroup.Root
+								type="single"
+								variant="outline"
+								size="sm"
+								value={themeState.mode}
+								onValueChange={(value) => {
+									if (value) applyTheme(value as ThemeMode);
+								}}
+								aria-label={t.settings.appearance}
+							>
 								{#each themes as item (item.mode)}
-									<Button
-										size="sm"
-										variant={themeState.mode === item.mode ? 'default' : 'outline'}
-										onclick={() => applyTheme(item.mode)}
-									>
-										{item.label}
-									</Button>
+									<ToggleGroup.Item value={item.mode}>{item.label}</ToggleGroup.Item>
 								{/each}
-							</div>
+							</ToggleGroup.Root>
 						</div>
 
 						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
@@ -252,18 +256,23 @@
 					<div class="divide-y divide-border border-y border-border">
 						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
 							<span class="text-sm font-medium">{t.settings.playbackSpeed}</span>
-							<div class="flex flex-wrap gap-2">
+							<ToggleGroup.Root
+								type="single"
+								variant="outline"
+								size="sm"
+								class="flex-wrap"
+								value={String(player.speed)}
+								onValueChange={(value) => {
+									if (value) setSpeed(Number(value));
+								}}
+								aria-label={t.settings.playbackSpeed}
+							>
 								{#each speeds as rate (rate)}
-									<Button
-										size="sm"
-										variant={Math.abs(player.speed - rate) < 0.01 ? 'default' : 'outline'}
-										class="font-mono tabular-nums"
-										onclick={() => setSpeed(rate)}
-									>
+									<ToggleGroup.Item value={String(rate)} class="font-mono tabular-nums">
 										{rate}x
-									</Button>
+									</ToggleGroup.Item>
 								{/each}
-							</div>
+							</ToggleGroup.Root>
 						</div>
 
 						<div class="flex items-center justify-between gap-4 py-4">
