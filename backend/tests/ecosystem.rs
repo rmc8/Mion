@@ -147,6 +147,23 @@ async fn m3u_playlists_and_cast_sessions_should_stream_media(app: Application) {
     let token = &token;
     assert!(!token.is_empty());
 
+    let stream_url = app
+        .get(format!("/api/v1/episodes/{episode_id}/stream-url"))
+        .header("X-API-Key", &key)
+        .await;
+    stream_url.assert_ok();
+    let stream_body = stream_url.json();
+    assert_eq!(stream_body["episode_id"].as_u64(), Some(episode_id));
+    let fresh = Url::parse(stream_body["url"].as_str().expect("stream url")).expect("valid url");
+    let fresh_path = format!("{}?{}", fresh.path(), fresh.query().unwrap_or_default());
+    let fresh_media = app.get(&fresh_path).header("Range", "bytes=0-3").await;
+    fresh_media.assert_status(206);
+    assert_eq!(fresh_media.text(), "0123");
+    app.get("/api/v1/episodes/999999/stream-url")
+        .header("X-API-Key", &key)
+        .await
+        .assert_status(404);
+
     // Cast session returns a signed media URL that works without headers.
     let session = app
         .post(format!("/api/v1/cast/sessions?episode_id={episode_id}"))

@@ -262,6 +262,34 @@ fn ordered_entries(
         .collect()
 }
 
+/// `GET /api/v1/episodes/{id}/stream-url` — fresh player URL for one accessible episode.
+///
+/// Used by external clients such as the Mopidy plugin that need a playable URL
+/// without exporting a whole M3U playlist.
+///
+/// # Errors
+///
+/// Returns a database error if the access check or token rotation fails.
+pub async fn episode_stream_url(
+    Authenticated(user): Authenticated<User>,
+    Params(id): Params<u64>,
+    request: Request,
+) -> laravel::Result<Response> {
+    if crate::services::access::accessible_episode(user.id, id)
+        .await?
+        .is_none()
+    {
+        return Ok(ApiError::not_found("Episode not found.").into_response());
+    }
+    let token = issue_token(user.id).await?;
+    let origin = feeds::request_origin(&request);
+    Ok(Json(serde_json::json!({
+        "episode_id": id,
+        "url": format!("{origin}/api/v1/players/{token}/media/{id}"),
+    }))
+    .into_response())
+}
+
 /// Public media endpoint authenticated by a rotating player token (no headers/cookies needed).
 ///
 /// # Errors

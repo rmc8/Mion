@@ -1151,6 +1151,18 @@
         }
       }
     },
+    "/episodes/{id}/stream-url": {
+      "get": {
+        "summary": "Get a fresh player stream URL for one accessible episode (rotates the player token)",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "{ episode_id, url }" },
+          "404": { "description": "Episode not found" }
+        }
+      }
+    },
     "/episodes/{id}/nfo": {
       "get": {
         "summary": "Export an accessible episode as Kodi-compatible episode.nfo",

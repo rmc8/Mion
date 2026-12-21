@@ -82,6 +82,7 @@ pub fn routes(route: &mut Router) {
         route.get("/episodes", episodes::index);
         route.get("/episodes/{id}", episodes::show);
         route.get("/episodes/{id}/nfo", nfo::episode);
+        route.get("/episodes/{id}/stream-url", ecosystem::episode_stream_url);
         route.get("/episodes/{id}/chapters", episodes::chapters);
         route.get("/episodes/{id}/skip-segments", episodes::skip_segments);
         route.get("/episodes/{id}/transcript", transcripts::show);
