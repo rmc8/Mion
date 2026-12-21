@@ -1,0 +1,41 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] - 2026-12-21
+
+Initial release of Mion, a self-hosted podcast server and web player built with Rust (`laravel-rust`) and SvelteKit.
+
+### Added
+
+- **Backend & Storage**
+  - SQLite backend (with optional `postgres` feature flag) and SPA static serving
+  - Authentication, API keys (with self-revoke guard), user management, and OIDC (Authorization Code + PKCE S256) SSO
+  - Podcast catalog, RSS sync (`feed-rs 2.3.1`) with SSRF guard, and OPML import/export
+  - Streaming media downloads, HTTP `Range`/`If-Range` serving, storage usage API, and auto-cleanup policies
+  - S3-compatible media storage via `object_store`
+  - Transcription and full-text search
+  - Scheduled `mion:maintenance` command (RSS refresh, auto-download, cleanup)
+  - Batch progress sync, gPodder API v2 sync & device endpoints
+  - Webhook notifications (with test endpoint) and system info/backup
+  - User tags, favorites, playlists, stacked queue, and episode resume / played status tracking
+  - Built-in MCP server endpoint and OpenAPI specification
+- **Web UI (SvelteKit SPA)**
+  - Library (`/podcasts`, list/grid views, filters, tags), discovery (`/discover`), search, charts (country/genre), and episode detail pages
+  - Full-screen podcast player with tabs, chapters, voice boost, ambient tint, play-today batch, and last-played restoration
+  - Playback statistics with calendar heatmap, monthly/hourly/client charts, and yearly review dialog
+  - Categorized settings (playback UX preferences, server settings, webhooks, backups, user management)
+  - PWA offline support (Service Worker, Cache API, IndexedDB queue)
+  - Theme toggle (light/dark) and bundled Fontsource variable fonts
+  - Multi-language i18n (including `ja`, `en`, `pt-BR`, `zh-Hant`, `it`, `ru`, and more)
+- **Docker & CI/CD**
+  - Multi-stage `docker/Dockerfile` with BuildKit cache mounts and `BASE_PATH` sub-path support
+  - GitHub Actions CI (`ci.yml`) for backend checks, web checks, and Docker build verification
+  - Tag-driven release workflow (`release.yml`) publishing multi-arch (`linux/amd64`, `linux/arm64`) Docker images to GHCR and Linux binaries (`x86_64`, `aarch64`)
+
+### Documentation
+
+- README (`README.md`, `README.ja.md`) covering transcription, S3 storage, and releases
