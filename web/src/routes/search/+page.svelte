@@ -25,6 +25,7 @@
 
 	let query = $state('');
 	let mode = $state<'transcripts' | 'semantic' | 'library'>('transcripts');
+	let semanticMode = $state<'hybrid' | 'semantic' | 'keyword'>('hybrid');
 	let savedName = $state('');
 	let savingSearch = $state(false);
 	let results = $state<TranscriptSearchResult[]>([]);
@@ -63,7 +64,7 @@
 				total = res.total;
 			} else if (mode === 'semantic') {
 				const res = await apiRequest<SemanticSearchResponse>(
-					`/api/v1/semantic/search?q=${encodeURIComponent(trimmed)}&mode=hybrid&limit=50`
+					`/api/v1/semantic/search?q=${encodeURIComponent(trimmed)}&mode=${semanticMode}&limit=50`
 				);
 				results = res.results;
 				searchMeta = {
@@ -120,6 +121,14 @@
 	function handleModeChange(next: string) {
 		if (next !== 'transcripts' && next !== 'semantic' && next !== 'library') return;
 		mode = next;
+		if (searched && query.trim()) {
+			void runSearch();
+		}
+	}
+
+	function handleSemanticModeChange(next: string) {
+		if (next !== 'hybrid' && next !== 'semantic' && next !== 'keyword') return;
+		semanticMode = next;
 		if (searched && query.trim()) {
 			void runSearch();
 		}
@@ -202,6 +211,20 @@
 	{/if}
 
 	{#if mode === 'semantic'}
+		<div class="flex flex-wrap items-center gap-2">
+			<ToggleGroup.Root
+				type="single"
+				variant="outline"
+				size="sm"
+				value={semanticMode}
+				onValueChange={handleSemanticModeChange}
+				aria-label={t.search.tabSemantic}
+			>
+				<ToggleGroup.Item value="hybrid">{t.search.modeHybrid}</ToggleGroup.Item>
+				<ToggleGroup.Item value="semantic">{t.search.modeSemantic}</ToggleGroup.Item>
+				<ToggleGroup.Item value="keyword">{t.search.modeKeyword}</ToggleGroup.Item>
+			</ToggleGroup.Root>
+		</div>
 		<section class="flex max-w-3xl flex-col gap-3 rounded-md border border-border p-4">
 			<h2 class="text-sm font-medium">{t.search.askTitle}</h2>
 			<form class="flex flex-col gap-2 sm:flex-row" onsubmit={askLibrary}>
@@ -258,7 +281,9 @@
 	{:else if searched}
 		{#if mode === 'transcripts' || mode === 'semantic'}
 			{#if searchMeta?.warning}
-				<p class="text-xs text-muted-foreground">{t.search.semanticFallback}: {searchMeta.warning}</p>
+				<p class="text-xs text-muted-foreground" title={searchMeta.warning}>
+					{t.search.semanticFallback}
+				</p>
 			{/if}
 			<p class="text-sm text-muted-foreground">{total} {t.search.resultsCount}</p>
 			{#if results.length === 0}
