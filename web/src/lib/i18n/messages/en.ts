@@ -121,7 +121,14 @@ export const en = {
 		episodeNumber: 'Episode',
 		jumpToTimestamp: 'Jump to timestamp',
 		moreActions: 'More actions',
-		viewDetails: 'View details'
+		viewDetails: 'View details',
+		saveOffline: 'Save offline',
+		removeOffline: 'Remove offline copy',
+		savedOffline: 'Saved offline',
+		offlineSavedToast: 'Saved for offline playback',
+		offlineRemovedToast: 'Removed offline copy',
+		offlineFailedToast: 'Could not save episode offline',
+		offlineRequiresHttps: 'Offline storage requires HTTPS or localhost'
 	},
 	queue: {
 		title: 'Queue',

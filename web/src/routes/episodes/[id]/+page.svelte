@@ -1,11 +1,19 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
+	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { i18n, messages, translateError } from '$lib/i18n/index.svelte';
 	import { ApiClientError, apiRequest, authStore, type Episode } from '$lib/api/client.svelte';
 	import { player, playEpisode, seekEpisodeTo, togglePlay } from '$lib/stores/player.svelte';
+	import {
+		canUseOfflineStorage,
+		downloadEpisodeOffline,
+		isEpisodeOffline,
+		isEpisodeOfflineBusy,
+		removeOfflineEpisode
+	} from '$lib/offline/downloads.svelte';
 	import { formatBytes, formatDate, formatDuration } from '$lib/utils/format';
 	import { tokenizeShowNotes } from '$lib/utils/show-notes';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
@@ -14,6 +22,7 @@
 	import ListPlusIcon from '@lucide/svelte/icons/list-plus';
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import HeartIcon from '@lucide/svelte/icons/heart';
+	import CheckIcon from '@lucide/svelte/icons/check';
 
 	const t = $derived(messages());
 	const episodeId = $derived(Number(page.params.id));
@@ -63,6 +72,25 @@
 			});
 		} catch (err) {
 			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		}
+	}
+
+	async function toggleOfflineDownload() {
+		if (!episode) return;
+		if (!canUseOfflineStorage()) {
+			toast.error(t.episode.offlineRequiresHttps);
+			return;
+		}
+		if (isEpisodeOffline(episode.id)) {
+			await removeOfflineEpisode(episode.id);
+			toast(t.episode.offlineRemovedToast);
+			return;
+		}
+		const ok = await downloadEpisodeOffline(episode);
+		if (ok) {
+			toast(t.episode.offlineSavedToast);
+		} else {
+			toast.error(t.episode.offlineFailedToast);
 		}
 	}
 
@@ -197,7 +225,21 @@
 						<HeartIcon data-icon="inline-start" class={episode.is_favorited ? 'fill-current' : ''} />
 						{episode.is_favorited ? t.podcasts.unfavorite : t.podcasts.favorite}
 					</Button>
-					<Button size="sm" variant="outline" onclick={() => void downloadEpisode()}>
+					<Button
+						size="sm"
+						variant={isEpisodeOffline(episode.id) ? 'secondary' : 'outline'}
+						disabled={isEpisodeOfflineBusy(episode.id)}
+						onclick={() => void toggleOfflineDownload()}
+					>
+						{#if isEpisodeOffline(episode.id)}
+							<CheckIcon data-icon="inline-start" />
+							{t.episode.savedOffline}
+						{:else}
+							<DownloadIcon data-icon="inline-start" />
+							{t.episode.saveOffline}
+						{/if}
+					</Button>
+					<Button size="sm" variant="ghost" onclick={() => void downloadEpisode()}>
 						<DownloadIcon data-icon="inline-start" />
 						{t.home.download}
 					</Button>

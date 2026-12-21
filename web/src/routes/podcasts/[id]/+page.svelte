@@ -23,6 +23,12 @@
 		type PodcastSetting
 	} from '$lib/api/client.svelte';
 	import { player, playEpisode } from '$lib/stores/player.svelte';
+	import {
+		canUseOfflineStorage,
+		downloadEpisodeOffline,
+		isEpisodeOffline,
+		removeOfflineEpisode
+	} from '$lib/offline/downloads.svelte';
 	import { formatDate, formatDuration } from '$lib/utils/format';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import ListPlusIcon from '@lucide/svelte/icons/list-plus';
@@ -36,6 +42,8 @@
 	import HeartIcon from '@lucide/svelte/icons/heart';
 	import MoreHorizontalIcon from '@lucide/svelte/icons/more-horizontal';
 	import InfoIcon from '@lucide/svelte/icons/info';
+	import HardDriveDownloadIcon from '@lucide/svelte/icons/hard-drive-download';
+	import CheckIcon from '@lucide/svelte/icons/check';
 
 	const PAGE_SIZE = 20;
 
@@ -226,6 +234,24 @@
 			method: 'POST',
 			body: JSON.stringify({ episode_id: episodeId, mode: 'play_next' })
 		});
+	}
+
+	async function toggleOffline(episode: Episode) {
+		if (!canUseOfflineStorage()) {
+			toast.error(t.episode.offlineRequiresHttps);
+			return;
+		}
+		if (isEpisodeOffline(episode.id)) {
+			await removeOfflineEpisode(episode.id);
+			toast(t.episode.offlineRemovedToast);
+			return;
+		}
+		const ok = await downloadEpisodeOffline(episode);
+		if (ok) {
+			toast(t.episode.offlineSavedToast);
+		} else {
+			toast.error(t.episode.offlineFailedToast);
+		}
 	}
 
 	async function downloadEpisode(episodeId: number) {
@@ -517,6 +543,12 @@
 													aria-label={t.podcasts.favorites}
 												/>
 											{/if}
+											{#if isEpisodeOffline(episode.id)}
+												<CheckIcon
+													class="size-3 shrink-0 text-muted-foreground"
+													aria-label={t.episode.savedOffline}
+												/>
+											{/if}
 										</div>
 										<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
 											{#if episode.published_at}
@@ -566,6 +598,15 @@
 												<DropdownMenu.Item onSelect={() => void toggleEpisodeFavorite(episode)}>
 													<HeartIcon class={episode.is_favorited ? 'fill-current' : ''} />
 													{episode.is_favorited ? t.podcasts.unfavorite : t.podcasts.favorite}
+												</DropdownMenu.Item>
+												<DropdownMenu.Item onSelect={() => void toggleOffline(episode)}>
+													{#if isEpisodeOffline(episode.id)}
+														<CheckIcon />
+														{t.episode.removeOffline}
+													{:else}
+														<HardDriveDownloadIcon />
+														{t.episode.saveOffline}
+													{/if}
 												</DropdownMenu.Item>
 												<DropdownMenu.Item onSelect={() => void downloadEpisode(episode.id)}>
 													<DownloadIcon />

@@ -8,7 +8,13 @@
 	import { Toaster } from '$lib/components/ui/sonner';
 	import { i18n, messages } from '$lib/i18n/index.svelte';
 	import { applyTheme, themeState } from '$lib/theme.svelte';
-	import { apiRequest, authStore, setAuthToken, type User } from '$lib/api/client.svelte';
+	import {
+		ApiClientError,
+		apiRequest,
+		authStore,
+		setAuthToken,
+		type User
+	} from '$lib/api/client.svelte';
 	import {
 		attachAudio,
 		flushProgress,
@@ -18,6 +24,7 @@
 		seekTo,
 		setSpeed,
 		skipBy,
+		syncOfflineProgress,
 		togglePlay
 	} from '$lib/stores/player.svelte';
 	import { formatDuration } from '$lib/utils/format';
@@ -66,21 +73,40 @@
 		document.documentElement.lang = i18n.locale;
 		if (audioEl) attachAudio(audioEl);
 
+		if ('serviceWorker' in navigator && window.isSecureContext) {
+			void navigator.serviceWorker.register('/service-worker.js').catch(() => {
+				// ignore registration failure on unsupported/dev origins
+			});
+		}
+
 		if (authStore.token) {
+			void syncOfflineProgress();
 			apiRequest<User>('/api/v1/auth/me')
 				.then((user) => {
 					authStore.user = user;
 				})
-				.catch(() => {
-					setAuthToken(null, null);
+				.catch((err) => {
+					// Only clear token on explicit 401; preserve session when offline.
+					if (err instanceof ApiClientError && err.status === 401) {
+						setAuthToken(null, null);
+					}
 				});
 		}
 
+		const onOnline = () => {
+			if (authStore.token) {
+				void syncOfflineProgress();
+			}
+		};
 		const onPageHide = () => {
 			void flushProgress(false);
 		};
+		window.addEventListener('online', onOnline);
 		window.addEventListener('pagehide', onPageHide);
-		return () => window.removeEventListener('pagehide', onPageHide);
+		return () => {
+			window.removeEventListener('online', onOnline);
+			window.removeEventListener('pagehide', onPageHide);
+		};
 	});
 </script>
 

@@ -123,7 +123,14 @@ export const ja: Messages = {
 		episodeNumber: 'エピソード',
 		jumpToTimestamp: 'この位置から再生',
 		moreActions: 'その他の操作',
-		viewDetails: '詳細を見る'
+		viewDetails: '詳細を見る',
+		saveOffline: '端末に保存',
+		removeOffline: '端末から削除',
+		savedOffline: 'オフライン再生可',
+		offlineSavedToast: '端末に保存しました',
+		offlineRemovedToast: '端末から削除しました',
+		offlineFailedToast: '端末への保存に失敗しました',
+		offlineRequiresHttps: 'オフライン保存には HTTPS または localhost が必要です'
 	},
 	queue: {
 		title: '再生キュー',

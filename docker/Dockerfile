@@ -1,3 +1,5 @@
+# syntax=docker/dockerfile:1.7
+
 # Stage 1: Build SvelteKit SPA (static output)
 FROM node:22-slim AS web-builder
 ENV PNPM_HOME="/pnpm"
@@ -6,33 +8,40 @@ RUN corepack enable
 
 WORKDIR /web
 COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
-RUN pnpm install --frozen-lockfile
+RUN --mount=type=cache,id=mion-pnpm,target=/pnpm/store \
+    pnpm install --frozen-lockfile
 
 COPY web/ ./
 RUN pnpm build
 
 # Stage 2: Build Rust backend (Laravel for Rust)
 FROM rust:slim AS rust-builder
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    pkg-config libssl-dev ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends \
+    pkg-config libssl-dev ca-certificates
 
 WORKDIR /backend
 COPY backend/ ./
-RUN cargo build --release
+RUN --mount=type=cache,id=mion-cargo-registry,target=/usr/local/cargo/registry \
+    --mount=type=cache,id=mion-cargo-git,target=/usr/local/cargo/git \
+    --mount=type=cache,id=mion-cargo-target,target=/backend/target \
+    cargo build --release --locked \
+    && cp /backend/target/release/backend /usr/local/bin/mion-server
 
 # Stage 3: Runtime image (amd64 / arm64)
 FROM debian:bookworm-slim AS runtime
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates libssl3 tzdata \
-    && rm -rf /var/lib/apt/lists/* \
     && useradd --system --create-home --home-dir /app --uid 1000 mion
 
 WORKDIR /app
 RUN mkdir -p /app/data/db /app/data/media/.tmp /app/static \
     && chown -R mion:mion /app
 
-COPY --from=rust-builder --chown=mion:mion /backend/target/release/backend /app/mion-server
+COPY --from=rust-builder --chown=mion:mion /usr/local/bin/mion-server /app/mion-server
 COPY --from=web-builder --chown=mion:mion /web/build /app/static
 
 USER mion

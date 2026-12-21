@@ -1,0 +1,69 @@
+/// <reference types="@sveltejs/kit" />
+/// <reference no-default-lib="true"/>
+/// <reference lib="esnext" />
+/// <reference lib="webworker" />
+
+import { build, files, version } from '$service-worker';
+
+const sw = self as unknown as ServiceWorkerGlobalScope;
+const SHELL_CACHE = `mion-shell-${version}`;
+const PRECACHE_ASSETS = [...build, ...files];
+
+sw.addEventListener('install', (event) => {
+	event.waitUntil(
+		caches
+			.open(SHELL_CACHE)
+			.then((cache) => cache.addAll(PRECACHE_ASSETS))
+			.then(() => sw.skipWaiting())
+	);
+});
+
+sw.addEventListener('activate', (event) => {
+	event.waitUntil(
+		caches
+			.keys()
+			.then((keys) =>
+				Promise.all(
+					keys
+						.filter((key) => key.startsWith('mion-shell-') && key !== SHELL_CACHE)
+						.map((key) => caches.delete(key))
+				)
+			)
+			.then(() => sw.clients.claim())
+	);
+});
+
+sw.addEventListener('fetch', (event) => {
+	const { request } = event;
+	if (request.method !== 'GET') return;
+
+	const url = new URL(request.url);
+	if (url.origin !== sw.location.origin) return;
+
+	// Never cache API calls or streaming audio inside the shell cache.
+	if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/media/')) {
+		return;
+	}
+
+	if (request.mode === 'navigate') {
+		event.respondWith(
+			fetch(request).catch(async () => {
+				const cache = await caches.open(SHELL_CACHE);
+				return (await cache.match('/')) ?? Response.error();
+			})
+		);
+		return;
+	}
+
+	event.respondWith(
+		caches.match(request).then(async (cached) => {
+			if (cached) return cached;
+			const response = await fetch(request);
+			if (response.ok && PRECACHE_ASSETS.includes(url.pathname)) {
+				const cache = await caches.open(SHELL_CACHE);
+				void cache.put(request, response.clone());
+			}
+			return response;
+		})
+	);
+});

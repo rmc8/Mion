@@ -1,4 +1,10 @@
 import { apiRequest, type Episode, type QueueResponse } from '$lib/api/client.svelte';
+import { getOfflineAudioUrl } from '$lib/offline/downloads.svelte';
+import {
+	enqueueProgressUpdate,
+	flushQueuedProgress,
+	type QueuedProgressUpdate
+} from '$lib/offline/progress-queue';
 
 export const player = $state<{
 	current: Episode | null;
@@ -17,9 +23,17 @@ export const player = $state<{
 });
 
 let audioEl: HTMLAudioElement | null = null;
+let activeBlobUrl: string | null = null;
 let lastFlushedAt = 0;
 let listenedSinceFlush = 0;
 let lastTickMs = 0;
+
+function revokeActiveBlobUrl() {
+	if (activeBlobUrl) {
+		URL.revokeObjectURL(activeBlobUrl);
+		activeBlobUrl = null;
+	}
+}
 
 export function attachAudio(element: HTMLAudioElement) {
 	audioEl = element;
@@ -34,13 +48,26 @@ export function playEpisode(episode: Episode, startAt = 0) {
 	listenedSinceFlush = 0;
 
 	if (!audioEl) return;
-	// Reuse the same <audio> element so iOS Safari keeps playback context across track switches.
-	audioEl.src = episode.audio_url;
-	audioEl.currentTime = startAt;
-	audioEl.playbackRate = player.speed;
-	void audioEl.play().catch(() => {
-		player.playing = false;
-	});
+	const targetId = episode.id;
+	void (async () => {
+		const localUrl = await getOfflineAudioUrl(targetId);
+		if (player.current?.id !== targetId || !audioEl) {
+			if (localUrl) URL.revokeObjectURL(localUrl);
+			return;
+		}
+		revokeActiveBlobUrl();
+		if (localUrl) activeBlobUrl = localUrl;
+
+		// Reuse the same <audio> element so iOS Safari keeps playback context across track switches.
+		audioEl.src = localUrl ?? episode.audio_url;
+		audioEl.currentTime = startAt;
+		audioEl.playbackRate = player.speed;
+		try {
+			await audioEl.play();
+		} catch {
+			player.playing = false;
+		}
+	})();
 	updateMediaSession(episode);
 }
 
@@ -122,6 +149,26 @@ export async function handleEnded() {
 	}
 }
 
+async function sendProgressBatch(updates: QueuedProgressUpdate[]): Promise<boolean> {
+	try {
+		await apiRequest('/api/v1/progress', {
+			method: 'POST',
+			body: JSON.stringify({
+				sent_at: Date.now(),
+				client: 'web',
+				updates
+			})
+		});
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+export async function syncOfflineProgress(): Promise<number> {
+	return flushQueuedProgress(sendProgressBatch);
+}
+
 export async function flushProgress(finished: boolean) {
 	if (!player.current) return;
 	const now = Date.now();
@@ -130,27 +177,19 @@ export async function flushProgress(finished: boolean) {
 	const speedSaved = player.speed > 1 ? listened * (1 - 1 / player.speed) : 0;
 	listenedSinceFlush = 0;
 
-	try {
-		await apiRequest('/api/v1/progress', {
-			method: 'POST',
-			body: JSON.stringify({
-				sent_at: now,
-				client: 'web',
-				updates: [
-					{
-						episode_id: player.current.id,
-						position: player.position,
-						at: now,
-						listened,
-						duration: player.duration || null,
-						finished,
-						speed_saved: speedSaved
-					}
-				]
-			})
-		});
-	} catch {
-		// offline queue persistence will be wired in PWA phase
+	const update: QueuedProgressUpdate = {
+		episode_id: player.current.id,
+		position: player.position,
+		at: now,
+		listened,
+		duration: player.duration || null,
+		finished,
+		speed_saved: speedSaved
+	};
+
+	const sent = await sendProgressBatch([update]);
+	if (!sent) {
+		await enqueueProgressUpdate(update);
 	}
 }
 

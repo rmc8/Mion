@@ -5,6 +5,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
+	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { messages, translateError } from '$lib/i18n/index.svelte';
 	import {
 		ApiClientError,
@@ -28,6 +29,7 @@
 	let statusError = $state<string | null>(null);
 	let needsSetup = $state(false);
 	let episodes = $state<Episode[]>([]);
+	let episodesLoading = $state(false);
 	let authError = $state<string | null>(null);
 	let name = $state('');
 	let email = $state('');
@@ -35,29 +37,38 @@
 	let submitting = $state(false);
 
 	async function loadHome() {
-		try {
-			const res = await fetch('/api/v1/version');
-			if (!res.ok) throw new Error(`HTTP ${res.status}`);
-			const data = await res.json();
-			apiVersion = data.laravel ?? 'ok';
-		} catch (err) {
-			statusError = err instanceof Error ? err.message : t.home.unavailable;
-		}
-
-		try {
-			const setup = await apiRequest<{ needs_setup: boolean }>('/api/v1/setup/status');
-			needsSetup = setup.needs_setup;
-		} catch {
-			// ignore when server unreachable
-		}
-
-		if (authStore.token) {
+		const versionTask = (async () => {
 			try {
-				episodes = await apiRequest<Episode[]>('/api/v1/episodes?limit=30');
-			} catch {
-				episodes = [];
+				const res = await fetch('/api/v1/version');
+				if (!res.ok) throw new Error(`HTTP ${res.status}`);
+				const data = await res.json();
+				apiVersion = data.laravel ?? 'ok';
+			} catch (err) {
+				statusError = err instanceof Error ? err.message : t.home.unavailable;
 			}
-		}
+		})();
+
+		const episodesTask = authStore.token
+			? (async () => {
+					episodesLoading = true;
+					try {
+						episodes = await apiRequest<Episode[]>('/api/v1/episodes?limit=30');
+					} catch {
+						episodes = [];
+					} finally {
+						episodesLoading = false;
+					}
+				})()
+			: (async () => {
+					try {
+						const setup = await apiRequest<{ needs_setup: boolean }>('/api/v1/setup/status');
+						needsSetup = setup.needs_setup;
+					} catch {
+						// ignore when server unreachable
+					}
+				})();
+
+		await Promise.all([versionTask, episodesTask]);
 	}
 
 	async function handleSubmit(event: SubmitEvent) {
@@ -167,7 +178,19 @@
 		<section class="flex flex-col gap-3">
 			<h2 class="text-sm font-medium text-muted-foreground">{t.home.recentEpisodes}</h2>
 
-			{#if episodes.length === 0}
+			{#if episodesLoading}
+				<div class="flex flex-col divide-y divide-border border-y border-border">
+					{#each [0, 1, 2, 3, 4] as row (row)}
+						<div class="flex items-center gap-3 py-3">
+							<Skeleton class="size-12 shrink-0 rounded-md" />
+							<div class="flex flex-1 flex-col gap-2">
+								<Skeleton class="h-4 w-3/5" />
+								<Skeleton class="h-3 w-1/3" />
+							</div>
+						</div>
+					{/each}
+				</div>
+			{:else if episodes.length === 0}
 				<p class="border-t border-border py-8 text-sm text-muted-foreground">{t.home.noEpisodes}</p>
 			{:else}
 				<ul class="divide-y divide-border border-y border-border">
