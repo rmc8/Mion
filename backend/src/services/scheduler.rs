@@ -10,7 +10,8 @@ use tokio::fs;
 
 use crate::config::mion::Mion;
 use crate::http::handlers::podcasts::{self, RefreshResult};
-use crate::models::{Episode, EpisodeFile, Podcast, PodcastSetting, ROLE_ADMIN, Subscription, User};
+use crate::http::handlers::server_settings;
+use crate::models::{Episode, EpisodeFile, PlaybackPosition, Podcast, PodcastSetting, ROLE_ADMIN, Subscription, User};
 use crate::services::downloader;
 use crate::support::api_error::ApiError;
 use crate::support::storage::{extension_from_media_type_or_url, resolve_path, sanitize_filename_component};
@@ -30,6 +31,13 @@ pub struct MaintenanceReport {
 /// auto-downloads, and cleans up expired downloaded media files.
 pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceReport> {
     let mut report = MaintenanceReport::default();
+    let settings = server_settings::load_settings(mion).await;
+    let exclude_keywords: Vec<String> = settings
+        .exclude_keywords
+        .split(',')
+        .map(|s| s.trim().to_lowercase())
+        .filter(|s| !s.is_empty())
+        .collect();
     let base_path = laravel::config().app.base_path.clone();
     let media_dir = resolve_path(&base_path, &mion.media_dir);
     let tmp_dir = media_dir.join(".tmp");
@@ -60,9 +68,15 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
                 RefreshResult::Updated { added_episodes } => {
                     report.refreshed += 1;
                     report.added_episodes += added_episodes;
+                    if added_episodes > 0 {
+                        let msg = format!("{}: +{added_episodes} new episode(s)", podcast.title);
+                        server_settings::notify_webhook(mion, &settings, "new_episode", &msg).await;
+                    }
                 }
-                RefreshResult::Failed(_) => {
+                RefreshResult::Failed(err) => {
                     report.errors += 1;
+                    let msg = format!("{}: feed refresh failed ({err})", podcast.title);
+                    server_settings::notify_webhook(mion, &settings, "feed_error", &msg).await;
                 }
             }
         }
@@ -107,6 +121,12 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
             if exists {
                 continue;
             }
+            if !exclude_keywords.is_empty() {
+                let lower_title = episode.title.to_lowercase();
+                if exclude_keywords.iter().any(|kw| lower_title.contains(kw)) {
+                    continue;
+                }
+            }
 
             let ext = extension_from_media_type_or_url(episode.media_type.as_deref(), &episode.audio_url);
             let filename = format!("{}.{ext}", sanitize_filename_component(&episode.id.to_string()));
@@ -140,7 +160,7 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
         }
     }
 
-    // 3. Auto-cleanup expired downloaded files based on auto_cleanup_days.
+    // 3. Auto-cleanup expired / played / excess downloaded files.
     let cleanup_settings = PodcastSetting::query()
         .filter(PodcastSetting::auto_cleanup_days.is_not_null())
         .get()
@@ -175,6 +195,65 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
             let _ = fs::remove_file(&abs_path).await;
             let _ = file.delete().await;
             report.cleaned_up += 1;
+        }
+    }
+
+    if settings.auto_cleanup_days > 0 {
+        let cutoff_secs = now_secs - ChronoDuration::days(i64::from(settings.auto_cleanup_days)).num_seconds();
+        let files = EpisodeFile::query().get().await?;
+        for file in files {
+            if file.created_at.as_second() > cutoff_secs {
+                continue;
+            }
+            let abs_path = media_dir.join(&file.local_path);
+            let _ = fs::remove_file(&abs_path).await;
+            let _ = file.delete().await;
+            report.cleaned_up += 1;
+        }
+    }
+
+    if settings.delete_after_played {
+        let completed_ids: Vec<u64> = PlaybackPosition::query()
+            .filter(PlaybackPosition::completed.eq(true))
+            .get()
+            .await?
+            .into_iter()
+            .map(|p| p.episode_id)
+            .collect();
+        if !completed_ids.is_empty() {
+            let files = EpisodeFile::query()
+                .filter(EpisodeFile::episode_id.is_in(completed_ids))
+                .get()
+                .await?;
+            for file in files {
+                let abs_path = media_dir.join(&file.local_path);
+                let _ = fs::remove_file(&abs_path).await;
+                let _ = file.delete().await;
+                report.cleaned_up += 1;
+            }
+        }
+    }
+
+    if settings.keep_latest_per_podcast > 0 {
+        let keep = settings.keep_latest_per_podcast as usize;
+        let all_files = EpisodeFile::query()
+            .order_by(EpisodeFile::downloaded_at.desc())
+            .order_by(EpisodeFile::id.desc())
+            .get()
+            .await?;
+        let mut counts_by_podcast: std::collections::HashMap<u64, usize> = std::collections::HashMap::new();
+        for file in all_files {
+            let Some(ep) = Episode::find(file.episode_id).await? else {
+                continue;
+            };
+            let count = counts_by_podcast.entry(ep.podcast_id).or_insert(0);
+            *count += 1;
+            if *count > keep {
+                let abs_path = media_dir.join(&file.local_path);
+                let _ = fs::remove_file(&abs_path).await;
+                let _ = file.delete().await;
+                report.cleaned_up += 1;
+            }
         }
     }
 

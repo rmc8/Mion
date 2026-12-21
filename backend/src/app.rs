@@ -49,6 +49,8 @@ pub fn configure() -> ApplicationBuilder {
                     // gPodder API v2 (AntennaPod / Kasts sync)
                     route.post("/api/2/auth/{username}/login.json", gpodder::login);
                     route.post("/api/2/auth/{username}/logout.json", gpodder::logout);
+                    route.get("/api/2/devices/{username}", gpodder::get_devices);
+                    route.post("/api/2/devices/{username}/{device}", gpodder::post_device);
                     route.get("/api/2/subscriptions/{username}/{device}", gpodder::get_subscriptions);
                     route.post("/api/2/subscriptions/{username}/{device}", gpodder::post_subscriptions);
                     route.get("/api/2/episodes/{username}", gpodder::get_episode_actions);

@@ -122,6 +122,31 @@ pub async fn logout(Params(_username): Params<String>) -> Response {
     Json(json!({ "status": "ok" })).into_response()
 }
 
+pub async fn get_devices(Params(_username): Params<String>, request: Request) -> laravel::Result<Response> {
+    let Some(_user) = authenticate_gpodder(&request).await? else {
+        return Ok(unauthorized());
+    };
+    Ok(Json(json!([
+        {
+            "id": "mion-default",
+            "caption": "Mion Sync",
+            "type": "mobile",
+            "subscriptions": 0,
+        }
+    ]))
+    .into_response())
+}
+
+pub async fn post_device(
+    Params((_username, _device)): Params<(String, String)>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let Some(_user) = authenticate_gpodder(&request).await? else {
+        return Ok(unauthorized());
+    };
+    Ok(Json(json!({ "status": "ok" })).into_response())
+}
+
 pub async fn get_subscriptions(
     Params((_username, _device)): Params<(String, String)>,
     request: Request,

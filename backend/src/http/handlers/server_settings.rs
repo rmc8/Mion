@@ -69,11 +69,54 @@ fn settings_path(mion: &Mion) -> PathBuf {
     resolve_path(&base, &mion.data_dir).join(SETTINGS_FILE)
 }
 
-async fn load_settings(mion: &Mion) -> ServerSettings {
+pub async fn load_settings(mion: &Mion) -> ServerSettings {
     let path = settings_path(mion);
     match fs::read(&path).await {
         Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_default(),
         Err(_) => ServerSettings::default(),
+    }
+}
+
+/// Sends a best-effort webhook notification when enabled and subscribed to `event`.
+pub async fn notify_webhook(mion: &Mion, settings: &ServerSettings, event: &str, message: &str) {
+    if !settings.webhook_enabled || settings.webhook_url.trim().is_empty() {
+        return;
+    }
+    if !settings.webhook_events.iter().any(|e| e == event) {
+        return;
+    }
+    let target = settings.webhook_url.trim();
+    if ssrf::validate_outbound_url(target, mion.allow_private_urls)
+        .await
+        .is_err()
+    {
+        return;
+    }
+    let Ok(client) = Client::builder()
+        .timeout(Duration::from_secs(10))
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+    else {
+        return;
+    };
+    let payload = json!({
+        "event": event,
+        "source": "mion",
+        "text": message,
+        "content": message,
+        "message": message,
+    });
+    let Ok(body) = serde_json::to_vec(&payload) else {
+        return;
+    };
+    if let Err(err) = client
+        .post(target)
+        .header(reqwest::header::CONTENT_TYPE, "application/json")
+        .body(body)
+        .send()
+        .await
+    {
+        tracing::warn!(event, error = %err, "Failed to deliver webhook notification");
     }
 }
 
