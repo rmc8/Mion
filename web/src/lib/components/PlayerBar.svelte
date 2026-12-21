@@ -53,6 +53,22 @@
 	import { castAvailable, castState, startCast, stopCast } from '$lib/cast.svelte';
 
 	const t = $derived(messages());
+	const shortcutHints = $derived(
+		t.player.shortcutsHint
+			.split(/[、,]/)
+			.map((part) => part.trim())
+			.filter(Boolean)
+			.map((part) => {
+				const match = part.match(/^([A-Za-z←→[\]/\s-]+?)\s+(.+)$/);
+				if (!match) return { keys: [] as string[], label: part };
+				const keys = match[1]
+					.replace(/\s*\/\s*/g, '/')
+					.split('/')
+					.map((k) => k.trim())
+					.filter(Boolean);
+				return { keys, label: match[2].trim() };
+			})
+	);
 	const canCast = castAvailable();
 	const SLEEP_PRESETS = [15, 30, 45, 60];
 
@@ -877,9 +893,19 @@
 							</div>
 						</Tabs.Root>
 
-						<p class="mt-4 shrink-0 border-t border-border/60 pt-3 text-xs text-muted-foreground">
-							{t.player.shortcutsHint}
-						</p>
+						<div class="mt-4 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/60 pt-3 text-xs text-muted-foreground">
+							{#each shortcutHints as hint (hint.label)}
+								<span class="inline-flex items-center gap-1.5">
+									<span class="inline-flex items-center gap-1">
+										{#each hint.keys as key, ki (key)}
+											{#if ki > 0}<span class="text-muted-foreground/60">/</span>{/if}
+											<kbd class="inline-flex min-w-5 items-center justify-center rounded border border-border/80 bg-secondary/70 px-1.5 py-0.5 font-mono text-[11px] leading-none font-medium text-foreground/85 shadow-[0_1px_0_0_var(--border)]">{key}</kbd>
+										{/each}
+									</span>
+									<span>{hint.label}</span>
+								</span>
+							{/each}
+						</div>
 					</div>
 				</div>
 			{/if}
