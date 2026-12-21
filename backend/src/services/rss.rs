@@ -1,0 +1,440 @@
+use std::time::Duration;
+
+use feed_rs::model::{Entry, Feed};
+use feed_rs::parser;
+use futures_util::StreamExt;
+use laravel::time::Timestamp;
+use reqwest::header::{ETAG, IF_MODIFIED_SINCE, IF_NONE_MATCH, LAST_MODIFIED, LOCATION};
+use reqwest::{Client, StatusCode, redirect};
+use thiserror::Error;
+use url::Url;
+
+use crate::support::auth::hash_token;
+use crate::support::ssrf::{SsrfError, validate_outbound_url};
+
+const FEED_TIMEOUT: Duration = Duration::from_secs(15);
+const MAX_REDIRECTS: usize = 5;
+const MAX_FEED_BYTES: usize = 10 * 1024 * 1024;
+const MAX_DURATION_SECONDS: i64 = 7 * 24 * 3600;
+const USER_AGENT: &str = "Mion/0.1 (+https://github.com/mion)";
+
+#[derive(Debug, Error)]
+pub enum FeedError {
+    #[error(transparent)]
+    Ssrf(#[from] SsrfError),
+    #[error("failed to build HTTP client: {0}")]
+    ClientBuild(#[source] reqwest::Error),
+    #[error("failed to fetch feed: {0}")]
+    Request(#[source] reqwest::Error),
+    #[error("feed returned HTTP {0}")]
+    HttpStatus(u16),
+    #[error("too many redirects while fetching feed")]
+    TooManyRedirects,
+    #[error("feed redirect is missing a Location header")]
+    MissingRedirectLocation,
+    #[error("feed response exceeds maximum size of {MAX_FEED_BYTES} bytes")]
+    ResponseTooLarge,
+    #[error("failed to parse feed XML: {0}")]
+    Parse(String),
+}
+
+#[derive(Debug, Clone)]
+pub struct ParsedFeed {
+    pub title: String,
+    pub author: Option<String>,
+    pub description: Option<String>,
+    pub description_plain: Option<String>,
+    pub categories: Vec<String>,
+    pub website_url: Option<String>,
+    pub image_url: Option<String>,
+    pub language: Option<String>,
+    pub explicit: bool,
+    pub episodes: Vec<ParsedEpisode>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ParsedEpisode {
+    pub guid: String,
+    pub title: String,
+    pub description: Option<String>,
+    pub description_plain: Option<String>,
+    pub audio_url: String,
+    pub media_type: Option<String>,
+    pub file_size_bytes: Option<i64>,
+    pub duration_seconds: Option<i64>,
+    pub image_url: Option<String>,
+    pub published_at: Option<Timestamp>,
+}
+
+#[derive(Debug)]
+pub enum FetchOutcome {
+    NotModified,
+    Fetched {
+        feed: Box<ParsedFeed>,
+        final_url: String,
+        moved_to_url: Option<String>,
+        etag: Option<String>,
+        last_modified: Option<String>,
+    },
+}
+
+/// Fetches and parses a podcast RSS/Atom feed with SSRF protection, redirect validation,
+/// body size limits, and conditional GET headers.
+///
+/// # Errors
+///
+/// Returns a `FeedError` if URL validation fails, the request fails or exceeds limits,
+/// or the XML cannot be parsed.
+pub async fn fetch_feed(
+    raw_url: &str,
+    etag: Option<&str>,
+    last_modified: Option<&str>,
+    allow_private: bool,
+) -> Result<FetchOutcome, FeedError> {
+    let client = Client::builder()
+        .timeout(FEED_TIMEOUT)
+        .redirect(redirect::Policy::none())
+        .user_agent(USER_AGENT)
+        .build()
+        .map_err(FeedError::ClientBuild)?;
+
+    let mut current_url = validate_outbound_url(raw_url, allow_private).await?;
+    let mut moved_to_url: Option<String> = None;
+
+    for _ in 0..=MAX_REDIRECTS {
+        let mut request = client.get(current_url.clone());
+        if let Some(value) = etag {
+            request = request.header(IF_NONE_MATCH, value);
+        }
+        if let Some(value) = last_modified {
+            request = request.header(IF_MODIFIED_SINCE, value);
+        }
+
+        let response = request.send().await.map_err(FeedError::Request)?;
+        let status = response.status();
+
+        if status == StatusCode::NOT_MODIFIED {
+            return Ok(FetchOutcome::NotModified);
+        }
+
+        if status.is_redirection() {
+            let location = response
+                .headers()
+                .get(LOCATION)
+                .and_then(|val| val.to_str().ok())
+                .ok_or(FeedError::MissingRedirectLocation)?;
+            let next_url = current_url
+                .join(location)
+                .map_err(|err| SsrfError::InvalidUrl(err.to_string()))?;
+            let validated = validate_outbound_url(next_url.as_str(), allow_private).await?;
+
+            if matches!(status, StatusCode::MOVED_PERMANENTLY | StatusCode::PERMANENT_REDIRECT) {
+                moved_to_url = Some(validated.to_string());
+            }
+
+            current_url = validated;
+            continue;
+        }
+
+        if !status.is_success() {
+            return Err(FeedError::HttpStatus(status.as_u16()));
+        }
+
+        let new_etag = response
+            .headers()
+            .get(ETAG)
+            .and_then(|val| val.to_str().ok())
+            .map(ToOwned::to_owned);
+        let new_last_modified = response
+            .headers()
+            .get(LAST_MODIFIED)
+            .and_then(|val| val.to_str().ok())
+            .map(ToOwned::to_owned);
+
+        let body = read_limited_body(response).await?;
+        let feed = parse_feed_bytes(&body)?;
+
+        return Ok(FetchOutcome::Fetched {
+            feed: Box::new(feed),
+            final_url: current_url.to_string(),
+            moved_to_url,
+            etag: new_etag,
+            last_modified: new_last_modified,
+        });
+    }
+
+    Err(FeedError::TooManyRedirects)
+}
+
+async fn read_limited_body(response: reqwest::Response) -> Result<Vec<u8>, FeedError> {
+    if let Some(len) = response.content_length()
+        && usize::try_from(len).is_ok_and(|size| size > MAX_FEED_BYTES)
+    {
+        return Err(FeedError::ResponseTooLarge);
+    }
+
+    let mut buffer = Vec::new();
+    let mut stream = response.bytes_stream();
+    while let Some(chunk) = stream.next().await {
+        let bytes = chunk.map_err(FeedError::Request)?;
+        if buffer.len().saturating_add(bytes.len()) > MAX_FEED_BYTES {
+            return Err(FeedError::ResponseTooLarge);
+        }
+        buffer.extend_from_slice(&bytes);
+    }
+
+    Ok(buffer)
+}
+
+/// Parses RSS/Atom XML bytes into a normalized `ParsedFeed`.
+///
+/// Uses `feed-rs = "=2.3.1"` because `3.0.0` drops `<enclosure>` when `<media:content>` is also present.
+///
+/// # Errors
+///
+/// Returns `FeedError::Parse` if `feed-rs` rejects the XML.
+pub fn parse_feed_bytes(bytes: &[u8]) -> Result<ParsedFeed, FeedError> {
+    let feed = parser::parse(bytes).map_err(|err| FeedError::Parse(err.to_string()))?;
+    Ok(normalize_feed(feed))
+}
+
+fn normalize_feed(feed: Feed) -> ParsedFeed {
+    let title = feed
+        .title
+        .map(|text| text.content)
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or_else(|| "Untitled Podcast".to_string());
+
+    let author = feed
+        .authors
+        .first()
+        .map(|person| person.name.trim().to_string())
+        .filter(|value| !value.is_empty());
+
+    let description = feed.description.map(|text| text.content);
+    let description_plain = description.as_deref().map(strip_html_tags);
+
+    let categories: Vec<String> = feed
+        .categories
+        .into_iter()
+        .map(|category| category.term.trim().to_string())
+        .filter(|value| !value.is_empty())
+        .collect();
+
+    let website_url = feed
+        .links
+        .into_iter()
+        .find(|link| link.rel.as_deref().unwrap_or("alternate") == "alternate")
+        .map(|link| link.href);
+
+    let image_url = feed.logo.map(|img| img.uri).or_else(|| feed.icon.map(|img| img.uri));
+
+    let episodes = feed.entries.into_iter().filter_map(normalize_entry).collect();
+
+    ParsedFeed {
+        title,
+        author,
+        description,
+        description_plain,
+        categories,
+        website_url,
+        image_url,
+        language: feed.language,
+        explicit: false,
+        episodes,
+    }
+}
+
+fn normalize_entry(entry: Entry) -> Option<ParsedEpisode> {
+    let (audio_url, media_type, file_size_bytes) = extract_audio_enclosure(&entry)?;
+
+    let title = entry
+        .title
+        .map(|text| text.content)
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or_else(|| "Untitled Episode".to_string());
+
+    let description = entry
+        .content
+        .and_then(|content| content.body)
+        .or_else(|| entry.summary.map(|text| text.content));
+    let description_plain = description.as_deref().map(strip_html_tags);
+
+    let guid = if entry.id.trim().is_empty() {
+        fallback_guid(&audio_url, &title)
+    } else {
+        entry.id.trim().to_string()
+    };
+
+    let duration_seconds = entry
+        .media
+        .iter()
+        .find_map(|media| media.duration.map(|dur| dur.as_secs()))
+        .and_then(|secs| i64::try_from(secs).ok())
+        .filter(|secs| (0..=MAX_DURATION_SECONDS).contains(secs));
+
+    let image_url = entry
+        .media
+        .iter()
+        .find_map(|media| media.thumbnails.first().map(|thumb| thumb.image.uri.clone()));
+
+    let published_at = entry
+        .published
+        .or(entry.updated)
+        .and_then(|dt| Timestamp::from_second(dt.timestamp()).ok());
+
+    Some(ParsedEpisode {
+        guid,
+        title,
+        description,
+        description_plain,
+        audio_url,
+        media_type,
+        file_size_bytes,
+        duration_seconds,
+        image_url,
+        published_at,
+    })
+}
+
+fn extract_audio_enclosure(entry: &Entry) -> Option<(String, Option<String>, Option<i64>)> {
+    for link in &entry.links {
+        if link.rel.as_deref() == Some("enclosure") && Url::parse(&link.href).is_ok() {
+            let size = link.length.and_then(|len| i64::try_from(len).ok());
+            return Some((link.href.clone(), link.media_type.clone(), size));
+        }
+    }
+
+    for media in &entry.media {
+        for content in &media.content {
+            let is_audio = content
+                .content_type
+                .as_ref()
+                .is_some_and(|mime| mime.to_string().starts_with("audio/"));
+            if is_audio && let Some(url) = &content.url {
+                let size = content.size.and_then(|len| i64::try_from(len).ok());
+                let mime = content.content_type.as_ref().map(ToString::to_string);
+                return Some((url.to_string(), mime, size));
+            }
+        }
+    }
+
+    None
+}
+
+fn fallback_guid(audio_url: &str, title: &str) -> String {
+    format!("mion-{}", hash_token(&format!("{audio_url}|{title}")))
+}
+
+/// Parses `HH:MM:SS`, `MM:SS`, or plain seconds into a bounded duration in seconds.
+#[must_use]
+pub fn parse_duration_seconds(raw: &str) -> Option<i64> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+
+    let total = match trimmed.split(':').collect::<Vec<_>>().as_slice() {
+        [secs] => secs.parse::<i64>().ok()?,
+        [mins, secs] => {
+            let m = mins.parse::<i64>().ok()?;
+            let s = secs.parse::<i64>().ok()?;
+            m.checked_mul(60)?.checked_add(s)?
+        }
+        [hours, mins, secs] => {
+            let h = hours.parse::<i64>().ok()?;
+            let m = mins.parse::<i64>().ok()?;
+            let s = secs.parse::<i64>().ok()?;
+            h.checked_mul(3600)?.checked_add(m.checked_mul(60)?)?.checked_add(s)?
+        }
+        _ => return None,
+    };
+
+    (0..=MAX_DURATION_SECONDS).contains(&total).then_some(total)
+}
+
+/// Removes HTML tags and collapses excessive whitespace for plain-text previews and search.
+#[must_use]
+pub fn strip_html_tags(input: &str) -> String {
+    let mut output = String::with_capacity(input.len());
+    let mut inside_tag = false;
+
+    for ch in input.chars() {
+        match ch {
+            '<' => inside_tag = true,
+            '>' => {
+                inside_tag = false;
+                output.push(' ');
+            }
+            _ if !inside_tag => output.push(ch),
+            _ => {}
+        }
+    }
+
+    output.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_feed_bytes_should_keep_enclosure_when_media_content_is_present() {
+        let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+          <channel>
+            <title>Mion Test Show</title>
+            <description><![CDATA[<p>Hello <b>world</b></p>]]></description>
+            <item>
+              <guid>ep-1</guid>
+              <title>Episode 1</title>
+              <enclosure url="https://cdn.example.com/ep1.mp3" length="12345" type="audio/mpeg" />
+              <media:content url="https://cdn.example.com/ep1-alt.mp3" type="audio/mpeg" />
+            </item>
+          </channel>
+        </rss>"#;
+
+        let feed = parse_feed_bytes(xml.as_bytes()).expect("valid rss should parse");
+        assert_eq!(feed.title, "Mion Test Show");
+        assert_eq!(feed.description_plain.as_deref(), Some("Hello world"));
+        assert_eq!(feed.episodes.len(), 1);
+        assert_eq!(feed.episodes[0].audio_url, "https://cdn.example.com/ep1.mp3");
+        assert_eq!(feed.episodes[0].file_size_bytes, Some(12345));
+    }
+
+    #[test]
+    fn parse_feed_bytes_should_fall_back_to_audio_media_content_without_enclosure() {
+        let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+          <channel>
+            <title>Media Only Show</title>
+            <item>
+              <guid>ep-2</guid>
+              <title>Episode 2</title>
+              <media:content url="https://cdn.example.com/ep2.mp3" type="audio/mpeg" />
+            </item>
+          </channel>
+        </rss>"#;
+
+        let feed = parse_feed_bytes(xml.as_bytes()).expect("valid rss should parse");
+        assert_eq!(feed.episodes.len(), 1);
+        assert_eq!(feed.episodes[0].audio_url, "https://cdn.example.com/ep2.mp3");
+    }
+
+    #[test]
+    fn parse_duration_seconds_should_handle_common_formats_and_reject_invalid() {
+        assert_eq!(parse_duration_seconds("90"), Some(90));
+        assert_eq!(parse_duration_seconds("12:34"), Some(754));
+        assert_eq!(parse_duration_seconds("01:02:03"), Some(3723));
+        assert_eq!(parse_duration_seconds("-5"), None);
+        assert_eq!(parse_duration_seconds(""), None);
+    }
+
+    #[test]
+    fn strip_html_tags_should_remove_markup_and_normalize_spaces() {
+        assert_eq!(
+            strip_html_tags("<p>First<br/>line</p>\n  <a href=\"x\">link</a>"),
+            "First line link"
+        );
+    }
+}

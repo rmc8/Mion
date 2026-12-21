@@ -1,0 +1,24 @@
+use laravel::model::model;
+use laravel::time::Timestamp;
+
+#[model]
+pub struct Episode {
+    pub id: u64,
+    pub podcast_id: u64,
+    pub guid: String,
+    pub title: String,
+    pub description: Option<String>,
+    pub description_plain: Option<String>,
+    pub audio_url: String,
+    pub media_type: Option<String>,
+    pub file_size_bytes: Option<i64>,
+    pub duration_seconds: Option<i64>,
+    pub episode_number: Option<i64>,
+    pub season_number: Option<i64>,
+    pub image_url: Option<String>,
+    pub chapters_url: Option<String>,
+    pub chapters_type: Option<String>,
+    pub published_at: Option<Timestamp>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
