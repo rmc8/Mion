@@ -5,8 +5,8 @@ use serde_json::json;
 use crate::http::guards::ApiKeyGuard;
 use crate::http::handlers::{
     api_keys, auth, cast, ecosystem, episodes, favorites, feeds, invites, library, mcp, media, nfo, oidc, opml,
-    playlists, podcast_covers, podcasts, progress, queue, saved_searches, search, server_settings, setup, stats, tags,
-    transcripts, users,
+    playlists, podcast_covers, podcasts, progress, queue, saved_searches, search, semantic, server_settings, setup,
+    stats, tags, transcripts, users,
 };
 use crate::services::scheduler;
 use crate::support::api_error::ApiError;
@@ -86,6 +86,10 @@ pub fn routes(route: &mut Router) {
         route.get("/episodes/{id}/transcript", transcripts::show);
         route.post("/episodes/{id}/transcribe", transcripts::transcribe);
         route.get("/transcripts/search", transcripts::search);
+        route.get("/semantic/search", semantic::search);
+        route.post("/semantic/ask", semantic::ask);
+        route.get("/semantic/status", semantic::status);
+        route.post("/semantic/reindex", semantic::reindex);
         route.post("/episodes/{id}/favorite", favorites::favorite_episode);
         route.delete("/episodes/{id}/favorite", favorites::unfavorite_episode);
         route.post("/episodes/{id}/download", media::download);
@@ -125,6 +129,7 @@ pub fn routes(route: &mut Router) {
         route.patch("/settings/server", server_settings::update);
         route.post("/settings/webhook/test", server_settings::test_webhook);
         route.post("/settings/transcription/test", server_settings::test_transcription);
+        route.post("/settings/embedding/test", server_settings::test_embedding);
         route.get("/system/info", server_settings::system_info);
         route.get("/system/backup", server_settings::backup);
 

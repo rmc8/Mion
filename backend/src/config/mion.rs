@@ -91,4 +91,16 @@ pub struct Mion {
 
     #[env("PODCASTINDEX_API_URL", default = "https://api.podcastindex.org/api/1.0")]
     pub podcastindex_api_url: String,
+
+    #[env("VECTOR_BACKEND", default = "sqlite")]
+    pub vector_backend: String,
+
+    #[env("QDRANT_URL", default = "")]
+    pub qdrant_url: String,
+
+    #[env("QDRANT_API_KEY", default = "")]
+    pub qdrant_api_key: String,
+
+    #[env("QDRANT_COLLECTION", default = "mion_transcripts")]
+    pub qdrant_collection: String,
 }

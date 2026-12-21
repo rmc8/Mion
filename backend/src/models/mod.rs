@@ -1,3 +1,4 @@
+mod abs_bookmark;
 mod api_key;
 mod episode;
 mod episode_file;
@@ -17,8 +18,10 @@ mod queue_item;
 mod saved_search;
 mod subscription;
 mod tag;
+mod transcript_chunk;
 mod user;
 
+pub use abs_bookmark::AbsBookmark;
 pub use api_key::ApiKey;
 pub use episode::Episode;
 pub use episode_file::EpisodeFile;
@@ -38,4 +41,5 @@ pub use queue_item::QueueItem;
 pub use saved_search::SavedSearch;
 pub use subscription::Subscription;
 pub use tag::Tag;
+pub use transcript_chunk::TranscriptChunk;
 pub use user::{ROLE_ADMIN, ROLE_GUEST, ROLE_MANAGER, ROLE_USER, ROLES, User, UserFactory, is_valid_role};

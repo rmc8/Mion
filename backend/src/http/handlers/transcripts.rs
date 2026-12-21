@@ -103,6 +103,12 @@ pub async fn save_transcript(
     }
 }
 
+async fn index_saved_transcript(mion: &Mion, row: &EpisodeTranscript) {
+    if let Err(err) = crate::services::semantic::index_episode_transcript(mion, row).await {
+        tracing::debug!(episode_id = row.episode_id, error = %err, "Skipped semantic indexing");
+    }
+}
+
 struct AudioSource {
     path: PathBuf,
     mime: String,
@@ -277,6 +283,7 @@ pub async fn show(
                 ..parsed
             };
             let row = save_transcript(episode.id, "podcast_transcript", None, &parsed).await?;
+            index_saved_transcript(&mion, &row).await;
             Ok(Json(json!({ "transcript": transcript_payload(episode.id, &row) })).into_response())
         }
         Err(err) => {
@@ -385,6 +392,7 @@ pub async fn transcribe(
         "transcription"
     };
     let row = save_transcript(episode.id, source, Some(provider.as_str()), &parsed).await?;
+    index_saved_transcript(&mion, &row).await;
     Ok(Json(json!({ "transcript": transcript_payload(episode.id, &row) })).into_response())
 }
 

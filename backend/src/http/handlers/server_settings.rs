@@ -11,6 +11,7 @@ use tokio::fs;
 
 use crate::config::mion::Mion;
 use crate::models::{Episode, EpisodeFile, Podcast, User};
+use crate::services::embeddings::{self, EmbeddingConfig};
 use crate::services::transcript::{self, TranscriptionConfig};
 use crate::support::api_error::ApiError;
 use crate::support::ssrf;
@@ -36,6 +37,14 @@ pub struct ServerSettings {
     pub transcription_language: String,
     pub transcription_local_binary: String,
     pub transcription_local_model: String,
+    pub embedding_provider: String,
+    pub embedding_api_key: String,
+    pub embedding_base_url: String,
+    pub embedding_model: String,
+    pub rag_provider: String,
+    pub rag_api_key: String,
+    pub rag_base_url: String,
+    pub rag_model: String,
 }
 
 impl Default for ServerSettings {
@@ -56,6 +65,14 @@ impl Default for ServerSettings {
             transcription_language: String::new(),
             transcription_local_binary: String::new(),
             transcription_local_model: String::new(),
+            embedding_provider: String::new(),
+            embedding_api_key: String::new(),
+            embedding_base_url: String::new(),
+            embedding_model: String::new(),
+            rag_provider: String::new(),
+            rag_api_key: String::new(),
+            rag_base_url: String::new(),
+            rag_model: String::new(),
         }
     }
 }
@@ -78,6 +95,14 @@ pub struct UpdateServerSettingsRequest {
     pub transcription_language: Option<String>,
     pub transcription_local_binary: Option<String>,
     pub transcription_local_model: Option<String>,
+    pub embedding_provider: Option<String>,
+    pub embedding_api_key: Option<String>,
+    pub embedding_base_url: Option<String>,
+    pub embedding_model: Option<String>,
+    pub rag_provider: Option<String>,
+    pub rag_api_key: Option<String>,
+    pub rag_base_url: Option<String>,
+    pub rag_model: Option<String>,
 }
 
 /// Builds the transcription configuration from persisted server settings.
@@ -94,6 +119,17 @@ pub fn transcription_config(settings: &ServerSettings) -> TranscriptionConfig {
     }
 }
 
+/// Builds the embedding configuration from persisted server settings.
+#[must_use]
+pub fn embedding_config(settings: &ServerSettings) -> EmbeddingConfig {
+    EmbeddingConfig {
+        provider: settings.embedding_provider.clone(),
+        api_key: settings.embedding_api_key.clone(),
+        base_url: settings.embedding_base_url.clone(),
+        model: settings.embedding_model.clone(),
+    }
+}
+
 fn settings_payload(settings: &ServerSettings) -> Value {
     let mut value = serde_json::to_value(settings).unwrap_or_else(|_| json!({}));
     if let Some(obj) = value.as_object_mut() {
@@ -101,6 +137,16 @@ fn settings_payload(settings: &ServerSettings) -> Value {
         obj.insert(
             "transcription_api_key_set".to_string(),
             json!(!settings.transcription_api_key.trim().is_empty()),
+        );
+        obj.insert("embedding_api_key".to_string(), json!(""));
+        obj.insert(
+            "embedding_api_key_set".to_string(),
+            json!(!settings.embedding_api_key.trim().is_empty()),
+        );
+        obj.insert("rag_api_key".to_string(), json!(""));
+        obj.insert(
+            "rag_api_key_set".to_string(),
+            json!(!settings.rag_api_key.trim().is_empty()),
         );
     }
     value
@@ -366,6 +412,50 @@ pub async fn update(
     if let Some(local_model) = input.transcription_local_model {
         current.transcription_local_model = local_model.trim().to_string();
     }
+    if let Some(provider) = input.embedding_provider {
+        let trimmed = provider.trim().to_ascii_lowercase();
+        if !trimmed.is_empty() && embeddings::EmbeddingProvider::parse(&trimmed).is_none() {
+            return Ok(ApiError::bad_request(format!("Unknown embedding provider: {trimmed}")).into_response());
+        }
+        current.embedding_provider = trimmed;
+    }
+    if let Some(api_key) = input.embedding_api_key {
+        current.embedding_api_key = api_key.trim().to_string();
+    }
+    if let Some(base_url) = input.embedding_base_url {
+        let trimmed = base_url.trim().to_string();
+        if !trimmed.is_empty()
+            && let Err(err) = ssrf::validate_outbound_url(&trimmed, mion.allow_private_urls).await
+        {
+            return Ok(ApiError::bad_request(err.to_string()).into_response());
+        }
+        current.embedding_base_url = trimmed;
+    }
+    if let Some(model) = input.embedding_model {
+        current.embedding_model = model.trim().to_string();
+    }
+    if let Some(provider) = input.rag_provider {
+        let trimmed = provider.trim().to_ascii_lowercase();
+        if !trimmed.is_empty() && embeddings::EmbeddingProvider::parse(&trimmed).is_none() {
+            return Ok(ApiError::bad_request(format!("Unknown RAG provider: {trimmed}")).into_response());
+        }
+        current.rag_provider = trimmed;
+    }
+    if let Some(api_key) = input.rag_api_key {
+        current.rag_api_key = api_key.trim().to_string();
+    }
+    if let Some(base_url) = input.rag_base_url {
+        let trimmed = base_url.trim().to_string();
+        if !trimmed.is_empty()
+            && let Err(err) = ssrf::validate_outbound_url(&trimmed, mion.allow_private_urls).await
+        {
+            return Ok(ApiError::bad_request(err.to_string()).into_response());
+        }
+        current.rag_base_url = trimmed;
+    }
+    if let Some(model) = input.rag_model {
+        current.rag_model = model.trim().to_string();
+    }
 
     if let Err(err) = save_settings(&mion, &current).await {
         return Ok(ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", err.to_string()).into_response());
@@ -393,6 +483,34 @@ pub async fn test_transcription(
     }
 
     Ok(Json(json!({ "ok": true, "provider": provider.as_str() })).into_response())
+}
+
+pub async fn test_embedding(
+    Authenticated(user): Authenticated<User>,
+    mion: Section<Mion>,
+) -> laravel::Result<Response> {
+    if !user.is_admin() {
+        return Ok(ApiError::forbidden("Administrator privileges are required.").into_response());
+    }
+    let settings = load_settings(&mion).await;
+    let config = embedding_config(&settings);
+    let (provider, model) = match embeddings::validate_config(&config) {
+        Ok(value) => value,
+        Err(err) => return Ok(ApiError::bad_request(err).into_response()),
+    };
+    match embeddings::embed_texts(&config, &["Mion embedding test".to_string()], mion.allow_private_urls).await {
+        Ok(vectors) => {
+            let dimension = vectors.first().map_or(0, Vec::len);
+            Ok(Json(json!({
+                "ok": true,
+                "provider": provider.as_str(),
+                "model": model,
+                "dimension": dimension,
+            }))
+            .into_response())
+        }
+        Err(err) => Ok(ApiError::new(StatusCode::BAD_GATEWAY, "EMBEDDING_FAILED", err).into_response()),
+    }
 }
 
 pub async fn test_webhook(

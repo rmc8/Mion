@@ -256,4 +256,72 @@ async fn audiobookshelf_compatible_api_should_login_list_and_track_progress(app:
         .await;
     finished.assert_ok();
     assert_eq!(finished.json()["isFinished"].as_bool(), Some(true));
+
+    let created_bookmark = app
+        .post("/abs/api/me/bookmarks")
+        .header("Authorization", &bearer)
+        .json(json!({ "libraryItemId": item_id, "time": 12, "title": "Chapter" }))
+        .await;
+    created_bookmark.assert_status(201);
+    let bookmark_id = created_bookmark.json()["id"].as_str().expect("bookmark id").to_string();
+    let listed_bookmarks = app.get("/abs/api/me/bookmarks").header("Authorization", &bearer).await;
+    listed_bookmarks.assert_ok();
+    assert_eq!(listed_bookmarks.json()["total"].as_u64(), Some(1));
+    let updated_bookmark = app
+        .patch(format!("/abs/api/me/bookmarks/{bookmark_id}"))
+        .header("Authorization", &bearer)
+        .json(json!({ "time": 30, "title": "Renamed" }))
+        .await;
+    updated_bookmark.assert_ok();
+    assert_eq!(updated_bookmark.json()["time"].as_i64(), Some(30));
+    assert_eq!(updated_bookmark.json()["title"].as_str(), Some("Renamed"));
+    let me_with_bookmarks = app.get("/abs/api/me").header("Authorization", &bearer).await;
+    me_with_bookmarks.assert_ok();
+    assert_eq!(
+        me_with_bookmarks.json()["user"]["bookmarks"].as_array().map(Vec::len),
+        Some(1)
+    );
+    app.delete(format!("/abs/api/me/bookmarks/{bookmark_id}"))
+        .header("Authorization", &bearer)
+        .await
+        .assert_status(204);
+
+    let created_collection = app
+        .post("/abs/api/collections")
+        .header("Authorization", &bearer)
+        .json(json!({ "libraryId": "mion-podcasts", "name": "Favs" }))
+        .await;
+    created_collection.assert_status(201);
+    let collection_id = created_collection.json()["id"]
+        .as_str()
+        .expect("collection id")
+        .to_string();
+    let added_book = app
+        .post(format!("/abs/api/collections/{collection_id}/book"))
+        .header("Authorization", &bearer)
+        .json(json!({ "books": [item_id] }))
+        .await;
+    added_book.assert_ok();
+    assert_eq!(added_book.json()["books"][0].as_str(), Some(item_id.as_str()));
+    let renamed_collection = app
+        .patch(format!("/abs/api/collections/{collection_id}"))
+        .header("Authorization", &bearer)
+        .json(json!({ "name": "Favourites" }))
+        .await;
+    renamed_collection.assert_ok();
+    assert_eq!(renamed_collection.json()["name"].as_str(), Some("Favourites"));
+    let listed_collections = app.get("/abs/api/collections").header("Authorization", &bearer).await;
+    listed_collections.assert_ok();
+    assert_eq!(listed_collections.json()["total"].as_u64(), Some(1));
+    let removed_book = app
+        .delete(format!("/abs/api/collections/{collection_id}/book"))
+        .header("Authorization", &bearer)
+        .json(json!({ "books": [item_id] }))
+        .await;
+    removed_book.assert_ok();
+    assert_eq!(removed_book.json()["books"].as_array().map(Vec::len), Some(0));
+    app.delete(format!("/abs/api/collections/{collection_id}"))
+        .header("Authorization", &bearer)
+        .await
+        .assert_status(204);
 }

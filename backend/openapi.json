@@ -359,6 +359,21 @@
           "snippet": { "type": "string" },
           "start_time": { "type": "number" }
         }
+      },
+      "SemanticCitation": {
+        "type": "object",
+        "properties": {
+          "index": { "type": "integer" },
+          "episode_id": { "type": "integer", "format": "int64" },
+          "podcast_id": { "type": "integer", "format": "int64" },
+          "podcast_title": { "type": ["string", "null"] },
+          "episode_title": { "type": "string" },
+          "start_time": { "type": "number" },
+          "end_time": { "type": ["number", "null"] },
+          "snippet": { "type": "string" },
+          "score": { "type": "number" },
+          "source": { "type": "string" }
+        }
       }
     }
   },
@@ -910,11 +925,11 @@
     },
     "/settings/server": {
       "get": {
-        "summary": "Get server settings including transcription configuration (admin only; API key is masked)",
+        "summary": "Get server settings including transcription, embedding, and RAG configuration (admin only; API keys are masked)",
         "responses": { "200": { "description": "Server settings" } }
       },
       "patch": {
-        "summary": "Update server settings, webhook, and transcription configuration (admin only)",
+        "summary": "Update server settings, webhook, transcription, embedding, and RAG configuration (admin only)",
         "responses": { "200": { "description": "Updated server settings" } }
       }
     },
@@ -933,6 +948,17 @@
         }
       }
     },
+    "/settings/embedding/test": {
+      "post": {
+        "summary": "Validate the stored embedding configuration (admin only)",
+        "responses": {
+          "200": { "description": "Embedding provider reachable" },
+          "400": { "description": "Configuration incomplete or invalid" },
+          "502": { "description": "Embedding provider failed (EMBEDDING_FAILED)" }
+        }
+      }
+    },
+
     "/library/bulk": {
       "post": {
         "summary": "Bulk episode actions: mark_played, mark_unplayed, queue_append, queue_play_next, delete_downloads",
@@ -1194,6 +1220,65 @@
           { "name": "episode_id", "in": "path", "required": true, "schema": { "type": "integer" } }
         ],
         "responses": { "200": { "description": "Audio stream or redirect" }, "404": { "description": "Feed or episode not found" } }
+      }
+    },
+    "/semantic/search": {
+      "get": {
+        "summary": "Search transcripts with semantic, keyword, or hybrid retrieval",
+        "parameters": [
+          { "name": "q", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "mode", "in": "query", "schema": { "type": "string", "enum": ["keyword", "semantic", "hybrid"], "default": "hybrid" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 } },
+          { "name": "offset", "in": "query", "schema": { "type": "integer", "minimum": 0, "default": 0 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search results with mode used, semantic availability and warnings (X-Total-Count header contains the total)"
+          }
+        }
+      }
+    },
+    "/semantic/ask": {
+      "post": {
+        "summary": "Ask a question about subscribed transcripts with RAG citations",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["question"],
+                "properties": {
+                  "question": { "type": "string" },
+                  "limit": { "type": "integer", "minimum": 1, "maximum": 20 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Generated answer with citations", "content": { "application/json": { "schema": { "type": "object", "properties": { "answer": { "type": "string" }, "citations": { "type": "array", "items": { "$ref": "#/components/schemas/SemanticCitation" } }, "model": { "type": "string" }, "semantic_available": { "type": "boolean" }, "warning": { "type": ["string", "null"] } } } } } },
+          "400": { "description": "Invalid question or RAG not configured (RAG_NOT_CONFIGURED)" },
+          "422": { "description": "Validation error" },
+          "502": { "description": "Answer provider failed (RAG_FAILED)" }
+        }
+      }
+    },
+    "/semantic/status": {
+      "get": {
+        "summary": "Get semantic search and RAG configuration status",
+        "responses": {
+          "200": { "description": "Vector backend, configured models, chunk counts and models exposed by the provider" }
+        }
+      }
+    },
+    "/semantic/reindex": {
+      "post": {
+        "summary": "Rebuild the transcript search index from stored transcripts (admin only)",
+        "responses": {
+          "200": { "description": "Reindex summary with indexed and failed episode counts" },
+          "400": { "description": "Reindex failed (SEMANTIC_REINDEX_FAILED)" }
+        }
       }
     },
     "/mcp": {

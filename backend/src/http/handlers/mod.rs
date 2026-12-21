@@ -22,6 +22,7 @@ pub mod progress;
 pub mod queue;
 pub mod saved_searches;
 pub mod search;
+pub mod semantic;
 pub mod server_settings;
 pub mod setup;
 pub mod spa;

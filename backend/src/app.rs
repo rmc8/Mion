@@ -60,6 +60,17 @@ pub fn configure() -> ApplicationBuilder {
                     route.get("/abs/api/items/{id}/play", audiobookshelf::item_stream);
                     route.get("/abs/api/me/progress/{id}", audiobookshelf::get_progress);
                     route.patch("/abs/api/me/progress/{id}", audiobookshelf::update_progress);
+                    route.get("/abs/api/me/bookmarks", audiobookshelf::bookmarks);
+                    route.post("/abs/api/me/bookmarks", audiobookshelf::create_bookmark);
+                    route.patch("/abs/api/me/bookmarks/{id}", audiobookshelf::update_bookmark);
+                    route.delete("/abs/api/me/bookmarks/{id}", audiobookshelf::delete_bookmark);
+                    route.get("/abs/api/collections", audiobookshelf::collections);
+                    route.post("/abs/api/collections", audiobookshelf::create_collection);
+                    route.get("/abs/api/collections/{id}", audiobookshelf::collection);
+                    route.patch("/abs/api/collections/{id}", audiobookshelf::update_collection);
+                    route.delete("/abs/api/collections/{id}", audiobookshelf::delete_collection);
+                    route.post("/abs/api/collections/{id}/book", audiobookshelf::collection_add_book);
+                    route.delete("/abs/api/collections/{id}/book", audiobookshelf::collection_remove_book);
                     route.get("/up", health::show);
                     route.middleware(Authenticate::via::<ApiKeyGuard>()).group(|route| {
                         route.get("/media/episodes/{id}", media::stream_episode);
