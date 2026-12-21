@@ -1,3 +1,6 @@
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
+
 use laravel::auth::Authenticate;
 use laravel::container::Container;
 use laravel::foundation::{ApplicationBuilder, ServiceProvider};
@@ -9,10 +12,21 @@ use crate::http::handlers::{audiobookshelf, gpodder, health, media};
 use crate::http::middleware::example_middleware;
 use crate::models::User;
 use crate::routes;
+use crate::services::scheduler;
 use crate::support::media_storage::MediaStorage;
 use crate::support::storage;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
+
+static SCHEDULER_STARTED: AtomicBool = AtomicBool::new(false);
+
+fn should_start_background_scheduler() -> bool {
+    if cfg!(test) {
+        return false;
+    }
+    let first_arg = std::env::args().nth(1);
+    matches!(first_arg.as_deref(), None | Some("serve"))
+}
 
 struct RuntimeDirsProvider;
 
@@ -23,6 +37,42 @@ impl ServiceProvider for RuntimeDirsProvider {
         let base_path = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
         storage::ensure_runtime_dirs(mion, &base_path)?;
         MediaStorage::from_config(mion, &base_path)?;
+
+        if std::env::var("APP_KEY").map(|v| v.trim().is_empty()).unwrap_or(true) {
+            tracing::warn!(
+                "APP_KEY is not set; encrypted cookies and sessions will fail with 500. Set APP_KEY=base64:<32 random bytes>."
+            );
+        }
+
+        if should_start_background_scheduler() && !SCHEDULER_STARTED.swap(true, Ordering::SeqCst) {
+            let interval_secs = mion.poll_interval_seconds.max(60);
+            let mion_clone = mion.clone();
+            tokio::spawn(async move {
+                let mut ticker = tokio::time::interval(Duration::from_secs(interval_secs));
+                // Skip the immediate first tick so HTTP startup stays instant.
+                ticker.tick().await;
+                tracing::info!(interval_secs, "built-in maintenance scheduler started");
+                loop {
+                    ticker.tick().await;
+                    match scheduler::run_maintenance_cycle(&mion_clone).await {
+                        Ok(report) => {
+                            tracing::info!(
+                                refreshed = report.refreshed,
+                                added_episodes = report.added_episodes,
+                                downloaded = report.downloaded,
+                                cleaned_up = report.cleaned_up,
+                                errors = report.errors,
+                                "scheduled maintenance completed"
+                            );
+                        }
+                        Err(err) => {
+                            tracing::warn!(error = %err, "scheduled maintenance failed");
+                        }
+                    }
+                }
+            });
+        }
+
         Ok(())
     }
 }

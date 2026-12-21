@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2] - 2026-12-22
+
+### Added
+
+- Built-in periodic maintenance scheduler inside `mion-server` (`POLL_INTERVAL_SECONDS`, minimum 60s), so RSS refreshes, auto-downloads, and cleanup run automatically without an external cron job
+- Startup warning log when `APP_KEY` is missing, helping diagnose misconfigured deployments immediately
+
+### Changed
+
+- Release CI: split `binaries-linux` and `binaries-macos` so multi-arch Docker images never wait on macOS runner queues
+
 ## [0.1.1] - 2026-12-22
 
 ### Added
