@@ -172,6 +172,30 @@ export interface TranscriptSearchResult {
 	start_time: number;
 }
 
+export interface LibrarySearchPodcast {
+	id: number;
+	title: string;
+	author: string | null;
+	image_url: string | null;
+	description_plain: string | null;
+}
+
+export interface LibrarySearchEpisode {
+	id: number;
+	podcast_id: number;
+	podcast_title: string | null;
+	title: string;
+	image_url: string | null;
+	published_at: string | null;
+	duration_seconds: number | null;
+	description_plain: string | null;
+}
+
+export interface LibrarySearchResponse {
+	podcasts: LibrarySearchPodcast[];
+	episodes: LibrarySearchEpisode[];
+}
+
 export interface QueueItemView {
 	id: number;
 	position: number;

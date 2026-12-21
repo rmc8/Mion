@@ -11,6 +11,21 @@ import {
 	flushQueuedProgress,
 	type QueuedProgressUpdate
 } from '$lib/offline/progress-queue';
+import {
+	DEFAULT_PLAYER_PREFS,
+	PLAYBACK_SPEEDS,
+	calculateSpeedSaved,
+	listenedIncrement,
+	normalizeSpeed,
+	normalizeVolume,
+	parsePlayerPrefs,
+	resumePosition,
+	sleepRemainingSeconds,
+	stepSpeedValue,
+	type PlayerPrefs
+} from './player-logic';
+
+export { PLAYBACK_SPEEDS };
 
 const PREFS_KEY = 'mion-player-prefs';
 const LAST_PLAYED_KEY = 'mion-last-played';
@@ -52,65 +67,12 @@ function saveLastPlayed() {
 	}
 }
 
-interface PlayerPrefs {
-	speed: number;
-	volume: number;
-	muted: boolean;
-	autoPlay: boolean;
-	showRemaining: boolean;
-	voiceBoost: boolean;
-	skipBackSeconds: number;
-	skipForwardSeconds: number;
-	autoCompleteRemainingSeconds: number;
-	defaultSkipIntroSeconds: number;
-	defaultSkipOutroSeconds: number;
-}
-
 function loadPrefs(): PlayerPrefs {
-	const defaults: PlayerPrefs = {
-		speed: 1.0,
-		volume: 1.0,
-		muted: false,
-		autoPlay: true,
-		showRemaining: false,
-		voiceBoost: false,
-		skipBackSeconds: 15,
-		skipForwardSeconds: 30,
-		autoCompleteRemainingSeconds: 30,
-		defaultSkipIntroSeconds: 0,
-		defaultSkipOutroSeconds: 0
-	};
-	if (typeof window === 'undefined') return defaults;
+	if (typeof window === 'undefined') return { ...DEFAULT_PLAYER_PREFS };
 	try {
-		const raw = localStorage.getItem(PREFS_KEY);
-		if (!raw) return defaults;
-		const parsed = JSON.parse(raw) as Partial<PlayerPrefs>;
-		return {
-			speed: typeof parsed.speed === 'number' ? Math.max(0.5, Math.min(3, parsed.speed)) : 1.0,
-			volume: typeof parsed.volume === 'number' ? Math.max(0, Math.min(1, parsed.volume)) : 1.0,
-			muted: Boolean(parsed.muted),
-			autoPlay: typeof parsed.autoPlay === 'boolean' ? parsed.autoPlay : true,
-			showRemaining: Boolean(parsed.showRemaining),
-			voiceBoost: Boolean(parsed.voiceBoost),
-			skipBackSeconds:
-				typeof parsed.skipBackSeconds === 'number' ? Math.max(5, Math.min(120, parsed.skipBackSeconds)) : 15,
-			skipForwardSeconds:
-				typeof parsed.skipForwardSeconds === 'number' ? Math.max(5, Math.min(120, parsed.skipForwardSeconds)) : 30,
-			autoCompleteRemainingSeconds:
-				typeof parsed.autoCompleteRemainingSeconds === 'number'
-					? Math.max(0, Math.min(300, parsed.autoCompleteRemainingSeconds))
-					: 30,
-			defaultSkipIntroSeconds:
-				typeof parsed.defaultSkipIntroSeconds === 'number'
-					? Math.max(0, Math.min(600, parsed.defaultSkipIntroSeconds))
-					: 0,
-			defaultSkipOutroSeconds:
-				typeof parsed.defaultSkipOutroSeconds === 'number'
-					? Math.max(0, Math.min(600, parsed.defaultSkipOutroSeconds))
-					: 0
-		};
+		return parsePlayerPrefs(localStorage.getItem(PREFS_KEY));
 	} catch {
-		return defaults;
+		return { ...DEFAULT_PLAYER_PREFS };
 	}
 }
 
@@ -158,7 +120,7 @@ export type SleepTimerMode = 'off' | 'duration' | 'end_of_episode';
 const initialPrefs = loadPrefs();
 const initialLastPlayed = loadLastPlayed();
 
-export const PLAYBACK_SPEEDS = [0.75, 1, 1.2, 1.25, 1.5, 1.75, 2, 2.5, 3];
+// PLAYBACK_SPEEDS is re-exported from ./player-logic above.
 
 export const player = $state<{
 	current: Episode | null;
@@ -309,7 +271,7 @@ async function fetchChaptersForEpisode(episodeId: number) {
 }
 
 export function playEpisode(episode: Episode, startAt?: number) {
-	const resumeAt = startAt ?? (episode.completed ? 0 : (episode.position_seconds ?? 0));
+	const resumeAt = resumePosition(episode, startAt);
 	player.current = episode;
 	player.position = resumeAt;
 	player.duration = episode.duration_seconds ?? 0;
@@ -399,25 +361,18 @@ export function skipBy(deltaSeconds: number) {
 }
 
 export function setSpeed(rate: number) {
-	const clamped = Math.max(0.5, Math.min(3.0, Math.round(rate * 100) / 100));
+	const clamped = normalizeSpeed(rate);
 	player.speed = clamped;
 	if (audioEl) audioEl.playbackRate = clamped;
 	savePrefs();
 }
 
 export function stepSpeed(direction: -1 | 1) {
-	const current = player.speed;
-	if (direction > 0) {
-		const next = PLAYBACK_SPEEDS.find((rate) => rate > current + 0.001) ?? PLAYBACK_SPEEDS[PLAYBACK_SPEEDS.length - 1];
-		setSpeed(next);
-	} else {
-		const prev = [...PLAYBACK_SPEEDS].reverse().find((rate) => rate < current - 0.001) ?? PLAYBACK_SPEEDS[0];
-		setSpeed(prev);
-	}
+	setSpeed(stepSpeedValue(player.speed, direction));
 }
 
 export function setVolume(value: number) {
-	const clamped = Math.max(0, Math.min(1, value));
+	const clamped = normalizeVolume(value);
 	player.volume = clamped;
 	if (clamped > 0 && player.muted) {
 		player.muted = false;
@@ -459,7 +414,7 @@ export function setSleepTimerMinutes(minutes: number) {
 			stopSleepInterval();
 			return;
 		}
-		const remaining = Math.max(0, Math.ceil((sleepEndsAtMs - Date.now()) / 1000));
+		const remaining = sleepRemainingSeconds(sleepEndsAtMs, Date.now());
 		player.sleepRemainingSeconds = remaining;
 		if (remaining <= 0) {
 			clearSleepTimer();
@@ -509,9 +464,7 @@ export function handleTimeUpdate() {
 	const now = Date.now();
 	if (player.playing && lastTickMs > 0) {
 		const elapsed = (now - lastTickMs) / 1000;
-		if (elapsed > 0 && elapsed < 5) {
-			listenedSinceFlush += elapsed * player.speed;
-		}
+		listenedSinceFlush += listenedIncrement(elapsed, player.speed);
 	}
 	lastTickMs = now;
 
@@ -558,7 +511,7 @@ export async function flushProgress(finished: boolean) {
 	const now = Date.now();
 	lastFlushedAt = now;
 	const listened = listenedSinceFlush;
-	const speedSaved = player.speed > 1 ? listened * (1 - 1 / player.speed) : 0;
+	const speedSaved = calculateSpeedSaved(listened, player.speed);
 	listenedSinceFlush = 0;
 
 	const update: QueuedProgressUpdate = {

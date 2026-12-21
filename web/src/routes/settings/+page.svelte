@@ -8,7 +8,7 @@
 	import { Badge } from '$lib/components/ui/badge';
 	import { Switch } from '$lib/components/ui/switch';
 	import { i18n, LOCALES, messages, setLocale, translateError, type Locale } from '$lib/i18n/index.svelte';
-	import { applyTheme, themeState, type ThemeMode } from '$lib/theme.svelte';
+	import { applyAccent, applyTheme, THEME_ACCENTS, themeState, type ThemeAccent, type ThemeMode } from '$lib/theme.svelte';
 	import {
 		player,
 		setAutoCompleteRemaining,
@@ -84,6 +84,15 @@
 		{ mode: 'dark', label: t.settings.themeDark },
 		{ mode: 'system', label: t.settings.themeSystem }
 	]);
+	const accentLabels: Record<ThemeAccent, string> = $derived({
+		neutral: t.settings.accentNeutral,
+		blue: t.settings.accentBlue,
+		green: t.settings.accentGreen,
+		purple: t.settings.accentPurple,
+		orange: t.settings.accentOrange,
+		rose: t.settings.accentRose
+	});
+	const accents = $derived(THEME_ACCENTS.map((accent) => ({ accent, label: accentLabels[accent] })));
 	const currentLocaleLabel = $derived(
 		LOCALES.find((l) => l.code === i18n.locale)?.label ?? i18n.locale
 	);
@@ -494,6 +503,25 @@
 							>
 								{#each themes as item (item.mode)}
 									<ToggleGroup.Item value={item.mode}>{item.label}</ToggleGroup.Item>
+								{/each}
+							</ToggleGroup.Root>
+						</div>
+
+						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+							<span class="text-sm font-medium">{t.settings.accent}</span>
+							<ToggleGroup.Root
+								type="single"
+								variant="outline"
+								size="sm"
+								class="flex-wrap"
+								value={themeState.accent}
+								onValueChange={(value) => {
+									if (value) applyAccent(value as ThemeAccent);
+								}}
+								aria-label={t.settings.accent}
+							>
+								{#each accents as item (item.accent)}
+									<ToggleGroup.Item value={item.accent}>{item.label}</ToggleGroup.Item>
 								{/each}
 							</ToggleGroup.Root>
 						</div>

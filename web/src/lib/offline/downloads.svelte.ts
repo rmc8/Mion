@@ -1,21 +1,22 @@
 import { authStore, type Episode } from '$lib/api/client.svelte';
 import { withBase } from '$lib/api/base';
+import {
+	addOfflineMeta,
+	offlineAudioCacheKey,
+	parseOfflineMeta,
+	removeOfflineMeta,
+	OFFLINE_META_KEY,
+	type OfflineEpisodeMeta
+} from './offline-meta';
+
+export type { OfflineEpisodeMeta };
 
 const AUDIO_CACHE_NAME = 'mion-audio-v1';
-const META_KEY = 'mion-offline-episodes';
-
-export interface OfflineEpisodeMeta {
-	id: number;
-	bytes: number;
-	savedAt: number;
-}
 
 function loadInitialMeta(): Record<number, OfflineEpisodeMeta> {
 	if (typeof window === 'undefined') return {};
 	try {
-		const raw = localStorage.getItem(META_KEY);
-		if (!raw) return {};
-		return JSON.parse(raw) as Record<number, OfflineEpisodeMeta>;
+		return parseOfflineMeta(localStorage.getItem(OFFLINE_META_KEY));
 	} catch {
 		return {};
 	}
@@ -24,7 +25,7 @@ function loadInitialMeta(): Record<number, OfflineEpisodeMeta> {
 function persistMeta(meta: Record<number, OfflineEpisodeMeta>) {
 	if (typeof window === 'undefined') return;
 	try {
-		localStorage.setItem(META_KEY, JSON.stringify(meta));
+		localStorage.setItem(OFFLINE_META_KEY, JSON.stringify(meta));
 	} catch {
 		// ignore quota errors
 	}
@@ -47,7 +48,7 @@ export function isEpisodeOfflineBusy(episodeId: number): boolean {
 }
 
 function cacheKeyFor(episodeId: number): string {
-	return `/__offline_audio__/episode/${episodeId}`;
+	return offlineAudioCacheKey(episodeId);
 }
 
 export function canUseOfflineStorage(): boolean {
@@ -77,14 +78,7 @@ export async function downloadEpisodeOffline(episode: Episode): Promise<boolean>
 		});
 		await cache.put(cacheKeyFor(episode.id), stored);
 
-		offlineStore.items = {
-			...offlineStore.items,
-			[episode.id]: {
-				id: episode.id,
-				bytes: blob.size,
-				savedAt: Date.now()
-			}
-		};
+		offlineStore.items = addOfflineMeta(offlineStore.items, episode.id, blob.size, Date.now());
 		persistMeta(offlineStore.items);
 		return true;
 	} catch {
@@ -100,9 +94,7 @@ export async function removeOfflineEpisode(episodeId: number): Promise<void> {
 	try {
 		const cache = await caches.open(AUDIO_CACHE_NAME);
 		await cache.delete(cacheKeyFor(episodeId));
-		const next = { ...offlineStore.items };
-		delete next[episodeId];
-		offlineStore.items = next;
+		offlineStore.items = removeOfflineMeta(offlineStore.items, episodeId);
 		persistMeta(offlineStore.items);
 	} finally {
 		offlineStore.busyIds[episodeId] = false;

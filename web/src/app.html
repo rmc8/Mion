@@ -19,6 +19,10 @@
 				if (theme === 'dark' || (theme !== 'light' && prefersDark)) {
 					document.documentElement.classList.add('dark');
 				}
+				const accent = localStorage.getItem('mion-accent');
+				if (['blue', 'green', 'purple', 'orange', 'rose'].includes(accent)) {
+					document.documentElement.dataset.accent = accent;
+				}
 			} catch {}
 		</script>
 		%sveltekit.head%
