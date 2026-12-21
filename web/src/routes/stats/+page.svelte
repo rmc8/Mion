@@ -83,7 +83,14 @@
 		if (!stats) return [] as HeatmapCell[][];
 		const year = stats.year_review.year;
 		const map = new Map(stats.daily_activity.map((d) => [d.date, d]));
-		const maxDay = Math.max(...stats.daily_activity.map((d) => d.seconds), 1);
+		// Use the 90th percentile of active days as the scale cap so outliers hit level 4
+		// without flattening the gradient across normal days.
+		const activeSeconds = stats.daily_activity
+			.map((d) => d.seconds)
+			.filter((s) => s > 0)
+			.sort((a, b) => a - b);
+		const p90Index = Math.max(0, Math.floor((activeSeconds.length - 1) * 0.9));
+		const scaleMax = Math.max(activeSeconds[p90Index] ?? 0, 1);
 
 		const start = new Date(Date.UTC(year, 0, 1));
 		// Align grid start to Monday (Mon=0..Sun=6).
@@ -105,7 +112,7 @@
 				const sessions = inYear ? (entry?.sessions ?? 0) : 0;
 				let level: 0 | 1 | 2 | 3 | 4 = 0;
 				if (secs > 0) {
-					const ratio = secs / maxDay;
+					const ratio = secs / scaleMax;
 					if (ratio >= 0.75) level = 4;
 					else if (ratio >= 0.5) level = 3;
 					else if (ratio >= 0.25) level = 2;
