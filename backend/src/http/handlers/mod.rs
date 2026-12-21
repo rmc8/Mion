@@ -5,6 +5,7 @@ pub mod favorites;
 pub mod gpodder;
 pub mod health;
 pub mod invites;
+pub mod mcp;
 pub mod media;
 pub mod opml;
 pub mod playlists;

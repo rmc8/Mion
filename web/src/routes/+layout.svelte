@@ -1,4 +1,9 @@
 <script lang="ts">
+	import '@fontsource-variable/inter';
+	import '@fontsource-variable/noto-sans-jp';
+	import '@fontsource-variable/noto-sans-sc';
+	import '@fontsource-variable/noto-sans-kr';
+	import '@fontsource-variable/jetbrains-mono';
 	import '../app.css';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';

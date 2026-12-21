@@ -343,6 +343,28 @@
 							</span>
 							<Button variant="outline" size="sm" onclick={signOut}>{t.auth.signOut}</Button>
 						</div>
+
+						<div class="flex flex-col gap-3 py-4">
+							<div class="flex flex-wrap items-center justify-between gap-2">
+								<span class="text-sm font-medium">API &amp; MCP</span>
+								<div class="flex items-center gap-3 font-mono text-xs text-muted-foreground">
+									<a href="/api/v1/openapi.json" target="_blank" rel="noreferrer" class="hover:underline">
+										/api/v1/openapi.json
+									</a>
+									<a href="/api/v1/mcp" target="_blank" rel="noreferrer" class="hover:underline">
+										/api/v1/mcp
+									</a>
+								</div>
+							</div>
+							<pre class="overflow-x-auto rounded-md bg-muted/60 p-3 font-mono text-xs text-foreground">{JSON.stringify({
+	mcpServers: {
+		mion: {
+			url: typeof window !== 'undefined' ? `${window.location.origin}/api/v1/mcp` : '/api/v1/mcp',
+			headers: { 'X-API-Key': '<YOUR_API_KEY>' }
+		}
+	}
+}, null, 2)}</pre>
+						</div>
 					</div>
 				</section>
 			{:else if activeSection === 'data' && authStore.token}

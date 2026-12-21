@@ -321,6 +321,13 @@
     }
   },
   "paths": {
+    "/version": {
+      "get": {
+        "summary": "Get backend framework version",
+        "security": [],
+        "responses": { "200": { "description": "Version info" } }
+      }
+    },
     "/openapi.json": {
       "get": {
         "summary": "Return the OpenAPI 3.1 document",
@@ -366,6 +373,18 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } }
           }
         }
+      }
+    },
+    "/auth/password": {
+      "patch": {
+        "summary": "Change current user password",
+        "responses": { "200": { "description": "Password updated" } }
+      }
+    },
+    "/invites": {
+      "post": {
+        "summary": "Create a user invitation token (admin only)",
+        "responses": { "200": { "description": "Invitation created" } }
       }
     },
     "/api-keys": {
@@ -450,6 +469,78 @@
         "responses": { "200": { "description": "Podcast detail" } }
       }
     },
+    "/podcasts/{id}/settings": {
+      "patch": {
+        "summary": "Update per-podcast playback and automation settings",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Updated settings" } }
+      }
+    },
+    "/podcasts/{id}/refresh": {
+      "post": {
+        "summary": "Refresh a podcast RSS feed immediately",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Feed refreshed" } }
+      }
+    },
+    "/podcasts/{podcast_id}/tags": {
+      "post": {
+        "summary": "Attach a tag to a podcast",
+        "parameters": [{ "name": "podcast_id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Tag attached" } }
+      }
+    },
+    "/podcasts/{podcast_id}/tags/{tag_id}": {
+      "delete": {
+        "summary": "Detach a tag from a podcast",
+        "parameters": [
+          { "name": "podcast_id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "tag_id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "Tag detached" } }
+      }
+    },
+    "/podcasts/{id}/favorite": {
+      "post": {
+        "summary": "Favorite a podcast",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Favorited" } }
+      },
+      "delete": {
+        "summary": "Unfavorite a podcast",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Unfavorited" } }
+      }
+    },
+    "/subscriptions/{podcast_id}": {
+      "delete": {
+        "summary": "Unsubscribe from a podcast",
+        "parameters": [{ "name": "podcast_id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Unsubscribed" } }
+      }
+    },
+    "/tags": {
+      "get": {
+        "summary": "List user tags",
+        "responses": {
+          "200": {
+            "description": "Tags",
+            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Tag" } } } }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a user tag",
+        "responses": { "200": { "description": "Created tag" } }
+      }
+    },
+    "/tags/{id}": {
+      "delete": {
+        "summary": "Delete a user tag",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Deleted" } }
+      }
+    },
     "/episodes": {
       "get": {
         "summary": "List and filter episodes",
@@ -491,6 +582,30 @@
         "summary": "Fetch Podcasting 2.0 JSON chapters for an episode",
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
         "responses": { "200": { "description": "Chapters list" } }
+      }
+    },
+    "/episodes/{id}/favorite": {
+      "post": {
+        "summary": "Favorite an episode",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Favorited" } }
+      },
+      "delete": {
+        "summary": "Unfavorite an episode",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Unfavorited" } }
+      }
+    },
+    "/episodes/{id}/download": {
+      "post": {
+        "summary": "Download episode audio to server storage",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Downloaded" } }
+      },
+      "delete": {
+        "summary": "Delete locally stored episode audio",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Deleted" } }
       }
     },
     "/progress": {
@@ -537,6 +652,19 @@
         "responses": { "200": { "description": "Queue cleared" } }
       }
     },
+    "/queue/reorder": {
+      "put": {
+        "summary": "Reorder episodes in the playback queue",
+        "responses": { "200": { "description": "Queue reordered" } }
+      }
+    },
+    "/queue/{episode_id}": {
+      "delete": {
+        "summary": "Remove an episode from the playback queue",
+        "parameters": [{ "name": "episode_id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Removed from queue" } }
+      }
+    },
     "/playlists": {
       "get": {
         "summary": "List playlists",
@@ -554,6 +682,47 @@
       "post": {
         "summary": "Create a playlist",
         "responses": { "200": { "description": "Created playlist" } }
+      }
+    },
+    "/playlists/{id}": {
+      "get": {
+        "summary": "Get playlist details and items",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Playlist detail" } }
+      },
+      "patch": {
+        "summary": "Rename or update playlist description",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Playlist updated" } }
+      },
+      "delete": {
+        "summary": "Delete a playlist",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Playlist deleted" } }
+      }
+    },
+    "/playlists/{id}/items": {
+      "post": {
+        "summary": "Add an episode to a playlist",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Item added" } }
+      }
+    },
+    "/playlists/{id}/items/{episode_id}": {
+      "delete": {
+        "summary": "Remove an episode from a playlist",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "episode_id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "Item removed" } }
+      }
+    },
+    "/playlists/{id}/queue": {
+      "post": {
+        "summary": "Enqueue all episodes in a playlist",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Playlist enqueued" } }
       }
     },
     "/storage/usage": {
@@ -583,6 +752,36 @@
       "post": {
         "summary": "Trigger RSS refresh, auto-download, and cleanup (admin only)",
         "responses": { "200": { "description": "Maintenance run result" } }
+      }
+    },
+    "/mcp": {
+      "get": {
+        "summary": "Get MCP server discovery metadata",
+        "responses": { "200": { "description": "MCP server metadata" } }
+      },
+      "post": {
+        "summary": "Model Context Protocol (MCP) JSON-RPC 2.0 endpoint",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["method"],
+                "properties": {
+                  "jsonrpc": { "type": "string", "const": "2.0" },
+                  "id": { "type": ["string", "integer", "null"] },
+                  "method": { "type": "string" },
+                  "params": { "type": "object" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "JSON-RPC 2.0 response" },
+          "202": { "description": "Notification accepted" }
+        }
       }
     }
   }

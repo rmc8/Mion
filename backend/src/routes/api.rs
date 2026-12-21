@@ -4,8 +4,8 @@ use serde_json::json;
 
 use crate::http::guards::ApiKeyGuard;
 use crate::http::handlers::{
-    api_keys, auth, episodes, favorites, invites, media, opml, playlists, podcasts, progress, queue, search, setup,
-    stats, tags,
+    api_keys, auth, episodes, favorites, invites, mcp, media, opml, playlists, podcasts, progress, queue, search,
+    setup, stats, tags,
 };
 use crate::services::scheduler;
 use crate::support::api_error::ApiError;
@@ -82,6 +82,9 @@ pub fn routes(route: &mut Router) {
         route.get("/opml/export", opml::export);
         route.post("/opml/import", opml::import);
         route.post("/maintenance/run", scheduler::run_now);
+
+        route.get("/mcp", mcp::info);
+        route.post("/mcp", mcp::handle);
     });
 
     route.fallback(async || ApiError::not_found("API endpoint not found."));

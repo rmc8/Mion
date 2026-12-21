@@ -55,6 +55,10 @@ export const i18n = $state<{ locale: Locale }>({
 	locale: detectInitialLocale()
 });
 
+if (typeof document !== 'undefined') {
+	document.documentElement.lang = i18n.locale;
+}
+
 export function setLocale(next: Locale) {
 	i18n.locale = next;
 	if (typeof document !== 'undefined') {
