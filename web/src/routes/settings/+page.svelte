@@ -58,6 +58,7 @@
 	} from '$lib/api/client.svelte';
 	import { formatBytes } from '$lib/utils/format';
 	import { withBase } from '$lib/api/base';
+	import CheckIcon from '@lucide/svelte/icons/check';
 
 	type SectionId = 'general' | 'playback' | 'account' | 'automation' | 'data' | 'about';
 
@@ -131,7 +132,21 @@
 		rose: t.settings.accentRose,
 		custom: t.settings.accentCustom
 	});
-	const accents = $derived(THEME_ACCENTS.map((accent) => ({ accent, label: accentLabels[accent] })));
+	const accentSwatchColors: Record<Exclude<ThemeAccent, 'custom'>, string> = {
+		neutral: '#525252',
+		blue: '#3b82f6',
+		green: '#16a34a',
+		purple: '#9333ea',
+		orange: '#ea580c',
+		rose: '#e11d48'
+	};
+	const accents = $derived(
+		THEME_ACCENTS.map((accent) => ({
+			accent,
+			label: accentLabels[accent],
+			color: accent === 'custom' ? themeState.customColor : accentSwatchColors[accent]
+		}))
+	);
 	const densityLabels: Record<ThemeDensity, string> = $derived({
 		comfortable: t.settings.densityComfortable,
 		compact: t.settings.densityCompact
@@ -768,30 +783,39 @@
 
 						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
 							<span class="text-sm font-medium">{t.settings.accent}</span>
-							<ToggleGroup.Root
-								type="single"
-								variant="outline"
-								size="sm"
-								class="flex-wrap"
-								value={themeState.accent}
-								onValueChange={(value) => {
-									if (value) applyAccent(value as ThemeAccent);
-								}}
-								aria-label={t.settings.accent}
-							>
-								{#each accents as item (item.accent)}
-									<ToggleGroup.Item value={item.accent}>{item.label}</ToggleGroup.Item>
-								{/each}
-							</ToggleGroup.Root>
-							{#if themeState.accent === 'custom'}
-								<Input
-									type="color"
-									class="h-8 w-14 cursor-pointer p-1"
-									value={themeState.customColor}
-									oninput={(event) => applyCustomAccent(event.currentTarget.value)}
-									aria-label={t.settings.accentCustom}
-								/>
-							{/if}
+							<div class="flex flex-wrap items-center gap-2">
+								<div class="flex items-center gap-2" role="group" aria-label={t.settings.accent}>
+									{#each accents as item (item.accent)}
+										<button
+											type="button"
+											class="relative flex size-8 items-center justify-center rounded-full border border-border transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background {themeState.accent ===
+											item.accent
+												? 'ring-2 ring-foreground ring-offset-2 ring-offset-background'
+												: ''}"
+											style={item.accent === 'custom' && themeState.accent !== 'custom'
+												? 'background: conic-gradient(from 0deg, #ef4444, #f59e0b, #22c55e, #3b82f6, #a855f7, #ef4444)'
+												: `background-color: ${item.color}`}
+											aria-label={item.label}
+											title={item.label}
+											aria-pressed={themeState.accent === item.accent}
+											onclick={() => applyAccent(item.accent)}
+										>
+											{#if themeState.accent === item.accent}
+												<CheckIcon class="size-4 text-white drop-shadow" />
+											{/if}
+										</button>
+									{/each}
+								</div>
+								{#if themeState.accent === 'custom'}
+									<Input
+										type="color"
+										class="h-8 w-14 cursor-pointer p-1"
+										value={themeState.customColor}
+										oninput={(event) => applyCustomAccent(event.currentTarget.value)}
+										aria-label={t.settings.accentCustom}
+									/>
+								{/if}
+							</div>
 						</div>
 
 						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
