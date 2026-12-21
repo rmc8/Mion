@@ -10,6 +10,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import { Switch } from '$lib/components/ui/switch';
+	import { Badge } from '$lib/components/ui/badge';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { i18n, messages, translateError } from '$lib/i18n/index.svelte';
 	import {
@@ -58,6 +59,7 @@
 	let searchInput = $state('');
 	let appliedQuery = $state('');
 	let sortOrder = $state<'newest' | 'oldest' | 'longest' | 'shortest' | 'title'>('newest');
+	let statusFilter = $state<'all' | 'unplayed' | 'in_progress' | 'completed'>('all');
 	let favoritesOnly = $state(false);
 	let currentPage = $state(1);
 	let episodesLoading = $state(false);
@@ -99,6 +101,13 @@
 		{ value: 'append', label: t.home.addToQueue }
 	]);
 	const sortLabel = $derived(sortOptions.find((o) => o.value === sortOrder)?.label ?? t.podcasts.sortNewest);
+	const statusOptions = $derived([
+		{ value: 'all', label: t.episode.statusAll },
+		{ value: 'unplayed', label: t.episode.statusUnplayed },
+		{ value: 'in_progress', label: t.episode.statusInProgress },
+		{ value: 'completed', label: t.episode.statusCompleted }
+	]);
+	const statusLabel = $derived(statusOptions.find((o) => o.value === statusFilter)?.label ?? t.episode.statusAll);
 	const autoQueueLabel = $derived(autoQueueOptions.find((o) => o.value === setting.auto_queue_mode)?.label ?? 'OFF');
 
 	async function fetchEpisodes(silent = false) {
@@ -118,10 +127,13 @@
 			if (favoritesOnly) {
 				params.set('favorite', 'true');
 			}
+			if (statusFilter !== 'all') {
+				params.set('status', statusFilter);
+			}
 			const result = await apiRequestWithTotal<Episode[]>(`/api/v1/episodes?${params.toString()}`);
 			episodes = result.data;
 			filteredTotal = result.total;
-			if (!appliedQuery && !favoritesOnly) {
+			if (!appliedQuery && !favoritesOnly && statusFilter === 'all') {
 				showEpisodeCount = result.total;
 			}
 		} catch (err) {
@@ -251,6 +263,34 @@
 			toast(t.episode.offlineSavedToast);
 		} else {
 			toast.error(t.episode.offlineFailedToast);
+		}
+	}
+
+	async function toggleCompleted(episode: Episode) {
+		const nextCompleted = !episode.completed;
+		const now = Date.now();
+		const targetPosition = nextCompleted ? (episode.duration_seconds ?? episode.position_seconds ?? 0) : 0;
+		try {
+			await apiRequest('/api/v1/progress', {
+				method: 'POST',
+				body: JSON.stringify({
+					sent_at: now,
+					client: 'web',
+					updates: [
+						{
+							episode_id: episode.id,
+							position: targetPosition,
+							at: now,
+							listened: 0,
+							duration: episode.duration_seconds ?? null,
+							finished: nextCompleted
+						}
+					]
+				})
+			});
+			await fetchEpisodes(true);
+		} catch (err) {
+			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
 		}
 	}
 
@@ -473,7 +513,7 @@
 						<Button type="submit" variant="outline">{t.podcasts.searchButton}</Button>
 					</form>
 
-					<div class="flex items-center gap-2">
+					<div class="flex flex-wrap items-center gap-2">
 						<Button
 							variant={favoritesOnly ? 'secondary' : 'outline'}
 							onclick={toggleFavoritesFilter}
@@ -482,6 +522,26 @@
 							<HeartIcon data-icon="inline-start" class={favoritesOnly ? 'fill-current' : ''} />
 							{t.podcasts.favorites}
 						</Button>
+						<Select.Root
+							type="single"
+							value={statusFilter}
+							onValueChange={(value) => {
+								statusFilter = value as typeof statusFilter;
+								currentPage = 1;
+								void fetchEpisodes();
+							}}
+						>
+							<Select.Trigger class="w-28" aria-label="Filter status">
+								{statusLabel}
+							</Select.Trigger>
+							<Select.Content>
+								<Select.Group>
+									{#each statusOptions as opt (opt.value)}
+										<Select.Item value={opt.value} label={opt.label} />
+									{/each}
+								</Select.Group>
+							</Select.Content>
+						</Select.Root>
 						<Select.Root
 							type="single"
 							value={sortOrder}
@@ -554,12 +614,30 @@
 											{#if episode.published_at}
 												<span class="tabular-nums">{formatDate(episode.published_at, i18n.locale)}</span>
 											{/if}
-											{#if episode.duration_seconds}
+											{#if episode.completed}
+												<Badge variant="secondary" class="h-4 px-1.5 text-[10px]">
+													{t.episode.statusCompleted}
+												</Badge>
+											{:else if episode.duration_seconds && (episode.position_seconds ?? 0) > 0}
+												<span class="font-mono tabular-nums">
+													{i18n.locale === 'ja'
+														? `${t.episode.remainingPrefix} ${formatDuration(Math.max(0, episode.duration_seconds - (episode.position_seconds ?? 0)))}`
+														: `${formatDuration(Math.max(0, episode.duration_seconds - (episode.position_seconds ?? 0)))} ${t.episode.remainingPrefix}`}
+												</span>
+											{:else if episode.duration_seconds}
 												<span class="font-mono tabular-nums">
 													{formatDuration(episode.duration_seconds)}
 												</span>
 											{/if}
 										</div>
+										{#if !episode.completed && episode.duration_seconds && (episode.position_seconds ?? 0) > 0}
+											<div class="mt-1 h-0.5 w-32 overflow-hidden rounded-full bg-foreground/15">
+												<div
+													class="h-full bg-primary"
+													style="width: {Math.min(100, ((episode.position_seconds ?? 0) / episode.duration_seconds) * 100)}%"
+												></div>
+											</div>
+										{/if}
 									</div>
 								</div>
 
@@ -598,6 +676,10 @@
 												<DropdownMenu.Item onSelect={() => void toggleEpisodeFavorite(episode)}>
 													<HeartIcon class={episode.is_favorited ? 'fill-current' : ''} />
 													{episode.is_favorited ? t.podcasts.unfavorite : t.podcasts.favorite}
+												</DropdownMenu.Item>
+												<DropdownMenu.Item onSelect={() => void toggleCompleted(episode)}>
+													<CheckIcon />
+													{episode.completed ? t.episode.markUnplayed : t.episode.markCompleted}
 												</DropdownMenu.Item>
 												<DropdownMenu.Item onSelect={() => void toggleOffline(episode)}>
 													{#if isEpisodeOffline(episode.id)}

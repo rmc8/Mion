@@ -133,7 +133,15 @@ export const ja: Messages = {
 		offlineSavedToast: '端末に保存しました',
 		offlineRemovedToast: '端末から削除しました',
 		offlineFailedToast: '端末への保存に失敗しました',
-		offlineRequiresHttps: 'オフライン保存には HTTPS または localhost が必要です'
+		offlineRequiresHttps: 'オフライン保存には HTTPS または localhost が必要です',
+		statusAll: 'すべて',
+		statusUnplayed: '未再生',
+		statusInProgress: '途中',
+		statusCompleted: '再生済み',
+		markCompleted: '再生済みにする',
+		markUnplayed: '未再生に戻す',
+		resume: '続きから再生',
+		remainingPrefix: '残り'
 	},
 	queue: {
 		title: '再生キュー',

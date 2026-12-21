@@ -23,6 +23,7 @@
 	import HeartIcon from '@lucide/svelte/icons/heart';
 	import MoreHorizontalIcon from '@lucide/svelte/icons/more-horizontal';
 	import InfoIcon from '@lucide/svelte/icons/info';
+	import CheckIcon from '@lucide/svelte/icons/check';
 
 	const t = $derived(messages());
 
@@ -146,6 +147,36 @@
 				method: next ? 'POST' : 'DELETE'
 			});
 			episodes = episodes.map((e) => (e.id === episode.id ? { ...e, is_favorited: next } : e));
+		} catch {
+			// ignore transient errors
+		}
+	}
+
+	async function toggleCompleted(episode: Episode) {
+		const nextCompleted = !episode.completed;
+		const now = Date.now();
+		const targetPosition = nextCompleted ? (episode.duration_seconds ?? episode.position_seconds ?? 0) : 0;
+		try {
+			await apiRequest('/api/v1/progress', {
+				method: 'POST',
+				body: JSON.stringify({
+					sent_at: now,
+					client: 'web',
+					updates: [
+						{
+							episode_id: episode.id,
+							position: targetPosition,
+							at: now,
+							listened: 0,
+							duration: episode.duration_seconds ?? null,
+							finished: nextCompleted
+						}
+					]
+				})
+			});
+			episodes = episodes.map((e) =>
+				e.id === episode.id ? { ...e, completed: nextCompleted, position_seconds: targetPosition } : e
+			);
 		} catch {
 			// ignore transient errors
 		}
@@ -277,7 +308,17 @@
 										{#if episode.podcast_title}
 											<span class="truncate">{episode.podcast_title}</span>
 										{/if}
-										{#if episode.duration_seconds}
+										{#if episode.completed}
+											<Badge variant="secondary" class="h-4 px-1.5 text-[10px]">
+												{t.episode.statusCompleted}
+											</Badge>
+										{:else if episode.duration_seconds && (episode.position_seconds ?? 0) > 0}
+											<span class="shrink-0 font-mono tabular-nums">
+												{i18n.locale === 'ja'
+													? `${t.episode.remainingPrefix} ${formatDuration(Math.max(0, episode.duration_seconds - (episode.position_seconds ?? 0)))}`
+													: `${formatDuration(Math.max(0, episode.duration_seconds - (episode.position_seconds ?? 0)))} ${t.episode.remainingPrefix}`}
+											</span>
+										{:else if episode.duration_seconds}
 											<span class="shrink-0 font-mono tabular-nums">
 												{formatDuration(episode.duration_seconds)}
 											</span>
@@ -318,6 +359,10 @@
 									</DropdownMenu.Trigger>
 									<DropdownMenu.Content align="end" class="w-44">
 										<DropdownMenu.Group>
+											<DropdownMenu.Item onSelect={() => void toggleCompleted(episode)}>
+												<CheckIcon />
+												{episode.completed ? t.episode.markUnplayed : t.episode.markCompleted}
+											</DropdownMenu.Item>
 											<DropdownMenu.Item onSelect={() => void toggleFavorite(episode)}>
 												<HeartIcon class={episode.is_favorited ? 'fill-current' : ''} />
 												{episode.is_favorited ? t.podcasts.unfavorite : t.podcasts.favorite}

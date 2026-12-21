@@ -131,7 +131,15 @@ export const en = {
 		offlineSavedToast: 'Saved for offline playback',
 		offlineRemovedToast: 'Removed offline copy',
 		offlineFailedToast: 'Could not save episode offline',
-		offlineRequiresHttps: 'Offline storage requires HTTPS or localhost'
+		offlineRequiresHttps: 'Offline storage requires HTTPS or localhost',
+		statusAll: 'All',
+		statusUnplayed: 'Unplayed',
+		statusInProgress: 'In progress',
+		statusCompleted: 'Played',
+		markCompleted: 'Mark as played',
+		markUnplayed: 'Mark as unplayed',
+		resume: 'Resume',
+		remainingPrefix: 'left'
 	},
 	queue: {
 		title: 'Queue',

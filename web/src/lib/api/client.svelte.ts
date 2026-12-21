@@ -69,6 +69,8 @@ export interface Episode {
 	chapters_url?: string | null;
 	chapters_type?: string | null;
 	is_favorited?: boolean;
+	position_seconds?: number;
+	completed?: boolean;
 	published_at: string | null;
 }
 

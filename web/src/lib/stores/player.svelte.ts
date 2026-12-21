@@ -211,9 +211,10 @@ async function fetchChaptersForEpisode(episodeId: number) {
 	}
 }
 
-export function playEpisode(episode: Episode, startAt = 0) {
+export function playEpisode(episode: Episode, startAt?: number) {
+	const resumeAt = startAt ?? (episode.completed ? 0 : (episode.position_seconds ?? 0));
 	player.current = episode;
-	player.position = startAt;
+	player.position = resumeAt;
 	player.duration = episode.duration_seconds ?? 0;
 	player.chapters = [];
 	lastTickMs = Date.now();
@@ -239,8 +240,8 @@ export function playEpisode(episode: Episode, startAt = 0) {
 
 		// Reuse the same <audio> element so iOS Safari keeps playback context across track switches.
 		audioEl.src = localUrl ?? episode.audio_url;
-		if (startAt > 0) {
-			audioEl.currentTime = startAt;
+		if (resumeAt > 0) {
+			audioEl.currentTime = resumeAt;
 		}
 		audioEl.playbackRate = player.speed;
 		audioEl.volume = player.volume;

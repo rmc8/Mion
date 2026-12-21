@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
+	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { i18n, messages, translateError } from '$lib/i18n/index.svelte';
@@ -70,6 +71,35 @@
 				method: 'POST',
 				body: JSON.stringify({ episode_id: episode.id, mode })
 			});
+		} catch (err) {
+			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		}
+	}
+
+	async function toggleCompleted() {
+		if (!episode) return;
+		const nextCompleted = !episode.completed;
+		const now = Date.now();
+		const targetPosition = nextCompleted ? (episode.duration_seconds ?? episode.position_seconds ?? 0) : 0;
+		try {
+			await apiRequest('/api/v1/progress', {
+				method: 'POST',
+				body: JSON.stringify({
+					sent_at: now,
+					client: 'web',
+					updates: [
+						{
+							episode_id: episode.id,
+							position: targetPosition,
+							at: now,
+							listened: 0,
+							duration: episode.duration_seconds ?? null,
+							finished: nextCompleted
+						}
+					]
+				})
+			});
+			episode = { ...episode, completed: nextCompleted, position_seconds: targetPosition };
 		} catch (err) {
 			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
 		}
@@ -200,6 +230,15 @@
 					{#if episode.file_size_bytes}
 						<span class="font-mono tabular-nums">{formatBytes(episode.file_size_bytes)}</span>
 					{/if}
+					{#if episode.completed}
+						<Badge variant="secondary">{t.episode.statusCompleted}</Badge>
+					{:else if episode.duration_seconds && (episode.position_seconds ?? 0) > 0}
+						<span class="font-mono tabular-nums">
+							{i18n.locale === 'ja'
+								? `${t.episode.remainingPrefix} ${formatDuration(Math.max(0, episode.duration_seconds - (episode.position_seconds ?? 0)))}`
+								: `${formatDuration(Math.max(0, episode.duration_seconds - (episode.position_seconds ?? 0)))} ${t.episode.remainingPrefix}`}
+						</span>
+					{/if}
 				</div>
 
 				<div class="flex flex-wrap items-center gap-2 pt-1">
@@ -207,10 +246,21 @@
 						{#if isCurrent && player.playing}
 							<PauseIcon data-icon="inline-start" />
 							{t.common.pause}
+						{:else if !episode.completed && (episode.position_seconds ?? 0) > 0}
+							<PlayIcon data-icon="inline-start" />
+							{t.episode.resume}
 						{:else}
 							<PlayIcon data-icon="inline-start" />
 							{t.common.play}
 						{/if}
+					</Button>
+					<Button
+						size="sm"
+						variant={episode.completed ? 'secondary' : 'outline'}
+						onclick={() => void toggleCompleted()}
+					>
+						<CheckIcon data-icon="inline-start" />
+						{episode.completed ? t.episode.markUnplayed : t.episode.markCompleted}
 					</Button>
 					<Button size="sm" variant="outline" onclick={() => void enqueue('play_next')}>
 						<ListPlusIcon data-icon="inline-start" />

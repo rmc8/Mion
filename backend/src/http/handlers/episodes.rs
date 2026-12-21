@@ -9,7 +9,7 @@ use serde::Deserialize;
 use serde_json::json;
 
 use crate::config::mion::Mion;
-use crate::models::{Episode, FavoriteEpisode, Podcast, Subscription, User};
+use crate::models::{Episode, FavoriteEpisode, PlaybackPosition, Podcast, Subscription, User};
 use crate::services::rss;
 use crate::support::api_error::ApiError;
 use crate::support::ssrf;
@@ -23,6 +23,7 @@ pub struct EpisodeQuery {
     pub q: Option<String>,
     pub sort: Option<String>,
     pub favorite: Option<bool>,
+    pub status: Option<String>,
     pub limit: Option<u64>,
     pub offset: Option<u64>,
 }
@@ -72,6 +73,44 @@ pub async fn index(
         ));
     }
 
+    let status_filter = filters
+        .status
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| matches!(*s, "unplayed" | "in_progress" | "completed"));
+
+    let positions_by_episode: HashMap<u64, PlaybackPosition> = PlaybackPosition::query()
+        .filter(PlaybackPosition::user_id.eq(user.id))
+        .get()
+        .await?
+        .into_iter()
+        .map(|pos| (pos.episode_id, pos))
+        .collect();
+
+    let completed_ids: Vec<u64> = positions_by_episode
+        .values()
+        .filter(|p| p.completed)
+        .map(|p| p.episode_id)
+        .collect();
+    let in_progress_ids: Vec<u64> = positions_by_episode
+        .values()
+        .filter(|p| !p.completed && p.position_seconds > 0)
+        .map(|p| p.episode_id)
+        .collect();
+
+    if status_filter == Some("completed") && completed_ids.is_empty() {
+        return Ok(with_total_header(
+            Json(Vec::<serde_json::Value>::new()).into_response(),
+            0,
+        ));
+    }
+    if status_filter == Some("in_progress") && in_progress_ids.is_empty() {
+        return Ok(with_total_header(
+            Json(Vec::<serde_json::Value>::new()).into_response(),
+            0,
+        ));
+    }
+
     let limit = filters.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT);
     let offset = filters.offset.unwrap_or(0);
     let search = filters
@@ -84,6 +123,18 @@ pub async fn index(
     if only_favorites {
         count_query = count_query.filter(Episode::id.is_in(fav_list.clone()));
     }
+    match status_filter {
+        Some("completed") => {
+            count_query = count_query.filter(Episode::id.is_in(completed_ids.clone()));
+        }
+        Some("in_progress") => {
+            count_query = count_query.filter(Episode::id.is_in(in_progress_ids.clone()));
+        }
+        Some("unplayed") if !completed_ids.is_empty() => {
+            count_query = count_query.filter(Episode::id.is_not_in(completed_ids.clone()));
+        }
+        _ => {}
+    }
     if let Some(term) = search {
         count_query = count_query.filter(Episode::title.contains(term) | Episode::description_plain.contains(term));
     }
@@ -92,6 +143,18 @@ pub async fn index(
     let mut query = Episode::query().filter(Episode::podcast_id.is_in(allowed_ids.clone()));
     if only_favorites {
         query = query.filter(Episode::id.is_in(fav_list));
+    }
+    match status_filter {
+        Some("completed") => {
+            query = query.filter(Episode::id.is_in(completed_ids));
+        }
+        Some("in_progress") => {
+            query = query.filter(Episode::id.is_in(in_progress_ids));
+        }
+        Some("unplayed") if !completed_ids.is_empty() => {
+            query = query.filter(Episode::id.is_not_in(completed_ids));
+        }
+        _ => {}
     }
     if let Some(term) = search {
         query = query.filter(Episode::title.contains(term) | Episode::description_plain.contains(term));
@@ -133,6 +196,9 @@ pub async fn index(
                 .as_deref()
                 .or_else(|| podcast.and_then(|p| p.image_url.as_deref()));
             let is_favorited = favorite_ids.contains(&episode.id);
+            let pos = positions_by_episode.get(&episode.id);
+            let position_seconds = pos.map_or(0, |p| p.position_seconds);
+            let completed = pos.is_some_and(|p| p.completed);
 
             json!({
                 "id": episode.id,
@@ -148,6 +214,8 @@ pub async fn index(
                 "season_number": episode.season_number,
                 "image_url": artwork,
                 "is_favorited": is_favorited,
+                "position_seconds": position_seconds,
+                "completed": completed,
                 "published_at": episode.published_at,
                 "created_at": episode.created_at,
                 "updated_at": episode.updated_at,
@@ -180,6 +248,13 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<u
             .await?
             .is_some();
 
+    let pos = PlaybackPosition::first_where(
+        PlaybackPosition::user_id.eq(user.id) & PlaybackPosition::episode_id.eq(id),
+    )
+    .await?;
+    let position_seconds = pos.as_ref().map_or(0, |p| p.position_seconds);
+    let completed = pos.is_some_and(|p| p.completed);
+
     let podcast = Podcast::find(episode.podcast_id).await?;
     let artwork = episode
         .image_url
@@ -189,6 +264,8 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<u
     let mut value = serde_json::to_value(&episode).unwrap_or_else(|_| json!({}));
     if let Some(obj) = value.as_object_mut() {
         obj.insert("is_favorited".to_string(), json!(is_favorited));
+        obj.insert("position_seconds".to_string(), json!(position_seconds));
+        obj.insert("completed".to_string(), json!(completed));
         obj.insert(
             "podcast_title".to_string(),
             json!(podcast.as_ref().map(|p| p.title.as_str())),
