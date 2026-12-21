@@ -26,7 +26,7 @@ class MionClient:
             headers={
                 "Authorization": f"Bearer {self.api_key}",
                 "Accept": "application/json",
-                "User-Agent": "Mopidy-Mion/0.1.0",
+                "User-Agent": "Mopidy-Mion/0.1.1",
             },
         )
         try:

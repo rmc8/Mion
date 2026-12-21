@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "Mopidy-Mion"
-version = "0.1.0"
+version = "0.1.1"
 description = "Mopidy extension for browsing and streaming podcasts from a Mion server"
 readme = "README.md"
 requires-python = ">=3.10"
