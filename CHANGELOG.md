@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-22
+
+### Added
+
+- Full-screen player: `MarqueeText` component that smoothly scrolls overflowing episode titles and podcast names (with edge fade and `prefers-reduced-motion` support)
+- Full-screen player: `<kbd>` keycap styling for keyboard shortcut hints
+
+### Fixed
+
+- Full-screen player: height-responsive artwork (`dvh`) and `lg:overflow-hidden` to eliminate unwanted outer vertical scrolling
+- Full-screen player: remove duplicate top borders in empty Queue, Show Notes, and Chapters tab states
+- Docker: use `ubuntu:24.04` base image in `docker/Dockerfile.prebuilt` to match glibc 2.39 of GitHub Actions prebuilt binaries
+- Docker: set `SERVER_HOST=0.0.0.0` and `SERVER_PORT=8000` in `Dockerfile` and `Dockerfile.prebuilt` for reverse-proxy deployments
+- Backend: log underlying errors in OIDC discovery and gPodder JSON parsing instead of discarding them; document `#[expect(clippy::needless_pass_by_value)]` reason in `nfo.rs`
+
+### Changed
+
+- Release CI: build `linux/amd64` and `linux/arm64` Docker images natively using prebuilt binary/web artifacts, reducing release time from ~60 min (QEMU) to ~10 min
+- Release CI: download only `binary-*` and `web-bundle` artifacts when creating the GitHub Release
+
 ## [0.1.0] - 2026-12-21
 
 Initial release of Mion, a self-hosted podcast server and web player built with Rust (`laravel-rust`) and SvelteKit.
