@@ -54,6 +54,11 @@
 		stats ? Math.max(...stats.current_week_days.map((d) => d.seconds), 1) : 1
 	);
 	const maxWeekday = $derived(stats ? Math.max(...stats.weekday_seconds, 1) : 1);
+	const maxTopPodcast = $derived(
+		stats && stats.top_podcasts.length > 0
+			? Math.max(...stats.top_podcasts.map((s) => s.seconds), 1)
+			: 1
+	);
 	const monthlySeconds = $derived(stats?.monthly_seconds ?? Array(12).fill(0));
 	const maxMonthly = $derived(Math.max(...monthlySeconds, 1));
 	const hourlySeconds = $derived(stats?.hourly_seconds ?? Array(24).fill(0));
@@ -457,7 +462,10 @@
 								</span>
 							</div>
 							<div class="ml-7 h-1 overflow-hidden rounded-full bg-secondary">
-								<div class="h-full rounded-full bg-primary/70" style:width={`${show.share_pct}%`}></div>
+								<div
+									class="h-full rounded-full bg-primary/70"
+									style:width={`${(show.seconds / maxTopPodcast) * 100}%`}
+								></div>
 							</div>
 						</li>
 					{/each}
