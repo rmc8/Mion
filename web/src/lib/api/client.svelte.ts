@@ -176,6 +176,8 @@ export interface StatsOverview {
 		longest_completed_episode: { episode_id: number; title: string; duration_seconds: number } | null;
 	};
 	daily_activity: { date: string; seconds: number; sessions: number }[];
+	monthly_seconds?: number[];
+	hourly_seconds?: number[];
 	top_podcasts: {
 		podcast_id: number;
 		title: string;

@@ -13,6 +13,44 @@ import {
 } from '$lib/offline/progress-queue';
 
 const PREFS_KEY = 'mion-player-prefs';
+const LAST_PLAYED_KEY = 'mion-last-played';
+
+interface LastPlayedSnapshot {
+	episode: Episode;
+	position: number;
+	duration: number;
+}
+
+function loadLastPlayed(): LastPlayedSnapshot | null {
+	if (typeof window === 'undefined') return null;
+	try {
+		const raw = localStorage.getItem(LAST_PLAYED_KEY);
+		if (!raw) return null;
+		const parsed = JSON.parse(raw) as Partial<LastPlayedSnapshot>;
+		if (!parsed.episode || typeof parsed.episode.id !== 'number') return null;
+		return {
+			episode: parsed.episode,
+			position: typeof parsed.position === 'number' && parsed.position >= 0 ? parsed.position : 0,
+			duration: typeof parsed.duration === 'number' && parsed.duration > 0 ? parsed.duration : (parsed.episode.duration_seconds ?? 0)
+		};
+	} catch {
+		return null;
+	}
+}
+
+function saveLastPlayed() {
+	if (typeof window === 'undefined' || !player.current) return;
+	try {
+		const snapshot: LastPlayedSnapshot = {
+			episode: player.current,
+			position: player.position,
+			duration: player.duration
+		};
+		localStorage.setItem(LAST_PLAYED_KEY, JSON.stringify(snapshot));
+	} catch {
+		// ignore storage errors
+	}
+}
 
 interface PlayerPrefs {
 	speed: number;
@@ -70,6 +108,7 @@ function savePrefs() {
 export type SleepTimerMode = 'off' | 'duration' | 'end_of_episode';
 
 const initialPrefs = loadPrefs();
+const initialLastPlayed = loadLastPlayed();
 
 export const PLAYBACK_SPEEDS = [0.75, 1, 1.2, 1.25, 1.5, 1.75, 2, 2.5, 3];
 
@@ -89,10 +128,10 @@ export const player = $state<{
 	sleepMode: SleepTimerMode;
 	sleepRemainingSeconds: number;
 }>({
-	current: null,
+	current: initialLastPlayed?.episode ?? null,
 	playing: false,
-	position: 0,
-	duration: 0,
+	position: initialLastPlayed?.position ?? 0,
+	duration: initialLastPlayed?.duration ?? 0,
 	speed: initialPrefs.speed,
 	volume: initialPrefs.volume,
 	muted: initialPrefs.muted,
@@ -249,6 +288,7 @@ export function playEpisode(episode: Episode, startAt?: number) {
 		if (player.voiceBoost) {
 			applyVoiceBoostGraph();
 		}
+		saveLastPlayed();
 		try {
 			await audioEl.play();
 		} catch {
@@ -260,11 +300,17 @@ export function playEpisode(episode: Episode, startAt?: number) {
 
 export function togglePlay() {
 	if (!audioEl || !player.current) return;
+	// If restored from localStorage after a hard reload, lazily load audio before playing.
+	if (!audioEl.src) {
+		playEpisode(player.current, player.position);
+		return;
+	}
 	if (audioEl.paused) {
 		lastTickMs = Date.now();
 		void audioEl.play();
 	} else {
 		audioEl.pause();
+		saveLastPlayed();
 		void flushProgress(false);
 	}
 }
@@ -412,6 +458,7 @@ export function handleTimeUpdate() {
 	lastTickMs = now;
 
 	if (now - lastFlushedAt > 15_000) {
+		saveLastPlayed();
 		void flushProgress(false);
 	}
 }

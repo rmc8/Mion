@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, HashMap};
 
-use chrono::{Datelike, NaiveDate, TimeZone, Utc, Weekday};
+use chrono::{Datelike, NaiveDate, TimeZone, Timelike, Utc, Weekday};
 use laravel::prelude::*;
 use serde_json::json;
 
@@ -58,6 +58,7 @@ pub async fn overview(
     let mut speed_saved_seconds: i64 = 0;
     let mut skip_saved_seconds: i64 = 0;
     let mut by_weekday = [0_i64; 7];
+    let mut by_hour = [0_i64; 24];
     let mut by_client: BTreeMap<String, i64> = BTreeMap::new();
     let mut by_day: BTreeMap<NaiveDate, (i64, usize)> = BTreeMap::new();
     let mut by_podcast: HashMap<u64, (i64, usize)> = HashMap::new();
@@ -87,6 +88,10 @@ pub async fn overview(
                 Weekday::Sun => 6,
             };
             by_weekday[weekday_idx] = by_weekday[weekday_idx].saturating_add(event.delta_seconds);
+            let hour_idx = dt.hour() as usize;
+            if hour_idx < 24 {
+                by_hour[hour_idx] = by_hour[hour_idx].saturating_add(event.delta_seconds);
+            }
         }
 
         // Keep audiobooks in totals, but rank only podcasts in show comparisons.
@@ -111,7 +116,7 @@ pub async fn overview(
         .or_else(|| available_years.first().copied())
         .unwrap_or_else(|| today.year());
 
-    let (year_seconds, year_active_days, year_longest_streak, best_month) =
+    let (year_seconds, year_active_days, year_longest_streak, best_month, monthly_seconds) =
         compute_year_metrics(&by_day, selected_year);
 
     let current_week_days: Vec<serde_json::Value> = (0..7)
@@ -230,6 +235,8 @@ pub async fn overview(
             "longest_completed_episode": longest_completed,
         },
         "daily_activity": daily_activity,
+        "monthly_seconds": monthly_seconds,
+        "hourly_seconds": by_hour,
         "top_podcasts": top_podcasts,
         "weekday_seconds": by_weekday,
         "clients": by_client,
@@ -237,7 +244,10 @@ pub async fn overview(
     })))
 }
 
-fn compute_year_metrics(by_day: &BTreeMap<NaiveDate, (i64, usize)>, year: i32) -> (i64, usize, usize, Option<u32>) {
+fn compute_year_metrics(
+    by_day: &BTreeMap<NaiveDate, (i64, usize)>,
+    year: i32,
+) -> (i64, usize, usize, Option<u32>, [i64; 12]) {
     let mut seconds: i64 = 0;
     let mut active_days: usize = 0;
     let mut by_month = [0_i64; 12];
@@ -274,5 +284,5 @@ fn compute_year_metrics(by_day: &BTreeMap<NaiveDate, (i64, usize)>, year: i32) -
         .max_by_key(|(_, secs)| **secs)
         .map(|(idx, _)| u32::try_from(idx + 1).unwrap_or(1));
 
-    (seconds, active_days, longest_streak, best_month)
+    (seconds, active_days, longest_streak, best_month, by_month)
 }
