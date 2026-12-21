@@ -111,6 +111,15 @@
 
 	onMount(() => {
 		document.documentElement.lang = i18n.locale;
+		if (window.location.hash.startsWith('#oidc_token=')) {
+			const token = decodeURIComponent(window.location.hash.slice('#oidc_token='.length));
+			if (token) {
+				setAuthToken(token);
+			}
+			history.replaceState(null, '', window.location.pathname + window.location.search);
+		} else if (window.location.hash.startsWith('#oidc_error=')) {
+			history.replaceState(null, '', window.location.pathname + window.location.search);
+		}
 		if (audioEl) attachAudio(audioEl);
 
 		if ('serviceWorker' in navigator && window.isSecureContext) {

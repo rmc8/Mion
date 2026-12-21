@@ -7,6 +7,7 @@ pub mod health;
 pub mod invites;
 pub mod mcp;
 pub mod media;
+pub mod oidc;
 pub mod opml;
 pub mod playlists;
 pub mod podcast_covers;

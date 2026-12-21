@@ -76,8 +76,23 @@
 	let email = $state('');
 	let password = $state('');
 	let submitting = $state(false);
+	let oidcConfig = $state<{ enabled: boolean; provider_name: string; login_url: string | null }>({
+		enabled: false,
+		provider_name: 'SSO',
+		login_url: null
+	});
 
 	async function loadHome() {
+		void (async () => {
+			try {
+				const res = await fetch('/api/v1/auth/oidc/config');
+				if (res.ok) {
+					oidcConfig = await res.json();
+				}
+			} catch {
+				// ignore when OIDC config is unavailable
+			}
+		})();
 		const versionTask = (async () => {
 			try {
 				const res = await fetch('/api/v1/version');
@@ -243,6 +258,19 @@
 				<Button type="submit" disabled={submitting}>
 					{needsSetup ? t.auth.createAdmin : t.auth.signIn}
 				</Button>
+				{#if !needsSetup && oidcConfig.enabled && oidcConfig.login_url}
+					<div class="relative py-1 text-center">
+						<div class="absolute inset-0 flex items-center">
+							<span class="w-full border-t border-border"></span>
+						</div>
+						<span class="relative bg-background px-2 text-xs text-muted-foreground">
+							{oidcConfig.provider_name}
+						</span>
+					</div>
+					<Button variant="outline" href={oidcConfig.login_url}>
+						{t.auth.signIn} ({oidcConfig.provider_name})
+					</Button>
+				{/if}
 			</form>
 		</section>
 	{:else}
