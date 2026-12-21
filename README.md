@@ -1,34 +1,73 @@
 <p align="center">
-  <img src="./assets/mion.svg" alt="Mion logo" width="96" height="96" />
+  <img src="./assets/mion.svg" alt="Mion logo" width="112" height="112" />
 </p>
 
-# Mion
+<h1 align="center">Mion</h1>
 
-Self-hosted podcast server built with **Laravel for Rust** (`backend/`), **SvelteKit SPA** (`web/`, managed with **pnpm**), and **Docker**.
+<p align="center">
+  Self-hosted podcast server. A Rust backend and SvelteKit SPA served on one port.
+</p>
 
-## Structure
+<p align="center">
+  <a href="https://github.com/rmc8/Mion/actions/workflows/ci.yml">
+    <img src="https://github.com/rmc8/Mion/actions/workflows/ci.yml/badge.svg" alt="CI status" />
+  </a>
+</p>
 
-```text
-Mion/
-├── assets/               # Shared brand assets (mion.svg)
-├── backend/              # Rust backend (Laravel for Rust)
-├── web/                  # SvelteKit SPA frontend (pnpm, adapter-static)
-├── mobile/               # (planned) Mobile app
-├── docker/               # Multi-stage Dockerfile & .dockerignore
-├── docker-compose.yml    # Self-hosting / local compose setup
-└── .env.example
+<p align="center">
+  <a href="./README.ja.md">日本語</a>
+</p>
+
+Mion brings subscriptions, playback, downloads, and sync together in a self-hosted podcast server. The backend is Laravel for Rust (axum) and the frontend is a SvelteKit SPA; the web UI, API, and media streaming all share one origin. Data lives in SQLite by default, so one binary and its volumes are enough to run it.
+
+## Features
+
+- Multi-user accounts with roles, API keys, and OIDC (SSO) login
+- RSS subscriptions with scheduled refresh (ETag / Last-Modified, feed move tracking) and OPML import/export
+- Apple Podcasts directory search and charts
+- Streaming playback with HTTP Range / If-Range / HEAD support, plus local downloads
+- Playback position save and restore, play queue, continuous playback, playlists, favorites, tags
+- Per-show auto-download and auto-cleanup settings
+- Listening stats dashboard (period totals, heatmap, show rankings)
+- Subscription and playback-position sync with AntennaPod / Kasts via the gPodder API v2
+- Installable as a PWA, with offline playback and a multilingual UI (Japanese among them)
+- OpenAPI schema and MCP (HTTP JSON-RPC 2.0) for external agents
+- Webhook notifications (generic JSON, ntfy, Gotify, Telegram Bot)
+- SQLite backup API and admin screen
+
+## Quick start (Docker)
+
+```sh
+cp .env.example .env
+
+# Generate an APP_KEY and set APP_KEY= in .env
+cd backend && cargo run -- key:generate --show && cd ..
+
+docker compose up --build -d
 ```
 
-## Development
+Open `http://localhost:8000` and create the first admin account. Change the published host port with `MION_PORT` in `.env`.
+
+> [!NOTE]
+> Data is stored in the named volumes `mion-db` (SQLite) and `mion-media` (audio files). Removing the container leaves the data in place; back it up separately.
+
+To deploy under a subpath (for example `https://example.com/podcast/`), set `BASE_PATH=/podcast` in `.env` before building.
+
+## Local development
+
+You need Rust (matching `rust-version` in `backend/Cargo.toml`, edition 2024), Node.js 22 or newer, and pnpm.
 
 ### Backend
 
 ```sh
 cd backend
+cp .env.example .env
 cargo run
 ```
 
-### Frontend (Web)
+By default the server listens on `0.0.0.0:8000` and stores SQLite and media under `backend/storage/app`.
+
+### Frontend
 
 ```sh
 cd web
@@ -36,10 +75,118 @@ pnpm install
 pnpm dev
 ```
 
-Dev server proxies `/api` and `/media` to `http://localhost:8000`.
+The dev server proxies `/api` and `/media` to `http://localhost:8000`. The production build goes to `web/build` via `pnpm build`, which the backend serves from `STATIC_DIR`.
 
-### Docker
+## Configuration
+
+The main environment variables are listed below. See `.env.example` for every variable and its default.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `HOST` / `PORT` | `0.0.0.0` / `8000` | Listen address and port |
+| `MION_PORT` | `8000` | Host port published by `docker compose` |
+| `APP_KEY` | none | Session encryption key. Must be generated |
+| `APP_URL` | `http://localhost:8000` | Public URL (used for OIDC redirects and similar) |
+| `DATA_DIR` | `storage/app` | Directory for SQLite and server settings |
+| `MEDIA_DIR` | `storage/app/media` | Directory for downloaded audio |
+| `STATIC_DIR` | `../web/build` | Directory served as the built SPA |
+| `DB_CONNECTION` / `DATABASE_URL` | SQLite (WAL) | Set `pgsql` and a connection string to use PostgreSQL |
+| `POLL_INTERVAL_SECONDS` | `3600` | Scheduler interval (feed refresh, auto-download, cleanup) |
+| `MAX_PARALLEL_DOWNLOADS` | `2` | Number of concurrent downloads |
+| `COOKIE_SECURE` | `false` | Set `true` on HTTPS to add `Secure` to cookies |
+| `ALLOW_PRIVATE_URLS` | `false` | Allow fetching and subscribing to private and loopback URLs |
+| `OIDC_ENABLED` and other `OIDC_*` | disabled | SSO through an external IdP |
+| `BASE_PATH` | empty | Base path for a subpath deployment (frontend build only) |
+
+> [!WARNING]
+> With `ALLOW_PRIVATE_URLS=false` (the default), Mion rejects feeds on private networks and loopback addresses to prevent SSRF. Set it to `true` only if you subscribe to feeds hosted on your LAN.
+
+## Integrations
+
+| Integration | Endpoint / setting |
+| --- | --- |
+| gPodder | Server URL `https://<host>/api/2/`, username is the login email, password is an API key or the account password |
+| REST API | `/api/v1/*`, authenticated with `Authorization: Bearer <API_KEY>` or `X-API-Key` |
+| OpenAPI | `/api/v1/openapi.json` |
+| MCP | `POST /api/v1/mcp` (JSON-RPC 2.0). Tools for subscriptions, search, queue, playlists, and stats |
+| Webhook | Set the URL and events (`new_episode` / `feed_error`) in the admin screen |
+
+Webhooks pick the sender from the URL. ntfy receives plain text, Gotify receives `title` / `message` / `priority`, and Telegram receives `chat_id` and `text` at a Bot API URL with a `chat_id` query parameter. Any other URL receives a generic JSON payload.
+
+## Operations
+
+### Reverse proxy and subpaths
+
+Forward traffic from a reverse proxy to the backend (default `127.0.0.1:8000`). When serving over HTTPS, set `COOKIE_SECURE=true` and `APP_URL=https://<host>`. The backend handles history-routing fallback for the SPA, so the proxy needs no rewrite rules.
+
+Subpath deployments build the frontend with `BASE_PATH=/podcast pnpm build` (Docker: `--build-arg BASE_PATH=/podcast`), and the proxy strips the prefix before forwarding. A trailing slash as in `proxy_pass http://127.0.0.1:8000/;` removes `/podcast/`.
+
+### Backup and restore
 
 ```sh
-docker compose up --build
+# Download via the admin API (does not include unflushed WAL frames)
+curl -H "Authorization: Bearer <API_KEY>" \
+  -o mion-backup.sqlite \
+  https://podcast.example.com/api/v1/system/backup
+
+# For strict consistency, copy from the volume while the service is stopped
+docker compose stop mion
+docker run --rm -v mion-db:/data -v "$PWD":/backup alpine \
+  sh -c 'cp /data/mion.sqlite /backup/mion.sqlite'
+docker compose start mion
+```
+
+If you need an online backup that accounts for WAL, run `sqlite3`'s `.backup` from a host or another container with the `mion-db` volume mounted. Save the media directory separately with `tar` or a volume snapshot.
+
+To restore, stop the service, move `mion.sqlite` (plus `-wal` / `-shm`) aside, and place the backup in its spot. The schema is migrated on startup, so do not move a database from a newer version back to an older binary.
+
+## Database
+
+The default SQLite setup (`journal_mode=wal`, `synchronous=normal`, `busy_timeout=5000`) targets personal and small-team use: hundreds of shows, tens of thousands of episodes, and a few users.
+
+PostgreSQL is available as an option behind the `postgres` Cargo feature. Choose it when you have heavy concurrent writes, run multiple instances behind a load balancer, or want to handle backups and monitoring at the database level.
+
+```sh
+cd backend
+cargo build --release --features postgres
+```
+
+```env
+DB_CONNECTION=pgsql
+DATABASE_URL=postgres://mion:password@postgres:5432/mion
+```
+
+## Tests and CI
+
+```sh
+# backend
+cd backend
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test --all-targets
+cargo check --features postgres
+
+# web
+cd web
+pnpm check
+pnpm test
+pnpm build
+BASE_PATH=/podcast pnpm build
+```
+
+`.github/workflows/ci.yml` runs the same checks and builds the Docker image.
+
+## Repository layout
+
+```text
+Mion/
+├── assets/               # Logo and brand assets
+├── backend/              # Rust backend (Laravel for Rust / axum)
+│   ├── src/              # Handlers, models, services, support
+│   ├── database/         # Migrations
+│   └── tests/            # API integration tests
+├── web/                  # SvelteKit SPA (pnpm, adapter-static)
+├── docker/               # Multi-stage Dockerfile
+├── docker-compose.yml    # Self-hosting compose config
+└── .env.example          # Environment variable defaults
 ```

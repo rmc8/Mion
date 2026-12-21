@@ -17,18 +17,27 @@
 	import { i18n, messages } from '$lib/i18n/index.svelte';
 	import { apiRequest, authStore, type StatsOverview } from '$lib/api/client.svelte';
 	import { formatHumanDuration } from '$lib/utils/format';
+	import { withBase } from '$lib/api/base';
 
 	const t = $derived(messages());
-	const weekdays = $derived(
+	const intlLocale = $derived(
 		i18n.locale === 'ja'
-			? ['月', '火', '水', '木', '金', '土', '日']
-			: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+			? 'ja-JP'
+			: i18n.locale === 'zh-Hans'
+				? 'zh-CN'
+				: i18n.locale === 'zh-Hant'
+					? 'zh-TW'
+					: i18n.locale
 	);
-	const monthLabels = $derived(
-		i18n.locale === 'ja'
-			? ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
-			: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-	);
+	const weekdays = $derived.by(() => {
+		const fmt = new Intl.DateTimeFormat(intlLocale, { weekday: 'short' });
+		// 2024-01-01 is a Monday; day index 0 maps to Monday.
+		return Array.from({ length: 7 }, (_, i) => fmt.format(new Date(2024, 0, 1 + i)));
+	});
+	const monthLabels = $derived.by(() => {
+		const fmt = new Intl.DateTimeFormat(intlLocale, { month: 'short' });
+		return Array.from({ length: 12 }, (_, i) => fmt.format(new Date(2024, i, 1)));
+	});
 
 	let stats = $state<StatsOverview | null>(null);
 	let selectedScope = $state<string>('all');
@@ -403,7 +412,7 @@
 						<li class="flex flex-col gap-1.5 py-3">
 							<div class="flex items-center justify-between gap-3">
 								<a
-									href="/podcasts/{show.podcast_id}"
+									href={withBase(`/podcasts/${show.podcast_id}`)}
 									class="flex min-w-0 items-center gap-3 hover:opacity-85"
 								>
 									<span class="w-4 shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
@@ -495,7 +504,7 @@
 							<Table.Row>
 								<Table.Cell class="max-w-44 truncate">{session.podcast_title}</Table.Cell>
 								<Table.Cell class="max-w-60 truncate text-muted-foreground">
-									<a href="/episodes/{session.episode_id}" class="hover:underline">
+									<a href={withBase(`/episodes/${session.episode_id}`)} class="hover:underline">
 										{session.episode_title}
 									</a>
 								</Table.Cell>
@@ -686,7 +695,7 @@
 							<div class="flex min-w-0 flex-col gap-1 border-t border-border pt-4">
 								<span class="text-xs text-muted-foreground">{t.stats.reviewLongestEpisode}</span>
 								<a
-									href="/episodes/{reviewStats.year_review.longest_completed_episode.episode_id}"
+									href={withBase(`/episodes/${reviewStats.year_review.longest_completed_episode.episode_id}`)}
 									class="line-clamp-2 break-words text-sm font-medium hover:underline"
 									onclick={() => (reviewOpen = false)}
 								>

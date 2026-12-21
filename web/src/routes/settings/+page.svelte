@@ -29,6 +29,7 @@
 		type User
 	} from '$lib/api/client.svelte';
 	import { formatBytes } from '$lib/utils/format';
+	import { withBase } from '$lib/api/base';
 
 	type SectionId = 'general' | 'playback' | 'account' | 'automation' | 'data' | 'about';
 
@@ -87,7 +88,7 @@
 		if (authStore.token) {
 			list.push({ id: 'account', label: t.settings.sectionAccount });
 			if (isAdmin) {
-				list.push({ id: 'automation', label: '自動化・通知' });
+				list.push({ id: 'automation', label: t.settings.sectionAutomation });
 			}
 			list.push({ id: 'data', label: t.settings.sectionStorage });
 		}
@@ -213,7 +214,7 @@
 			setAuthToken(res.plaintext_key, authStore.user);
 			currentPassword = '';
 			newPassword = '';
-			toast('Password updated');
+			toast(t.settings.passwordUpdated);
 			await loadAccountData();
 		} catch (err) {
 			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
@@ -231,7 +232,7 @@
 				body: JSON.stringify({ role: inviteRole, expires_in_hours: 72 })
 			});
 			inviteCode = res.code;
-			toast('Invite code created');
+			toast(t.settings.inviteCreated);
 		} catch (err) {
 			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
 		} finally {
@@ -274,7 +275,7 @@
 				method: 'POST',
 				body: JSON.stringify({ url: serverSettings.webhook_url })
 			});
-			toast('Webhook test succeeded');
+			toast(t.settings.webhookTestSucceeded);
 		} catch (err) {
 			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
 		} finally {
@@ -285,7 +286,7 @@
 	async function downloadBackup() {
 		if (!authStore.token) return;
 		try {
-			const res = await fetch('/api/v1/system/backup', {
+			const res = await fetch(withBase('/api/v1/system/backup'), {
 				headers: { 'X-API-Key': authStore.token }
 			});
 			if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -314,7 +315,7 @@
 		if (!authStore.token) return;
 		opmlBusy = true;
 		try {
-			const res = await fetch('/api/v1/opml/export', {
+			const res = await fetch(withBase('/api/v1/opml/export'), {
 				headers: { 'X-API-Key': authStore.token }
 			});
 			if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -486,7 +487,7 @@
 						</div>
 
 						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
-							<span class="text-sm font-medium">巻き戻し / 早送り（秒）</span>
+							<span class="text-sm font-medium">{t.settings.skipBackForward}</span>
 							<div class="flex items-center gap-2">
 								<Select.Root
 									type="single"
@@ -520,7 +521,7 @@
 						</div>
 
 						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
-							<span class="text-sm font-medium">自動完了とする残り秒数</span>
+							<span class="text-sm font-medium">{t.settings.autoCompleteRemaining}</span>
 							<ToggleGroup.Root
 								type="single"
 								variant="outline"
@@ -539,7 +540,7 @@
 						</div>
 
 						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
-							<span class="text-sm font-medium">既定のスキップ（イントロ / アウトロ秒）</span>
+							<span class="text-sm font-medium">{t.settings.defaultSkipIntroOutro}</span>
 							<div class="flex items-center gap-2">
 								<Input
 									type="number"
@@ -643,18 +644,18 @@
 							{/if}
 
 							<div class="py-4">
-								<p class="mb-2 text-sm font-medium">パスワード変更</p>
+								<p class="mb-2 text-sm font-medium">{t.settings.changePassword}</p>
 								<form class="flex max-w-md flex-col gap-2 sm:flex-row" onsubmit={changePassword}>
 									<Input
 										type="password"
 										bind:value={currentPassword}
-										placeholder="現在のパスワード"
+										placeholder={t.settings.currentPassword}
 										required
 									/>
 									<Input
 										type="password"
 										bind:value={newPassword}
-										placeholder="新しいパスワード"
+										placeholder={t.settings.newPassword}
 										required
 									/>
 									<Button type="submit" variant="outline" disabled={passwordBusy}>
@@ -672,12 +673,12 @@
 
 							<div class="flex flex-col gap-3 py-4">
 								<div class="flex flex-wrap items-center justify-between gap-2">
-									<span class="text-sm font-medium">API &amp; MCP</span>
+									<span class="text-sm font-medium">{t.settings.apiMcp}</span>
 									<div class="flex items-center gap-3 font-mono text-xs text-muted-foreground">
-										<a href="/api/v1/openapi.json" target="_blank" rel="noreferrer" class="hover:underline">
+										<a href={withBase('/api/v1/openapi.json')} target="_blank" rel="noreferrer" class="hover:underline">
 											/api/v1/openapi.json
 										</a>
-										<a href="/api/v1/mcp" target="_blank" rel="noreferrer" class="hover:underline">
+										<a href={withBase('/api/v1/mcp')} target="_blank" rel="noreferrer" class="hover:underline">
 											/api/v1/mcp
 										</a>
 									</div>
@@ -685,7 +686,7 @@
 								<pre class="overflow-x-auto rounded-md bg-muted/60 p-3 font-mono text-xs text-foreground">{JSON.stringify({
 	mcpServers: {
 		mion: {
-			url: typeof window !== 'undefined' ? `${window.location.origin}/api/v1/mcp` : '/api/v1/mcp',
+			url: typeof window !== 'undefined' ? `${window.location.origin}${withBase('/api/v1/mcp')}` : '/api/v1/mcp',
 			headers: { 'X-API-Key': '<YOUR_API_KEY>' }
 		}
 	}
@@ -696,7 +697,7 @@
 
 					{#if isAdmin}
 						<section class="flex flex-col gap-2">
-							<h2 class="text-sm font-medium text-muted-foreground">招待・ユーザー管理</h2>
+							<h2 class="text-sm font-medium text-muted-foreground">{t.settings.invitesUsers}</h2>
 							<div class="divide-y divide-border border-y border-border">
 								<div class="flex flex-col gap-3 py-4">
 									<div class="flex flex-wrap items-center gap-2">
@@ -714,7 +715,7 @@
 											</Select.Content>
 										</Select.Root>
 										<Button variant="outline" disabled={inviteBusy} onclick={() => void createInvite()}>
-											招待コード発行（72h）
+											{t.settings.createInvite}
 										</Button>
 									</div>
 									{#if inviteCode}
@@ -733,7 +734,7 @@
 										</div>
 										<div class="flex items-center gap-2">
 											{#if u.disabled}
-												<Badge variant="secondary">無効</Badge>
+												<Badge variant="secondary">{t.settings.disabled}</Badge>
 											{/if}
 											{#if u.id !== authStore.user?.id}
 												<Button
@@ -741,7 +742,7 @@
 													variant="ghost"
 													onclick={() => void toggleUserDisabled(u)}
 												>
-													{u.disabled ? '有効化' : '無効化'}
+													{u.disabled ? t.settings.enable : t.settings.disable}
 												</Button>
 											{/if}
 										</div>
@@ -753,10 +754,10 @@
 				</div>
 			{:else if activeSection === 'automation' && authStore.token && isAdmin}
 				<section class="flex flex-col gap-2">
-					<h2 class="text-sm font-medium text-muted-foreground">自動化・通知</h2>
+					<h2 class="text-sm font-medium text-muted-foreground">{t.settings.sectionAutomation}</h2>
 					<form class="divide-y divide-border border-y border-border" onsubmit={saveServerSettings}>
 						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
-							<span class="text-sm font-medium">RSS 更新間隔（分）</span>
+							<span class="text-sm font-medium">{t.settings.refreshInterval}</span>
 							<Input
 								type="number"
 								min="15"
@@ -766,7 +767,7 @@
 							/>
 						</div>
 						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
-							<span class="text-sm font-medium">自動削除までの日数（0で無効）</span>
+							<span class="text-sm font-medium">{t.settings.autoCleanupDays}</span>
 							<Input
 								type="number"
 								min="0"
@@ -776,7 +777,7 @@
 							/>
 						</div>
 						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
-							<span class="text-sm font-medium">番組ごとの最大保持件数（0で無制限）</span>
+							<span class="text-sm font-medium">{t.settings.keepLatest}</span>
 							<Input
 								type="number"
 								min="0"
@@ -786,22 +787,22 @@
 							/>
 						</div>
 						<div class="flex items-center justify-between gap-4 py-4">
-							<span class="text-sm font-medium">再生済みファイルを自動削除</span>
+							<span class="text-sm font-medium">{t.settings.deleteAfterPlayed}</span>
 							<Switch bind:checked={serverSettings.delete_after_played} />
 						</div>
 						<div class="flex flex-col gap-2 py-4">
-							<span class="text-sm font-medium">除外キーワード（カンマ区切り）</span>
+							<span class="text-sm font-medium">{t.settings.excludeKeywords}</span>
 							<Input
 								bind:value={serverSettings.exclude_keywords}
 								placeholder="trailer, 予告, 広告"
 							/>
 						</div>
 						<div class="flex items-center justify-between gap-4 py-4">
-							<span class="text-sm font-medium">Webhook 通知を有効化</span>
+							<span class="text-sm font-medium">{t.settings.webhookEnabled}</span>
 							<Switch bind:checked={serverSettings.webhook_enabled} />
 						</div>
 						<div class="flex flex-col gap-2 py-4">
-							<span class="text-sm font-medium">Webhook URL（Discord / Slack / ntfy / Gotify）</span>
+							<span class="text-sm font-medium">{t.settings.webhookUrl}</span>
 							<div class="flex flex-col gap-2 sm:flex-row">
 								<Input
 									bind:value={serverSettings.webhook_url}
@@ -813,7 +814,7 @@
 									disabled={testingWebhook}
 									onclick={() => void testWebhook()}
 								>
-									テスト送信
+									{t.settings.testWebhook}
 								</Button>
 							</div>
 						</div>
@@ -872,30 +873,30 @@
 								{#if systemInfo}
 									<div class="grid grid-cols-2 gap-4 py-4 sm:grid-cols-4">
 										<div>
-											<p class="text-xs text-muted-foreground">Version</p>
+											<p class="text-xs text-muted-foreground">{t.settings.version}</p>
 											<p class="font-mono text-sm tabular-nums">{systemInfo.version}</p>
 										</div>
 										<div>
-											<p class="text-xs text-muted-foreground">DB Size</p>
+											<p class="text-xs text-muted-foreground">{t.settings.dbSize}</p>
 											<p class="font-mono text-sm tabular-nums">{formatBytes(systemInfo.db_bytes)}</p>
 										</div>
 										<div>
-											<p class="text-xs text-muted-foreground">Podcasts / Episodes</p>
+											<p class="text-xs text-muted-foreground">{t.settings.podcastsEpisodes}</p>
 											<p class="font-mono text-sm tabular-nums">
 												{systemInfo.podcast_count} / {systemInfo.episode_count}
 											</p>
 										</div>
 										<div>
-											<p class="text-xs text-muted-foreground">Failed Feeds</p>
+											<p class="text-xs text-muted-foreground">{t.settings.failedFeeds}</p>
 											<p class="font-mono text-sm tabular-nums">{systemInfo.failed_feeds}</p>
 										</div>
 									</div>
 
 									{#if systemInfo.db_available}
 										<div class="flex items-center justify-between gap-4 py-4">
-											<span class="text-sm font-medium">SQLite バックアップ</span>
+											<span class="text-sm font-medium">{t.settings.sqliteBackup}</span>
 											<Button variant="outline" size="sm" onclick={() => void downloadBackup()}>
-												ダウンロード
+												{t.settings.download}
 											</Button>
 										</div>
 									{/if}
@@ -919,7 +920,7 @@
 								{:else}
 									{#each storage.podcasts as item (item.podcast_id)}
 										<div class="flex items-center justify-between py-3 text-sm">
-											<a href="/podcasts/{item.podcast_id}" class="truncate font-medium hover:underline">
+											<a href={withBase(`/podcasts/${item.podcast_id}`)} class="truncate font-medium hover:underline">
 												{item.title}
 											</a>
 											<span class="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">

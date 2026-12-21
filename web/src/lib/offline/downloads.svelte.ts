@@ -1,4 +1,5 @@
 import { authStore, type Episode } from '$lib/api/client.svelte';
+import { withBase } from '$lib/api/base';
 
 const AUDIO_CACHE_NAME = 'mion-audio-v1';
 const META_KEY = 'mion-offline-episodes';
@@ -62,7 +63,7 @@ export async function downloadEpisodeOffline(episode: Episode): Promise<boolean>
 		if (authStore.token) {
 			headers.set('X-API-Key', authStore.token);
 		}
-		const sourceUrl = `/media/episodes/${episode.id}`;
+		const sourceUrl = withBase(`/media/episodes/${episode.id}`);
 		const response = await fetch(sourceUrl, { headers });
 		if (!response.ok) return false;
 

@@ -35,6 +35,7 @@
 	} from '$lib/stores/player.svelte';
 	import SunIcon from '@lucide/svelte/icons/sun';
 	import MoonIcon from '@lucide/svelte/icons/moon';
+	import { withBase } from '$lib/api/base';
 
 	let { children } = $props();
 	let audioEl = $state<HTMLAudioElement>();
@@ -52,7 +53,8 @@
 
 	function isActive(href: string): boolean {
 		const path = page.url.pathname;
-		return href === '/' ? path === '/' : path.startsWith(href);
+		const target = withBase(href);
+		return href === '/' ? path === target || path === `${target}/` : path.startsWith(target);
 	}
 
 	function isTypingTarget(target: EventTarget | null): boolean {
@@ -123,7 +125,7 @@
 		if (audioEl) attachAudio(audioEl);
 
 		if ('serviceWorker' in navigator && window.isSecureContext) {
-			void navigator.serviceWorker.register('/service-worker.js').catch(() => {
+			void navigator.serviceWorker.register(withBase('/service-worker.js')).catch(() => {
 				// ignore registration failure on unsupported/dev origins
 			});
 		}
@@ -173,8 +175,8 @@
 <div class="flex min-h-screen flex-col">
 	<header class="sticky top-0 z-10 bg-background/95 backdrop-blur">
 		<div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-			<a class="inline-flex shrink-0 items-center gap-2 font-semibold tracking-tight" href="/">
-				<img class="brand-logo size-6" src="/mion.svg" alt="" width="24" height="24" />
+			<a class="inline-flex shrink-0 items-center gap-2 font-semibold tracking-tight" href={withBase('/')}>
+				<img class="brand-logo size-6" src={withBase('/mion.svg')} alt="" width="24" height="24" />
 				<span>Mion</span>
 			</a>
 
@@ -185,7 +187,7 @@
 							class="whitespace-nowrap transition-colors {isActive(item.href)
 								? 'font-medium text-foreground'
 								: 'text-muted-foreground hover:text-foreground'}"
-							href={item.href}
+							href={withBase(item.href)}
 						>
 							{item.label}
 						</a>

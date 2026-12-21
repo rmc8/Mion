@@ -13,7 +13,9 @@ use crate::http::handlers::{
     queue::{self, AddToQueueRequest},
     stats::{self, StatsQuery},
 };
-use crate::models::{Episode, FavoriteEpisode, FavoritePodcast, PlaybackPosition, Podcast, Subscription, User};
+use crate::models::{
+    Episode, FavoriteEpisode, FavoritePodcast, PlaybackPosition, Playlist, PlaylistItem, Podcast, Subscription, User,
+};
 
 const PROTOCOL_VERSION: &str = "2024-11-05";
 const SERVER_NAME: &str = "mion";
@@ -206,6 +208,60 @@ fn tool_definitions() -> Value {
                     "rss_url": { "type": "string", "format": "uri" }
                 }
             }
+        },
+        {
+            "name": "unsubscribe_podcast",
+            "description": "Unsubscribe from a podcast.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["podcast_id"],
+                "properties": {
+                    "podcast_id": { "type": "integer" }
+                }
+            }
+        },
+        {
+            "name": "refresh_podcast",
+            "description": "Refresh a subscribed podcast feed to fetch new episodes.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["podcast_id"],
+                "properties": {
+                    "podcast_id": { "type": "integer" }
+                }
+            }
+        },
+        {
+            "name": "remove_from_queue",
+            "description": "Remove an episode from the playback queue.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["episode_id"],
+                "properties": {
+                    "episode_id": { "type": "integer" }
+                }
+            }
+        },
+        {
+            "name": "clear_queue",
+            "description": "Remove all episodes from the playback queue.",
+            "inputSchema": { "type": "object", "properties": {} }
+        },
+        {
+            "name": "list_playlists",
+            "description": "List the user's playlists.",
+            "inputSchema": { "type": "object", "properties": {} }
+        },
+        {
+            "name": "get_playlist",
+            "description": "Get a playlist and its ordered episodes.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["playlist_id"],
+                "properties": {
+                    "playlist_id": { "type": "integer" }
+                }
+            }
         }
     ])
 }
@@ -229,6 +285,39 @@ async fn call_tool(user: User, mion: Section<Mion>, name: &str, args: &Value) ->
             Ok(tool_text(&payload, false))
         }
         "subscribe_podcast" => tool_subscribe_podcast(user, mion, args).await,
+        "unsubscribe_podcast" => {
+            let podcast_id = args
+                .get("podcast_id")
+                .and_then(Value::as_u64)
+                .ok_or_else(|| "Missing required integer parameter: podcast_id".to_string())?;
+            let _ = podcasts::unsubscribe(Authenticated(user), Params(podcast_id))
+                .await
+                .map_err(|e| e.to_string())?;
+            Ok(tool_text(
+                &json!({ "unsubscribed": true, "podcast_id": podcast_id }),
+                false,
+            ))
+        }
+        "refresh_podcast" => {
+            let podcast_id = args
+                .get("podcast_id")
+                .and_then(Value::as_u64)
+                .ok_or_else(|| "Missing required integer parameter: podcast_id".to_string())?;
+            let _ = podcasts::refresh(Authenticated(user), mion, Params(podcast_id))
+                .await
+                .map_err(|e| e.to_string())?;
+            Ok(tool_text(
+                &json!({ "refreshed": true, "podcast_id": podcast_id }),
+                false,
+            ))
+        }
+        "remove_from_queue" => tool_remove_from_queue(user, args).await,
+        "clear_queue" => {
+            let _ = queue::clear(Authenticated(user)).await.map_err(|e| e.to_string())?;
+            Ok(tool_text(&json!({ "cleared": true }), false))
+        }
+        "list_playlists" => tool_list_playlists(&user).await,
+        "get_playlist" => tool_get_playlist(&user, args).await,
         other => Err(format!("Unknown tool: {other}")),
     }
 }
@@ -484,6 +573,91 @@ async fn tool_toggle_favorite(user: User, args: &Value) -> Result<Value, String>
 
     Ok(tool_text(
         &json!({ "target": target, "id": target_id, "favorited": fav }),
+        false,
+    ))
+}
+
+async fn tool_remove_from_queue(user: User, args: &Value) -> Result<Value, String> {
+    let episode_id = args
+        .get("episode_id")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| "Missing required integer parameter: episode_id".to_string())?;
+    let _ = queue::destroy(Authenticated(user.clone()), Params(episode_id))
+        .await
+        .map_err(|e| e.to_string())?;
+    let Json(payload) = queue::index(Authenticated(user)).await.map_err(|e| e.to_string())?;
+    Ok(tool_text(&payload, false))
+}
+
+async fn tool_list_playlists(user: &User) -> Result<Value, String> {
+    let playlists = Playlist::query()
+        .filter(Playlist::user_id.eq(user.id))
+        .order_by(Playlist::created_at.desc())
+        .get()
+        .await
+        .map_err(|e| e.to_string())?;
+    let rows: Vec<Value> = playlists
+        .into_iter()
+        .map(|p| {
+            json!({
+                "id": p.id,
+                "name": p.name,
+                "description": p.description,
+            })
+        })
+        .collect();
+    Ok(tool_text(&json!(rows), false))
+}
+
+async fn tool_get_playlist(user: &User, args: &Value) -> Result<Value, String> {
+    let playlist_id = args
+        .get("playlist_id")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| "Missing required integer parameter: playlist_id".to_string())?;
+    let Some(playlist) = Playlist::first_where(Playlist::id.eq(playlist_id) & Playlist::user_id.eq(user.id))
+        .await
+        .map_err(|e| e.to_string())?
+    else {
+        return Err("Playlist not found".to_string());
+    };
+    let items = PlaylistItem::query()
+        .filter(PlaylistItem::playlist_id.eq(playlist.id))
+        .order_by(PlaylistItem::position.asc())
+        .get()
+        .await
+        .map_err(|e| e.to_string())?;
+    let episode_ids: Vec<u64> = items.iter().map(|i| i.episode_id).collect();
+    let episodes: HashMap<u64, (String, Option<i64>)> = if episode_ids.is_empty() {
+        HashMap::new()
+    } else {
+        Episode::query()
+            .filter(Episode::id.is_in(episode_ids))
+            .get()
+            .await
+            .map_err(|e| e.to_string())?
+            .into_iter()
+            .map(|e| (e.id, (e.title, e.duration_seconds)))
+            .collect()
+    };
+
+    Ok(tool_text(
+        &json!({
+            "id": playlist.id,
+            "name": playlist.name,
+            "description": playlist.description,
+            "items": items
+                .into_iter()
+                .map(|item| {
+                    let ep = episodes.get(&item.episode_id);
+                    json!({
+                        "episode_id": item.episode_id,
+                        "position": item.position,
+                        "title": ep.map(|(t, _)| t.as_str()),
+                        "duration_seconds": ep.and_then(|(_, d)| *d),
+                    })
+                })
+                .collect::<Vec<_>>(),
+        }),
         false,
     ))
 }

@@ -31,6 +31,7 @@
 		removeOfflineEpisode
 	} from '$lib/offline/downloads.svelte';
 	import { formatDate, formatDuration } from '$lib/utils/format';
+	import { withBase } from '$lib/api/base';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import ListPlusIcon from '@lucide/svelte/icons/list-plus';
 	import DownloadIcon from '@lucide/svelte/icons/download';
@@ -317,12 +318,12 @@
 							void apiRequest('/api/v1/podcasts', {
 								method: 'POST',
 								body: JSON.stringify({ rss_url: target.rss_url })
-							}).then(() => goto(`/podcasts/${target.id}`));
+							}).then(() => goto(withBase(`/podcasts/${target.id}`)));
 						}
 					}
 				});
 			}
-			await goto('/podcasts');
+			await goto(withBase('/podcasts'));
 		} catch (err) {
 			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
 		}
@@ -380,7 +381,7 @@
 
 <div class="flex flex-col gap-6">
 	<a
-		href="/podcasts"
+		href={withBase('/podcasts')}
 		class="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
 	>
 		<ArrowLeftIcon class="size-4" />
@@ -594,7 +595,7 @@
 									></span>
 									<div class="flex min-w-0 flex-col gap-0.5">
 										<div class="flex min-w-0 items-center gap-1.5">
-											<a href="/episodes/{episode.id}" class="truncate text-sm font-medium hover:underline">
+											<a href={withBase(`/episodes/${episode.id}`)} class="truncate text-sm font-medium hover:underline">
 												{episode.title}
 											</a>
 											{#if episode.is_favorited}
@@ -696,7 +697,7 @@
 												</DropdownMenu.Item>
 												<DropdownMenu.Item>
 													{#snippet child({ props })}
-														<a {...props} href="/episodes/{episode.id}">
+														<a {...props} href={withBase(`/episodes/${episode.id}`)}>
 															<InfoIcon />
 															{t.episode.viewDetails}
 														</a>

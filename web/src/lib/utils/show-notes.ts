@@ -22,6 +22,16 @@ function parseTimestamp(value: string): number | null {
 	return null;
 }
 
+function pushText(segments: ShowNoteSegment[], value: string) {
+	if (!value) return;
+	const last = segments[segments.length - 1];
+	if (last?.kind === 'text') {
+		last.value += value;
+	} else {
+		segments.push({ kind: 'text', value });
+	}
+}
+
 export function tokenizeShowNotes(text: string): ShowNoteSegment[] {
 	const segments: ShowNoteSegment[] = [];
 	let cursor = 0;
@@ -29,7 +39,7 @@ export function tokenizeShowNotes(text: string): ShowNoteSegment[] {
 	for (const match of text.matchAll(TOKEN_PATTERN)) {
 		const index = match.index ?? 0;
 		if (index > cursor) {
-			segments.push({ kind: 'text', value: text.slice(cursor, index) });
+			pushText(segments, text.slice(cursor, index));
 		}
 
 		const url = match[1];
@@ -39,14 +49,14 @@ export function tokenizeShowNotes(text: string): ShowNoteSegment[] {
 			const trimmed = url.replace(/[.,;:!?]+$/, '');
 			segments.push({ kind: 'url', value: trimmed });
 			if (trimmed.length < url.length) {
-				segments.push({ kind: 'text', value: url.slice(trimmed.length) });
+				pushText(segments, url.slice(trimmed.length));
 			}
 		} else if (timestamp) {
 			const seconds = parseTimestamp(timestamp);
 			if (seconds !== null) {
 				segments.push({ kind: 'timestamp', value: timestamp, seconds });
 			} else {
-				segments.push({ kind: 'text', value: timestamp });
+				pushText(segments, timestamp);
 			}
 		}
 
@@ -54,7 +64,7 @@ export function tokenizeShowNotes(text: string): ShowNoteSegment[] {
 	}
 
 	if (cursor < text.length) {
-		segments.push({ kind: 'text', value: text.slice(cursor) });
+		pushText(segments, text.slice(cursor));
 	}
 
 	return segments;

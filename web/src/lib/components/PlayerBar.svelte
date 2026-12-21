@@ -35,6 +35,7 @@
 	} from '$lib/stores/player.svelte';
 	import { extractArtworkTint } from '$lib/utils/artwork-color';
 	import { formatDuration } from '$lib/utils/format';
+	import { withBase } from '$lib/api/base';
 	import { tokenizeShowNotes } from '$lib/utils/show-notes';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import PauseIcon from '@lucide/svelte/icons/pause';
@@ -490,7 +491,7 @@
 
 						<div class="flex w-full max-w-md flex-col items-center gap-1.5 text-center">
 							<a
-								href="/episodes/{player.current.id}"
+								href={withBase(`/episodes/${player.current.id}`)}
 								onclick={() => (sheetOpen = false)}
 								class="text-balance text-xl leading-snug font-semibold tracking-tight hover:underline sm:text-2xl"
 							>
@@ -498,7 +499,7 @@
 							</a>
 							{#if player.current.podcast_title}
 								<a
-									href="/podcasts/{player.current.podcast_id}"
+									href={withBase(`/podcasts/${player.current.podcast_id}`)}
 									onclick={() => (sheetOpen = false)}
 									class="text-sm text-muted-foreground hover:text-foreground"
 								>

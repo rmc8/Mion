@@ -1,3 +1,5 @@
+import { withBase } from './base';
+
 const TOKEN_STORAGE_KEY = 'mion-api-key';
 
 export interface User {
@@ -252,7 +254,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
 		headers.set('X-API-Key', authStore.token);
 	}
 
-	const res = await fetch(path, { ...init, headers });
+	const res = await fetch(withBase(path), { ...init, headers });
 	if (!res.ok) {
 		let code = res.status === 401 ? 'UNAUTHORIZED' : 'NETWORK_ERROR';
 		let message = `HTTP ${res.status}`;
@@ -284,7 +286,7 @@ export async function apiRequestWithTotal<T>(
 		headers.set('X-API-Key', authStore.token);
 	}
 
-	const res = await fetch(path, { ...init, headers });
+	const res = await fetch(withBase(path), { ...init, headers });
 	if (!res.ok) {
 		let code = res.status === 401 ? 'UNAUTHORIZED' : 'NETWORK_ERROR';
 		let message = `HTTP ${res.status}`;

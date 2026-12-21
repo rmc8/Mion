@@ -4,6 +4,7 @@
 /// <reference lib="webworker" />
 
 import { build, files, version } from '$service-worker';
+import { withBase } from './lib/api/base';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
 const SHELL_CACHE = `mion-shell-${version}`;
@@ -41,7 +42,7 @@ sw.addEventListener('fetch', (event) => {
 	if (url.origin !== sw.location.origin) return;
 
 	// Never cache API calls or streaming audio inside the shell cache.
-	if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/media/')) {
+	if (url.pathname.startsWith(withBase('/api/')) || url.pathname.startsWith(withBase('/media/'))) {
 		return;
 	}
 
@@ -49,7 +50,7 @@ sw.addEventListener('fetch', (event) => {
 		event.respondWith(
 			fetch(request).catch(async () => {
 				const cache = await caches.open(SHELL_CACHE);
-				return (await cache.match('/')) ?? Response.error();
+				return (await cache.match(withBase('/'))) ?? Response.error();
 			})
 		);
 		return;

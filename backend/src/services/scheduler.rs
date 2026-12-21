@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use chrono::{Duration as ChronoDuration, Utc};
 use laravel::config::Section;
@@ -87,38 +87,58 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
         .filter(PodcastSetting::auto_download.eq(true))
         .get()
         .await?;
-    let auto_dl_podcast_ids: Vec<u64> = auto_dl_settings
-        .iter()
-        .map(|s| s.podcast_id)
-        .collect::<HashSet<_>>()
-        .into_iter()
-        .collect();
-
-    for podcast_id in auto_dl_podcast_ids {
-        let keep_limit = auto_dl_settings
-            .iter()
-            .filter(|s| s.podcast_id == podcast_id)
-            .filter_map(|s| s.keep_latest)
+    let mut keep_limit_by_podcast: HashMap<u64, usize> = HashMap::new();
+    for setting in &auto_dl_settings {
+        let limit = setting
+            .keep_latest
             .filter(|&v| v > 0)
-            .max()
             .and_then(|v| u64::try_from(v).ok())
             .unwrap_or(MAX_AUTO_DOWNLOAD_PER_SHOW)
             .min(MAX_AUTO_DOWNLOAD_PER_SHOW);
+        let limit = usize::try_from(limit).unwrap_or(0);
+        let entry = keep_limit_by_podcast.entry(setting.podcast_id).or_insert(0);
+        *entry = (*entry).max(limit);
+    }
 
-        let latest = Episode::query()
-            .filter(Episode::podcast_id.eq(podcast_id))
+    if !keep_limit_by_podcast.is_empty() {
+        let podcast_ids: Vec<u64> = keep_limit_by_podcast.keys().copied().collect();
+        // Load candidate episodes for every auto-download show in a single query, then keep the
+        // newest `limit` per podcast in memory.
+        let episodes = Episode::query()
+            .filter(Episode::podcast_id.is_in(podcast_ids))
+            .order_by(Episode::podcast_id.asc())
             .order_by(Episode::published_at.desc())
             .order_by(Episode::id.desc())
-            .limit(keep_limit)
             .get()
             .await?;
 
-        let show_dir = media_dir.join(podcast_id.to_string());
-        for episode in latest {
-            let exists = EpisodeFile::first_where(EpisodeFile::episode_id.eq(episode.id))
+        let mut candidates: Vec<Episode> = Vec::new();
+        let mut seen_per_podcast: HashMap<u64, usize> = HashMap::new();
+        for episode in episodes {
+            let limit = keep_limit_by_podcast.get(&episode.podcast_id).copied().unwrap_or(0);
+            let count = seen_per_podcast.entry(episode.podcast_id).or_insert(0);
+            if *count >= limit {
+                continue;
+            }
+            *count += 1;
+            candidates.push(episode);
+        }
+
+        let candidate_ids: Vec<u64> = candidates.iter().map(|e| e.id).collect();
+        let existing_episode_ids: HashSet<u64> = if candidate_ids.is_empty() {
+            HashSet::new()
+        } else {
+            EpisodeFile::query()
+                .filter(EpisodeFile::episode_id.is_in(candidate_ids))
+                .get()
                 .await?
-                .is_some();
-            if exists {
+                .into_iter()
+                .map(|f| f.episode_id)
+                .collect()
+        };
+
+        for episode in candidates {
+            if existing_episode_ids.contains(&episode.id) {
                 continue;
             }
             if !exclude_keywords.is_empty() {
@@ -128,6 +148,8 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
                 }
             }
 
+            let podcast_id = episode.podcast_id;
+            let show_dir = media_dir.join(podcast_id.to_string());
             let ext = extension_from_media_type_or_url(episode.media_type.as_deref(), &episode.audio_url);
             let filename = format!("{}.{ext}", sanitize_filename_component(&episode.id.to_string()));
             match downloader::download_audio_file(
@@ -167,34 +189,45 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
         .await?;
     let now_secs = Utc::now().timestamp();
 
-    for setting in cleanup_settings {
-        let Some(days) = setting.auto_cleanup_days.filter(|&d| d > 0) else {
-            continue;
-        };
-        let cutoff_secs = now_secs - ChronoDuration::days(days).num_seconds();
-
-        let episodes = Episode::query()
-            .filter(Episode::podcast_id.eq(setting.podcast_id))
-            .get()
-            .await?;
-        let ep_ids: Vec<u64> = episodes.into_iter().map(|e| e.id).collect();
-        if ep_ids.is_empty() {
-            continue;
+    let mut cutoff_by_podcast: HashMap<u64, i64> = HashMap::new();
+    for setting in &cleanup_settings {
+        if let Some(days) = setting.auto_cleanup_days.filter(|&d| d > 0) {
+            let cutoff = now_secs - ChronoDuration::days(days).num_seconds();
+            cutoff_by_podcast
+                .entry(setting.podcast_id)
+                .and_modify(|existing| *existing = (*existing).min(cutoff))
+                .or_insert(cutoff);
         }
+    }
 
-        let files = EpisodeFile::query()
-            .filter(EpisodeFile::episode_id.is_in(ep_ids))
+    if !cutoff_by_podcast.is_empty() {
+        let podcast_ids: Vec<u64> = cutoff_by_podcast.keys().copied().collect();
+        let episodes = Episode::query()
+            .filter(Episode::podcast_id.is_in(podcast_ids))
             .get()
             .await?;
-
-        for file in files {
-            if file.created_at.as_second() > cutoff_secs {
-                continue;
+        let cutoff_by_episode: HashMap<u64, i64> = episodes
+            .into_iter()
+            .filter_map(|e| cutoff_by_podcast.get(&e.podcast_id).map(|c| (e.id, *c)))
+            .collect();
+        if !cutoff_by_episode.is_empty() {
+            let ep_ids: Vec<u64> = cutoff_by_episode.keys().copied().collect();
+            let files = EpisodeFile::query()
+                .filter(EpisodeFile::episode_id.is_in(ep_ids))
+                .get()
+                .await?;
+            for file in files {
+                let Some(&cutoff_secs) = cutoff_by_episode.get(&file.episode_id) else {
+                    continue;
+                };
+                if file.created_at.as_second() > cutoff_secs {
+                    continue;
+                }
+                let abs_path = media_dir.join(&file.local_path);
+                let _ = fs::remove_file(&abs_path).await;
+                let _ = file.delete().await;
+                report.cleaned_up += 1;
             }
-            let abs_path = media_dir.join(&file.local_path);
-            let _ = fs::remove_file(&abs_path).await;
-            let _ = file.delete().await;
-            report.cleaned_up += 1;
         }
     }
 
@@ -241,12 +274,29 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
             .order_by(EpisodeFile::id.desc())
             .get()
             .await?;
-        let mut counts_by_podcast: std::collections::HashMap<u64, usize> = std::collections::HashMap::new();
+        let episode_ids: Vec<u64> = all_files
+            .iter()
+            .map(|f| f.episode_id)
+            .collect::<HashSet<_>>()
+            .into_iter()
+            .collect();
+        let podcast_by_episode: HashMap<u64, u64> = if episode_ids.is_empty() {
+            HashMap::new()
+        } else {
+            Episode::query()
+                .filter(Episode::id.is_in(episode_ids))
+                .get()
+                .await?
+                .into_iter()
+                .map(|e| (e.id, e.podcast_id))
+                .collect()
+        };
+        let mut counts_by_podcast: HashMap<u64, usize> = HashMap::new();
         for file in all_files {
-            let Some(ep) = Episode::find(file.episode_id).await? else {
+            let Some(&podcast_id) = podcast_by_episode.get(&file.episode_id) else {
                 continue;
             };
-            let count = counts_by_podcast.entry(ep.podcast_id).or_insert(0);
+            let count = counts_by_podcast.entry(podcast_id).or_insert(0);
             *count += 1;
             if *count > keep {
                 let abs_path = media_dir.join(&file.local_path);

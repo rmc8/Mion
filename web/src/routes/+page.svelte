@@ -18,6 +18,7 @@
 	} from '$lib/api/client.svelte';
 	import { player, playEpisode } from '$lib/stores/player.svelte';
 	import { formatDuration } from '$lib/utils/format';
+	import { withBase } from '$lib/api/base';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import ListPlusIcon from '@lucide/svelte/icons/list-plus';
 	import HeartIcon from '@lucide/svelte/icons/heart';
@@ -90,7 +91,7 @@
 	async function loadHome() {
 		void (async () => {
 			try {
-				const res = await fetch('/api/v1/auth/oidc/config');
+				const res = await fetch(withBase('/api/v1/auth/oidc/config'));
 				if (res.ok) {
 					oidcConfig = await res.json();
 				}
@@ -100,7 +101,7 @@
 		})();
 		const versionTask = (async () => {
 			try {
-				const res = await fetch('/api/v1/version');
+				const res = await fetch(withBase('/api/v1/version'));
 				if (!res.ok) throw new Error(`HTTP ${res.status}`);
 				const data = await res.json();
 				apiVersion = data.laravel ?? 'ok';
@@ -352,7 +353,7 @@
 						<li class="flex items-center justify-between gap-4 py-3 transition-colors hover:bg-muted/40">
 							<div class="flex min-w-0 items-center gap-3">
 								{#if episode.image_url}
-									<a href="/episodes/{episode.id}" class="shrink-0 hover:opacity-85">
+									<a href={withBase(`/episodes/${episode.id}`)} class="shrink-0 hover:opacity-85">
 										<img
 											src={episode.image_url}
 											alt=""
@@ -361,7 +362,7 @@
 										/>
 									</a>
 								{:else}
-									<a href="/episodes/{episode.id}" class="size-12 shrink-0 rounded-md bg-secondary hover:opacity-85" aria-label={episode.title}></a>
+									<a href={withBase(`/episodes/${episode.id}`)} class="size-12 shrink-0 rounded-md bg-secondary hover:opacity-85" aria-label={episode.title}></a>
 								{/if}
 
 								<div class="flex min-w-0 flex-col gap-0.5">
@@ -369,7 +370,7 @@
 										{#if player.current?.id === episode.id}
 											<span class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
 										{/if}
-										<a href="/episodes/{episode.id}" class="truncate text-sm font-medium hover:underline">
+										<a href={withBase(`/episodes/${episode.id}`)} class="truncate text-sm font-medium hover:underline">
 											{episode.title}
 										</a>
 										{#if episode.is_favorited}
@@ -444,7 +445,7 @@
 											</DropdownMenu.Item>
 											<DropdownMenu.Item>
 												{#snippet child({ props })}
-													<a {...props} href="/episodes/{episode.id}">
+													<a {...props} href={withBase(`/episodes/${episode.id}`)}>
 														<InfoIcon />
 														{t.episode.viewDetails}
 													</a>

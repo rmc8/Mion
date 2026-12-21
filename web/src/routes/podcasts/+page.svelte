@@ -7,6 +7,7 @@
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { messages, translateError } from '$lib/i18n/index.svelte';
 	import { ApiClientError, apiRequest, authStore, type Podcast, type Tag } from '$lib/api/client.svelte';
+	import { withBase } from '$lib/api/base';
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
 	import LayoutGridIcon from '@lucide/svelte/icons/layout-grid';
 	import ListIcon from '@lucide/svelte/icons/list';
@@ -255,7 +256,7 @@
 			{#each filteredPodcasts as podcast (podcast.id)}
 				<li class="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between">
 					<div class="flex min-w-0 items-center gap-3">
-						<a href="/podcasts/{podcast.id}" class="flex min-w-0 items-center gap-3 hover:opacity-85">
+						<a href={withBase(`/podcasts/${podcast.id}`)} class="flex min-w-0 items-center gap-3 hover:opacity-85">
 							{#if podcast.image_url}
 								<img
 									src={podcast.image_url}
@@ -268,7 +269,7 @@
 							{/if}
 						</a>
 						<div class="flex min-w-0 flex-col gap-1">
-							<a href="/podcasts/{podcast.id}" class="flex items-center gap-2 hover:opacity-85">
+							<a href={withBase(`/podcasts/${podcast.id}`)} class="flex items-center gap-2 hover:opacity-85">
 								<span class="truncate text-sm font-medium">{podcast.title}</span>
 								{#if podcast.consecutive_failures > 0}
 									<Badge variant="destructive">{t.podcasts.feedError}</Badge>
@@ -330,7 +331,7 @@
 		<div class="grid grid-cols-2 gap-x-5 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
 			{#each filteredPodcasts as podcast (podcast.id)}
 				<div class="flex flex-col gap-2">
-					<a href="/podcasts/{podcast.id}" class="flex flex-col gap-2 hover:opacity-85">
+					<a href={withBase(`/podcasts/${podcast.id}`)} class="flex flex-col gap-2 hover:opacity-85">
 						{#if podcast.image_url}
 							<img
 								src={podcast.image_url}

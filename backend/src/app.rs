@@ -51,6 +51,7 @@ pub fn configure() -> ApplicationBuilder {
                     route.post("/api/2/auth/{username}/logout.json", gpodder::logout);
                     route.get("/api/2/devices/{username}", gpodder::get_devices);
                     route.post("/api/2/devices/{username}/{device}", gpodder::post_device);
+                    route.patch("/api/2/devices/{username}/{device}", gpodder::patch_device);
                     route.get("/api/2/subscriptions/{username}/{device}", gpodder::get_subscriptions);
                     route.post("/api/2/subscriptions/{username}/{device}", gpodder::post_subscriptions);
                     route.get("/api/2/episodes/{username}", gpodder::get_episode_actions);

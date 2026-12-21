@@ -13,6 +13,7 @@
 	import { i18n, messages, translateError } from '$lib/i18n/index.svelte';
 	import { getCountryOptions } from '$lib/utils/countries';
 	import { formatDate, formatDuration } from '$lib/utils/format';
+	import { withBase } from '$lib/api/base';
 	import {
 		ApiClientError,
 		apiRequest,
@@ -638,7 +639,7 @@
 						{#if previewSeed}
 							<div class="flex items-center gap-2 pt-1">
 								{#if previewSubscribedId}
-									<Button size="sm" variant="secondary" href="/podcasts/{previewSubscribedId}">
+									<Button size="sm" variant="secondary" href={withBase(`/podcasts/${previewSubscribedId}`)}>
 										{t.podcasts.openShowPage}
 									</Button>
 									<Button

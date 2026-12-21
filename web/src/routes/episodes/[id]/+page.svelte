@@ -16,6 +16,7 @@
 		removeOfflineEpisode
 	} from '$lib/offline/downloads.svelte';
 	import { formatBytes, formatDate, formatDuration } from '$lib/utils/format';
+	import { withBase } from '$lib/api/base';
 	import { tokenizeShowNotes } from '$lib/utils/show-notes';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import PlayIcon from '@lucide/svelte/icons/play';
@@ -151,7 +152,7 @@
 <div class="flex flex-col gap-6">
 	{#if episode}
 		<a
-			href="/podcasts/{episode.podcast_id}"
+			href={withBase(`/podcasts/${episode.podcast_id}`)}
 			class="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
 		>
 			<ArrowLeftIcon class="size-4" />
@@ -159,7 +160,7 @@
 		</a>
 	{:else}
 		<a
-			href="/podcasts"
+			href={withBase('/podcasts')}
 			class="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
 		>
 			<ArrowLeftIcon class="size-4" />
@@ -205,7 +206,7 @@
 				<div class="flex flex-col gap-1">
 					{#if episode.podcast_title}
 						<a
-							href="/podcasts/{episode.podcast_id}"
+							href={withBase(`/podcasts/${episode.podcast_id}`)}
 							class="w-fit text-sm text-muted-foreground hover:text-foreground"
 						>
 							{episode.podcast_title}

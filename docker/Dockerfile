@@ -7,6 +7,9 @@ ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable
 
 WORKDIR /web
+# Optional sub-path deployment, e.g. --build-arg BASE_PATH=/podcast
+ARG BASE_PATH=
+ENV BASE_PATH=${BASE_PATH}
 COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=mion-pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile

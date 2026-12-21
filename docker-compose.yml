@@ -3,12 +3,14 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile
+      args:
+        BASE_PATH: ${BASE_PATH:-}
     image: mion:local
     restart: unless-stopped
     ports:
       - "${MION_PORT:-8000}:8000"
     env_file:
-      - .env.example
+      - .env
     volumes:
       - mion-db:/app/data/db
       - mion-media:/app/data/media
