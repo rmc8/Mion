@@ -79,7 +79,10 @@ fn parse_body<T: serde::de::DeserializeOwned + Default>(bytes: &[u8]) -> Result<
     if bytes.iter().all(|b| b.is_ascii_whitespace()) {
         return Ok(T::default());
     }
-    serde_json::from_slice::<T>(bytes).map_err(|_| ApiError::bad_request("Invalid request JSON.").into_response())
+    serde_json::from_slice::<T>(bytes).map_err(|err| {
+        tracing::debug!(error = %err, "invalid gPodder request JSON");
+        ApiError::bad_request("Invalid request JSON.").into_response()
+    })
 }
 
 async fn authenticate_gpodder(request: &Request) -> laravel::Result<Option<User>> {

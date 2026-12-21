@@ -299,19 +299,22 @@ async fn fetch_discovery(mion: &Mion) -> Result<DiscoveryDoc, String> {
         .build()
         .map_err(|e| e.to_string())?;
 
-    let resp = client
-        .get(&discovery_url)
-        .send()
-        .await
-        .map_err(|_| "Failed to reach OIDC discovery endpoint.".to_string())?;
+    let resp = client.get(&discovery_url).send().await.map_err(|err| {
+        tracing::warn!(error = %err, "failed to reach OIDC discovery endpoint");
+        "Failed to reach OIDC discovery endpoint.".to_string()
+    })?;
     if !resp.status().is_success() {
+        tracing::warn!(status = %resp.status(), "OIDC discovery endpoint returned non-success status");
         return Err("OIDC discovery endpoint returned an error.".to_string());
     }
-    let bytes = resp
-        .bytes()
-        .await
-        .map_err(|_| "Failed to read OIDC discovery response.".to_string())?;
-    serde_json::from_slice::<DiscoveryDoc>(&bytes).map_err(|_| "Invalid OIDC discovery JSON.".to_string())
+    let bytes = resp.bytes().await.map_err(|err| {
+        tracing::warn!(error = %err, "failed to read OIDC discovery response");
+        "Failed to read OIDC discovery response.".to_string()
+    })?;
+    serde_json::from_slice::<DiscoveryDoc>(&bytes).map_err(|err| {
+        tracing::warn!(error = %err, "invalid OIDC discovery JSON");
+        "Invalid OIDC discovery JSON.".to_string()
+    })
 }
 
 fn redirect_error(code: &str) -> Response {

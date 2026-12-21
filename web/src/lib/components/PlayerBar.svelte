@@ -480,7 +480,7 @@
 		class="inset-0 h-dvh w-screen max-w-none flex flex-col gap-0 overflow-hidden rounded-none border-0 p-0"
 	>
 		<div
-			class="flex h-full w-full flex-col overflow-y-auto"
+			class="flex h-full w-full flex-col overflow-y-auto lg:overflow-hidden"
 			style={artworkTint
 				? `background-image: radial-gradient(circle at 25% 20%, rgba(${artworkTint}, 0.22), transparent 55%), radial-gradient(circle at 80% 80%, rgba(${artworkTint}, 0.12), transparent 50%);`
 				: undefined}
@@ -509,19 +509,19 @@
 			</div>
 
 			{#if player.current}
-				<div class="mx-auto grid w-full max-w-5xl flex-1 grid-cols-1 gap-10 px-6 pt-4 pb-10 lg:grid-cols-12 lg:items-center lg:gap-14">
+				<div class="mx-auto grid w-full max-w-5xl flex-1 grid-cols-1 gap-8 px-6 py-4 lg:grid-cols-12 lg:items-center lg:gap-14 lg:py-6">
 					<!-- Left: Artwork + Title + Transport -->
-					<div class="flex flex-col items-center gap-6 lg:col-span-6">
+					<div class="flex flex-col items-center gap-4 lg:col-span-6 lg:gap-5">
 						{#if player.current.image_url}
 							<img
 								src={player.current.image_url}
 								alt=""
 								loading="lazy"
 								decoding="async"
-								class="size-64 rounded-2xl object-cover shadow-md ring-1 ring-border/70 sm:size-72 lg:size-80"
+								class="size-[min(16rem,36dvh)] rounded-2xl object-cover shadow-md ring-1 ring-border/70 sm:size-[min(18rem,38dvh)] lg:size-[min(20rem,38dvh)]"
 							/>
 						{:else}
-							<div class="size-64 rounded-2xl bg-secondary shadow-md ring-1 ring-border/70 sm:size-72 lg:size-80"></div>
+							<div class="size-[min(16rem,36dvh)] rounded-2xl bg-secondary shadow-md ring-1 ring-border/70 sm:size-[min(18rem,38dvh)] lg:size-[min(20rem,38dvh)]"></div>
 						{/if}
 
 						<div class="flex w-full max-w-md flex-col items-center gap-1.5 text-center">
