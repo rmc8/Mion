@@ -134,6 +134,23 @@ jobs:
           context: .
           file: docker/Dockerfile
           push: false
+          load: true
           tags: mion:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Smoke test fresh container
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'docker rm -f mion-ci >/dev/null 2>&1 || true' EXIT
+          docker run -d --name mion-ci \
+            -e APP_KEY="base64:$(openssl rand -base64 32)" \
+            -p 18000:8000 mion:ci
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18000/api/v1/setup/status | grep -q '"needs_setup":true'; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs mion-ci
+          exit 1

@@ -60,4 +60,4 @@ ENV DATA_DIR=/app/data
 ENV MEDIA_DIR=/app/data/media
 ENV STATIC_DIR=/app/static
 
-CMD ["/app/mion-server"]
+CMD ["sh", "-c", "/app/mion-server migrate --force && exec /app/mion-server"]
