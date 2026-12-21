@@ -76,13 +76,13 @@
 			case 'j':
 			case 'J':
 				event.preventDefault();
-				skipBy(-15);
+				skipBy(-player.skipBackSeconds);
 				break;
 			case 'ArrowRight':
 			case 'l':
 			case 'L':
 				event.preventDefault();
-				skipBy(30);
+				skipBy(player.skipForwardSeconds);
 				break;
 			case 'm':
 			case 'M':

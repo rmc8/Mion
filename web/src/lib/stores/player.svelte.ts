@@ -59,6 +59,11 @@ interface PlayerPrefs {
 	autoPlay: boolean;
 	showRemaining: boolean;
 	voiceBoost: boolean;
+	skipBackSeconds: number;
+	skipForwardSeconds: number;
+	autoCompleteRemainingSeconds: number;
+	defaultSkipIntroSeconds: number;
+	defaultSkipOutroSeconds: number;
 }
 
 function loadPrefs(): PlayerPrefs {
@@ -68,7 +73,12 @@ function loadPrefs(): PlayerPrefs {
 		muted: false,
 		autoPlay: true,
 		showRemaining: false,
-		voiceBoost: false
+		voiceBoost: false,
+		skipBackSeconds: 15,
+		skipForwardSeconds: 30,
+		autoCompleteRemainingSeconds: 30,
+		defaultSkipIntroSeconds: 0,
+		defaultSkipOutroSeconds: 0
 	};
 	if (typeof window === 'undefined') return defaults;
 	try {
@@ -81,7 +91,23 @@ function loadPrefs(): PlayerPrefs {
 			muted: Boolean(parsed.muted),
 			autoPlay: typeof parsed.autoPlay === 'boolean' ? parsed.autoPlay : true,
 			showRemaining: Boolean(parsed.showRemaining),
-			voiceBoost: Boolean(parsed.voiceBoost)
+			voiceBoost: Boolean(parsed.voiceBoost),
+			skipBackSeconds:
+				typeof parsed.skipBackSeconds === 'number' ? Math.max(5, Math.min(120, parsed.skipBackSeconds)) : 15,
+			skipForwardSeconds:
+				typeof parsed.skipForwardSeconds === 'number' ? Math.max(5, Math.min(120, parsed.skipForwardSeconds)) : 30,
+			autoCompleteRemainingSeconds:
+				typeof parsed.autoCompleteRemainingSeconds === 'number'
+					? Math.max(0, Math.min(300, parsed.autoCompleteRemainingSeconds))
+					: 30,
+			defaultSkipIntroSeconds:
+				typeof parsed.defaultSkipIntroSeconds === 'number'
+					? Math.max(0, Math.min(600, parsed.defaultSkipIntroSeconds))
+					: 0,
+			defaultSkipOutroSeconds:
+				typeof parsed.defaultSkipOutroSeconds === 'number'
+					? Math.max(0, Math.min(600, parsed.defaultSkipOutroSeconds))
+					: 0
 		};
 	} catch {
 		return defaults;
@@ -97,12 +123,34 @@ function savePrefs() {
 			muted: player.muted,
 			autoPlay: player.autoPlay,
 			showRemaining: player.showRemaining,
-			voiceBoost: player.voiceBoost
+			voiceBoost: player.voiceBoost,
+			skipBackSeconds: player.skipBackSeconds,
+			skipForwardSeconds: player.skipForwardSeconds,
+			autoCompleteRemainingSeconds: player.autoCompleteRemainingSeconds,
+			defaultSkipIntroSeconds: player.defaultSkipIntroSeconds,
+			defaultSkipOutroSeconds: player.defaultSkipOutroSeconds
 		};
 		localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
 	} catch {
 		// ignore storage errors
 	}
+}
+
+export function setSkipSeconds(back: number, forward: number) {
+	player.skipBackSeconds = Math.max(5, Math.min(120, back));
+	player.skipForwardSeconds = Math.max(5, Math.min(120, forward));
+	savePrefs();
+}
+
+export function setAutoCompleteRemaining(seconds: number) {
+	player.autoCompleteRemainingSeconds = Math.max(0, Math.min(300, seconds));
+	savePrefs();
+}
+
+export function setDefaultSkipIntroOutro(intro: number, outro: number) {
+	player.defaultSkipIntroSeconds = Math.max(0, Math.min(600, intro));
+	player.defaultSkipOutroSeconds = Math.max(0, Math.min(600, outro));
+	savePrefs();
 }
 
 export type SleepTimerMode = 'off' | 'duration' | 'end_of_episode';
@@ -123,6 +171,11 @@ export const player = $state<{
 	autoPlay: boolean;
 	showRemaining: boolean;
 	voiceBoost: boolean;
+	skipBackSeconds: number;
+	skipForwardSeconds: number;
+	autoCompleteRemainingSeconds: number;
+	defaultSkipIntroSeconds: number;
+	defaultSkipOutroSeconds: number;
 	playingFromOffline: boolean;
 	chapters: ChapterItem[];
 	sleepMode: SleepTimerMode;
@@ -138,6 +191,11 @@ export const player = $state<{
 	autoPlay: initialPrefs.autoPlay,
 	showRemaining: initialPrefs.showRemaining,
 	voiceBoost: initialPrefs.voiceBoost,
+	skipBackSeconds: initialPrefs.skipBackSeconds,
+	skipForwardSeconds: initialPrefs.skipForwardSeconds,
+	autoCompleteRemainingSeconds: initialPrefs.autoCompleteRemainingSeconds,
+	defaultSkipIntroSeconds: initialPrefs.defaultSkipIntroSeconds,
+	defaultSkipOutroSeconds: initialPrefs.defaultSkipOutroSeconds,
 	playingFromOffline: false,
 	chapters: [],
 	sleepMode: 'off',

@@ -5,7 +5,7 @@ use serde_json::json;
 use crate::http::guards::ApiKeyGuard;
 use crate::http::handlers::{
     api_keys, auth, episodes, favorites, invites, mcp, media, oidc, opml, playlists, podcast_covers, podcasts,
-    progress, queue, search, setup, stats, tags,
+    progress, queue, search, server_settings, setup, stats, tags, users,
 };
 use crate::services::scheduler;
 use crate::support::api_error::ApiError;
@@ -86,6 +86,15 @@ pub fn routes(route: &mut Router) {
         route.get("/opml/export", opml::export);
         route.post("/opml/import", opml::import);
         route.post("/maintenance/run", scheduler::run_now);
+
+        route.get("/users", users::index);
+        route.patch("/users/{id}", users::update_user);
+
+        route.get("/settings/server", server_settings::show);
+        route.patch("/settings/server", server_settings::update);
+        route.post("/settings/webhook/test", server_settings::test_webhook);
+        route.get("/system/info", server_settings::system_info);
+        route.get("/system/backup", server_settings::backup);
 
         route.get("/mcp", mcp::info);
         route.post("/mcp", mcp::handle);

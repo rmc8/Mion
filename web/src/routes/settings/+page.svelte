@@ -11,6 +11,9 @@
 	import { applyTheme, themeState, type ThemeMode } from '$lib/theme.svelte';
 	import {
 		player,
+		setAutoCompleteRemaining,
+		setDefaultSkipIntroOutro,
+		setSkipSeconds,
 		setSpeed,
 		toggleAutoPlay,
 		toggleShowRemaining,
@@ -22,45 +25,77 @@
 		authStore,
 		setAuthToken,
 		type ApiKeyInfo,
-		type StorageUsage
+		type StorageUsage,
+		type User
 	} from '$lib/api/client.svelte';
 	import { formatBytes } from '$lib/utils/format';
-	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 
-	type SettingsSection = 'general' | 'playback' | 'account' | 'data' | 'about';
+	type SectionId = 'general' | 'playback' | 'account' | 'automation' | 'data' | 'about';
+
+	interface ServerSettings {
+		refresh_interval_minutes: number;
+		auto_cleanup_days: number;
+		keep_latest_per_podcast: number;
+		delete_after_played: boolean;
+		exclude_keywords: string;
+		webhook_enabled: boolean;
+		webhook_url: string;
+		webhook_events: string[];
+	}
+
+	interface SystemInfo {
+		version: string;
+		os: string;
+		arch: string;
+		db_bytes: number;
+		db_available: boolean;
+		media_bytes: number;
+		downloaded_files: number;
+		podcast_count: number;
+		failed_feeds: number;
+		episode_count: number;
+		user_count: number;
+	}
+
+	interface ManagedUser {
+		id: number;
+		name: string;
+		email: string;
+		role: string;
+		disabled: boolean;
+	}
 
 	const t = $derived(messages());
-	const projectLinks = $derived([
-		{ label: t.settings.sourceCode, href: 'https://github.com/rmc8/Mion', detail: 'github.com/rmc8/Mion' },
-		{ label: t.settings.sponsorGithub, href: 'https://github.com/sponsors/rmc8', detail: 'github.com/sponsors/rmc8' },
-		{ label: t.settings.buyMeACoffee, href: 'https://buymeacoffee.com/rmc8', detail: 'buymeacoffee.com/rmc8' },
-		{ label: t.settings.ofuse, href: 'https://ofuse.me/rmc8', detail: 'ofuse.me/rmc8' }
-	]);
+	const isAdmin = $derived(authStore.user?.role === 'admin');
+	const speeds = [0.75, 1, 1.2, 1.25, 1.5, 1.75, 2];
+	const skipChoices = [10, 15, 30, 45, 60];
+	const completeChoices = [0, 15, 30, 60];
 	const themes: { mode: ThemeMode; label: string }[] = $derived([
 		{ mode: 'light', label: t.settings.themeLight },
 		{ mode: 'dark', label: t.settings.themeDark },
 		{ mode: 'system', label: t.settings.themeSystem }
 	]);
-	const speeds = [0.75, 1, 1.25, 1.5, 1.75, 2];
-
-	const navSections = $derived<{ id: SettingsSection; label: string }[]>(
-		[
-			{ id: 'general' as const, label: t.settings.sectionGeneral },
-			{ id: 'playback' as const, label: t.settings.sectionPlayback },
-			...(authStore.token
-				? [
-						{ id: 'account' as const, label: t.settings.sectionAccount },
-						{ id: 'data' as const, label: t.settings.sectionStorage }
-					]
-				: []),
-			{ id: 'about' as const, label: t.settings.sectionAbout }
-		]
-	);
 	const currentLocaleLabel = $derived(
 		LOCALES.find((l) => l.code === i18n.locale)?.label ?? i18n.locale
 	);
 
-	let activeSection = $state<SettingsSection>('general');
+	const sections = $derived.by(() => {
+		const list: { id: SectionId; label: string }[] = [
+			{ id: 'general', label: t.settings.sectionGeneral },
+			{ id: 'playback', label: t.settings.sectionPlayback }
+		];
+		if (authStore.token) {
+			list.push({ id: 'account', label: t.settings.sectionAccount });
+			if (isAdmin) {
+				list.push({ id: 'automation', label: '自動化・通知' });
+			}
+			list.push({ id: 'data', label: t.settings.sectionStorage });
+		}
+		list.push({ id: 'about', label: t.settings.sectionAbout });
+		return list;
+	});
+
+	let activeSection = $state<SectionId>('general');
 	let apiKeys = $state<ApiKeyInfo[]>([]);
 	let storage = $state<StorageUsage | null>(null);
 	let keyName = $state('');
@@ -70,8 +105,209 @@
 	let maintenanceBusy = $state(false);
 	let opmlInputEl = $state<HTMLInputElement | null>(null);
 
+	// Account: password change, invites, users
+	let currentPassword = $state('');
+	let newPassword = $state('');
+	let passwordBusy = $state(false);
+	let inviteRole = $state<'user' | 'admin'>('user');
+	let inviteCode = $state<string | null>(null);
+	let inviteBusy = $state(false);
+	let managedUsers = $state<ManagedUser[]>([]);
+
+	// Automation & notifications (admin)
+	let serverSettings = $state<ServerSettings>({
+		refresh_interval_minutes: 60,
+		auto_cleanup_days: 0,
+		keep_latest_per_podcast: 0,
+		delete_after_played: false,
+		exclude_keywords: '',
+		webhook_enabled: false,
+		webhook_url: '',
+		webhook_events: ['new_episode', 'feed_error']
+	});
+	let savingServer = $state(false);
+	let testingWebhook = $state(false);
+	let systemInfo = $state<SystemInfo | null>(null);
+
+	const projectLinks = $derived([
+		{ label: t.settings.sourceCode, href: 'https://github.com/rmc8/Mion' },
+		{ label: t.settings.sponsorGithub, href: 'https://github.com/sponsors/rmc8' },
+		{ label: t.settings.buyMeACoffee, href: 'https://buymeacoffee.com/rmc8' },
+		{ label: t.settings.ofuse, href: 'https://ofuse.me/rmc8' }
+	]);
+
 	function isCurrentKey(key: ApiKeyInfo): boolean {
-		return Boolean(authStore.token && key.key_prefix && authStore.token.startsWith(key.key_prefix));
+		return Boolean(authStore.token && !key.revoked_at && authStore.token.startsWith(key.key_prefix));
+	}
+
+	async function loadAccountData() {
+		if (!authStore.token) return;
+		try {
+			const [keysRes, usageRes] = await Promise.all([
+				apiRequest<ApiKeyInfo[]>('/api/v1/api-keys'),
+				apiRequest<StorageUsage>('/api/v1/storage/usage')
+			]);
+			apiKeys = keysRes;
+			storage = usageRes;
+		} catch {
+			// ignore transient errors
+		}
+
+		if (authStore.user?.role === 'admin') {
+			try {
+				const [srv, sys, usr] = await Promise.all([
+					apiRequest<ServerSettings>('/api/v1/settings/server'),
+					apiRequest<SystemInfo>('/api/v1/system/info'),
+					apiRequest<ManagedUser[]>('/api/v1/users')
+				]);
+				serverSettings = srv;
+				systemInfo = sys;
+				managedUsers = usr;
+			} catch {
+				// ignore when not authorized or offline
+			}
+		}
+	}
+
+	async function createKey(event: SubmitEvent) {
+		event.preventDefault();
+		keyError = null;
+		newPlaintextKey = null;
+		try {
+			const res = await apiRequest<{ api_key: ApiKeyInfo; plaintext_key: string }>(
+				'/api/v1/api-keys',
+				{
+					method: 'POST',
+					body: JSON.stringify({ name: keyName })
+				}
+			);
+			newPlaintextKey = res.plaintext_key;
+			keyName = '';
+			await loadAccountData();
+		} catch (err) {
+			keyError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		}
+	}
+
+	async function revokeKey(id: number) {
+		keyError = null;
+		try {
+			await apiRequest(`/api/v1/api-keys/${id}`, { method: 'DELETE' });
+			await loadAccountData();
+		} catch (err) {
+			keyError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		}
+	}
+
+	async function changePassword(event: SubmitEvent) {
+		event.preventDefault();
+		passwordBusy = true;
+		try {
+			const res = await apiRequest<{ plaintext_key: string }>('/api/v1/auth/password', {
+				method: 'PATCH',
+				body: JSON.stringify({
+					current_password: currentPassword,
+					new_password: newPassword
+				})
+			});
+			setAuthToken(res.plaintext_key, authStore.user);
+			currentPassword = '';
+			newPassword = '';
+			toast('Password updated');
+			await loadAccountData();
+		} catch (err) {
+			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
+		} finally {
+			passwordBusy = false;
+		}
+	}
+
+	async function createInvite() {
+		inviteBusy = true;
+		inviteCode = null;
+		try {
+			const res = await apiRequest<{ code: string }>('/api/v1/invites', {
+				method: 'POST',
+				body: JSON.stringify({ role: inviteRole, expires_in_hours: 72 })
+			});
+			inviteCode = res.code;
+			toast('Invite code created');
+		} catch (err) {
+			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
+		} finally {
+			inviteBusy = false;
+		}
+	}
+
+	async function toggleUserDisabled(target: ManagedUser) {
+		try {
+			const updated = await apiRequest<ManagedUser>(`/api/v1/users/${target.id}`, {
+				method: 'PATCH',
+				body: JSON.stringify({ disabled: !target.disabled })
+			});
+			managedUsers = managedUsers.map((u) => (u.id === updated.id ? updated : u));
+		} catch (err) {
+			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
+		}
+	}
+
+	async function saveServerSettings(event: SubmitEvent) {
+		event.preventDefault();
+		savingServer = true;
+		try {
+			serverSettings = await apiRequest<ServerSettings>('/api/v1/settings/server', {
+				method: 'PATCH',
+				body: JSON.stringify(serverSettings)
+			});
+			toast(t.podcasts.saved);
+		} catch (err) {
+			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
+		} finally {
+			savingServer = false;
+		}
+	}
+
+	async function testWebhook() {
+		testingWebhook = true;
+		try {
+			await apiRequest('/api/v1/settings/webhook/test', {
+				method: 'POST',
+				body: JSON.stringify({ url: serverSettings.webhook_url })
+			});
+			toast('Webhook test succeeded');
+		} catch (err) {
+			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
+		} finally {
+			testingWebhook = false;
+		}
+	}
+
+	async function downloadBackup() {
+		if (!authStore.token) return;
+		try {
+			const res = await fetch('/api/v1/system/backup', {
+				headers: { 'X-API-Key': authStore.token }
+			});
+			if (!res.ok) throw new Error(`HTTP ${res.status}`);
+			const blob = await res.blob();
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement('a');
+			a.href = url;
+			a.download = 'mion-backup.sqlite';
+			a.click();
+			URL.revokeObjectURL(url);
+		} catch {
+			toast.error(t.errors.NETWORK_ERROR);
+		}
+	}
+
+	function signOut() {
+		setAuthToken(null, null);
+		apiKeys = [];
+		storage = null;
+		managedUsers = [];
+		systemInfo = null;
+		activeSection = 'general';
 	}
 
 	async function exportOpml() {
@@ -81,15 +317,13 @@
 			const res = await fetch('/api/v1/opml/export', {
 				headers: { 'X-API-Key': authStore.token }
 			});
-			if (!res.ok) throw new Error('export failed');
+			if (!res.ok) throw new Error(`HTTP ${res.status}`);
 			const blob = await res.blob();
 			const url = URL.createObjectURL(blob);
-			const anchor = document.createElement('a');
-			anchor.href = url;
-			anchor.download = 'mion-subscriptions.opml';
-			document.body.appendChild(anchor);
-			anchor.click();
-			anchor.remove();
+			const a = document.createElement('a');
+			a.href = url;
+			a.download = 'mion-subscriptions.opml';
+			a.click();
 			URL.revokeObjectURL(url);
 		} catch {
 			toast.error(t.settings.opmlFailed);
@@ -98,30 +332,26 @@
 		}
 	}
 
-	async function handleOpmlFile(event: Event) {
-		const input = event.currentTarget as HTMLInputElement;
-		const file = input.files?.[0];
-		if (!file) return;
+	async function importOpml(event: Event) {
+		const target = event.currentTarget as HTMLInputElement;
+		const file = target.files?.[0];
+		if (!file || !authStore.token) return;
 		opmlBusy = true;
 		try {
 			const opml = await file.text();
-			const res = await apiRequest<{
-				total: number;
-				imported: number;
-				already_subscribed: number;
-				failed: { rss_url: string; error: string }[];
-			}>('/api/v1/opml/import', {
-				method: 'POST',
-				body: JSON.stringify({ opml })
-			});
-			toast(t.settings.opmlImported, {
-				description: `+${res.imported} / ${res.total} (skip ${res.already_subscribed}, err ${res.failed.length})`
-			});
+			const res = await apiRequest<{ imported: number; skipped: number; failed: number }>(
+				'/api/v1/opml/import',
+				{
+					method: 'POST',
+					body: JSON.stringify({ opml })
+				}
+			);
+			toast(`${t.settings.opmlImported}: +${res.imported} / skip ${res.skipped} / err ${res.failed}`);
 		} catch {
 			toast.error(t.settings.opmlFailed);
 		} finally {
-			input.value = '';
 			opmlBusy = false;
+			target.value = '';
 		}
 	}
 
@@ -129,16 +359,15 @@
 		maintenanceBusy = true;
 		try {
 			const res = await apiRequest<{
-				refreshed: number;
-				added_episodes: number;
+				refreshed_podcasts: number;
+				new_episodes: number;
 				downloaded: number;
 				cleaned_up: number;
-				errors: number;
 			}>('/api/v1/maintenance/run', { method: 'POST' });
-			toast(t.settings.maintenanceDone, {
-				description: `feed ${res.refreshed} (+${res.added_episodes}), DL ${res.downloaded}, clean ${res.cleaned_up}, err ${res.errors}`
-			});
-			await load();
+			toast(
+				`${t.settings.maintenanceDone}: ${res.refreshed_podcasts} shows / +${res.new_episodes} eps / DL ${res.downloaded} / clean ${res.cleaned_up}`
+			);
+			await loadAccountData();
 		} catch {
 			toast.error(t.errors.NETWORK_ERROR);
 		} finally {
@@ -146,42 +375,18 @@
 		}
 	}
 
-	async function load() {
-		if (!authStore.token) return;
-		apiKeys = await apiRequest<ApiKeyInfo[]>('/api/v1/api-keys');
-		storage = await apiRequest<StorageUsage>('/api/v1/storage/usage');
-	}
-
-	async function createKey(event: SubmitEvent) {
-		event.preventDefault();
-		if (!keyName.trim()) return;
-		const res = await apiRequest<{ api_key: ApiKeyInfo; plaintext_key: string }>('/api/v1/api-keys', {
-			method: 'POST',
-			body: JSON.stringify({ name: keyName.trim() })
-		});
-		newPlaintextKey = res.plaintext_key;
-		keyName = '';
-		await load();
-	}
-
-	async function revokeKey(id: number) {
-		keyError = null;
-		try {
-			await apiRequest(`/api/v1/api-keys/${id}`, { method: 'DELETE' });
-			await load();
-		} catch (err) {
-			keyError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
-		}
-	}
-
-	function signOut() {
-		setAuthToken(null, null);
-		apiKeys = [];
-		storage = null;
-		activeSection = 'general';
-	}
-
-	onMount(load);
+	onMount(() => {
+		void (async () => {
+			if (authStore.token && !authStore.user) {
+				try {
+					authStore.user = await apiRequest<User>('/api/v1/auth/me');
+				} catch {
+					// ignore
+				}
+			}
+			await loadAccountData();
+		})();
+	});
 </script>
 
 <div class="flex flex-col gap-6">
@@ -191,17 +396,22 @@
 	</div>
 
 	<div class="grid grid-cols-1 gap-8 md:grid-cols-12">
-		<!-- Settings navigation menu -->
-		<nav class="flex gap-1 overflow-x-auto pb-1 md:col-span-3 md:flex-col md:overflow-visible">
-			{#each navSections as item (item.id)}
-				<Button
-					variant={activeSection === item.id ? 'secondary' : 'ghost'}
-					size="sm"
-					class="shrink-0 justify-start"
-					onclick={() => (activeSection = item.id)}
+		<!-- Left category menu -->
+		<nav
+			aria-label={t.settings.title}
+			class="flex flex-row gap-1 overflow-x-auto pb-1 md:col-span-3 md:flex-col md:overflow-visible md:pb-0"
+		>
+			{#each sections as section (section.id)}
+				<button
+					type="button"
+					onclick={() => (activeSection = section.id)}
+					class="shrink-0 rounded-md px-3 py-2 text-left text-sm transition-colors {activeSection ===
+					section.id
+						? 'bg-secondary font-medium text-foreground'
+						: 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'}"
 				>
-					{item.label}
-				</Button>
+					{section.label}
+				</button>
 			{/each}
 		</nav>
 
@@ -275,6 +485,91 @@
 							</ToggleGroup.Root>
 						</div>
 
+						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+							<span class="text-sm font-medium">巻き戻し / 早送り（秒）</span>
+							<div class="flex items-center gap-2">
+								<Select.Root
+									type="single"
+									value={String(player.skipBackSeconds)}
+									onValueChange={(v) => setSkipSeconds(Number(v), player.skipForwardSeconds)}
+								>
+									<Select.Trigger class="w-24 font-mono tabular-nums">-{player.skipBackSeconds}s</Select.Trigger>
+									<Select.Content>
+										<Select.Group>
+											{#each skipChoices as sec (sec)}
+												<Select.Item value={String(sec)} label={`-${sec}s`} />
+											{/each}
+										</Select.Group>
+									</Select.Content>
+								</Select.Root>
+								<Select.Root
+									type="single"
+									value={String(player.skipForwardSeconds)}
+									onValueChange={(v) => setSkipSeconds(player.skipBackSeconds, Number(v))}
+								>
+									<Select.Trigger class="w-24 font-mono tabular-nums">+{player.skipForwardSeconds}s</Select.Trigger>
+									<Select.Content>
+										<Select.Group>
+											{#each skipChoices as sec (sec)}
+												<Select.Item value={String(sec)} label={`+${sec}s`} />
+											{/each}
+										</Select.Group>
+									</Select.Content>
+								</Select.Root>
+							</div>
+						</div>
+
+						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+							<span class="text-sm font-medium">自動完了とする残り秒数</span>
+							<ToggleGroup.Root
+								type="single"
+								variant="outline"
+								size="sm"
+								value={String(player.autoCompleteRemainingSeconds)}
+								onValueChange={(v) => {
+									if (v) setAutoCompleteRemaining(Number(v));
+								}}
+							>
+								{#each completeChoices as sec (sec)}
+									<ToggleGroup.Item value={String(sec)} class="font-mono tabular-nums">
+										{sec}s
+									</ToggleGroup.Item>
+								{/each}
+							</ToggleGroup.Root>
+						</div>
+
+						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+							<span class="text-sm font-medium">既定のスキップ（イントロ / アウトロ秒）</span>
+							<div class="flex items-center gap-2">
+								<Input
+									type="number"
+									min="0"
+									max="600"
+									class="w-24 font-mono tabular-nums"
+									value={player.defaultSkipIntroSeconds}
+									onchange={(e) =>
+										setDefaultSkipIntroOutro(
+											Number((e.currentTarget as HTMLInputElement).value) || 0,
+											player.defaultSkipOutroSeconds
+										)}
+									aria-label={t.podcasts.skipIntro}
+								/>
+								<Input
+									type="number"
+									min="0"
+									max="600"
+									class="w-24 font-mono tabular-nums"
+									value={player.defaultSkipOutroSeconds}
+									onchange={(e) =>
+										setDefaultSkipIntroOutro(
+											player.defaultSkipIntroSeconds,
+											Number((e.currentTarget as HTMLInputElement).value) || 0
+										)}
+									aria-label={t.podcasts.skipOutro}
+								/>
+							</div>
+						</div>
+
 						<div class="flex items-center justify-between gap-4 py-4">
 							<span class="text-sm font-medium">{t.settings.autoPlayNext}</span>
 							<Switch checked={player.autoPlay} onCheckedChange={toggleAutoPlay} />
@@ -299,73 +594,95 @@
 					</div>
 				</section>
 			{:else if activeSection === 'account' && authStore.token}
-				<section class="flex flex-col gap-3">
-					<div class="flex flex-col gap-0.5">
-						<h2 class="text-sm font-medium text-muted-foreground">{t.settings.sectionAccount}</h2>
-						<p class="text-xs text-muted-foreground">{t.settings.apiKeysDescription}</p>
-					</div>
-
-					<div class="divide-y divide-border border-y border-border">
-						<div class="py-4">
-							<form class="flex max-w-md items-center gap-2" onsubmit={createKey}>
-								<Input bind:value={keyName} placeholder={t.settings.keyNamePlaceholder} required />
-								<Button type="submit">{t.settings.createKey}</Button>
-							</form>
-
-							{#if newPlaintextKey}
-								<div class="mt-3 border-l-2 border-primary bg-muted/50 px-3 py-2">
-									<p class="mb-1 text-xs text-muted-foreground">{t.settings.copyOnceNotice}</p>
-									<code class="break-all font-mono text-xs">{newPlaintextKey}</code>
-								</div>
-							{/if}
+				<div class="flex flex-col gap-8">
+					<section class="flex flex-col gap-3">
+						<div class="flex flex-col gap-0.5">
+							<h2 class="text-sm font-medium text-muted-foreground">{t.settings.sectionAccount}</h2>
+							<p class="text-xs text-muted-foreground">{t.settings.apiKeysDescription}</p>
 						</div>
 
-						{#if keyError}
-							<p class="py-2 text-sm text-destructive">{keyError}</p>
-						{/if}
+						<div class="divide-y divide-border border-y border-border">
+							<div class="py-4">
+								<form class="flex max-w-md items-center gap-2" onsubmit={createKey}>
+									<Input bind:value={keyName} placeholder={t.settings.keyNamePlaceholder} required />
+									<Button type="submit">{t.settings.createKey}</Button>
+								</form>
 
-						{#if apiKeys.length === 0}
-							<p class="py-4 text-sm text-muted-foreground">{t.settings.noKeys}</p>
-						{:else}
-							{#each apiKeys as key (key.id)}
-								<div class="flex items-center justify-between gap-4 py-3">
-									<div class="flex min-w-0 flex-col">
-										<span class="truncate text-sm font-medium">{key.name}</span>
-										<span class="font-mono text-xs text-muted-foreground">{key.key_prefix}…</span>
+								{#if newPlaintextKey}
+									<div class="mt-3 border-l-2 border-primary bg-muted/50 px-3 py-2">
+										<p class="mb-1 text-xs text-muted-foreground">{t.settings.copyOnceNotice}</p>
+										<code class="break-all font-mono text-xs">{newPlaintextKey}</code>
 									</div>
-									{#if key.revoked_at}
-										<Badge variant="secondary">{t.settings.revoked}</Badge>
-									{:else if isCurrentKey(key)}
-										<Badge variant="outline">{t.settings.currentKey}</Badge>
-									{:else}
-										<Button size="sm" variant="ghost" onclick={() => void revokeKey(key.id)}>
-											{t.settings.revoke}
-										</Button>
-									{/if}
-								</div>
-							{/each}
-						{/if}
-
-						<div class="flex items-center justify-between py-4">
-							<span class="text-sm text-muted-foreground">
-								{authStore.user?.email ?? t.auth.signedInAs}
-							</span>
-							<Button variant="outline" size="sm" onclick={signOut}>{t.auth.signOut}</Button>
-						</div>
-
-						<div class="flex flex-col gap-3 py-4">
-							<div class="flex flex-wrap items-center justify-between gap-2">
-								<span class="text-sm font-medium">API &amp; MCP</span>
-								<div class="flex items-center gap-3 font-mono text-xs text-muted-foreground">
-									<a href="/api/v1/openapi.json" target="_blank" rel="noreferrer" class="hover:underline">
-										/api/v1/openapi.json
-									</a>
-									<a href="/api/v1/mcp" target="_blank" rel="noreferrer" class="hover:underline">
-										/api/v1/mcp
-									</a>
-								</div>
+								{/if}
 							</div>
-							<pre class="overflow-x-auto rounded-md bg-muted/60 p-3 font-mono text-xs text-foreground">{JSON.stringify({
+
+							{#if keyError}
+								<p class="py-2 text-sm text-destructive">{keyError}</p>
+							{/if}
+
+							{#if apiKeys.length === 0}
+								<p class="py-4 text-sm text-muted-foreground">{t.settings.noKeys}</p>
+							{:else}
+								{#each apiKeys as key (key.id)}
+									<div class="flex items-center justify-between gap-4 py-3">
+										<div class="flex min-w-0 flex-col">
+											<span class="truncate text-sm font-medium">{key.name}</span>
+											<span class="font-mono text-xs text-muted-foreground">{key.key_prefix}…</span>
+										</div>
+										{#if key.revoked_at}
+											<Badge variant="secondary">{t.settings.revoked}</Badge>
+										{:else if isCurrentKey(key)}
+											<Badge variant="outline">{t.settings.currentKey}</Badge>
+										{:else}
+											<Button size="sm" variant="ghost" onclick={() => void revokeKey(key.id)}>
+												{t.settings.revoke}
+											</Button>
+										{/if}
+									</div>
+								{/each}
+							{/if}
+
+							<div class="py-4">
+								<p class="mb-2 text-sm font-medium">パスワード変更</p>
+								<form class="flex max-w-md flex-col gap-2 sm:flex-row" onsubmit={changePassword}>
+									<Input
+										type="password"
+										bind:value={currentPassword}
+										placeholder="現在のパスワード"
+										required
+									/>
+									<Input
+										type="password"
+										bind:value={newPassword}
+										placeholder="新しいパスワード"
+										required
+									/>
+									<Button type="submit" variant="outline" disabled={passwordBusy}>
+										{t.common.save}
+									</Button>
+								</form>
+							</div>
+
+							<div class="flex items-center justify-between py-4">
+								<span class="text-sm text-muted-foreground">
+									{authStore.user?.email ?? t.auth.signedInAs}
+								</span>
+								<Button variant="outline" size="sm" onclick={signOut}>{t.auth.signOut}</Button>
+							</div>
+
+							<div class="flex flex-col gap-3 py-4">
+								<div class="flex flex-wrap items-center justify-between gap-2">
+									<span class="text-sm font-medium">API &amp; MCP</span>
+									<div class="flex items-center gap-3 font-mono text-xs text-muted-foreground">
+										<a href="/api/v1/openapi.json" target="_blank" rel="noreferrer" class="hover:underline">
+											/api/v1/openapi.json
+										</a>
+										<a href="/api/v1/mcp" target="_blank" rel="noreferrer" class="hover:underline">
+											/api/v1/mcp
+										</a>
+									</div>
+								</div>
+								<pre class="overflow-x-auto rounded-md bg-muted/60 p-3 font-mono text-xs text-foreground">{JSON.stringify({
 	mcpServers: {
 		mion: {
 			url: typeof window !== 'undefined' ? `${window.location.origin}/api/v1/mcp` : '/api/v1/mcp',
@@ -373,8 +690,137 @@
 		}
 	}
 }, null, 2)}</pre>
+							</div>
 						</div>
-					</div>
+					</section>
+
+					{#if isAdmin}
+						<section class="flex flex-col gap-2">
+							<h2 class="text-sm font-medium text-muted-foreground">招待・ユーザー管理</h2>
+							<div class="divide-y divide-border border-y border-border">
+								<div class="flex flex-col gap-3 py-4">
+									<div class="flex flex-wrap items-center gap-2">
+										<Select.Root
+											type="single"
+											value={inviteRole}
+											onValueChange={(v) => (inviteRole = v as 'user' | 'admin')}
+										>
+											<Select.Trigger class="w-28">{inviteRole}</Select.Trigger>
+											<Select.Content>
+												<Select.Group>
+													<Select.Item value="user" label="user" />
+													<Select.Item value="admin" label="admin" />
+												</Select.Group>
+											</Select.Content>
+										</Select.Root>
+										<Button variant="outline" disabled={inviteBusy} onclick={() => void createInvite()}>
+											招待コード発行（72h）
+										</Button>
+									</div>
+									{#if inviteCode}
+										<code class="break-all rounded-md bg-muted/60 px-3 py-2 font-mono text-xs">{inviteCode}</code>
+									{/if}
+								</div>
+
+								{#each managedUsers as u (u.id)}
+									<div class="flex items-center justify-between gap-4 py-3">
+										<div class="flex min-w-0 flex-col">
+											<span class="truncate text-sm font-medium">
+												{u.name}
+												<span class="ml-1.5 font-mono text-xs text-muted-foreground">{u.role}</span>
+											</span>
+											<span class="truncate text-xs text-muted-foreground">{u.email}</span>
+										</div>
+										<div class="flex items-center gap-2">
+											{#if u.disabled}
+												<Badge variant="secondary">無効</Badge>
+											{/if}
+											{#if u.id !== authStore.user?.id}
+												<Button
+													size="sm"
+													variant="ghost"
+													onclick={() => void toggleUserDisabled(u)}
+												>
+													{u.disabled ? '有効化' : '無効化'}
+												</Button>
+											{/if}
+										</div>
+									</div>
+								{/each}
+							</div>
+						</section>
+					{/if}
+				</div>
+			{:else if activeSection === 'automation' && authStore.token && isAdmin}
+				<section class="flex flex-col gap-2">
+					<h2 class="text-sm font-medium text-muted-foreground">自動化・通知</h2>
+					<form class="divide-y divide-border border-y border-border" onsubmit={saveServerSettings}>
+						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+							<span class="text-sm font-medium">RSS 更新間隔（分）</span>
+							<Input
+								type="number"
+								min="15"
+								max="1440"
+								class="w-28 font-mono tabular-nums"
+								bind:value={serverSettings.refresh_interval_minutes}
+							/>
+						</div>
+						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+							<span class="text-sm font-medium">自動削除までの日数（0で無効）</span>
+							<Input
+								type="number"
+								min="0"
+								max="3650"
+								class="w-28 font-mono tabular-nums"
+								bind:value={serverSettings.auto_cleanup_days}
+							/>
+						</div>
+						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+							<span class="text-sm font-medium">番組ごとの最大保持件数（0で無制限）</span>
+							<Input
+								type="number"
+								min="0"
+								max="500"
+								class="w-28 font-mono tabular-nums"
+								bind:value={serverSettings.keep_latest_per_podcast}
+							/>
+						</div>
+						<div class="flex items-center justify-between gap-4 py-4">
+							<span class="text-sm font-medium">再生済みファイルを自動削除</span>
+							<Switch bind:checked={serverSettings.delete_after_played} />
+						</div>
+						<div class="flex flex-col gap-2 py-4">
+							<span class="text-sm font-medium">除外キーワード（カンマ区切り）</span>
+							<Input
+								bind:value={serverSettings.exclude_keywords}
+								placeholder="trailer, 予告, 広告"
+							/>
+						</div>
+						<div class="flex items-center justify-between gap-4 py-4">
+							<span class="text-sm font-medium">Webhook 通知を有効化</span>
+							<Switch bind:checked={serverSettings.webhook_enabled} />
+						</div>
+						<div class="flex flex-col gap-2 py-4">
+							<span class="text-sm font-medium">Webhook URL（Discord / Slack / ntfy / Gotify）</span>
+							<div class="flex flex-col gap-2 sm:flex-row">
+								<Input
+									bind:value={serverSettings.webhook_url}
+									placeholder="https://ntfy.sh/your-topic"
+								/>
+								<Button
+									type="button"
+									variant="outline"
+									disabled={testingWebhook}
+									onclick={() => void testWebhook()}
+								>
+									テスト送信
+								</Button>
+							</div>
+						</div>
+						<div class="flex justify-end py-4">
+							<Button type="submit" disabled={savingServer}>{t.common.save}</Button>
+						</div>
+					</form>
 				</section>
 			{:else if activeSection === 'data' && authStore.token}
 				<div class="flex flex-col gap-8">
@@ -389,24 +835,71 @@
 										type="file"
 										accept=".opml,.xml,application/xml,text/xml"
 										class="hidden"
-										onchange={handleOpmlFile}
+										onchange={(e) => void importOpml(e)}
 									/>
-									<Button size="sm" variant="outline" disabled={opmlBusy} onclick={() => opmlInputEl?.click()}>
+									<Button
+										variant="outline"
+										size="sm"
+										disabled={opmlBusy}
+										onclick={() => opmlInputEl?.click()}
+									>
 										{t.settings.opmlImport}
 									</Button>
-									<Button size="sm" variant="outline" disabled={opmlBusy} onclick={() => void exportOpml()}>
+									<Button
+										variant="outline"
+										size="sm"
+										disabled={opmlBusy}
+										onclick={() => void exportOpml()}
+									>
 										{t.settings.opmlExport}
 									</Button>
 								</div>
 							</div>
 
-							{#if authStore.user?.role === 'admin'}
+							{#if isAdmin}
 								<div class="flex items-center justify-between gap-4 py-4">
 									<span class="text-sm font-medium">{t.settings.maintenance}</span>
-									<Button size="sm" variant="outline" disabled={maintenanceBusy} onclick={() => void runMaintenance()}>
+									<Button
+										variant="outline"
+										size="sm"
+										disabled={maintenanceBusy}
+										onclick={() => void runMaintenance()}
+									>
 										{t.settings.maintenanceRun}
 									</Button>
 								</div>
+
+								{#if systemInfo}
+									<div class="grid grid-cols-2 gap-4 py-4 sm:grid-cols-4">
+										<div>
+											<p class="text-xs text-muted-foreground">Version</p>
+											<p class="font-mono text-sm tabular-nums">{systemInfo.version}</p>
+										</div>
+										<div>
+											<p class="text-xs text-muted-foreground">DB Size</p>
+											<p class="font-mono text-sm tabular-nums">{formatBytes(systemInfo.db_bytes)}</p>
+										</div>
+										<div>
+											<p class="text-xs text-muted-foreground">Podcasts / Episodes</p>
+											<p class="font-mono text-sm tabular-nums">
+												{systemInfo.podcast_count} / {systemInfo.episode_count}
+											</p>
+										</div>
+										<div>
+											<p class="text-xs text-muted-foreground">Failed Feeds</p>
+											<p class="font-mono text-sm tabular-nums">{systemInfo.failed_feeds}</p>
+										</div>
+									</div>
+
+									{#if systemInfo.db_available}
+										<div class="flex items-center justify-between gap-4 py-4">
+											<span class="text-sm font-medium">SQLite バックアップ</span>
+											<Button variant="outline" size="sm" onclick={() => void downloadBackup()}>
+												ダウンロード
+											</Button>
+										</div>
+									{/if}
+								{/if}
 							{/if}
 						</div>
 					</section>
@@ -419,24 +912,27 @@
 									{t.settings.totalUsed}: {formatBytes(storage.total_bytes)}
 								</span>
 							</div>
+
 							<div class="divide-y divide-border border-y border-border">
-								{#each storage.podcasts as item (item.podcast_id)}
-									<div class="flex items-center justify-between py-3 text-sm">
-										<a href="/podcasts/{item.podcast_id}" class="truncate hover:underline">
-											{item.title}
-										</a>
-										<span class="font-mono text-xs text-muted-foreground tabular-nums">
-											{formatBytes(item.bytes)}
-										</span>
-									</div>
-								{:else}
+								{#if storage.podcasts.length === 0}
 									<p class="py-4 text-sm text-muted-foreground">0 B</p>
-								{/each}
+								{:else}
+									{#each storage.podcasts as item (item.podcast_id)}
+										<div class="flex items-center justify-between py-3 text-sm">
+											<a href="/podcasts/{item.podcast_id}" class="truncate font-medium hover:underline">
+												{item.title}
+											</a>
+											<span class="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+												{item.episode_count} {t.common.episodes} · {formatBytes(item.bytes)}
+											</span>
+										</div>
+									{/each}
+								{/if}
 							</div>
 						</section>
 					{/if}
 				</div>
-			{:else if activeSection === 'about'}
+			{:else}
 				<section class="flex flex-col gap-2">
 					<h2 class="text-sm font-medium text-muted-foreground">{t.settings.sectionAbout}</h2>
 					<div class="divide-y divide-border border-y border-border">
@@ -447,11 +943,8 @@
 								rel="noopener noreferrer"
 								class="flex items-center justify-between gap-4 py-3 text-sm transition-colors hover:bg-muted/40"
 							>
-								<div class="flex min-w-0 flex-col">
-									<span class="font-medium">{link.label}</span>
-									<span class="truncate text-xs text-muted-foreground">{link.detail}</span>
-								</div>
-								<ExternalLinkIcon class="size-4 shrink-0 text-muted-foreground" />
+								<span class="font-medium">{link.label}</span>
+								<span class="truncate font-mono text-xs text-muted-foreground">{link.href}</span>
 							</a>
 						{/each}
 					</div>

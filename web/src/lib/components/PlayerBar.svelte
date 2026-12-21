@@ -547,8 +547,8 @@
 								variant="ghost"
 								size="icon-lg"
 								class="rounded-full"
-								onclick={() => skipBy(-15)}
-								aria-label="-15s"
+								onclick={() => skipBy(-player.skipBackSeconds)}
+								aria-label={`-${player.skipBackSeconds}s`}
 							>
 								<RotateCcwIcon />
 							</Button>
@@ -569,8 +569,8 @@
 								variant="ghost"
 								size="icon-lg"
 								class="rounded-full"
-								onclick={() => skipBy(30)}
-								aria-label="+30s"
+								onclick={() => skipBy(player.skipForwardSeconds)}
+								aria-label={`+${player.skipForwardSeconds}s`}
 							>
 								<RotateCwIcon />
 							</Button>
