@@ -1,0 +1,166 @@
+const TOKEN_STORAGE_KEY = 'mion-api-key';
+
+export interface User {
+	id: number;
+	name: string;
+	email: string;
+	role: string;
+}
+
+export interface ApiKeyInfo {
+	id: number;
+	name: string;
+	key_prefix: string;
+	last_used_at: string | null;
+	revoked_at: string | null;
+	created_at: string;
+}
+
+export interface Podcast {
+	id: number;
+	rss_url: string;
+	title: string;
+	author: string | null;
+	description_plain: string | null;
+	image_url: string | null;
+	consecutive_failures: number;
+	last_error: string | null;
+	last_fetched_at: string | null;
+}
+
+export interface Episode {
+	id: number;
+	podcast_id: number;
+	guid: string;
+	title: string;
+	description_plain: string | null;
+	audio_url: string;
+	media_type: string | null;
+	duration_seconds: number | null;
+	image_url: string | null;
+	published_at: string | null;
+}
+
+export interface QueueItemView {
+	id: number;
+	position: number;
+	episode: Episode;
+	playback_position_seconds: number;
+	remaining_seconds: number;
+}
+
+export interface QueueResponse {
+	items: QueueItemView[];
+	total_remaining_seconds: number;
+}
+
+export interface Playlist {
+	id: number;
+	name: string;
+	description: string | null;
+}
+
+export interface StatsOverview {
+	total_seconds: number;
+	session_count: number;
+	avg_session_seconds: number;
+	speed_saved_seconds: number;
+	skip_saved_seconds: number;
+	current_week_seconds: number;
+	current_week_sessions: number;
+	current_week_days: { date: string; seconds: number; sessions: number; is_today: boolean }[];
+	year_review: {
+		year: number;
+		available_years: number[];
+		seconds: number;
+		active_days: number;
+		longest_streak: number;
+		best_month: number | null;
+		top_podcast: string | null;
+		completed_episodes: number;
+		longest_completed_episode: { episode_id: number; title: string; duration_seconds: number } | null;
+	};
+	daily_activity: { date: string; seconds: number; sessions: number }[];
+	top_podcasts: {
+		podcast_id: number;
+		title: string;
+		image_url: string | null;
+		seconds: number;
+		sessions: number;
+		share_pct: number;
+	}[];
+	weekday_seconds: number[];
+	clients: Record<string, number>;
+	recent_sessions: {
+		id: number;
+		episode_id: number;
+		episode_title: string;
+		podcast_id: number;
+		podcast_title: string;
+		media_kind: string;
+		client: string;
+		delta_seconds: number;
+		listened_at: number;
+	}[];
+}
+
+export interface StorageUsage {
+	total_bytes: number;
+	podcasts: { podcast_id: number; title: string; bytes: number; episode_count: number }[];
+}
+
+export class ApiClientError extends Error {
+	constructor(
+		public readonly status: number,
+		public readonly code: string,
+		message: string
+	) {
+		super(message);
+	}
+}
+
+export const authStore = $state<{ token: string | null; user: User | null }>({
+	token: typeof window !== 'undefined' ? localStorage.getItem(TOKEN_STORAGE_KEY) : null,
+	user: null
+});
+
+export function setAuthToken(token: string | null, user: User | null = null) {
+	authStore.token = token;
+	authStore.user = user;
+	if (typeof window === 'undefined') return;
+	try {
+		if (token) localStorage.setItem(TOKEN_STORAGE_KEY, token);
+		else localStorage.removeItem(TOKEN_STORAGE_KEY);
+	} catch {
+		// ignore storage errors
+	}
+}
+
+export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+	const headers = new Headers(init.headers);
+	if (init.body && !headers.has('Content-Type')) {
+		headers.set('Content-Type', 'application/json');
+	}
+	if (authStore.token) {
+		headers.set('X-API-Key', authStore.token);
+	}
+
+	const res = await fetch(path, { ...init, headers });
+	if (!res.ok) {
+		let code = res.status === 401 ? 'UNAUTHORIZED' : 'NETWORK_ERROR';
+		let message = `HTTP ${res.status}`;
+		try {
+			const body = await res.json();
+			if (typeof body.error_code === 'string') code = body.error_code;
+			if (typeof body.message === 'string') message = body.message;
+		} catch {
+			// ignore non-json errors
+		}
+		throw new ApiClientError(res.status, code, message);
+	}
+
+	if (res.status === 204) {
+		return undefined as T;
+	}
+	return (await res.json()) as T;
+}

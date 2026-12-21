@@ -1,2 +1,113 @@
-<h1>Queue</h1>
-<p>Your playback queue will appear here.</p>
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import * as Card from '$lib/components/ui/card';
+	import { Button } from '$lib/components/ui/button';
+	import { Badge } from '$lib/components/ui/badge';
+	import { messages } from '$lib/i18n/index.svelte';
+	import { apiRequest, authStore, type QueueItemView, type QueueResponse } from '$lib/api/client';
+	import { player, playEpisode } from '$lib/stores/player.svelte';
+	import { formatDuration, formatHumanDuration } from '$lib/utils/format';
+	import PlayIcon from '@lucide/svelte/icons/play';
+	import Trash2Icon from '@lucide/svelte/icons/trash-2';
+	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
+	import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
+
+	const t = $derived(messages());
+
+	let items = $state<QueueItemView[]>([]);
+	let totalRemaining = $state(0);
+
+	async function load() {
+		if (!authStore.token) return;
+		const data = await apiRequest<QueueResponse>('/api/v1/queue');
+		items = data.items;
+		totalRemaining = data.total_remaining_seconds;
+	}
+
+	async function move(index: number, delta: number) {
+		const target = index + delta;
+		if (target < 0 || target >= items.length) return;
+		const next = [...items];
+		const [moved] = next.splice(index, 1);
+		next.splice(target, 0, moved);
+		items = next;
+		await apiRequest('/api/v1/queue/reorder', {
+			method: 'PUT',
+			body: JSON.stringify({ episode_ids: next.map((i) => i.episode.id) })
+		});
+	}
+
+	async function remove(episodeId: number) {
+		await apiRequest(`/api/v1/queue/${episodeId}`, { method: 'DELETE' });
+		await load();
+	}
+
+	async function clearQueue() {
+		await apiRequest('/api/v1/queue', { method: 'DELETE' });
+		await load();
+	}
+
+	onMount(load);
+</script>
+
+<div class="flex flex-col gap-6">
+	<div class="flex flex-wrap items-end justify-between gap-4">
+		<div class="flex flex-col gap-1">
+			<h1 class="text-2xl font-semibold tracking-tight">{t.queue.title}</h1>
+			<p class="text-sm text-muted-foreground">{t.queue.subtitle}</p>
+		</div>
+
+		<div class="flex items-center gap-2">
+			<Badge variant="secondary" class="font-mono tabular-nums">
+				{t.queue.remaining}: {formatHumanDuration(totalRemaining / Math.max(player.speed, 0.5))}
+			</Badge>
+			<Button
+				size="sm"
+				variant={player.autoPlay ? 'default' : 'outline'}
+				onclick={() => (player.autoPlay = !player.autoPlay)}
+			>
+				{t.queue.autoPlay}
+			</Button>
+			{#if items.length > 0}
+				<Button size="sm" variant="ghost" onclick={clearQueue}>{t.queue.clear}</Button>
+			{/if}
+		</div>
+	</div>
+
+	{#if items.length === 0}
+		<p class="text-sm text-muted-foreground">{t.queue.empty}</p>
+	{:else}
+		<div class="flex flex-col gap-2">
+			{#each items as item, idx (item.id)}
+				<Card.Root class="py-3">
+					<Card.Content class="flex items-center justify-between gap-4 px-4">
+						<div class="flex min-w-0 items-center gap-3">
+							<span class="w-5 font-mono text-xs text-muted-foreground tabular-nums">{idx + 1}</span>
+							<div class="flex min-w-0 flex-col">
+								<span class="truncate text-sm font-medium">{item.episode.title}</span>
+								<span class="font-mono text-xs text-muted-foreground tabular-nums">
+									{formatDuration(item.remaining_seconds)}
+								</span>
+							</div>
+						</div>
+
+						<div class="flex shrink-0 items-center gap-1">
+							<Button size="icon-sm" variant="ghost" onclick={() => void move(idx, -1)} aria-label={t.queue.moveUp}>
+								<ArrowUpIcon />
+							</Button>
+							<Button size="icon-sm" variant="ghost" onclick={() => void move(idx, 1)} aria-label={t.queue.moveDown}>
+								<ArrowDownIcon />
+							</Button>
+							<Button size="icon-sm" variant="secondary" onclick={() => playEpisode(item.episode, item.playback_position_seconds)} aria-label={t.common.play}>
+								<PlayIcon />
+							</Button>
+							<Button size="icon-sm" variant="ghost" onclick={() => void remove(item.episode.id)} aria-label={t.queue.remove}>
+								<Trash2Icon />
+							</Button>
+						</div>
+					</Card.Content>
+				</Card.Root>
+			{/each}
+		</div>
+	{/if}
+</div>
