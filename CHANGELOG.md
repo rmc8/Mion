@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Mopidy plugin (`mopidy-mion/`): browses Mion podcasts, queue, playlists and library search over the REST API and resolves streams per playback
+- `GET /api/v1/episodes/{id}/stream-url` returns a fresh player stream URL for one accessible episode
+- Web: semantic search mode switch (Hybrid / Semantic / Keyword) and embedding index status with a rebuild button in settings
+- CI: Docker image smoke test that boots a fresh container and checks `/api/v1/setup/status`
+
+### Fixed
+
+- Docker: run database migrations before starting the server so a fresh volume initializes on first boot
+- Semantic search: restrict Qdrant searches to accessible podcasts, deduplicate hybrid results per episode, and clean up orphaned points on reindex instead of deleting the collection
+- Web: hide the player bar footer when nothing is playing, await logout before navigating, and tidy the settings preview
+- Backend: drop an unfulfilled clippy expectation in `nfo.rs`
+
+### Changed
+
+- Semantic search docs: note that loopback Qdrant/Ollama endpoints require `ALLOW_PRIVATE_URLS=true` and describe the new orphan cleanup behavior
+
 ## [0.1.1] - 2026-12-22
 
 ### Added

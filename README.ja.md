@@ -142,6 +142,7 @@ pnpm dev
 | YouTube | RSS購読欄または`POST /api/v1/podcasts`にチャンネル・`@handle`・プレイリスト・動画URLを指定可能 |
 | Chromecast | プレイヤーバーのキャストボタンが`POST /api/v1/cast/sessions?episode_id=...`で12時間有効な署名付きトークンを発行 |
 | M3U (Mopidy / Kodi) | `GET /api/v1/library/m3u`、`/podcasts/{id}/m3u`、`/playlists/{id}/m3u`、`/queue/m3u`（専用プレイヤートークンをローテーション） |
+| Mopidyプラグイン | `mopidy-mion/`の拡張をインストールすると、API経由で番組・キュー・プレイリストをブラウズし、再生時に`GET /api/v1/episodes/{id}/stream-url`でストリームURLを取得 |
 | Audiobookshelf互換API | サーバーURLに`https://<host>/abs`を指定。ログイン、ライブラリ、アイテム、検索、カバー、ダウンロード・再生（Range対応）、進捗API、ブックマーク・コレクションAPIを提供 |
 | 文字起こし | 設定画面の「Automation & notifications」でプロバイダー・APIキー・ベースURL・モデル・言語を設定。Podcasting 2.0の文字起こしは必要時に取得し、`/search`または`GET /api/v1/transcripts/search`で全文検索できます |
 | 意味検索 / RAG | 設定画面の「Automation & notifications」で埋め込み・回答プロバイダー（`openai`、`openai_compatible`、`ollama`）を設定。`GET /api/v1/semantic/search?q=&mode=hybrid`、`POST /api/v1/semantic/ask`、`GET /api/v1/semantic/status`、管理画面または`POST /api/v1/semantic/reindex`。埋め込みが使えない場合はキーワード検索へフォールバックします |
@@ -258,6 +259,7 @@ Mion/
 │   └── tests/            # API統合テスト
 ├── web/                  # SvelteKit SPA（pnpm、adapter-static）
 ├── docker/               # マルチステージDockerfile
+├── mopidy-mion/          # 外部プレイヤー連携用のMopidy拡張
 ├── docker-compose.yml    # セルフホスト用compose設定
 └── .env.example          # 環境変数の既定値
 ```

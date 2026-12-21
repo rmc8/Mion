@@ -143,6 +143,7 @@ The main environment variables are listed below. See `.env.example` for every va
 | YouTube | Paste a channel, `@handle`, playlist, or video URL into the RSS subscription field or `POST /api/v1/podcasts` |
 | Chromecast | The cast button in the player bar creates a 12-hour signed token via `POST /api/v1/cast/sessions?episode_id=...` |
 | M3U (Mopidy / Kodi) | `GET /api/v1/library/m3u`, `/podcasts/{id}/m3u`, `/playlists/{id}/m3u`, and `/queue/m3u` (rotates a dedicated player token) |
+| Mopidy plugin | `mopidy-mion/` installs a Mopidy extension that browses podcasts, queue, and playlists over the API and resolves streams via `GET /api/v1/episodes/{id}/stream-url` |
 | Audiobookshelf-compatible API | Set the server URL to `https://<host>/abs`; login, libraries, items, search, cover, download/play (Range), and progress endpoints are available |
 | Transcription | Configure the provider, API key, base URL, model, and language under Settings → Automation. Podcasting 2.0 transcripts are fetched on demand; search transcripts at `/search` or `GET /api/v1/transcripts/search` |
 | Semantic search / RAG | Configure embedding and answer providers (`openai`, `openai_compatible`, `ollama`) under Settings → Automation. `GET /api/v1/semantic/search?q=&mode=hybrid`, `POST /api/v1/semantic/ask`, `GET /api/v1/semantic/status`, and `POST /api/v1/semantic/reindex` (admin). Falls back to keyword search when embeddings are unavailable |
@@ -259,6 +260,7 @@ Mion/
 │   └── tests/            # API integration tests
 ├── web/                  # SvelteKit SPA (pnpm, adapter-static)
 ├── docker/               # Multi-stage Dockerfile
+├── mopidy-mion/          # Mopidy extension for external player integration
 ├── docker-compose.yml    # Self-hosting compose config
 └── .env.example          # Environment variable defaults
 ```
