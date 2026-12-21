@@ -1,0 +1,589 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Mion API",
+    "version": "0.1.0",
+    "description": "Self-hosted podcast server REST API."
+  },
+  "servers": [
+    {
+      "url": "/api/v1",
+      "description": "Default API v1 base path"
+    }
+  ],
+  "security": [
+    { "apiKeyHeader": [] },
+    { "bearerAuth": [] }
+  ],
+  "components": {
+    "securitySchemes": {
+      "apiKeyHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key"
+      },
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "User": {
+        "type": "object",
+        "required": ["id", "name", "email", "role"],
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "name": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "role": { "type": "string", "enum": ["admin", "user"] }
+        }
+      },
+      "ApiKeyInfo": {
+        "type": "object",
+        "required": ["id", "name", "key_prefix", "created_at"],
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "name": { "type": "string" },
+          "key_prefix": { "type": "string" },
+          "last_used_at": { "type": ["string", "null"] },
+          "revoked_at": { "type": ["string", "null"] },
+          "created_at": { "type": "string" }
+        }
+      },
+      "Tag": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "name": { "type": "string" }
+        }
+      },
+      "Podcast": {
+        "type": "object",
+        "required": ["id", "rss_url", "title", "categories", "tags", "consecutive_failures"],
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "rss_url": { "type": "string", "format": "uri" },
+          "title": { "type": "string" },
+          "author": { "type": ["string", "null"] },
+          "description_plain": { "type": ["string", "null"] },
+          "categories": { "type": "array", "items": { "type": "string" } },
+          "tags": { "type": "array", "items": { "$ref": "#/components/schemas/Tag" } },
+          "is_favorited": { "type": "boolean" },
+          "image_url": { "type": ["string", "null"], "format": "uri" },
+          "consecutive_failures": { "type": "integer" },
+          "last_error": { "type": ["string", "null"] },
+          "last_fetched_at": { "type": ["string", "null"] }
+        }
+      },
+      "PodcastSetting": {
+        "type": "object",
+        "required": [
+          "auto_download",
+          "auto_queue_mode",
+          "playback_speed",
+          "skip_intro_seconds",
+          "skip_outro_seconds",
+          "resume_rewind_seconds"
+        ],
+        "properties": {
+          "auto_download": { "type": "boolean" },
+          "auto_queue_mode": { "type": "string", "enum": ["none", "play_next", "append"] },
+          "playback_speed": { "type": "number" },
+          "skip_intro_seconds": { "type": "integer" },
+          "skip_outro_seconds": { "type": "integer" },
+          "resume_rewind_seconds": { "type": "integer" }
+        }
+      },
+      "Episode": {
+        "type": "object",
+        "required": ["id", "podcast_id", "guid", "title", "audio_url"],
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "podcast_id": { "type": "integer", "format": "int64" },
+          "podcast_title": { "type": ["string", "null"] },
+          "guid": { "type": "string" },
+          "title": { "type": "string" },
+          "description": { "type": ["string", "null"] },
+          "description_plain": { "type": ["string", "null"] },
+          "audio_url": { "type": "string", "format": "uri" },
+          "media_type": { "type": ["string", "null"] },
+          "file_size_bytes": { "type": ["integer", "null"], "format": "int64" },
+          "duration_seconds": { "type": ["integer", "null"] },
+          "episode_number": { "type": ["integer", "null"] },
+          "season_number": { "type": ["integer", "null"] },
+          "image_url": { "type": ["string", "null"], "format": "uri" },
+          "chapters_url": { "type": ["string", "null"], "format": "uri" },
+          "chapters_type": { "type": ["string", "null"] },
+          "is_favorited": { "type": "boolean" },
+          "position_seconds": { "type": "integer" },
+          "completed": { "type": "boolean" },
+          "published_at": { "type": ["string", "null"] }
+        }
+      },
+      "YearReview": {
+        "type": "object",
+        "required": [
+          "year",
+          "available_years",
+          "seconds",
+          "sessions",
+          "active_days",
+          "longest_streak",
+          "completed_episodes"
+        ],
+        "properties": {
+          "year": { "type": "integer" },
+          "available_years": { "type": "array", "items": { "type": "integer" } },
+          "seconds": { "type": "integer", "format": "int64" },
+          "sessions": { "type": "integer" },
+          "active_days": { "type": "integer" },
+          "longest_streak": { "type": "integer" },
+          "best_month": { "type": ["integer", "null"] },
+          "best_weekday": { "type": ["integer", "null"] },
+          "peak_hour": { "type": ["integer", "null"] },
+          "unique_podcasts": { "type": "integer" },
+          "speed_saved_seconds": { "type": "integer", "format": "int64" },
+          "skip_saved_seconds": { "type": "integer", "format": "int64" },
+          "top_podcast": { "type": ["string", "null"] },
+          "top_podcast_id": { "type": ["integer", "null"], "format": "int64" },
+          "top_podcast_image_url": { "type": ["string", "null"] },
+          "top_podcast_seconds": { "type": "integer", "format": "int64" },
+          "completed_episodes": { "type": "integer" },
+          "longest_completed_episode": {
+            "type": ["object", "null"],
+            "properties": {
+              "episode_id": { "type": "integer", "format": "int64" },
+              "title": { "type": "string" },
+              "duration_seconds": { "type": "integer" }
+            }
+          }
+        }
+      },
+      "StatsOverview": {
+        "type": "object",
+        "required": [
+          "scope",
+          "total_seconds",
+          "session_count",
+          "avg_session_seconds",
+          "speed_saved_seconds",
+          "skip_saved_seconds",
+          "current_week_seconds",
+          "current_week_sessions",
+          "current_week_days",
+          "year_review",
+          "daily_activity",
+          "monthly_seconds",
+          "hourly_seconds",
+          "top_podcasts",
+          "weekday_seconds",
+          "clients",
+          "recent_sessions"
+        ],
+        "properties": {
+          "scope": { "type": "string", "enum": ["all", "year"] },
+          "total_seconds": { "type": "integer", "format": "int64" },
+          "session_count": { "type": "integer" },
+          "avg_session_seconds": { "type": "integer", "format": "int64" },
+          "speed_saved_seconds": { "type": "integer", "format": "int64" },
+          "skip_saved_seconds": { "type": "integer", "format": "int64" },
+          "current_week_seconds": { "type": "integer", "format": "int64" },
+          "current_week_sessions": { "type": "integer" },
+          "current_week_days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["date", "seconds", "sessions", "is_today"],
+              "properties": {
+                "date": { "type": "string" },
+                "seconds": { "type": "integer", "format": "int64" },
+                "sessions": { "type": "integer" },
+                "is_today": { "type": "boolean" }
+              }
+            }
+          },
+          "year_review": { "$ref": "#/components/schemas/YearReview" },
+          "daily_activity": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["date", "seconds", "sessions"],
+              "properties": {
+                "date": { "type": "string" },
+                "seconds": { "type": "integer", "format": "int64" },
+                "sessions": { "type": "integer" }
+              }
+            }
+          },
+          "monthly_seconds": { "type": "array", "items": { "type": "integer", "format": "int64" } },
+          "hourly_seconds": { "type": "array", "items": { "type": "integer", "format": "int64" } },
+          "top_podcasts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["podcast_id", "title", "seconds", "sessions", "share_pct"],
+              "properties": {
+                "podcast_id": { "type": "integer", "format": "int64" },
+                "title": { "type": "string" },
+                "image_url": { "type": ["string", "null"] },
+                "seconds": { "type": "integer", "format": "int64" },
+                "sessions": { "type": "integer" },
+                "share_pct": { "type": "number" }
+              }
+            }
+          },
+          "weekday_seconds": { "type": "array", "items": { "type": "integer", "format": "int64" } },
+          "clients": {
+            "type": "object",
+            "additionalProperties": { "type": "integer", "format": "int64" }
+          },
+          "recent_sessions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "episode_id",
+                "episode_title",
+                "podcast_id",
+                "podcast_title",
+                "media_kind",
+                "client",
+                "delta_seconds",
+                "listened_at"
+              ],
+              "properties": {
+                "id": { "type": "integer", "format": "int64" },
+                "episode_id": { "type": "integer", "format": "int64" },
+                "episode_title": { "type": "string" },
+                "podcast_id": { "type": "integer", "format": "int64" },
+                "podcast_title": { "type": "string" },
+                "media_kind": { "type": "string" },
+                "client": { "type": "string" },
+                "delta_seconds": { "type": "integer", "format": "int64" },
+                "listened_at": { "type": "integer", "format": "int64" }
+              }
+            }
+          }
+        }
+      },
+      "QueueResponse": {
+        "type": "object",
+        "required": ["items", "total_remaining_seconds"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "position", "episode", "playback_position_seconds", "remaining_seconds"],
+              "properties": {
+                "id": { "type": "integer", "format": "int64" },
+                "position": { "type": "integer" },
+                "episode": { "$ref": "#/components/schemas/Episode" },
+                "playback_position_seconds": { "type": "integer" },
+                "remaining_seconds": { "type": "integer" }
+              }
+            }
+          },
+          "total_remaining_seconds": { "type": "integer", "format": "int64" }
+        }
+      },
+      "Playlist": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "name": { "type": "string" },
+          "description": { "type": ["string", "null"] }
+        }
+      },
+      "StorageUsage": {
+        "type": "object",
+        "required": ["total_bytes", "podcasts"],
+        "properties": {
+          "total_bytes": { "type": "integer", "format": "int64" },
+          "podcasts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["podcast_id", "title", "bytes", "episode_count"],
+              "properties": {
+                "podcast_id": { "type": "integer", "format": "int64" },
+                "title": { "type": "string" },
+                "bytes": { "type": "integer", "format": "int64" },
+                "episode_count": { "type": "integer" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/openapi.json": {
+      "get": {
+        "summary": "Return the OpenAPI 3.1 document",
+        "security": [],
+        "responses": {
+          "200": { "description": "OpenAPI JSON specification" }
+        }
+      }
+    },
+    "/setup/status": {
+      "get": {
+        "summary": "Check whether initial admin setup is required",
+        "security": [],
+        "responses": {
+          "200": { "description": "Setup status" }
+        }
+      }
+    },
+    "/setup": {
+      "post": {
+        "summary": "Create initial admin account",
+        "security": [],
+        "responses": {
+          "200": { "description": "Admin created with initial API key" }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "summary": "Sign in and issue an API key",
+        "security": [],
+        "responses": {
+          "200": { "description": "Authenticated user and token" }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "summary": "Get current authenticated user",
+        "responses": {
+          "200": {
+            "description": "Current user",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } }
+          }
+        }
+      }
+    },
+    "/api-keys": {
+      "get": {
+        "summary": "List API keys for current user",
+        "responses": {
+          "200": {
+            "description": "API keys",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/ApiKeyInfo" } }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a new API key",
+        "responses": { "200": { "description": "Created API key (plaintext shown once)" } }
+      }
+    },
+    "/api-keys/{id}": {
+      "delete": {
+        "summary": "Revoke an API key (cannot revoke the currently active key)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Revoked" } }
+      }
+    },
+    "/podcasts": {
+      "get": {
+        "summary": "List subscribed podcasts",
+        "responses": {
+          "200": {
+            "description": "Subscribed podcasts",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Podcast" } }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Subscribe to a podcast RSS feed",
+        "responses": { "200": { "description": "Subscribed podcast" } }
+      }
+    },
+    "/podcasts/search": {
+      "get": {
+        "summary": "Search podcasts in external directory",
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "name": "country", "in": "query", "schema": { "type": "string" } },
+          { "name": "lang", "in": "query", "schema": { "type": "string" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "Search results" } }
+      }
+    },
+    "/podcasts/top": {
+      "get": {
+        "summary": "Get top podcast charts by country and genre",
+        "parameters": [
+          { "name": "country", "in": "query", "schema": { "type": "string" } },
+          { "name": "genre", "in": "query", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "Top chart entries" } }
+      }
+    },
+    "/podcasts/preview": {
+      "get": {
+        "summary": "Preview an RSS feed without subscribing",
+        "parameters": [{ "name": "rss_url", "in": "query", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Feed preview metadata and recent episodes" } }
+      }
+    },
+    "/podcasts/{id}": {
+      "get": {
+        "summary": "Get podcast details and settings",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Podcast detail" } }
+      }
+    },
+    "/episodes": {
+      "get": {
+        "summary": "List and filter episodes",
+        "parameters": [
+          { "name": "podcast_id", "in": "query", "schema": { "type": "integer" } },
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["newest", "oldest", "longest", "shortest", "title"] } },
+          { "name": "favorite", "in": "query", "schema": { "type": "boolean" } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["unplayed", "in_progress", "completed"] } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer" } },
+          { "name": "offset", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Episodes list (total count in X-Total-Count header)",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Episode" } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/episodes/{id}": {
+      "get": {
+        "summary": "Get episode details",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": {
+            "description": "Episode detail",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Episode" } } }
+          }
+        }
+      }
+    },
+    "/episodes/{id}/chapters": {
+      "get": {
+        "summary": "Fetch Podcasting 2.0 JSON chapters for an episode",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Chapters list" } }
+      }
+    },
+    "/progress": {
+      "post": {
+        "summary": "Report playback progress and listening delta",
+        "responses": { "200": { "description": "Progress saved" } }
+      }
+    },
+    "/stats/overview": {
+      "get": {
+        "summary": "Get listening statistics and year-in-review summary",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "description": "Four-digit year (e.g. 2026) or 'all' for all time",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listening stats overview",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/StatsOverview" } } }
+          }
+        }
+      }
+    },
+    "/queue": {
+      "get": {
+        "summary": "Get playback queue",
+        "responses": {
+          "200": {
+            "description": "Queue items",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/QueueResponse" } } }
+          }
+        }
+      },
+      "post": {
+        "summary": "Add episode to playback queue",
+        "responses": { "200": { "description": "Updated queue" } }
+      },
+      "delete": {
+        "summary": "Clear playback queue",
+        "responses": { "200": { "description": "Queue cleared" } }
+      }
+    },
+    "/playlists": {
+      "get": {
+        "summary": "List playlists",
+        "responses": {
+          "200": {
+            "description": "Playlists",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Playlist" } }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a playlist",
+        "responses": { "200": { "description": "Created playlist" } }
+      }
+    },
+    "/storage/usage": {
+      "get": {
+        "summary": "Get local downloaded audio storage usage",
+        "responses": {
+          "200": {
+            "description": "Storage usage",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/StorageUsage" } } }
+          }
+        }
+      }
+    },
+    "/opml/export": {
+      "get": {
+        "summary": "Export subscriptions as OPML XML",
+        "responses": { "200": { "description": "OPML document" } }
+      }
+    },
+    "/opml/import": {
+      "post": {
+        "summary": "Import subscriptions from OPML XML",
+        "responses": { "200": { "description": "Import summary" } }
+      }
+    },
+    "/maintenance/run": {
+      "post": {
+        "summary": "Trigger RSS refresh, auto-download, and cleanup (admin only)",
+        "responses": { "200": { "description": "Maintenance run result" } }
+      }
+    }
+  }
+}

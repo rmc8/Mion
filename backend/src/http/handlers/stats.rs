@@ -8,7 +8,7 @@ use crate::models::{Episode, ListeningEvent, PlaybackPosition, Podcast, User};
 
 #[laravel::query]
 pub struct StatsQuery {
-    pub year: Option<i32>,
+    pub year: Option<String>,
 }
 
 pub async fn overview(
@@ -54,6 +54,33 @@ pub async fn overview(
     };
 
     let today = Utc::now().date_naive();
+    let mut by_year: BTreeMap<i32, i64> = BTreeMap::new();
+    let mut all_days: BTreeMap<NaiveDate, (i64, usize)> = BTreeMap::new();
+
+    for event in &events {
+        if let Some(dt) = Utc.timestamp_opt(event.listened_at.as_second(), 0).single() {
+            let date = dt.date_naive();
+            *by_year.entry(date.year()).or_insert(0) += event.delta_seconds;
+            let day_entry = all_days.entry(date).or_insert((0, 0));
+            day_entry.0 = day_entry.0.saturating_add(event.delta_seconds);
+            day_entry.1 += 1;
+        }
+    }
+
+    let available_years: Vec<i32> = by_year.keys().rev().copied().collect();
+    let requested_year = query.year.as_deref().map(str::trim).filter(|s| !s.is_empty());
+    let is_all_time = matches!(requested_year, Some("all"));
+    let parsed_year = requested_year.and_then(|s| s.parse::<i32>().ok());
+    let selected_year = parsed_year
+        .filter(|y| available_years.contains(y))
+        .or_else(|| available_years.first().copied())
+        .unwrap_or_else(|| today.year());
+    let filter_year: Option<i32> = if is_all_time {
+        None
+    } else {
+        parsed_year.filter(|y| available_years.contains(y))
+    };
+
     let mut total_seconds: i64 = 0;
     let mut speed_saved_seconds: i64 = 0;
     let mut skip_saved_seconds: i64 = 0;
@@ -62,36 +89,42 @@ pub async fn overview(
     let mut by_client: BTreeMap<String, i64> = BTreeMap::new();
     let mut by_day: BTreeMap<NaiveDate, (i64, usize)> = BTreeMap::new();
     let mut by_podcast: HashMap<u64, (i64, usize)> = HashMap::new();
-    let mut by_year: BTreeMap<i32, i64> = BTreeMap::new();
+    let mut scoped_events: Vec<&ListeningEvent> = Vec::new();
 
     for event in &events {
+        let Some(dt) = Utc.timestamp_opt(event.listened_at.as_second(), 0).single() else {
+            continue;
+        };
+        let date = dt.date_naive();
+        if let Some(fy) = filter_year
+            && date.year() != fy
+        {
+            continue;
+        }
+
+        scoped_events.push(event);
         total_seconds = total_seconds.saturating_add(event.delta_seconds);
         speed_saved_seconds = speed_saved_seconds.saturating_add(event.speed_saved_seconds);
         skip_saved_seconds = skip_saved_seconds.saturating_add(event.skip_saved_seconds);
         *by_client.entry(event.client.clone()).or_insert(0) += event.delta_seconds;
 
-        if let Some(dt) = Utc.timestamp_opt(event.listened_at.as_second(), 0).single() {
-            let date = dt.date_naive();
-            *by_year.entry(date.year()).or_insert(0) += event.delta_seconds;
+        let day_entry = by_day.entry(date).or_insert((0, 0));
+        day_entry.0 = day_entry.0.saturating_add(event.delta_seconds);
+        day_entry.1 += 1;
 
-            let day_entry = by_day.entry(date).or_insert((0, 0));
-            day_entry.0 = day_entry.0.saturating_add(event.delta_seconds);
-            day_entry.1 += 1;
-
-            let weekday_idx = match date.weekday() {
-                Weekday::Mon => 0,
-                Weekday::Tue => 1,
-                Weekday::Wed => 2,
-                Weekday::Thu => 3,
-                Weekday::Fri => 4,
-                Weekday::Sat => 5,
-                Weekday::Sun => 6,
-            };
-            by_weekday[weekday_idx] = by_weekday[weekday_idx].saturating_add(event.delta_seconds);
-            let hour_idx = dt.hour() as usize;
-            if hour_idx < 24 {
-                by_hour[hour_idx] = by_hour[hour_idx].saturating_add(event.delta_seconds);
-            }
+        let weekday_idx = match date.weekday() {
+            Weekday::Mon => 0,
+            Weekday::Tue => 1,
+            Weekday::Wed => 2,
+            Weekday::Thu => 3,
+            Weekday::Fri => 4,
+            Weekday::Sat => 5,
+            Weekday::Sun => 6,
+        };
+        by_weekday[weekday_idx] = by_weekday[weekday_idx].saturating_add(event.delta_seconds);
+        let hour_idx = dt.hour() as usize;
+        if hour_idx < 24 {
+            by_hour[hour_idx] = by_hour[hour_idx].saturating_add(event.delta_seconds);
         }
 
         // Keep audiobooks in totals, but rank only podcasts in show comparisons.
@@ -102,28 +135,47 @@ pub async fn overview(
         }
     }
 
-    let session_count = events.len();
+    let scoped_completed: Vec<&PlaybackPosition> = completed_positions
+        .iter()
+        .filter(|pos| {
+            let Some(fy) = filter_year else {
+                return true;
+            };
+            Utc.timestamp_opt(pos.updated_at.as_second(), 0)
+                .single()
+                .is_some_and(|dt| dt.date_naive().year() == fy)
+        })
+        .collect();
+
+    let session_count = scoped_events.len();
     let avg_session_seconds = if session_count == 0 {
         0
     } else {
         total_seconds / i64::try_from(session_count).unwrap_or(1)
     };
 
-    let available_years: Vec<i32> = by_year.keys().rev().copied().collect();
-    let selected_year = query
-        .year
-        .filter(|y| available_years.contains(y))
-        .or_else(|| available_years.first().copied())
-        .unwrap_or_else(|| today.year());
-
     let (year_seconds, year_active_days, year_longest_streak, best_month, monthly_seconds) =
-        compute_year_metrics(&by_day, selected_year);
+        compute_year_metrics(&all_days, selected_year);
+
+    let best_weekday = by_weekday
+        .iter()
+        .enumerate()
+        .filter(|(_, secs)| **secs > 0)
+        .max_by_key(|(_, secs)| **secs)
+        .and_then(|(idx, _)| u32::try_from(idx).ok());
+
+    let peak_hour = by_hour
+        .iter()
+        .enumerate()
+        .filter(|(_, secs)| **secs > 0)
+        .max_by_key(|(_, secs)| **secs)
+        .and_then(|(idx, _)| u32::try_from(idx).ok());
 
     let current_week_days: Vec<serde_json::Value> = (0..7)
         .rev()
         .map(|offset| {
             let date = today - chrono::Duration::days(offset);
-            let (seconds, sessions) = by_day.get(&date).copied().unwrap_or((0, 0));
+            let (seconds, sessions) = all_days.get(&date).copied().unwrap_or((0, 0));
             json!({
                 "date": date.to_string(),
                 "seconds": seconds,
@@ -136,7 +188,7 @@ pub async fn overview(
     let current_week_seconds: i64 = current_week_days.iter().filter_map(|d| d["seconds"].as_i64()).sum();
     let current_week_sessions: u64 = current_week_days.iter().filter_map(|d| d["sessions"].as_u64()).sum();
 
-    let daily_activity: Vec<serde_json::Value> = by_day
+    let daily_activity: Vec<serde_json::Value> = all_days
         .iter()
         .filter(|(date, _)| date.year() == selected_year)
         .map(|(date, (seconds, sessions))| {
@@ -148,6 +200,7 @@ pub async fn overview(
         })
         .collect();
 
+    let unique_podcasts = by_podcast.len();
     let mut ranked_podcasts: Vec<(u64, i64, usize)> = by_podcast
         .into_iter()
         .map(|(id, (secs, count))| (id, secs, count))
@@ -180,7 +233,7 @@ pub async fn overview(
         })
         .collect();
 
-    let longest_completed = completed_positions
+    let longest_completed = scoped_completed
         .iter()
         .filter_map(|pos| {
             let ep = episodes.get(&pos.episode_id)?;
@@ -196,7 +249,7 @@ pub async fn overview(
             })
         });
 
-    let recent_sessions: Vec<serde_json::Value> = events
+    let recent_sessions: Vec<serde_json::Value> = scoped_events
         .iter()
         .take(15)
         .map(|event| {
@@ -214,7 +267,11 @@ pub async fn overview(
         })
         .collect();
 
+    let top_show = top_podcasts.first();
+    let scope = if filter_year.is_some() { "year" } else { "all" };
+
     Ok(Json(json!({
+        "scope": scope,
         "total_seconds": total_seconds,
         "session_count": session_count,
         "avg_session_seconds": avg_session_seconds,
@@ -227,11 +284,20 @@ pub async fn overview(
             "year": selected_year,
             "available_years": available_years,
             "seconds": year_seconds,
+            "sessions": session_count,
             "active_days": year_active_days,
             "longest_streak": year_longest_streak,
             "best_month": best_month,
-            "top_podcast": top_podcasts.first().and_then(|p| p["title"].as_str()),
-            "completed_episodes": completed_positions.len(),
+            "best_weekday": best_weekday,
+            "peak_hour": peak_hour,
+            "unique_podcasts": unique_podcasts,
+            "speed_saved_seconds": speed_saved_seconds,
+            "skip_saved_seconds": skip_saved_seconds,
+            "top_podcast": top_show.and_then(|p| p["title"].as_str()),
+            "top_podcast_id": top_show.and_then(|p| p["podcast_id"].as_u64()),
+            "top_podcast_image_url": top_show.and_then(|p| p["image_url"].as_str()),
+            "top_podcast_seconds": top_show.and_then(|p| p["seconds"].as_i64()).unwrap_or(0),
+            "completed_episodes": scoped_completed.len(),
             "longest_completed_episode": longest_completed,
         },
         "daily_activity": daily_activity,

@@ -1,25 +1,54 @@
 import { en, type Messages } from './messages/en';
 import { ja } from './messages/ja';
+import { de } from './messages/de';
+import { zhHans } from './messages/zh-Hans';
+import { fr } from './messages/fr';
+import { es } from './messages/es';
+import { ko } from './messages/ko';
 
-export type Locale = 'ja' | 'en';
+export type Locale = 'ja' | 'en' | 'de' | 'zh-Hans' | 'fr' | 'es' | 'ko';
 
 export const LOCALES: readonly { code: Locale; label: string }[] = [
 	{ code: 'ja', label: '日本語' },
-	{ code: 'en', label: 'English' }
+	{ code: 'en', label: 'English' },
+	{ code: 'de', label: 'Deutsch' },
+	{ code: 'zh-Hans', label: '简体中文' },
+	{ code: 'fr', label: 'Français' },
+	{ code: 'es', label: 'Español' },
+	{ code: 'ko', label: '한국어' }
 ];
 
 const STORAGE_KEY = 'mion-locale';
-const DICTIONARIES: Record<Locale, Messages> = { ja, en };
+const DICTIONARIES: Record<Locale, Messages> = {
+	ja,
+	en,
+	de,
+	'zh-Hans': zhHans,
+	fr,
+	es,
+	ko
+};
+
+function isLocale(value: string | null): value is Locale {
+	return value !== null && value in DICTIONARIES;
+}
 
 function detectInitialLocale(): Locale {
 	if (typeof window === 'undefined') return 'ja';
 	try {
 		const saved = localStorage.getItem(STORAGE_KEY);
-		if (saved === 'ja' || saved === 'en') return saved;
+		if (isLocale(saved)) return saved;
 	} catch {
 		// ignore storage errors
 	}
-	return navigator.language.toLowerCase().startsWith('ja') ? 'ja' : 'en';
+	const nav = navigator.language.toLowerCase();
+	if (nav.startsWith('ja')) return 'ja';
+	if (nav.startsWith('de')) return 'de';
+	if (nav.startsWith('zh')) return 'zh-Hans';
+	if (nav.startsWith('fr')) return 'fr';
+	if (nav.startsWith('es')) return 'es';
+	if (nav.startsWith('ko')) return 'ko';
+	return 'en';
 }
 
 export const i18n = $state<{ locale: Locale }>({

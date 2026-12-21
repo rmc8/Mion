@@ -12,6 +12,12 @@ use crate::support::api_error::ApiError;
 
 pub fn routes(route: &mut Router) {
     route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));
+    route.get("/openapi.json", async || {
+        (
+            [(http::header::CONTENT_TYPE, "application/json")],
+            include_str!("../../openapi.json"),
+        )
+    });
 
     route.get("/setup/status", setup::status);
     route.post("/setup", setup::store);

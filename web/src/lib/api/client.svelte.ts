@@ -156,6 +156,7 @@ export interface Playlist {
 }
 
 export interface StatsOverview {
+	scope?: 'all' | 'year';
 	total_seconds: number;
 	session_count: number;
 	avg_session_seconds: number;
@@ -168,10 +169,19 @@ export interface StatsOverview {
 		year: number;
 		available_years: number[];
 		seconds: number;
+		sessions?: number;
 		active_days: number;
 		longest_streak: number;
 		best_month: number | null;
+		best_weekday?: number | null;
+		peak_hour?: number | null;
+		unique_podcasts?: number;
+		speed_saved_seconds?: number;
+		skip_saved_seconds?: number;
 		top_podcast: string | null;
+		top_podcast_id?: number | null;
+		top_podcast_image_url?: string | null;
+		top_podcast_seconds?: number;
 		completed_episodes: number;
 		longest_completed_episode: { episode_id: number; title: string; duration_seconds: number } | null;
 	};

@@ -193,7 +193,22 @@ export const ja: Messages = {
 		tableShow: '番組',
 		tableEpisode: 'エピソード',
 		tableDuration: '再生時間',
-		tableClient: 'クライアント'
+		tableClient: 'クライアント',
+		allTime: '全期間',
+		openYearReview: '1年の振り返り',
+		reviewTitle: '1年の振り返り',
+		reviewOverview: 'サマリー',
+		reviewShows: 'よく聴いた番組',
+		reviewHabits: '聴取スタイル',
+		reviewHighlights: 'ハイライト',
+		reviewUniqueShows: '聴いた番組数',
+		reviewFavoriteWeekday: 'よく聴いた曜日',
+		reviewPeakHour: 'よく聴いた時間帯',
+		reviewLongestEpisode: '最も長い完了エピソード',
+		reviewPrev: '前へ',
+		reviewNext: '次へ',
+		reviewClose: '閉じる',
+		reviewNoData: 'この年の聴取データはまだありません'
 	},
 	settings: {
 		title: '設定',

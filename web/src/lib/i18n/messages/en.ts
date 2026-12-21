@@ -191,7 +191,22 @@ export const en = {
 		tableShow: 'Show',
 		tableEpisode: 'Episode',
 		tableDuration: 'Duration',
-		tableClient: 'Client'
+		tableClient: 'Client',
+		allTime: 'All time',
+		openYearReview: 'Year in Review',
+		reviewTitle: 'Year in Review',
+		reviewOverview: 'Overview',
+		reviewShows: 'Top shows',
+		reviewHabits: 'Listening habits',
+		reviewHighlights: 'Highlights',
+		reviewUniqueShows: 'Unique shows',
+		reviewFavoriteWeekday: 'Favorite day',
+		reviewPeakHour: 'Peak hour',
+		reviewLongestEpisode: 'Longest finished episode',
+		reviewPrev: 'Previous',
+		reviewNext: 'Next',
+		reviewClose: 'Close',
+		reviewNoData: 'No listening data for this year'
 	},
 	settings: {
 		title: 'Settings',
