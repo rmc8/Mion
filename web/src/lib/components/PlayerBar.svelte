@@ -790,7 +790,7 @@
 									{#if queueLoading}
 										<p class="text-sm text-muted-foreground">{t.common.loading}</p>
 									{:else if queueItems.length === 0}
-										<p class="border-t border-border py-6 text-sm text-muted-foreground">{t.player.queueEmpty}</p>
+										<p class="py-6 text-sm text-muted-foreground">{t.player.queueEmpty}</p>
 									{:else}
 										<ul class="divide-y divide-border border-y border-border">
 											{#each queueItems as item (item.id)}
@@ -829,7 +829,7 @@
 									{#if notesLoading}
 										<p class="text-sm text-muted-foreground">{t.common.loading}</p>
 									{:else if !activeNotesText.trim()}
-										<p class="border-t border-border py-6 text-sm text-muted-foreground">{t.episode.noShowNotes}</p>
+										<p class="py-6 text-sm text-muted-foreground">{t.episode.noShowNotes}</p>
 									{:else}
 										<div class="whitespace-pre-wrap break-words text-sm leading-7 text-foreground/90">
 											{#each noteSegments as segment, index (index)}
@@ -860,7 +860,7 @@
 
 								<Tabs.Content value="chapters" class="mt-0">
 									{#if player.chapters.length === 0}
-										<p class="border-t border-border py-6 text-sm text-muted-foreground">{t.player.chaptersEmpty}</p>
+										<p class="py-6 text-sm text-muted-foreground">{t.player.chaptersEmpty}</p>
 									{:else}
 										<ul class="divide-y divide-border border-y border-border">
 											{#each player.chapters as chapter, index (index)}
