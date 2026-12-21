@@ -407,22 +407,24 @@ impl VectorStore for QdrantVectorStore {
 
     fn delete_orphans<'a>(&'a self, active_episode_ids: Vec<u64>) -> StoreFuture<'a, ()> {
         Box::pin(async move {
-            if active_episode_ids.is_empty() {
-                return Ok(());
-            }
+            let filter = if active_episode_ids.is_empty() {
+                json!({
+                    "must": [{ "key": "episode_id", "range": { "gte": 0 } }]
+                })
+            } else {
+                json!({
+                    "must_not": [{
+                        "key": "episode_id",
+                        "match": { "any": active_episode_ids }
+                    }]
+                })
+            };
             let response = self
                 .request(
                     reqwest::Method::POST,
                     &format!("/collections/{}/points/delete?wait=true", self.collection),
                 )?
-                .json(&json!({
-                    "filter": {
-                        "must_not": [{
-                            "key": "episode_id",
-                            "match": { "any": active_episode_ids }
-                        }]
-                    }
-                }))
+                .json(&json!({ "filter": filter }))
                 .send()
                 .await
                 .map_err(|err| err.to_string())?;
