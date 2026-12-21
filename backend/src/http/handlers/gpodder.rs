@@ -2,9 +2,10 @@ use std::collections::{HashMap, HashSet};
 
 use chrono::{DateTime, Utc};
 use laravel::config::Section;
-use laravel::hash::{self, Password};
+use laravel::hash::{self, Password, PasswordHash};
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::rate_limit::{self, Limit};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -12,7 +13,7 @@ use crate::config::mion::Mion;
 use crate::http::handlers::podcasts;
 use crate::models::{ApiKey, Episode, GpodderDevice, PlaybackPosition, Podcast, Subscription, User};
 use crate::support::api_error::ApiError;
-use crate::support::auth::hash_token;
+use crate::support::auth::{DUMMY_BCRYPT_HASH, hash_token};
 
 const MAX_BODY_BYTES: usize = 2 * 1024 * 1024;
 
@@ -123,10 +124,20 @@ async fn authenticate_gpodder(request: &Request) -> laravel::Result<Option<User>
     };
 
     let email = raw_user.trim().to_ascii_lowercase();
+    let limit = Limit::per(10, 5.minutes());
+    let limit_key = format!("gpodder-auth:{email}|{}", request.ip());
+    rate_limit::check(&limit_key, limit).await??;
+    let password = Password::from(secret.to_string());
     let Some(user) = User::first_where(User::email.eq(&email)).await? else {
+        let dummy = PasswordHash::from(DUMMY_BCRYPT_HASH.to_string());
+        let _ = hash::check(&password, &dummy).await;
+        rate_limit::hit(&limit_key, limit).await?;
         return Ok(None);
     };
     if user.is_disabled() {
+        let dummy = PasswordHash::from(DUMMY_BCRYPT_HASH.to_string());
+        let _ = hash::check(&password, &dummy).await;
+        rate_limit::hit(&limit_key, limit).await?;
         return Ok(None);
     }
 
@@ -140,10 +151,11 @@ async fn authenticate_gpodder(request: &Request) -> laravel::Result<Option<User>
         return Ok(Some(user));
     }
 
-    let password = Password::from(secret.to_string());
     if hash::check(&password, &user.password).await {
+        rate_limit::clear(&limit_key).await?;
         return Ok(Some(user));
     }
+    rate_limit::hit(&limit_key, limit).await?;
 
     Ok(None)
 }

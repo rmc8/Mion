@@ -7,6 +7,7 @@ use crate::config::mion::Mion;
 use crate::http::handlers::{feeds, media};
 use crate::models::{PlaybackPosition, Podcast, User};
 use crate::support::api_error::ApiError;
+use crate::support::auth::app_secret;
 use crate::support::signed_token;
 
 const CAST_TOKEN_TTL_SECS: u64 = 12 * 3600;
@@ -20,10 +21,6 @@ pub struct CastSessionQuery {
 #[laravel::query]
 pub struct CastMediaQuery {
     pub token: Option<String>,
-}
-
-fn app_secret() -> Option<String> {
-    laravel::config().app.key.clone().filter(|key| !key.is_empty())
 }
 
 /// Creates a short-lived token and absolute media URL for a Cast receiver.

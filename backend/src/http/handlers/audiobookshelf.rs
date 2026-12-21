@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use crate::config::mion::Mion;
 use crate::http::handlers::{feeds, media};
 use crate::models::{AbsBookmark, Episode, PlaybackPosition, Playlist, PlaylistItem, Podcast, User};
+use crate::support::auth::{DUMMY_BCRYPT_HASH, app_secret};
 use crate::support::signed_token;
 
 const ABS_PURPOSE: &str = "abs";
@@ -20,7 +21,6 @@ const LIBRARY_ID: &str = "mion-podcasts";
 const DEFAULT_LIMIT: u64 = 20;
 const MAX_LIMIT: u64 = 100;
 const COMPLETED_THRESHOLD_SECS: f64 = 15.0;
-const DUMMY_BCRYPT_HASH: &str = "$2b$12$C6UzMDM.H6dfI/f/IKcEeO7eW8x7xG0xG0xG0xG0xG0xG0xG0xG0u";
 
 #[derive(Debug, Deserialize)]
 struct LoginBody {
@@ -55,10 +55,6 @@ fn json_error(status: StatusCode, message: &str) -> Response {
 
 fn unauthorized() -> Response {
     json_error(StatusCode::UNAUTHORIZED, "Unauthorized")
-}
-
-fn app_secret() -> Option<String> {
-    laravel::config().app.key.clone().filter(|key| !key.is_empty())
 }
 
 async fn request_user(request: &Request) -> laravel::Result<Option<User>> {

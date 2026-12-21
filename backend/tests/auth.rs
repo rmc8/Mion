@@ -264,7 +264,8 @@ async fn login_cookie_and_mfa_should_work(app: Application) {
     invalid.assert_status(401);
     assert_eq!(invalid.json()["error_code"].as_str(), Some("INVALID_MFA_CODE"));
 
-    let login_code = totp::code_at(&secret, now_secs()).expect("code");
+    // Use the next time step so the code differs from the one consumed during enrollment.
+    let login_code = totp::code_at(&secret, now_secs() + 30).expect("code");
     let login = app
         .post("/api/v1/auth/login")
         .json(json!({
@@ -278,6 +279,17 @@ async fn login_cookie_and_mfa_should_work(app: Application) {
     assert!(login.json()["plaintext_key"].as_str().is_some());
     let login_cookie = login.header("set-cookie").expect("login cookie").to_string();
     assert!(login_cookie.contains("mion_auth="));
+
+    // Reusing the same TOTP code within its window is rejected.
+    let replayed_totp = app
+        .post("/api/v1/auth/login")
+        .json(json!({
+            "email": "admin@example.com",
+            "password": "StrongPassword123!",
+            "totp_code": login_code
+        }))
+        .await;
+    replayed_totp.assert_status(401);
 
     let recovery_login = app
         .post("/api/v1/auth/login")

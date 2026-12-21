@@ -11,7 +11,7 @@ use serde_json::json;
 use crate::config::mion::Mion;
 use crate::models::{ApiKey, User};
 use crate::support::api_error::ApiError;
-use crate::support::auth::{API_KEY_PREFIX, generate_token};
+use crate::support::auth::{API_KEY_PREFIX, DUMMY_BCRYPT_HASH, generate_token};
 use crate::support::totp;
 
 const DEFAULT_DEVICE_NAME: &str = "API Client";
@@ -23,8 +23,6 @@ const AVATAR_PREFIXES: [&str; 4] = [
     "data:image/webp;base64,",
     "data:image/gif;base64,",
 ];
-// Used to equalize response time when a user does not exist or is disabled.
-const DUMMY_BCRYPT_HASH: &str = "$2b$12$C6UzMDM.H6dfI/f/IKcEeO7eW8x7xG0xG0xG0xG0xG0xG0xG0xG0u";
 
 #[laravel::input]
 #[validate(anyone)]
@@ -110,17 +108,26 @@ pub async fn login(mion: Section<Mion>, input: ValidRequest<LoginRequest>) -> la
             )
             .into_response());
         };
-        let valid_totp = totp::verify_code(secret, code, current_unix_seconds());
-        let used_recovery = if valid_totp {
-            None
-        } else if let Some(stored) = user.totp_recovery_codes.as_deref()
-            && let Some(remaining) = totp::consume_recovery_code(stored, code)
-        {
-            Some(serde_json::to_string(&remaining).unwrap_or_default())
+        let authenticator_ok = if let Some(step) = totp::verify_code_with_step(secret, code, current_unix_seconds()) {
+            let step = i64::try_from(step).unwrap_or(i64::MAX);
+            if user.totp_last_used_step.is_none_or(|last| step > last) {
+                update!(user {
+                    totp_last_used_step: Some(step)
+                })
+                .await?;
+                true
+            } else {
+                false
+            }
         } else {
-            None
+            false
         };
-        if !valid_totp && used_recovery.is_none() {
+        let used_recovery = if authenticator_ok {
+            false
+        } else {
+            consume_recovery_code_for_user(user.id, code).await?
+        };
+        if !authenticator_ok && !used_recovery {
             rate_limit::hit(&key, limit).await?;
             return Ok(ApiError::new(
                 StatusCode::UNAUTHORIZED,
@@ -128,12 +135,6 @@ pub async fn login(mion: Section<Mion>, input: ValidRequest<LoginRequest>) -> la
                 "Invalid two-factor authentication code.",
             )
             .into_response());
-        }
-        if let Some(remaining) = used_recovery {
-            update!(user {
-                totp_recovery_codes: Some(remaining)
-            })
-            .await?;
         }
     }
 
@@ -238,6 +239,32 @@ fn current_unix_seconds() -> u64 {
         .map_or(0, |duration| duration.as_secs())
 }
 
+/// Atomically consumes a recovery code, retrying if another request updated the stored list.
+async fn consume_recovery_code_for_user(user_id: u64, code: &str) -> laravel::Result<bool> {
+    for _ in 0..3 {
+        let Some(current) = User::find(user_id).await? else {
+            return Ok(false);
+        };
+        let Some(stored) = current.totp_recovery_codes.clone() else {
+            return Ok(false);
+        };
+        let Some(remaining) = totp::consume_recovery_code(&stored, code) else {
+            return Ok(false);
+        };
+        let next = serde_json::to_string(&remaining)
+            .map_err(|err| laravel::Error::from(std::io::Error::new(std::io::ErrorKind::InvalidData, err)))?;
+        let affected = db::query!(
+            "UPDATE users SET totp_recovery_codes = {next} WHERE id = {user_id} AND totp_recovery_codes = {stored}"
+        )
+        .update()
+        .await?;
+        if affected == 1 {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 /// Returns whether MFA is enabled for the current user (`GET /api/v1/auth/mfa`).
 pub async fn mfa_status(Authenticated(user): Authenticated<User>) -> Json<serde_json::Value> {
     Json(json!({
@@ -253,7 +280,8 @@ pub async fn mfa_setup(Authenticated(mut user): Authenticated<User>) -> laravel:
     }
     let secret = totp::generate_secret();
     update!(user {
-        totp_secret: Some(secret.clone())
+        totp_secret: Some(secret.clone()),
+        totp_last_used_step: None::<i64>
     })
     .await?;
     let label = format!("Mion:{}", user.email);
@@ -274,9 +302,10 @@ pub async fn mfa_enable(
     let Some(secret) = user.totp_secret.as_deref() else {
         return Ok(ApiError::bad_request("Start MFA setup before enabling it.").into_response());
     };
-    if !totp::verify_code(secret, &input.code, current_unix_seconds()) {
+    let Some(step) = totp::verify_code_with_step(secret, &input.code, current_unix_seconds()) else {
         return Ok(ApiError::bad_request("Invalid authentication code.").into_response());
-    }
+    };
+    let step = i64::try_from(step).unwrap_or(i64::MAX);
     let recovery_codes = totp::generate_recovery_codes(8);
     let hashes: Vec<String> = recovery_codes
         .iter()
@@ -285,6 +314,7 @@ pub async fn mfa_enable(
     update!(user {
         totp_enabled_at: Some(laravel::now()),
         totp_recovery_codes: Some(serde_json::to_string(&hashes).unwrap_or_default()),
+        totp_last_used_step: Some(step),
     })
     .await?;
     Ok(Json(json!({ "enabled": true, "recovery_codes": recovery_codes })).into_response())
@@ -302,6 +332,7 @@ pub async fn mfa_disable(
         totp_secret: None::<String>,
         totp_enabled_at: None::<laravel::time::Timestamp>,
         totp_recovery_codes: None::<String>,
+        totp_last_used_step: None::<i64>,
     })
     .await?;
     Ok(Json(json!({ "enabled": false })).into_response())

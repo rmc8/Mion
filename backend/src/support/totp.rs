@@ -1,8 +1,8 @@
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use rand::Rng;
 use sha1::Sha1;
 
-use crate::support::auth::hash_token;
+use crate::support::auth::{constant_time_eq, hash_token};
 
 type HmacSha1 = Hmac<Sha1>;
 
@@ -79,22 +79,31 @@ pub fn code_at(secret: &str, time_secs: u64) -> Option<String> {
     hotp(secret, time_secs / 30)
 }
 
-pub fn verify_code(secret: &str, code: &str, time_secs: u64) -> bool {
+/// Verifies a TOTP code within the ±1 step window and returns the matched time step.
+#[must_use]
+pub fn verify_code_with_step(secret: &str, code: &str, time_secs: u64) -> Option<u64> {
     let trimmed = code.trim();
     if trimmed.len() != 6 || !trimmed.bytes().all(|byte| byte.is_ascii_digit()) {
-        return false;
+        return None;
     }
     let step = time_secs / 30;
     for offset in [-1i64, 0, 1] {
-        let counter = step as i64 + offset;
+        let counter = i64::try_from(step).ok()?.checked_add(offset)?;
         if counter < 0 {
             continue;
         }
-        if hotp(secret, counter as u64).is_some_and(|expected| expected == trimmed) {
-            return true;
+        let counter = u64::try_from(counter).ok()?;
+        if hotp(secret, counter).is_some_and(|expected| constant_time_eq(expected.as_bytes(), trimmed.as_bytes())) {
+            return Some(counter);
         }
     }
-    false
+    None
+}
+
+/// Returns whether `code` is a valid TOTP code within the ±1 step window.
+#[must_use]
+pub fn verify_code(secret: &str, code: &str, time_secs: u64) -> bool {
+    verify_code_with_step(secret, code, time_secs).is_some()
 }
 
 pub fn generate_recovery_codes(count: usize) -> Vec<String> {
@@ -126,7 +135,7 @@ pub fn consume_recovery_code(hashes_json: &str, code: &str) -> Option<Vec<String
     let remaining: Vec<String> = hashes
         .into_iter()
         .filter(|hash| {
-            if !matched && *hash == candidate {
+            if !matched && constant_time_eq(hash.as_bytes(), candidate.as_bytes()) {
                 matched = true;
                 false
             } else {
@@ -155,6 +164,7 @@ mod tests {
         assert_eq!(code_at(secret, 1111111109).as_deref(), Some("081804"));
         assert!(verify_code(secret, "287082", 60));
         assert!(!verify_code(secret, "000000", 60));
+        assert_eq!(verify_code_with_step(secret, "287082", 60), Some(1));
     }
 
     #[test]

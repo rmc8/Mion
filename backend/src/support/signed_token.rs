@@ -1,35 +1,7 @@
-use sha2::{Digest, Sha256};
+use hmac::{Hmac, KeyInit, Mac};
+use sha2::Sha256;
 
-fn hmac_sha256(key: &[u8], data: &[u8]) -> [u8; 32] {
-    let mut block = [0u8; 64];
-    if key.len() > 64 {
-        let digest = Sha256::digest(key);
-        block[..32].copy_from_slice(&digest);
-    } else {
-        block[..key.len()].copy_from_slice(key);
-    }
-    let mut inner_pad = [0x36u8; 64];
-    let mut outer_pad = [0x5cu8; 64];
-    for index in 0..64 {
-        inner_pad[index] ^= block[index];
-        outer_pad[index] ^= block[index];
-    }
-    let mut inner = Sha256::new();
-    inner.update(inner_pad);
-    inner.update(data);
-    let inner_hash = inner.finalize();
-    let mut outer = Sha256::new();
-    outer.update(outer_pad);
-    outer.update(inner_hash);
-    outer.finalize().into()
-}
-
-fn constant_time_eq(left: &[u8], right: &[u8]) -> bool {
-    if left.len() != right.len() {
-        return false;
-    }
-    left.iter().zip(right.iter()).fold(0u8, |acc, (a, b)| acc | (a ^ b)) == 0
-}
+type HmacSha256 = Hmac<Sha256>;
 
 /// Claims embedded in a signed short-lived token.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -38,8 +10,11 @@ pub struct TokenClaims {
     pub resource: Option<u64>,
 }
 
-fn sign(secret: &str, payload: &str) -> String {
-    hex::encode(hmac_sha256(secret.as_bytes(), payload.as_bytes()))
+fn mac(secret: &str, payload: &str) -> HmacSha256 {
+    // HMAC accepts keys of any length, so this cannot fail.
+    let mut mac = HmacSha256::new_from_slice(secret.as_bytes()).expect("HMAC accepts keys of any length");
+    mac.update(payload.as_bytes());
+    mac
 }
 
 /// Issues a signed token bound to `purpose`, `user_id`, and optional `resource`.
@@ -47,7 +22,7 @@ fn sign(secret: &str, payload: &str) -> String {
 pub fn issue(secret: &str, purpose: &str, user_id: u64, resource: Option<u64>, ttl_secs: u64, now_secs: u64) -> String {
     let expires = now_secs.saturating_add(ttl_secs);
     let payload = format!("{purpose}|{user_id}|{}|{expires}", resource.unwrap_or(0));
-    let signature = sign(secret, &payload);
+    let signature = hex::encode(mac(secret, &payload).finalize().into_bytes());
     format!("{}.{}", hex::encode(payload.as_bytes()), signature)
 }
 
@@ -57,11 +32,8 @@ pub fn verify(secret: &str, purpose: &str, token: &str, now_secs: u64) -> Option
     let (payload_hex, signature_hex) = token.trim().split_once('.')?;
     let payload_bytes = hex::decode(payload_hex).ok()?;
     let payload = String::from_utf8(payload_bytes).ok()?;
-    let expected = mac_bytes(secret, &payload);
     let signature = hex::decode(signature_hex).ok()?;
-    if !constant_time_eq(&expected, &signature) {
-        return None;
-    }
+    mac(secret, &payload).verify_slice(&signature).ok()?;
     let mut parts = payload.split('|');
     let token_purpose = parts.next()?;
     if token_purpose != purpose {
@@ -77,10 +49,6 @@ pub fn verify(secret: &str, purpose: &str, token: &str, now_secs: u64) -> Option
         user_id,
         resource: (resource_raw != 0).then_some(resource_raw),
     })
-}
-
-fn mac_bytes(secret: &str, payload: &str) -> [u8; 32] {
-    hmac_sha256(secret.as_bytes(), payload.as_bytes())
 }
 
 /// Current Unix time in seconds.
