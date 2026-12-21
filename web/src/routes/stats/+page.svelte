@@ -196,6 +196,47 @@
 		}
 	}
 
+	function exportStatsJson() {
+		if (!stats) return;
+		const blob = new Blob([JSON.stringify(stats, null, 2)], { type: 'application/json' });
+		const url = URL.createObjectURL(blob);
+		const a = document.createElement('a');
+		a.href = url;
+		a.download = `mion-stats-${selectedScope}.json`;
+		a.click();
+		URL.revokeObjectURL(url);
+	}
+
+	function exportStatsCsv() {
+		if (!stats) return;
+		const rows = ['date,seconds,sessions'];
+		for (const d of stats.daily_activity) {
+			rows.push(`${d.date},${d.seconds},${d.sessions}`);
+		}
+		const blob = new Blob([rows.join('\n') + '\n'], { type: 'text/csv;charset=utf-8' });
+		const url = URL.createObjectURL(blob);
+		const a = document.createElement('a');
+		a.href = url;
+		a.download = `mion-stats-${selectedScope}.csv`;
+		a.click();
+		URL.revokeObjectURL(url);
+	}
+
+	function heatmapMonthLabel(week: HeatmapCell[]): string {
+		const first = week.find((c) => c.inYear && c.date.endsWith('-01'));
+		if (!first) return '';
+		const monthIdx = Number(first.date.slice(5, 7)) - 1;
+		return monthLabels[monthIdx] ?? '';
+	}
+
+	const momDeltaPct = $derived.by(() => {
+		const nowMonth = new Date().getMonth();
+		const cur = monthlySeconds[nowMonth] ?? 0;
+		const prev = nowMonth > 0 ? (monthlySeconds[nowMonth - 1] ?? 0) : 0;
+		if (prev <= 0 || cur <= 0) return null;
+		return Math.round(((cur - prev) / prev) * 100);
+	});
+
 	onMount(() => {
 		void load('all');
 	});
@@ -211,7 +252,9 @@
 		</div>
 
 		{#if stats}
-			<div class="flex items-center gap-2">
+			<div class="flex flex-wrap items-center gap-2">
+				<Button variant="outline" size="sm" onclick={exportStatsCsv}>CSV</Button>
+				<Button variant="outline" size="sm" onclick={exportStatsJson}>JSON</Button>
 				<Select.Root
 					type="single"
 					value={selectedScope}
@@ -303,7 +346,15 @@
 			</div>
 
 			<div class="overflow-x-auto pb-1">
-				<div class="inline-flex gap-1" role="grid" aria-label={t.stats.activity}>
+				<div class="inline-flex flex-col gap-1">
+					<div class="flex gap-1">
+						{#each heatmapWeeks as week, wi (wi)}
+							<span class="h-3.5 w-3 overflow-visible whitespace-nowrap text-[10px] leading-none text-muted-foreground">
+								{heatmapMonthLabel(week)}
+							</span>
+						{/each}
+					</div>
+					<div class="inline-flex gap-1" role="grid" aria-label={t.stats.activity}>
 					{#each heatmapWeeks as week, wi (wi)}
 						<div class="flex flex-col gap-1">
 							{#each week as cell (cell.date)}
@@ -321,6 +372,7 @@
 							{/each}
 						</div>
 					{/each}
+					</div>
 				</div>
 			</div>
 		</section>
