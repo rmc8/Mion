@@ -54,8 +54,7 @@
 		{ href: '/search', label: t.nav.search },
 		{ href: '/queue', label: t.nav.queue },
 		{ href: '/playlists', label: t.nav.playlists },
-		{ href: '/stats', label: t.nav.stats },
-		{ href: '/settings', label: t.nav.settings }
+		{ href: '/stats', label: t.nav.stats }
 	]);
 
 	function isActive(href: string): boolean {
