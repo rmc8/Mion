@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Badge } from '$lib/components/ui/badge';
@@ -36,6 +37,81 @@
 	let keyName = $state('');
 	let newPlaintextKey = $state<string | null>(null);
 	let keyError = $state<string | null>(null);
+	let opmlBusy = $state(false);
+	let maintenanceBusy = $state(false);
+	let opmlInputEl = $state<HTMLInputElement | null>(null);
+
+	async function exportOpml() {
+		if (!authStore.token) return;
+		opmlBusy = true;
+		try {
+			const res = await fetch('/api/v1/opml/export', {
+				headers: { 'X-API-Key': authStore.token }
+			});
+			if (!res.ok) throw new Error('export failed');
+			const blob = await res.blob();
+			const url = URL.createObjectURL(blob);
+			const anchor = document.createElement('a');
+			anchor.href = url;
+			anchor.download = 'mion-subscriptions.opml';
+			document.body.appendChild(anchor);
+			anchor.click();
+			anchor.remove();
+			URL.revokeObjectURL(url);
+		} catch {
+			toast.error(t.settings.opmlFailed);
+		} finally {
+			opmlBusy = false;
+		}
+	}
+
+	async function handleOpmlFile(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		if (!file) return;
+		opmlBusy = true;
+		try {
+			const opml = await file.text();
+			const res = await apiRequest<{
+				total: number;
+				imported: number;
+				already_subscribed: number;
+				failed: { rss_url: string; error: string }[];
+			}>('/api/v1/opml/import', {
+				method: 'POST',
+				body: JSON.stringify({ opml })
+			});
+			toast(t.settings.opmlImported, {
+				description: `+${res.imported} / ${res.total} (skip ${res.already_subscribed}, err ${res.failed.length})`
+			});
+		} catch {
+			toast.error(t.settings.opmlFailed);
+		} finally {
+			input.value = '';
+			opmlBusy = false;
+		}
+	}
+
+	async function runMaintenance() {
+		maintenanceBusy = true;
+		try {
+			const res = await apiRequest<{
+				refreshed: number;
+				added_episodes: number;
+				downloaded: number;
+				cleaned_up: number;
+				errors: number;
+			}>('/api/v1/maintenance/run', { method: 'POST' });
+			toast(t.settings.maintenanceDone, {
+				description: `feed ${res.refreshed} (+${res.added_episodes}), DL ${res.downloaded}, clean ${res.cleaned_up}, err ${res.errors}`
+			});
+			await load();
+		} catch {
+			toast.error(t.errors.NETWORK_ERROR);
+		} finally {
+			maintenanceBusy = false;
+		}
+	}
 
 	function isCurrentKey(key: ApiKeyInfo): boolean {
 		return Boolean(authStore.token && key.key_prefix && authStore.token.startsWith(key.key_prefix));
@@ -203,6 +279,34 @@
 							{/if}
 						</div>
 					{/each}
+				{/if}
+
+				<div class="flex items-center justify-between py-4">
+					<span class="text-sm font-medium">{t.settings.opml}</span>
+					<div class="flex items-center gap-2">
+						<input
+							bind:this={opmlInputEl}
+							type="file"
+							accept=".opml,.xml,application/xml,text/xml"
+							class="hidden"
+							onchange={handleOpmlFile}
+						/>
+						<Button size="sm" variant="outline" disabled={opmlBusy} onclick={() => opmlInputEl?.click()}>
+							{t.settings.opmlImport}
+						</Button>
+						<Button size="sm" variant="outline" disabled={opmlBusy} onclick={() => void exportOpml()}>
+							{t.settings.opmlExport}
+						</Button>
+					</div>
+				</div>
+
+				{#if authStore.user?.role === 'admin'}
+					<div class="flex items-center justify-between py-4">
+						<span class="text-sm font-medium">{t.settings.maintenance}</span>
+						<Button size="sm" variant="outline" disabled={maintenanceBusy} onclick={() => void runMaintenance()}>
+							{t.settings.maintenanceRun}
+						</Button>
+					</div>
 				{/if}
 
 				<div class="flex items-center justify-between py-4">

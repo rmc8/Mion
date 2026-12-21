@@ -5,6 +5,7 @@ pub mod favorites;
 pub mod health;
 pub mod invites;
 pub mod media;
+pub mod opml;
 pub mod playlists;
 pub mod podcasts;
 pub mod progress;

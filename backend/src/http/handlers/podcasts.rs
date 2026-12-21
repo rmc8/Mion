@@ -261,24 +261,81 @@ pub async fn update_settings(
     Ok(Json(setting).into_response())
 }
 
-pub async fn refresh(
-    Authenticated(user): Authenticated<User>,
-    mion: Section<Mion>,
-    Params(id): Params<u64>,
-) -> laravel::Result<Response> {
-    if active_subscription(user.id, id).await?.is_none() {
-        return Ok(ApiError::not_found("Podcast not found.").into_response());
-    }
+pub(crate) enum RefreshResult {
+    NotModified,
+    Updated { added_episodes: usize },
+    Failed(FeedError),
+}
 
-    let Some(mut podcast) = Podcast::find(id).await? else {
-        return Ok(ApiError::not_found("Podcast not found.").into_response());
+pub(crate) async fn subscribe_url_for_user(
+    user_id: u64,
+    rss_url: &str,
+    allow_private_urls: bool,
+) -> laravel::Result<Result<(Podcast, bool), FeedError>> {
+    let existing = Podcast::first_where(Podcast::rss_url.eq(rss_url)).await?;
+    let (podcast, created) = if let Some(podcast) = existing {
+        (podcast, false)
+    } else {
+        let fetched = match rss::fetch_feed(rss_url, None, None, allow_private_urls).await {
+            Ok(FetchOutcome::Fetched {
+                feed,
+                final_url,
+                moved_to_url,
+                etag,
+                last_modified,
+            }) => (feed, final_url, moved_to_url, etag, last_modified),
+            Ok(FetchOutcome::NotModified) => {
+                return Ok(Err(FeedError::Parse("unexpected 304 Not Modified".to_string())));
+            }
+            Err(err) => return Ok(Err(err)),
+        };
+
+        let (feed, final_url, moved_to_url, etag, last_modified) = fetched;
+        let stored_url = moved_to_url.as_deref().unwrap_or(&final_url);
+        let categories = encode_categories(&feed.categories);
+
+        let podcast = db::transaction(async |_| {
+            let podcast = create!(Podcast {
+                rss_url: stored_url,
+                title: &feed.title,
+                author: feed.author.as_deref(),
+                description: feed.description.as_deref(),
+                description_plain: feed.description_plain.as_deref(),
+                categories: categories.as_deref(),
+                website_url: feed.website_url.as_deref(),
+                image_url: feed.image_url.as_deref(),
+                language: feed.language.as_deref(),
+                explicit: feed.explicit,
+                moved_to_url: moved_to_url.as_deref(),
+                etag: etag.as_deref(),
+                last_modified: last_modified.as_deref(),
+                last_fetched_at: laravel::now(),
+            })
+            .await?;
+
+            upsert_episodes(podcast.id, &feed).await?;
+            Ok(podcast)
+        })
+        .await?;
+
+        (podcast, true)
     };
 
+    ensure_subscription(user_id, podcast.id).await?;
+    ensure_podcast_setting(user_id, podcast.id).await?;
+
+    Ok(Ok((podcast, created)))
+}
+
+pub(crate) async fn refresh_podcast_record(
+    podcast: &mut Podcast,
+    allow_private_urls: bool,
+) -> laravel::Result<RefreshResult> {
     let outcome = rss::fetch_feed(
         &podcast.rss_url,
         podcast.etag.as_deref(),
         podcast.last_modified.as_deref(),
-        mion.allow_private_urls,
+        allow_private_urls,
     )
     .await;
 
@@ -291,7 +348,7 @@ pub async fn refresh(
             })
             .await?;
 
-            Ok(Json(json!({ "status": "not_modified", "added_episodes": 0 })).into_response())
+            Ok(RefreshResult::NotModified)
         }
         Ok(FetchOutcome::Fetched {
             feed,
@@ -326,7 +383,7 @@ pub async fn refresh(
             })
             .await?;
 
-            Ok(Json(json!({ "status": "updated", "added_episodes": added })).into_response())
+            Ok(RefreshResult::Updated { added_episodes: added })
         }
         Err(err) => {
             let message = err.to_string();
@@ -338,8 +395,32 @@ pub async fn refresh(
             })
             .await;
 
-            Ok(map_feed_error(err).into_response())
+            Ok(RefreshResult::Failed(err))
         }
+    }
+}
+
+pub async fn refresh(
+    Authenticated(user): Authenticated<User>,
+    mion: Section<Mion>,
+    Params(id): Params<u64>,
+) -> laravel::Result<Response> {
+    if active_subscription(user.id, id).await?.is_none() {
+        return Ok(ApiError::not_found("Podcast not found.").into_response());
+    }
+
+    let Some(mut podcast) = Podcast::find(id).await? else {
+        return Ok(ApiError::not_found("Podcast not found.").into_response());
+    };
+
+    match refresh_podcast_record(&mut podcast, mion.allow_private_urls).await? {
+        RefreshResult::NotModified => {
+            Ok(Json(json!({ "status": "not_modified", "added_episodes": 0 })).into_response())
+        }
+        RefreshResult::Updated { added_episodes } => {
+            Ok(Json(json!({ "status": "updated", "added_episodes": added_episodes })).into_response())
+        }
+        RefreshResult::Failed(err) => Ok(map_feed_error(err).into_response()),
     }
 }
 
