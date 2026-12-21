@@ -1,0 +1,218 @@
+use laravel::testing::prelude::*;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpListener;
+
+async fn spawn_two_episode_feed() -> String {
+    let listener = TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("loopback listener should bind");
+    let addr = listener.local_addr().expect("listener should have local addr");
+
+    let xml = format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+          <channel>
+            <title>Mion Listening Show</title>
+            <item>
+              <guid>ep-1</guid>
+              <title>First Episode</title>
+              <itunes:duration>1000</itunes:duration>
+              <enclosure url="http://{addr}/ep1.mp3" length="10000" type="audio/mpeg" />
+            </item>
+            <item>
+              <guid>ep-2</guid>
+              <title>Second Episode</title>
+              <itunes:duration>600</itunes:duration>
+              <enclosure url="http://{addr}/ep2.mp3" length="6000" type="audio/mpeg" />
+            </item>
+          </channel>
+        </rss>"#
+    );
+
+    tokio::spawn(async move {
+        loop {
+            let Ok((mut socket, _)) = listener.accept().await else {
+                break;
+            };
+            let xml = xml.clone();
+            tokio::spawn(async move {
+                let mut buf = [0u8; 4096];
+                let _ = socket.read(&mut buf).await;
+                let response = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/rss+xml\r\nContent-Length: {}\r\n\r\n{xml}",
+                    xml.len()
+                );
+                let _ = socket.write_all(response.as_bytes()).await;
+            });
+        }
+    });
+
+    format!("http://{addr}/feed.xml")
+}
+
+fn app_with_private_urls() -> Application {
+    app::testing::configure()
+        .with_env("ALLOW_PRIVATE_URLS", "true")
+        .create()
+}
+
+async fn setup_admin(app: &Application) -> String {
+    let response = app
+        .post("/api/v1/setup")
+        .json(json!({
+            "name": "Admin",
+            "email": "admin@example.com",
+            "password": "StrongPassword123!"
+        }))
+        .await;
+    response.assert_status(201);
+    response.json()["plaintext_key"]
+        .as_str()
+        .expect("plaintext_key should exist")
+        .to_string()
+}
+
+#[laravel::test(app = app_with_private_urls)]
+async fn progress_queue_playlists_and_stats_should_work_end_to_end(app: Application) {
+    let feed_url = spawn_two_episode_feed().await;
+    let key = setup_admin(&app).await;
+
+    let podcast = app
+        .post("/api/v1/podcasts")
+        .header("X-API-Key", &key)
+        .json(json!({ "rss_url": feed_url }))
+        .await;
+    podcast.assert_status(201);
+    let podcast_id = podcast.json()["id"].as_u64().expect("podcast id");
+
+    let episodes = app
+        .get(format!("/api/v1/episodes?podcast_id={podcast_id}"))
+        .header("X-API-Key", &key)
+        .await;
+    episodes.assert_ok();
+    let ep_list = episodes.json();
+    let ep_array = ep_list.as_array().expect("episodes array");
+    let ep1 = ep_array
+        .iter()
+        .find(|e| e["guid"].as_str() == Some("ep-1"))
+        .expect("ep-1")["id"]
+        .as_u64()
+        .expect("ep1 id");
+    let ep2 = ep_array
+        .iter()
+        .find(|e| e["guid"].as_str() == Some("ep-2"))
+        .expect("ep-2")["id"]
+        .as_u64()
+        .expect("ep2 id");
+
+    // Playlist creation & bulk enqueue for continuous playback.
+    let playlist = app
+        .post("/api/v1/playlists")
+        .header("X-API-Key", &key)
+        .json(json!({ "name": "Commute" }))
+        .await;
+    playlist.assert_status(201);
+    let playlist_id = playlist.json()["id"].as_u64().expect("playlist id");
+
+    app.post(format!("/api/v1/playlists/{playlist_id}/items"))
+        .header("X-API-Key", &key)
+        .json(json!({ "episode_id": ep1 }))
+        .await
+        .assert_status(201);
+    app.post(format!("/api/v1/playlists/{playlist_id}/items"))
+        .header("X-API-Key", &key)
+        .json(json!({ "episode_id": ep2 }))
+        .await
+        .assert_status(201);
+
+    app.post(format!("/api/v1/playlists/{playlist_id}/queue"))
+        .header("X-API-Key", &key)
+        .json(json!({ "mode": "append" }))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "enqueued": 2 }));
+
+    // play_next moves ep2 ahead of ep1.
+    app.post("/api/v1/queue")
+        .header("X-API-Key", &key)
+        .json(json!({ "episode_id": ep2, "mode": "play_next" }))
+        .await
+        .assert_status(201);
+
+    let queue_before = app.get("/api/v1/queue").header("X-API-Key", &key).await;
+    queue_before.assert_ok();
+    assert_eq!(queue_before.json()["items"][0]["episode"]["id"].as_u64(), Some(ep2));
+    assert_eq!(queue_before.json()["total_remaining_seconds"].as_i64(), Some(1600));
+
+    // Report batch progress with a 1-hour skewed client clock; finishing ep2 removes it from queue.
+    let sent_at = 1_700_003_600_000_i64;
+    let progress = app
+        .post("/api/v1/progress")
+        .header("X-API-Key", &key)
+        .json(json!({
+            "sent_at": sent_at,
+            "client": "web",
+            "updates": [
+                {
+                    "episode_id": ep2,
+                    "position": 600,
+                    "at": sent_at - 10_000,
+                    "listened": 450,
+                    "duration": 600,
+                    "finished": true,
+                    "speed_saved": 150,
+                    "skip_saved": 30
+                },
+                {
+                    "episode_id": ep1,
+                    "position": 200,
+                    "at": sent_at - 60_000,
+                    "listened": 200,
+                    "duration": 1000
+                }
+            ]
+        }))
+        .await;
+    progress.assert_ok();
+    assert_eq!(progress.json()["results"][0]["completed"].as_bool(), Some(true));
+
+    // Stale update for ep2 must be ignored by Last-Write-Wins.
+    let stale = app
+        .post("/api/v1/progress")
+        .header("X-API-Key", &key)
+        .json(json!({
+            "sent_at": sent_at,
+            "client": "mobile",
+            "updates": [
+                {
+                    "episode_id": ep2,
+                    "position": 10,
+                    "at": sent_at - 3_600_000,
+                    "duration": 600
+                }
+            ]
+        }))
+        .await;
+    stale.assert_ok();
+    assert_eq!(stale.json()["results"][0]["applied"].as_bool(), Some(false));
+    assert_eq!(stale.json()["results"][0]["position"].as_i64(), Some(600));
+
+    // Finished ep2 should have been auto-removed from queue, leaving ep1 (800s left).
+    let queue_after = app.get("/api/v1/queue").header("X-API-Key", &key).await;
+    queue_after.assert_ok();
+    assert_eq!(queue_after.json()["items"].as_array().expect("items").len(), 1);
+    assert_eq!(queue_after.json()["items"][0]["episode"]["id"].as_u64(), Some(ep1));
+    assert_eq!(queue_after.json()["total_remaining_seconds"].as_i64(), Some(800));
+
+    // Stats overview reflects listening time, saved time, and completed count.
+    let stats = app.get("/api/v1/stats/overview").header("X-API-Key", &key).await;
+    stats.assert_ok();
+    assert_eq!(stats.json()["total_seconds"].as_i64(), Some(650));
+    assert_eq!(stats.json()["speed_saved_seconds"].as_i64(), Some(150));
+    assert_eq!(stats.json()["skip_saved_seconds"].as_i64(), Some(30));
+    assert_eq!(stats.json()["year_review"]["completed_episodes"].as_u64(), Some(1));
+    assert_eq!(
+        stats.json()["top_podcasts"][0]["title"].as_str(),
+        Some("Mion Listening Show")
+    );
+}

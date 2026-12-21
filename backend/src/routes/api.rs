@@ -3,7 +3,9 @@ use laravel::prelude::*;
 use serde_json::json;
 
 use crate::http::guards::ApiKeyGuard;
-use crate::http::handlers::{api_keys, auth, episodes, invites, media, podcasts, setup};
+use crate::http::handlers::{
+    api_keys, auth, episodes, invites, media, playlists, podcasts, progress, queue, setup, stats,
+};
 use crate::support::api_error::ApiError;
 
 pub fn routes(route: &mut Router) {
@@ -34,6 +36,24 @@ pub fn routes(route: &mut Router) {
         route.get("/episodes/{id}", episodes::show);
         route.post("/episodes/{id}/download", media::download);
         route.delete("/episodes/{id}/download", media::delete_download);
+
+        route.post("/progress", progress::store);
+        route.get("/stats/overview", stats::overview);
+
+        route.get("/queue", queue::index);
+        route.post("/queue", queue::store);
+        route.put("/queue/reorder", queue::reorder);
+        route.delete("/queue/{episode_id}", queue::destroy);
+        route.delete("/queue", queue::clear);
+
+        route.get("/playlists", playlists::index);
+        route.post("/playlists", playlists::store);
+        route.get("/playlists/{id}", playlists::show);
+        route.patch("/playlists/{id}", playlists::update_playlist);
+        route.delete("/playlists/{id}", playlists::destroy);
+        route.post("/playlists/{id}/items", playlists::add_item);
+        route.delete("/playlists/{id}/items/{episode_id}", playlists::remove_item);
+        route.post("/playlists/{id}/queue", playlists::enqueue);
 
         route.get("/storage/usage", media::storage_usage);
     });

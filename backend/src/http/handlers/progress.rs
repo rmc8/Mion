@@ -1,0 +1,276 @@
+use laravel::db;
+use laravel::model::{create, update};
+use laravel::prelude::*;
+use laravel::time::Timestamp;
+use serde::Deserialize;
+use serde_json::json;
+
+use crate::models::{Episode, ListeningEvent, PlaybackPosition, QueueItem, Subscription, User};
+use crate::support::api_error::ApiError;
+
+const MAX_UPDATES: usize = 500;
+const MAX_AGE_SECS: i64 = 90 * 24 * 3600;
+const MAX_LISTENED_DELTA_SECS: i64 = 12 * 3600;
+const COMPLETED_REMAINING_THRESHOLD_SECS: i64 = 15;
+
+#[derive(Debug, Deserialize)]
+pub struct ProgressRequest {
+    #[serde(default)]
+    pub sent_at: Option<i64>,
+    #[serde(default)]
+    pub client: Option<String>,
+    pub updates: Vec<ProgressUpdate>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ProgressUpdate {
+    pub episode_id: u64,
+    pub position: f64,
+    #[serde(default)]
+    pub at: Option<i64>,
+    #[serde(default)]
+    pub listened: f64,
+    #[serde(default)]
+    pub duration: Option<f64>,
+    #[serde(default)]
+    pub finished: bool,
+    #[serde(default)]
+    pub speed_saved: f64,
+    #[serde(default)]
+    pub skip_saved: f64,
+}
+
+pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
+    let body = request.into_http().into_body();
+    let Ok(bytes) = axum::body::to_bytes(body, 2 * 1024 * 1024).await else {
+        return Ok(ApiError::bad_request("Request body is too large or unreadable.").into_response());
+    };
+    let payload: ProgressRequest = match serde_json::from_slice(&bytes) {
+        Ok(value) => value,
+        Err(err) => return Ok(ApiError::bad_request(format!("Invalid JSON payload: {err}")).into_response()),
+    };
+
+    if payload.updates.len() > MAX_UPDATES {
+        return Ok(ApiError::bad_request(format!("Too many updates (max {MAX_UPDATES}).")).into_response());
+    }
+
+    let now: Timestamp = laravel::now().into();
+    let client = normalize_client(payload.client.as_deref());
+    let mut results = Vec::with_capacity(payload.updates.len());
+
+    for item in payload.updates {
+        let result = process_update(user.id, &client, payload.sent_at, now, &item).await?;
+        results.push(result);
+    }
+
+    Ok(Json(json!({ "results": results })).into_response())
+}
+
+async fn process_update(
+    user_id: u64,
+    client: &str,
+    sent_at_ms: Option<i64>,
+    server_now: Timestamp,
+    item: &ProgressUpdate,
+) -> laravel::Result<serde_json::Value> {
+    let Some(episode) = Episode::find(item.episode_id).await? else {
+        return Ok(json!({
+            "episode_id": item.episode_id,
+            "found": false,
+            "applied": false,
+            "position": 0,
+            "completed": false,
+            "updated_at": null,
+        }));
+    };
+
+    let subscribed = Subscription::first_where(
+        Subscription::user_id.eq(user_id)
+            & Subscription::podcast_id.eq(episode.podcast_id)
+            & Subscription::deleted_at.is_null(),
+    )
+    .await?
+    .is_some();
+
+    if !subscribed {
+        return Ok(json!({
+            "episode_id": item.episode_id,
+            "found": false,
+            "applied": false,
+            "position": 0,
+            "completed": false,
+            "updated_at": null,
+        }));
+    }
+
+    let observed_at = resolve_observed_at(server_now, sent_at_ms, item.at);
+    let new_position = non_negative_seconds(item.position);
+    let duration_secs = item
+        .duration
+        .map(non_negative_seconds)
+        .filter(|secs| *secs > 0)
+        .or(episode.duration_seconds);
+    let completed = is_completed(item.finished, new_position, duration_secs);
+    let listened_delta = non_negative_seconds(item.listened).min(MAX_LISTENED_DELTA_SECS);
+    let speed_saved = clamp_seconds(item.speed_saved);
+    let skip_saved = non_negative_seconds(item.skip_saved).min(MAX_LISTENED_DELTA_SECS);
+
+    let (applied, stored_position, stored_completed, stored_observed) = db::transaction(async |_| {
+        let existing = PlaybackPosition::first_where(
+            PlaybackPosition::user_id.eq(user_id) & PlaybackPosition::episode_id.eq(episode.id),
+        )
+        .await?;
+
+        let prev_position = existing.as_ref().map_or(0, |row| row.position_seconds);
+
+        let (applied, pos, done, ts) = match existing {
+            Some(current) if observed_at < current.observed_at => {
+                (false, current.position_seconds, current.completed, current.observed_at)
+            }
+            Some(mut current) => {
+                update!(current {
+                    position_seconds: new_position,
+                    duration_seconds: duration_secs,
+                    completed,
+                    observed_at,
+                })
+                .await?;
+                (true, new_position, completed, observed_at)
+            }
+            None => {
+                create!(PlaybackPosition {
+                    user_id,
+                    episode_id: episode.id,
+                    position_seconds: new_position,
+                    duration_seconds: duration_secs,
+                    completed,
+                    observed_at,
+                })
+                .await?;
+                (true, new_position, completed, observed_at)
+            }
+        };
+
+        if listened_delta > 0 || speed_saved != 0 || skip_saved > 0 {
+            create!(ListeningEvent {
+                user_id,
+                episode_id: episode.id,
+                podcast_id: episode.podcast_id,
+                media_kind: "podcast",
+                client,
+                delta_seconds: listened_delta,
+                speed_saved_seconds: speed_saved,
+                skip_saved_seconds: skip_saved,
+                start_position: prev_position,
+                end_position: new_position,
+                listened_at: observed_at,
+            })
+            .await?;
+        }
+
+        if applied
+            && done
+            && let Some(queued) =
+                QueueItem::first_where(QueueItem::user_id.eq(user_id) & QueueItem::episode_id.eq(episode.id)).await?
+        {
+            queued.delete().await?;
+        }
+
+        Ok((applied, pos, done, ts))
+    })
+    .await?;
+
+    Ok(json!({
+        "episode_id": episode.id,
+        "found": true,
+        "applied": applied,
+        "position": stored_position,
+        "completed": stored_completed,
+        "updated_at": stored_observed.as_second(),
+    }))
+}
+
+/// Anchors the client's update timestamp to the server clock using only `(sent_at - at)`.
+#[must_use]
+pub fn resolve_observed_at(server_now: Timestamp, sent_at_ms: Option<i64>, at_ms: Option<i64>) -> Timestamp {
+    let (Some(sent), Some(at)) = (sent_at_ms, at_ms) else {
+        return server_now;
+    };
+
+    let age_secs = (sent.saturating_sub(at)) / 1000;
+    if age_secs <= 0 {
+        return server_now;
+    }
+
+    let clamped = age_secs.min(MAX_AGE_SECS);
+    server_now - clamped.seconds()
+}
+
+/// Returns `true` when an episode counts as finished.
+#[must_use]
+pub fn is_completed(finished_flag: bool, position_seconds: i64, duration_seconds: Option<i64>) -> bool {
+    if finished_flag {
+        return true;
+    }
+
+    let Some(duration) = duration_seconds.filter(|secs| *secs > 0) else {
+        return false;
+    };
+
+    let remaining = duration.saturating_sub(position_seconds);
+    remaining <= COMPLETED_REMAINING_THRESHOLD_SECS || (position_seconds.saturating_mul(100) / duration) >= 98
+}
+
+fn normalize_client(raw: Option<&str>) -> String {
+    match raw.map(str::trim).map(str::to_ascii_lowercase).as_deref() {
+        Some("web") => "web".to_string(),
+        Some("mobile" | "ios" | "android") => "mobile".to_string(),
+        Some("gpodder") => "gpodder".to_string(),
+        Some("desktop") => "desktop".to_string(),
+        _ => "web".to_string(),
+    }
+}
+
+fn non_negative_seconds(value: f64) -> i64 {
+    if !value.is_finite() || value <= 0.0 {
+        return 0;
+    }
+
+    #[expect(clippy::cast_possible_truncation)]
+    let rounded = value.round() as i64;
+    rounded.max(0)
+}
+
+fn clamp_seconds(value: f64) -> i64 {
+    if !value.is_finite() {
+        return 0;
+    }
+
+    #[expect(clippy::cast_possible_truncation)]
+    let rounded = value.round() as i64;
+    rounded.clamp(-MAX_LISTENED_DELTA_SECS, MAX_LISTENED_DELTA_SECS)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resolve_observed_at_should_use_delta_to_avoid_clock_skew() {
+        let now = Timestamp::from_second(1_700_000_000).expect("valid timestamp");
+        // Client clock is 1 hour ahead of server, but update was recorded 120s before send.
+        let sent_at_ms = (1_700_003_600) * 1000;
+        let at_ms = sent_at_ms - 120_000;
+
+        let resolved = resolve_observed_at(now, Some(sent_at_ms), Some(at_ms));
+        assert_eq!(resolved.as_second(), 1_700_000_000 - 120);
+    }
+
+    #[test]
+    fn is_completed_should_apply_flag_and_thresholds() {
+        assert!(is_completed(true, 10, Some(600)));
+        assert!(is_completed(false, 590, Some(600)));
+        assert!(is_completed(false, 980, Some(1000)));
+        assert!(!is_completed(false, 500, Some(1000)));
+    }
+}
