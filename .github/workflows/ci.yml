@@ -27,6 +27,9 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test --all-targets
+        env:
+          DB_CONNECTION: sqlite
+          DATABASE_URL: sqlite::memory:
       # Optional PostgreSQL support must keep compiling.
       - run: cargo check --features postgres
 

@@ -27,6 +27,9 @@ jobs:
           workspaces: backend -> target
       - name: Backend checks
         working-directory: backend
+        env:
+          DB_CONNECTION: sqlite
+          DATABASE_URL: sqlite::memory:
         run: |
           cargo fmt --check
           cargo clippy --all-targets -- -D warnings
