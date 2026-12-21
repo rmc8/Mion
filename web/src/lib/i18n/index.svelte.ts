@@ -1,49 +1,8 @@
 import { en, type Messages } from './messages/en';
 
-export type Locale =
-	| 'ja'
-	| 'en'
-	| 'de'
-	| 'zh-Hans'
-	| 'zh-Hant'
-	| 'fr'
-	| 'es'
-	| 'ko'
-	| 'pt-BR'
-	| 'it'
-	| 'ru'
-	| 'nl'
-	| 'pl'
-	| 'tr'
-	| 'vi'
-	| 'id'
-	| 'th'
-	| 'hi'
-	| 'uk'
-	| 'ar';
+import { LOCALES, RTL_LOCALES, resolveBrowserLocale, type Locale } from './locale';
 
-export const LOCALES: readonly { code: Locale; label: string }[] = [
-	{ code: 'ja', label: '日本語' },
-	{ code: 'en', label: 'English' },
-	{ code: 'de', label: 'Deutsch' },
-	{ code: 'zh-Hans', label: '简体中文' },
-	{ code: 'zh-Hant', label: '繁體中文' },
-	{ code: 'fr', label: 'Français' },
-	{ code: 'es', label: 'Español' },
-	{ code: 'ko', label: '한국어' },
-	{ code: 'pt-BR', label: 'Português (BR)' },
-	{ code: 'it', label: 'Italiano' },
-	{ code: 'ru', label: 'Русский' },
-	{ code: 'nl', label: 'Nederlands' },
-	{ code: 'pl', label: 'Polski' },
-	{ code: 'tr', label: 'Türkçe' },
-	{ code: 'vi', label: 'Tiếng Việt' },
-	{ code: 'id', label: 'Bahasa Indonesia' },
-	{ code: 'th', label: 'ไทย' },
-	{ code: 'hi', label: 'हिन्दी' },
-	{ code: 'uk', label: 'Українська' },
-	{ code: 'ar', label: 'العربية' }
-];
+export { LOCALES, type Locale };
 
 const STORAGE_KEY = 'mion-locale';
 
@@ -79,39 +38,20 @@ function isLocale(value: string | null): value is Locale {
 }
 
 function detectInitialLocale(): Locale {
-	if (typeof window === 'undefined') return 'ja';
 	try {
 		const saved = localStorage.getItem(STORAGE_KEY);
 		if (isLocale(saved)) return saved;
 	} catch {
 		// ignore storage errors
 	}
-	const nav = navigator.language.toLowerCase();
-	if (nav.startsWith('ja')) return 'ja';
-	if (nav.startsWith('de')) return 'de';
-	if (nav.startsWith('zh-tw') || nav.startsWith('zh-hk') || nav.startsWith('zh-mo') || nav.startsWith('zh-hant')) {
-		return 'zh-Hant';
-	}
-	if (nav.startsWith('zh')) return 'zh-Hans';
-	if (nav.startsWith('fr')) return 'fr';
-	if (nav.startsWith('es')) return 'es';
-	if (nav.startsWith('ko')) return 'ko';
-	if (nav.startsWith('pt')) return 'pt-BR';
-	if (nav.startsWith('it')) return 'it';
-	if (nav.startsWith('ru')) return 'ru';
-	if (nav.startsWith('nl')) return 'nl';
-	if (nav.startsWith('pl')) return 'pl';
-	if (nav.startsWith('tr')) return 'tr';
-	if (nav.startsWith('vi')) return 'vi';
-	if (nav.startsWith('id')) return 'id';
-	if (nav.startsWith('th')) return 'th';
-	if (nav.startsWith('hi')) return 'hi';
-	if (nav.startsWith('uk')) return 'uk';
-	if (nav.startsWith('ar')) return 'ar';
-	return 'en';
+	const languages =
+		navigator.languages && navigator.languages.length > 0
+			? navigator.languages
+			: navigator.language
+				? [navigator.language]
+				: [];
+	return resolveBrowserLocale(languages);
 }
-
-const RTL_LOCALES: ReadonlySet<Locale> = new Set(['ar']);
 
 function applyDocumentLocale(locale: Locale) {
 	if (typeof document === 'undefined') return;

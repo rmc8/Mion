@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docker: run database migrations before starting the server so a fresh volume initializes on first boot
 - Semantic search: restrict Qdrant searches to accessible podcasts, deduplicate hybrid results per episode, and clean up orphaned points on reindex instead of deleting the collection
 - Web: hide the player bar footer when nothing is playing, await logout before navigating, and tidy the settings preview
+- Web: detect the initial language from the browser's ordered language preferences and fall back to English, defaulting the HTML lang attribute to `en`
 - Full-screen player: height-responsive artwork (`dvh`) and `lg:overflow-hidden` to eliminate unwanted outer vertical scrolling
 - Full-screen player: remove duplicate top borders in empty Queue, Show Notes, and Chapters tab states
 - Docker: use `ubuntu:24.04` base image in `docker/Dockerfile.prebuilt` to match glibc 2.39 of GitHub Actions prebuilt binaries
