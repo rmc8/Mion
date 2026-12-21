@@ -59,7 +59,7 @@ jobs:
   docker:
     name: Docker image (${{ matrix.platform }})
     runs-on: ${{ matrix.os }}
-    needs: verify
+    needs: [binaries, web]
     strategy:
       fail-fast: true
       matrix:
@@ -67,11 +67,34 @@ jobs:
           - platform: linux/amd64
             os: ubuntu-latest
             arch: amd64
+            target: x86_64-unknown-linux-gnu
           - platform: linux/arm64
             os: ubuntu-24.04-arm
             arch: arm64
+            target: aarch64-unknown-linux-gnu
     steps:
       - uses: actions/checkout@v4
+      - name: Download prebuilt binary
+        uses: actions/download-artifact@v4
+        with:
+          name: binary-${{ matrix.target }}
+          path: /tmp/artifacts
+      - name: Download prebuilt web bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: web-bundle
+          path: /tmp/artifacts
+      - name: Assemble Docker context
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/docker-ctx
+          mkdir -p /tmp/docker-ctx/static
+          tag="${GITHUB_REF_NAME}"
+          tar -xzf "/tmp/artifacts/mion-${tag}-${{ matrix.target }}.tar.gz" -C /tmp/artifacts
+          cp "/tmp/artifacts/mion-${tag}-${{ matrix.target }}/mion-server" /tmp/docker-ctx/mion-server
+          chmod +x /tmp/docker-ctx/mion-server
+          tar -xzf "/tmp/artifacts/mion-web-${tag}.tar.gz" -C /tmp/docker-ctx/static --strip-components=1
       - name: Prepare image name
         id: image
         run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
@@ -90,8 +113,8 @@ jobs:
         id: build
         uses: docker/build-push-action@v6
         with:
-          context: .
-          file: docker/Dockerfile
+          context: /tmp/docker-ctx
+          file: docker/Dockerfile.prebuilt
           platforms: ${{ matrix.platform }}
           push: true
           outputs: type=image,name=${{ steps.image.outputs.name }},push-by-digest=true,name-canonical=true,push=true
