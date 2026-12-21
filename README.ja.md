@@ -31,7 +31,10 @@ Mionは購読・再生・ダウンロード・同期をひとつにまとめた�
 - 聴取統計ダッシュボード（期間別集計、ヒートマップ、番組ランキング）
 - Podcasting 2.0の`podcast:transcript`取り込みと文字起こしの全文検索
 - 購読番組・エピソードのライブラリ横断検索と、Kodi向け`.nfo`出力
-- ライト/ダーク/システムテーマと6色のアクセントカラー
+- ライト/ダーク/システムテーマと6色のアクセントカラー、カスタムアクセント
+- ダウンロード済みエピソードの個人RSSフィード出力とチャプター連動の広告スキップ
+- 保存検索（スマートプレイリスト）から結果をキューへ追加
+- TOTP二段階認証（リカバリコード付き）とhttpOnlyセッションCookie認証
 - 任意の文字起こし（OpenAI、Groq、Google AI、OpenRouter、Bifrost、OpenCodeGo、OpenAI互換API、Ollama、ローカルwhisper.cpp）
 - gPodder API v2によるAntennaPod / Kastsとの購読・再生位置同期
 - PWAとしてインストール可能。オフライン再生と多言語UI（日本語を含む）に対応
@@ -209,6 +212,7 @@ pnpm test
 pnpm build
 pnpm perf:budget
 BASE_PATH=/podcast pnpm build
+pnpm test:e2e
 ```
 
 `.github/workflows/ci.yml`が同じ検証とDockerイメージのビルドを実行します。

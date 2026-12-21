@@ -31,7 +31,10 @@ Mion brings subscriptions, playback, downloads, and sync together in a self-host
 - Listening stats dashboard (period totals, heatmap, show rankings)
 - Podcasting 2.0 `podcast:transcript` import and full-text transcript search
 - Library-wide search across subscribed shows and episodes, plus Kodi-compatible `.nfo` export
-- Light/dark/system themes with six accent colors
+- Light/dark/system themes with six accent colors and a custom accent
+- Personal RSS feed of downloaded episodes and chapter-based ad skipping
+- Saved searches (smart playlists) that can queue matching episodes
+- TOTP two-factor authentication with recovery codes and httpOnly session cookie auth
 - Optional transcription via OpenAI, Groq, Google AI, OpenRouter, Bifrost, OpenCodeGo, OpenAI-compatible endpoints, Ollama, or local whisper.cpp
 - Subscription and playback-position sync with AntennaPod / Kasts via the gPodder API v2
 - Installable as a PWA, with offline playback and a multilingual UI (Japanese among them)
@@ -209,6 +212,7 @@ pnpm test
 pnpm build
 pnpm perf:budget
 BASE_PATH=/podcast pnpm build
+pnpm test:e2e
 ```
 
 `.github/workflows/ci.yml` runs the same checks and builds the Docker image.
