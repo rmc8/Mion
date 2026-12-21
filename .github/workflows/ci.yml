@@ -57,6 +57,7 @@ jobs:
       - run: pnpm check
       - run: pnpm test
       - run: pnpm build
+      - run: pnpm perf:budget
       # Sub-path deployment must keep building.
       - run: BASE_PATH=/podcast pnpm build
 

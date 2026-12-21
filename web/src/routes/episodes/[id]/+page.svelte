@@ -253,6 +253,8 @@
 				<img
 					src={episode.image_url}
 					alt=""
+					decoding="async"
+					fetchpriority="high"
 					class="size-28 shrink-0 rounded-md object-cover sm:size-36"
 				/>
 			{:else}

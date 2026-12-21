@@ -77,7 +77,7 @@ pnpm install
 pnpm dev
 ```
 
-開発サーバーは`/api`と`/media`を`http://localhost:8000`へプロキシします。本番ビルドは`pnpm build`で、出力先は`web/build`です。バックエンドは`STATIC_DIR`からこのディレクトリを配信します。
+開発サーバーは`/api`と`/media`を`http://localhost:8000`へプロキシします。本番ビルドは`pnpm build`で、出力先は`web/build`です。バックエンドは`STATIC_DIR`からこのディレクトリを配信します。ビルド時は`.br`/`.gz`へ事前圧縮され、バックエンドは`Accept-Encoding`に応じて圧縮版を返します。
 
 ## 設定
 
@@ -205,6 +205,7 @@ cd web
 pnpm check
 pnpm test
 pnpm build
+pnpm perf:budget
 BASE_PATH=/podcast pnpm build
 ```
 

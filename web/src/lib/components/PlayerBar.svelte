@@ -199,7 +199,12 @@
 					aria-label={t.player.expand}
 				>
 					{#if player.current.image_url}
-						<img src={player.current.image_url} alt="" class="size-10 rounded object-cover" />
+						<img
+							src={player.current.image_url}
+							alt=""
+							decoding="async"
+							class="size-10 rounded object-cover"
+						/>
 					{:else}
 						<div class="size-10 rounded bg-secondary"></div>
 					{/if}
@@ -483,6 +488,8 @@
 							<img
 								src={player.current.image_url}
 								alt=""
+								loading="lazy"
+								decoding="async"
 								class="size-64 rounded-2xl object-cover shadow-md ring-1 ring-border/70 sm:size-72 lg:size-80"
 							/>
 						{:else}
@@ -748,7 +755,13 @@
 														class="flex min-w-0 flex-1 items-center gap-3 text-left"
 													>
 														{#if item.episode.image_url}
-															<img src={item.episode.image_url} alt="" class="size-10 shrink-0 rounded object-cover" />
+															<img
+																src={item.episode.image_url}
+																alt=""
+																loading="lazy"
+																decoding="async"
+																class="size-10 shrink-0 rounded object-cover"
+															/>
 														{:else}
 															<div class="size-10 shrink-0 rounded bg-secondary"></div>
 														{/if}

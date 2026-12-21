@@ -358,6 +358,7 @@
 											src={episode.image_url}
 											alt=""
 											loading="lazy"
+											decoding="async"
 											class="size-12 rounded-md object-cover"
 										/>
 									</a>

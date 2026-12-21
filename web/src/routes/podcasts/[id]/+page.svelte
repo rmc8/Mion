@@ -415,6 +415,8 @@
 				<img
 					src={podcast.image_url}
 					alt=""
+					decoding="async"
+					fetchpriority="high"
 					class="size-24 shrink-0 rounded-md object-cover sm:size-28"
 				/>
 			{:else}

@@ -53,6 +53,7 @@ jobs:
           pnpm check
           pnpm test
           pnpm build
+          pnpm perf:budget
           BASE_PATH=/podcast pnpm build
 
   docker:

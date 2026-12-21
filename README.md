@@ -77,7 +77,7 @@ pnpm install
 pnpm dev
 ```
 
-The dev server proxies `/api` and `/media` to `http://localhost:8000`. The production build goes to `web/build` via `pnpm build`, which the backend serves from `STATIC_DIR`.
+The dev server proxies `/api` and `/media` to `http://localhost:8000`. The production build goes to `web/build` via `pnpm build`, which the backend serves from `STATIC_DIR`. The build precompresses assets to `.br`/`.gz`, and the backend serves the compressed variant when `Accept-Encoding` allows it.
 
 ## Configuration
 
@@ -205,6 +205,7 @@ cd web
 pnpm check
 pnpm test
 pnpm build
+pnpm perf:budget
 BASE_PATH=/podcast pnpm build
 ```
 

@@ -374,6 +374,7 @@
 										src={item.image_url}
 										alt=""
 										loading="lazy"
+										decoding="async"
 										class="size-12 shrink-0 rounded-md object-cover"
 									/>
 								{:else}
@@ -529,6 +530,7 @@
 												src={item.image_url}
 												alt=""
 												loading="lazy"
+												decoding="async"
 												class="size-12 shrink-0 rounded-md object-cover"
 											/>
 										{:else}
@@ -548,6 +550,7 @@
 											src={item.image_url}
 											alt=""
 											loading="lazy"
+											decoding="async"
 											class="size-12 shrink-0 rounded-md object-cover"
 										/>
 									{:else}
@@ -619,6 +622,8 @@
 						<img
 							src={previewData?.image_url ?? previewSeed?.image_url}
 							alt=""
+							loading="lazy"
+							decoding="async"
 							class="size-20 shrink-0 rounded-md object-cover"
 						/>
 					{:else}

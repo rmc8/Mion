@@ -262,6 +262,7 @@
 									src={podcast.image_url}
 									alt=""
 									loading="lazy"
+									decoding="async"
 									class="size-12 shrink-0 rounded-md object-cover"
 								/>
 							{:else}
@@ -337,6 +338,7 @@
 								src={podcast.image_url}
 								alt=""
 								loading="lazy"
+								decoding="async"
 								class="aspect-square w-full rounded-md object-cover"
 							/>
 						{:else}
