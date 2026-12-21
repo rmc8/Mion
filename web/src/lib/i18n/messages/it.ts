@@ -64,6 +64,8 @@ export const it: Messages = {
 		tabSearch: 'Cerca',
 		tabCharts: 'Classifiche',
 		tabRss: 'URL RSS',
+		tabPodcastIndex: 'Podcast Index',
+		youtubeHint: 'Sono supportati anche URL di canali, playlist e video di YouTube',
 		chartsEmpty: 'Nessuna classifica disponibile per questo paese',
 		chartsSubtitle: 'I migliori podcast per paese e genere',
 		genreLabel: 'Genere',
@@ -248,6 +250,26 @@ export const it: Messages = {
 		themeDark: 'Scuro',
 		themeSystem: 'Sistema',
 		toggleTheme: 'Cambia tema',
+
+		density: 'Densità del layout',
+
+		densityComfortable: 'Comoda',
+
+		densityCompact: 'Compatta',
+
+		themePresets: 'Preset del tema',
+
+		presetNamePlaceholder: 'Nome preset',
+
+		savePreset: 'Salva preset',
+
+		applyPreset: 'Applica',
+
+		deletePreset: 'Elimina',
+
+		presetSaved: 'Preset salvato',
+
+		presetEmpty: 'Nessun preset salvato',
 		language: 'Lingua',
 		playbackSpeed: 'Velocità predefinita',
 		autoPlayNext: 'Riproduci automaticamente il prossimo episodio',

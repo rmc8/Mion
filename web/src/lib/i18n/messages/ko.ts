@@ -64,6 +64,8 @@ export const ko: Messages = {
 		tabSearch: '검색',
 		tabCharts: '차트',
 		tabRss: 'RSS URL',
+		tabPodcastIndex: 'Podcast Index',
+		youtubeHint: 'YouTube 채널, 재생목록, 동영상 URL도 지원합니다',
 		chartsEmpty: '이 지역의 차트를 불러올 수 없습니다',
 		chartsSubtitle: '국가·장르별 인기 팟캐스트',
 		genreLabel: '장르',
@@ -248,6 +250,26 @@ export const ko: Messages = {
 		themeDark: '다크',
 		themeSystem: '시스템',
 		toggleTheme: '테마 전환',
+
+		density: '레이아웃 밀도',
+
+		densityComfortable: '여유롭게',
+
+		densityCompact: '컴팩트',
+
+		themePresets: '테마 프리셋',
+
+		presetNamePlaceholder: '프리셋 이름',
+
+		savePreset: '프리셋 저장',
+
+		applyPreset: '적용',
+
+		deletePreset: '삭제',
+
+		presetSaved: '프리셋을 저장했습니다',
+
+		presetEmpty: '저장된 프리셋이 없습니다',
 		language: '표시 언어',
 		playbackSpeed: '기본 배속',
 		autoPlayNext: '다음 에피소드 자동 재생',

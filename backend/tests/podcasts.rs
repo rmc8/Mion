@@ -155,3 +155,60 @@ async fn podcast_lifecycle_should_subscribe_refresh_304_update_settings_and_unsu
         .await
         .assert_status(404);
 }
+
+#[laravel::test(app = app_with_private_urls)]
+async fn youtube_atom_feed_should_store_video_episodes_and_reject_downloads(app: Application) {
+    const XML: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+    <feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns="http://www.w3.org/2005/Atom">
+      <title>YouTube Channel</title>
+      <entry>
+        <id>yt:video:dQw4w9WgXcQ</id>
+        <yt:videoId>dQw4w9WgXcQ</yt:videoId>
+        <title>Sample Video</title>
+        <link rel="alternate" href="https://www.youtube.com/watch?v=dQw4w9WgXcQ" />
+      </entry>
+    </feed>"#;
+
+    let (feed_url, _) = spawn_rss_server(XML).await;
+    let key = setup_admin(&app).await;
+    let created = app
+        .post("/api/v1/podcasts")
+        .header("X-API-Key", &key)
+        .json(json!({ "rss_url": feed_url }))
+        .await;
+    created.assert_status(201);
+    let podcast_id = created.json()["id"].as_u64().expect("podcast id");
+
+    let episodes = app
+        .get(format!("/api/v1/episodes?podcast_id={podcast_id}"))
+        .header("X-API-Key", &key)
+        .await;
+    episodes.assert_ok();
+    let episode = &episodes.json()[0];
+    assert_eq!(episode["media_type"].as_str(), Some("video/youtube"));
+    assert_eq!(
+        episode["audio_url"].as_str(),
+        Some("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+    );
+    let episode_id = episode["id"].as_u64().expect("episode id");
+
+    let download = app
+        .post(format!("/api/v1/episodes/{episode_id}/download"))
+        .header("X-API-Key", &key)
+        .await;
+    download.assert_status(400);
+    assert_eq!(
+        download.json()["message"].as_str(),
+        Some("YouTube episodes cannot be downloaded.")
+    );
+
+    let transcribe = app
+        .post(format!("/api/v1/episodes/{episode_id}/transcribe"))
+        .header("X-API-Key", &key)
+        .await;
+    transcribe.assert_status(400);
+    assert_eq!(
+        transcribe.json()["message"].as_str(),
+        Some("Transcription is not supported for video episodes.")
+    );
+}

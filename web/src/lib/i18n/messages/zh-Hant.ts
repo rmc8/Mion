@@ -64,6 +64,8 @@ export const zhHant: Messages = {
 		tabSearch: '搜尋',
 		tabCharts: '排行榜',
 		tabRss: 'RSS 網址',
+		tabPodcastIndex: 'Podcast Index',
+		youtubeHint: '也支援 YouTube 頻道、播放清單和影片網址',
 		chartsEmpty: '目前無法取得此地區的排行榜',
 		chartsSubtitle: '依國家／地區與分類瀏覽熱門節目',
 		genreLabel: '分類',
@@ -248,6 +250,26 @@ export const zhHant: Messages = {
 		themeDark: '深色',
 		themeSystem: '跟隨系統',
 		toggleTheme: '切換主題',
+
+		density: '版面密度',
+
+		densityComfortable: '寬鬆',
+
+		densityCompact: '緊湊',
+
+		themePresets: '主題預設',
+
+		presetNamePlaceholder: '預設名稱',
+
+		savePreset: '儲存預設',
+
+		applyPreset: '套用',
+
+		deletePreset: '刪除',
+
+		presetSaved: '已儲存預設',
+
+		presetEmpty: '尚未儲存任何預設',
 		language: '顯示語言',
 		playbackSpeed: '預設播放速度',
 		autoPlayNext: '自動播放下一集',

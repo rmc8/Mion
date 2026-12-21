@@ -37,6 +37,41 @@ jobs:
       # Optional PostgreSQL support must keep compiling.
       - run: cargo check --features postgres
 
+  postgres:
+    name: Backend (PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: mion
+          POSTGRES_PASSWORD: mion
+          POSTGRES_DB: mion_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend -> target
+      - run: |
+          mkdir -p /tmp/mion-static
+          printf '<!doctype html><title>Mion</title>' > /tmp/mion-static/index.html
+          cargo test --features postgres --all-targets
+        env:
+          DB_CONNECTION: pgsql
+          DATABASE_URL: postgres://mion:mion@127.0.0.1:5432/mion_test
+          STATIC_DIR: /tmp/mion-static
+
   web:
     name: Web (SvelteKit)
     runs-on: ubuntu-latest

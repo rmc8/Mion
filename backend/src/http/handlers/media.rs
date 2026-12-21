@@ -105,6 +105,13 @@ pub async fn download(
     let Some(episode) = find_accessible_episode(user.id, id).await? else {
         return Ok(ApiError::not_found("Episode not found.").into_response());
     };
+    if episode
+        .media_type
+        .as_deref()
+        .is_some_and(|mime| mime.eq_ignore_ascii_case("video/youtube"))
+    {
+        return Ok(ApiError::bad_request("YouTube episodes cannot be downloaded.").into_response());
+    }
 
     let storage = match media_storage(&mion) {
         Ok(storage) => storage,

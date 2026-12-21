@@ -43,5 +43,9 @@ url = "2.5.9"
 [profile.dev]
 debug = "line-tables-only"
 
+[[bench]]
+name = "core"
+harness = false
+
 [profile.dev.package."*"]
 debug = false

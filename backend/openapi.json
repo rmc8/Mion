@@ -470,8 +470,20 @@
         }
       },
       "post": {
-        "summary": "Subscribe to a podcast RSS feed",
-        "responses": { "200": { "description": "Subscribed podcast" } }
+        "summary": "Subscribe to a podcast RSS feed (RSS/Atom, Podcast Index URL, or YouTube channel/playlist/video URL)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["rss_url"],
+                "properties": { "rss_url": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Subscribed podcast" } }
       }
     },
     "/podcasts/search": {
@@ -499,9 +511,29 @@
     },
     "/podcasts/preview": {
       "get": {
-        "summary": "Preview an RSS feed without subscribing",
+        "summary": "Preview an RSS or YouTube feed URL without subscribing",
         "parameters": [{ "name": "rss_url", "in": "query", "required": true, "schema": { "type": "string" } }],
         "responses": { "200": { "description": "Feed preview metadata and recent episodes" } }
+      }
+    },
+    "/podcasts/podcastindex/config": {
+      "get": {
+        "summary": "Check whether Podcast Index credentials are configured",
+        "responses": { "200": { "description": "{ enabled: boolean }" } }
+      }
+    },
+    "/podcasts/podcastindex/search": {
+      "get": {
+        "summary": "Search podcasts through the Podcast Index API",
+        "parameters": [
+          { "name": "q", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "maximum": 50 } }
+        ],
+        "responses": {
+          "200": { "description": "Podcast Index search results" },
+          "400": { "description": "Empty query or Podcast Index is not configured" },
+          "502": { "description": "Upstream Podcast Index error" }
+        }
       }
     },
     "/podcasts/{id}": {
@@ -1016,7 +1048,7 @@
     },
     "/episodes/{id}/skip-segments": {
       "get": {
-        "summary": "List ad segments derived from Podcasting 2.0 chapters",
+        "summary": "List skip segments from ad chapters and SponsorBlock (source: chapters or sponsorblock)",
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
         "responses": { "200": { "description": "Skip segments" } }
       }

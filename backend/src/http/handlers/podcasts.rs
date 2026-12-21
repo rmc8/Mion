@@ -127,6 +127,11 @@ pub async fn store(
     if rss_url.is_empty() {
         return Ok(ApiError::bad_request("rss_url must not be empty.").into_response());
     }
+    let resolved_url = match crate::services::youtube::resolve_feed_url(rss_url, mion.allow_private_urls).await {
+        Ok(url) => url,
+        Err(message) => return Ok(ApiError::bad_request(message).into_response()),
+    };
+    let rss_url = resolved_url.as_str();
 
     let existing = Podcast::first_where(Podcast::rss_url.eq(rss_url)).await?;
     let podcast = if let Some(podcast) = existing {

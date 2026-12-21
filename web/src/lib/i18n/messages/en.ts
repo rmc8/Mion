@@ -62,6 +62,8 @@ export const en = {
 		tabSearch: 'Search',
 		tabCharts: 'Charts',
 		tabRss: 'RSS URL',
+		tabPodcastIndex: 'Podcast Index',
+		youtubeHint: 'YouTube channel, playlist, or video URLs are also supported',
 		chartsEmpty: 'No chart results available for this region',
 		chartsSubtitle: 'Top podcasts by country and genre',
 		genreLabel: 'Genre',
@@ -246,6 +248,26 @@ export const en = {
 		themeDark: 'Dark',
 		themeSystem: 'System',
 		toggleTheme: 'Toggle theme',
+
+		density: 'Layout density',
+
+		densityComfortable: 'Comfortable',
+
+		densityCompact: 'Compact',
+
+		themePresets: 'Theme presets',
+
+		presetNamePlaceholder: 'Preset name',
+
+		savePreset: 'Save preset',
+
+		applyPreset: 'Apply',
+
+		deletePreset: 'Delete',
+
+		presetSaved: 'Preset saved',
+
+		presetEmpty: 'No saved presets yet',
 		language: 'Language',
 		playbackSpeed: 'Default speed',
 		autoPlayNext: 'Auto-play next episode',

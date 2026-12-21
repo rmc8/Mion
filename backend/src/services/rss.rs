@@ -513,7 +513,10 @@ fn normalize_feed(feed: Feed) -> ParsedFeed {
 }
 
 fn normalize_entry(entry: Entry) -> Option<ParsedEpisode> {
-    let (audio_url, media_type, file_size_bytes) = extract_audio_enclosure(&entry)?;
+    let (audio_url, media_type, file_size_bytes) = match extract_audio_enclosure(&entry) {
+        Some(enclosure) => enclosure,
+        None => extract_youtube_entry(&entry)?,
+    };
 
     let title = entry
         .title
@@ -569,6 +572,27 @@ fn normalize_entry(entry: Entry) -> Option<ParsedEpisode> {
     })
 }
 
+fn extract_youtube_entry(entry: &Entry) -> Option<(String, Option<String>, Option<i64>)> {
+    let mut video_id = entry
+        .id
+        .trim()
+        .strip_prefix("yt:video:")
+        .filter(|id| id.len() == 11)
+        .map(ToOwned::to_owned);
+    if video_id.is_none() {
+        video_id = entry
+            .links
+            .iter()
+            .find_map(|link| crate::services::youtube::video_id_from_youtube_url(&link.href));
+    }
+    let video_id = video_id?;
+    Some((
+        format!("https://www.youtube.com/watch?v={video_id}"),
+        Some("video/youtube".to_string()),
+        None,
+    ))
+}
+
 fn extract_audio_enclosure(entry: &Entry) -> Option<(String, Option<String>, Option<i64>)> {
     for link in &entry.links {
         if link.rel.as_deref() == Some("enclosure") && Url::parse(&link.href).is_ok() {
@@ -577,21 +601,25 @@ fn extract_audio_enclosure(entry: &Entry) -> Option<(String, Option<String>, Opt
         }
     }
 
+    let mut video_candidate: Option<(String, Option<String>, Option<i64>)> = None;
     for media in &entry.media {
         for content in &media.content {
-            let is_audio = content
-                .content_type
-                .as_ref()
-                .is_some_and(|mime| mime.to_string().starts_with("audio/"));
-            if is_audio && let Some(url) = &content.url {
-                let size = content.size.and_then(|len| i64::try_from(len).ok());
-                let mime = content.content_type.as_ref().map(ToString::to_string);
+            let Some(url) = &content.url else {
+                continue;
+            };
+            let size = content.size.and_then(|len| i64::try_from(len).ok());
+            let mime = content.content_type.as_ref().map(ToString::to_string);
+            let lower = mime.as_deref().unwrap_or_default().to_ascii_lowercase();
+            if lower.starts_with("audio/") {
                 return Some((url.to_string(), mime, size));
+            }
+            if video_candidate.is_none() && lower.starts_with("video/") {
+                video_candidate = Some((url.to_string(), mime, size));
             }
         }
     }
 
-    None
+    video_candidate
 }
 
 fn fallback_guid(audio_url: &str, title: &str) -> String {
@@ -742,6 +770,43 @@ mod tests {
         let feed = parse_feed_bytes(xml.as_bytes()).expect("valid rss should parse");
         assert_eq!(feed.episodes.len(), 1);
         assert_eq!(feed.episodes[0].audio_url, "https://cdn.example.com/ep2.mp3");
+    }
+
+    #[test]
+    fn parse_feed_bytes_should_support_video_enclosures_and_youtube_atom() {
+        let rss = r#"<?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+          <channel>
+            <title>Video Show</title>
+            <item>
+              <guid>vid-1</guid>
+              <title>Video Episode</title>
+              <media:content url="https://cdn.example.com/ep.mp4" type="video/mp4" />
+            </item>
+          </channel>
+        </rss>"#;
+        let feed = parse_feed_bytes(rss.as_bytes()).expect("valid rss should parse");
+        assert_eq!(feed.episodes.len(), 1);
+        assert_eq!(feed.episodes[0].audio_url, "https://cdn.example.com/ep.mp4");
+        assert_eq!(feed.episodes[0].media_type.as_deref(), Some("video/mp4"));
+
+        let atom = r#"<?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns="http://www.w3.org/2005/Atom">
+          <title>Channel</title>
+          <entry>
+            <id>yt:video:dQw4w9WgXcQ</id>
+            <yt:videoId>dQw4w9WgXcQ</yt:videoId>
+            <title>Episode</title>
+            <link rel="alternate" href="https://www.youtube.com/watch?v=dQw4w9WgXcQ" />
+          </entry>
+        </feed>"#;
+        let feed = parse_feed_bytes(atom.as_bytes()).expect("valid atom should parse");
+        assert_eq!(feed.episodes.len(), 1);
+        assert_eq!(
+            feed.episodes[0].audio_url,
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        );
+        assert_eq!(feed.episodes[0].media_type.as_deref(), Some("video/youtube"));
     }
 
     #[test]

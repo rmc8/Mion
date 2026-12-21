@@ -64,6 +64,8 @@ export const ru: Messages = {
 		tabSearch: 'Поиск',
 		tabCharts: 'Чарты',
 		tabRss: 'RSS URL',
+		tabPodcastIndex: 'Podcast Index',
+		youtubeHint: 'Также поддерживаются URL каналов, плейлистов и видео YouTube',
 		chartsEmpty: 'Чарты для этого региона недоступны',
 		chartsSubtitle: 'Популярные подкасты по странам и жанрам',
 		genreLabel: 'Жанр',
@@ -248,6 +250,26 @@ export const ru: Messages = {
 		themeDark: 'Тёмная',
 		themeSystem: 'Системная',
 		toggleTheme: 'Переключить тему',
+
+		density: 'Плотность интерфейса',
+
+		densityComfortable: 'Просторная',
+
+		densityCompact: 'Компактная',
+
+		themePresets: 'Пресеты темы',
+
+		presetNamePlaceholder: 'Название пресета',
+
+		savePreset: 'Сохранить пресет',
+
+		applyPreset: 'Применить',
+
+		deletePreset: 'Удалить',
+
+		presetSaved: 'Пресет сохранён',
+
+		presetEmpty: 'Сохранённых пресетов пока нет',
 		language: 'Язык интерфейса',
 		playbackSpeed: 'Скорость по умолчанию',
 		autoPlayNext: 'Автоматически воспроизводить следующий выпуск',

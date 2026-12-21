@@ -11,6 +11,7 @@ use url::Url;
 
 use crate::config::mion::Mion;
 use crate::models::User;
+use crate::services::podcast_index;
 use crate::services::rss::{self, FetchOutcome};
 use crate::support::api_error::ApiError;
 
@@ -89,6 +90,38 @@ struct ItunesRssLink {
 #[derive(Debug, Deserialize)]
 struct ItunesRssLinkAttrs {
     href: String,
+}
+
+#[laravel::query]
+pub struct PodcastIndexQuery {
+    pub q: Option<String>,
+    pub limit: Option<u64>,
+}
+
+pub async fn podcastindex_config(mion: Section<Mion>) -> Response {
+    Json(json!({ "enabled": podcast_index::is_configured(&mion) })).into_response()
+}
+
+pub async fn podcastindex_search(
+    Authenticated(_user): Authenticated<User>,
+    mion: Section<Mion>,
+    Query(query): Query<PodcastIndexQuery>,
+) -> laravel::Result<Response> {
+    let Some(term) = query.q.as_deref().map(str::trim).filter(|value| !value.is_empty()) else {
+        return Ok(ApiError::bad_request("Query parameter 'q' must not be empty.").into_response());
+    };
+    if !podcast_index::is_configured(&mion) {
+        return Ok(ApiError::new(
+            StatusCode::BAD_REQUEST,
+            "PODCASTINDEX_NOT_CONFIGURED",
+            "Podcast Index API keys are not configured.",
+        )
+        .into_response());
+    }
+    match podcast_index::search(&mion, term, query.limit.unwrap_or(20)).await {
+        Ok(results) => Ok(Json(results).into_response()),
+        Err(message) => Ok(ApiError::new(StatusCode::BAD_GATEWAY, "PODCASTINDEX_FAILED", message).into_response()),
+    }
 }
 
 #[laravel::query]
@@ -267,6 +300,11 @@ pub async fn preview(
     if rss_url.is_empty() {
         return ApiError::bad_request("Query parameter 'rss_url' must not be empty.").into_response();
     }
+    let resolved_url = match crate::services::youtube::resolve_feed_url(rss_url, mion.allow_private_urls).await {
+        Ok(url) => url,
+        Err(message) => return ApiError::bad_request(message).into_response(),
+    };
+    let rss_url = resolved_url.as_str();
 
     match rss::fetch_feed(rss_url, None, None, mion.allow_private_urls).await {
         Ok(FetchOutcome::Fetched { feed, final_url, .. }) => {

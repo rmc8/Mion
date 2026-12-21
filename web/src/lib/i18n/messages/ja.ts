@@ -64,6 +64,8 @@ export const ja: Messages = {
 		tabSearch: '検索',
 		tabCharts: 'ランキング',
 		tabRss: 'RSS URL',
+		tabPodcastIndex: 'Podcast Index',
+		youtubeHint: 'YouTubeのチャンネル・プレイリスト・動画URLにも対応しています',
 		chartsEmpty: 'この地域のランキングを取得できませんでした',
 		chartsSubtitle: '国別・ジャンル別のトップ番組',
 		genreLabel: 'ジャンル',
@@ -248,6 +250,26 @@ export const ja: Messages = {
 		themeDark: 'ダーク',
 		themeSystem: 'システム',
 		toggleTheme: 'テーマ切替',
+
+		density: 'レイアウト密度',
+
+		densityComfortable: 'ゆったり',
+
+		densityCompact: 'コンパクト',
+
+		themePresets: 'テーマプリセット',
+
+		presetNamePlaceholder: 'プリセット名',
+
+		savePreset: 'プリセットを保存',
+
+		applyPreset: '適用',
+
+		deletePreset: '削除',
+
+		presetSaved: 'プリセットを保存しました',
+
+		presetEmpty: '保存されたプリセットはありません',
 		language: '表示言語',
 		playbackSpeed: '既定の再生速度',
 		autoPlayNext: '次のエピソードを連続再生',

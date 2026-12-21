@@ -32,9 +32,11 @@
 	import SunIcon from '@lucide/svelte/icons/sun';
 	import MoonIcon from '@lucide/svelte/icons/moon';
 	import { withBase } from '$lib/api/base';
+	import { isVideoMediaType } from '$lib/media';
 
 	let { children } = $props();
-	let audioEl = $state<HTMLAudioElement>();
+	let mediaEl = $state<HTMLVideoElement>();
+	const isVideoEpisode = $derived(player.current ? isVideoMediaType(player.current.media_type) : false);
 	const t = $derived(messages());
 
 	const navItems = $derived([
@@ -110,7 +112,7 @@
 
 	onMount(() => {
 		document.documentElement.lang = i18n.locale;
-		if (audioEl) attachAudio(audioEl);
+		if (mediaEl) attachAudio(mediaEl);
 
 		if ('serviceWorker' in navigator && window.isSecureContext) {
 			void navigator.serviceWorker.register(withBase('/service-worker.js')).catch(() => {
@@ -151,14 +153,22 @@
 
 <svelte:window onkeydown={handleGlobalKeydown} />
 
-<audio
-	bind:this={audioEl}
-	preload="metadata"
-	onplay={() => (player.playing = true)}
-	onpause={() => (player.playing = false)}
-	ontimeupdate={handleTimeUpdate}
-	onended={() => void handleEnded()}
-></audio>
+<div
+	class={isVideoEpisode
+		? 'fixed right-4 bottom-24 z-20 w-56 overflow-hidden rounded-lg border border-border bg-black shadow-lg sm:w-72'
+		: 'hidden'}
+>
+	<video
+		bind:this={mediaEl}
+		preload="metadata"
+		playsinline
+		poster={player.current?.image_url ?? undefined}
+		onplay={() => (player.playing = true)}
+		onpause={() => (player.playing = false)}
+		ontimeupdate={handleTimeUpdate}
+		onended={() => void handleEnded()}
+	></video>
+</div>
 
 <div class="flex min-h-screen flex-col">
 	<header class="sticky top-0 z-10 bg-background/95 backdrop-blur">

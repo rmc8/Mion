@@ -18,6 +18,8 @@
   <a href="./README.ja.md">日本語</a>
 </p>
 
+Website: <https://mion.rmc-8.com/>
+
 Mion brings subscriptions, playback, downloads, and sync together in a self-hosted podcast server. The backend is Laravel for Rust (axum) and the frontend is a SvelteKit SPA; the web UI, API, and media streaming all share one origin. Data lives in SQLite by default, so one binary and its volumes are enough to run it.
 
 ## Features
@@ -25,14 +27,16 @@ Mion brings subscriptions, playback, downloads, and sync together in a self-host
 - Multi-user accounts with roles, API keys, and OIDC (SSO) login
 - RSS subscriptions with scheduled refresh (ETag / Last-Modified, feed move tracking) and OPML import/export
 - Apple Podcasts directory search and charts
+- Optional Podcast Index directory search, and subscriptions from YouTube channel, playlist, or video URLs
 - Streaming playback with HTTP Range / If-Range / HEAD support, plus local downloads
+- Video podcast episodes (video enclosure playback in a small overlay player; YouTube episodes open externally)
 - Playback position save and restore, play queue, continuous playback, playlists, favorites, tags
 - Per-show auto-download and auto-cleanup settings
 - Listening stats dashboard (period totals, heatmap, show rankings)
 - Podcasting 2.0 `podcast:transcript` import and full-text transcript search
 - Library-wide search across subscribed shows and episodes, plus Kodi-compatible `.nfo` export
-- Light/dark/system themes with six accent colors and a custom accent
-- Personal RSS feed of downloaded episodes and chapter-based ad skipping
+- Light/dark/system themes with six accent colors, a custom accent, layout density, and saved theme presets
+- Personal RSS feed of downloaded episodes and ad skipping from chapters and SponsorBlock
 - Saved searches (smart playlists) that can queue matching episodes
 - TOTP two-factor authentication with recovery codes and httpOnly session cookie auth
 - Optional transcription via OpenAI, Groq, Google AI, OpenRouter, Bifrost, OpenCodeGo, OpenAI-compatible endpoints, Ollama, or local whisper.cpp
@@ -110,6 +114,8 @@ The main environment variables are listed below. See `.env.example` for every va
 | `ALLOW_PRIVATE_URLS` | `false` | Allow fetching and subscribing to private and loopback URLs |
 | `OIDC_ENABLED` and other `OIDC_*` | disabled | SSO through an external IdP |
 | `BASE_PATH` | empty | Base path for a subpath deployment (frontend build only) |
+| `SPONSORBLOCK_ENABLED` / `SPONSORBLOCK_API_URL` / `SPONSORBLOCK_CATEGORIES` | `true` / `https://sponsor.ajay.app` / `sponsor,selfpromo` | SponsorBlock skip-segment lookup (only `skip` action items are used) |
+| `PODCASTINDEX_KEY` / `PODCASTINDEX_SECRET` / `PODCASTINDEX_API_URL` | empty / empty / `https://api.podcastindex.org/api/1.0` | Podcast Index directory search (enabled when both key and secret are set) |
 
 > [!WARNING]
 > With `ALLOW_PRIVATE_URLS=false` (the default), Mion rejects feeds on private networks and loopback addresses to prevent SSRF. Set it to `true` only if you subscribe to feeds hosted on your LAN.
@@ -123,9 +129,14 @@ The main environment variables are listed below. See `.env.example` for every va
 | OpenAPI | `/api/v1/openapi.json` |
 | MCP | `POST /api/v1/mcp` (JSON-RPC 2.0). Tools for subscriptions, search, queue, playlists, and stats |
 | Webhook | Set the URL and events (`new_episode` / `feed_error`) in the admin screen |
+| Podcast Index | `GET /api/v1/podcasts/podcastindex/config` and `/search` when API keys are configured |
+| SponsorBlock | `GET /api/v1/episodes/{id}/skip-segments` merges chapter ads with SponsorBlock segments |
+| YouTube | Paste a channel, `@handle`, playlist, or video URL into the RSS subscription field or `POST /api/v1/podcasts` |
 | Transcription | Configure the provider, API key, base URL, model, and language under Settings → Automation. Podcasting 2.0 transcripts are fetched on demand; search transcripts at `/search` or `GET /api/v1/transcripts/search` |
 
 Webhooks pick the sender from the URL. ntfy receives plain text, Gotify receives `title` / `message` / `priority`, and Telegram receives `chat_id` and `text` at a Bot API URL with a `chat_id` query parameter. Any other URL receives a generic JSON payload.
+
+Video episodes play in a small overlay `<video>` player using the episode artwork as poster. YouTube episodes (`video/youtube`) resolve through the YouTube Atom feed and open in a new tab when played. Downloading YouTube episodes and transcribing video episodes are rejected with a clear error message.
 
 ## Operations
 
@@ -183,7 +194,7 @@ To restore, stop the service, move `mion.sqlite` (plus `-wal` / `-shm`) aside, a
 
 The default SQLite setup (`journal_mode=wal`, `synchronous=normal`, `busy_timeout=5000`) targets personal and small-team use: hundreds of shows, tens of thousands of episodes, and a few users.
 
-PostgreSQL is available as an option behind the `postgres` Cargo feature. Choose it when you have heavy concurrent writes, run multiple instances behind a load balancer, or want to handle backups and monitoring at the database level.
+PostgreSQL is available as an option behind the `postgres` Cargo feature. Choose it when you have heavy concurrent writes, run multiple instances behind a load balancer, or want to handle backups and monitoring at the database level. Transcript full-text search uses the `pg_trgm` extension with a GIN trigram index and `ILIKE` substring matching on PostgreSQL so non-space-delimited languages like Japanese work.
 
 ```sh
 cd backend
@@ -203,7 +214,12 @@ cd backend
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test --all-targets
+cargo test --features postgres --all-targets   # against a PostgreSQL 16 instance
 cargo check --features postgres
+cargo bench --bench core
+
+# load test against a running instance
+node scripts/load-test.mjs --url http://127.0.0.1:8000 --path /up --requests 200 --concurrency 10
 
 # web
 cd web
@@ -215,7 +231,7 @@ BASE_PATH=/podcast pnpm build
 pnpm test:e2e
 ```
 
-`.github/workflows/ci.yml` runs the same checks and builds the Docker image.
+`.github/workflows/ci.yml` runs the same checks, a PostgreSQL job, and builds the Docker image. `backend/tests/fuzz.rs` feeds deterministically generated inputs to the RSS, range, TOTP, transcript, OPML, filename, and YouTube URL parsers.
 
 ## Repository layout
 

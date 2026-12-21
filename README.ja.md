@@ -18,6 +18,8 @@
   <a href="./README.md">English</a>
 </p>
 
+Webサイト: <https://mion.rmc-8.com/>
+
 Mionは購読・再生・ダウンロード・同期をひとつにまとめた自前運用向けのPodcastサーバーです。バックエンドはLaravel for Rust（axum）、フロントエンドはSvelteKit SPAで構成し、Web UI・API・メディア配信を同一オリジンで提供します。データは既定でSQLiteに保存するため、単一バイナリとボリュームだけで運用できます。
 
 ## 機能
@@ -25,14 +27,16 @@ Mionは購読・再生・ダウンロード・同期をひとつにまとめた�
 - マルチユーザーとロール管理、APIキー、OIDC (SSO)ログイン
 - RSS購読と定期更新（ETag / Last-Modified、フィード移転の追従）、OPMLのインポート / エクスポート
 - Apple Podcastsのディレクトリ検索とチャート取得
+- 任意のPodcast Indexディレクトリ検索と、YouTubeのチャンネル・プレイリスト・動画URLからの購読
 - HTTP Range / If-Range / HEADに対応したストリーミング再生とローカルダウンロード
+- 動画ポッドキャストの再生（動画エピソードは小窓プレイヤーで再生、YouTubeエピソードは外部で開く）
 - 再生位置の保存・復元、再生キュー、連続再生、プレイリスト、お気に入り、タグ
 - 番組ごとの自動ダウンロード・自動クリーンアップ設定
 - 聴取統計ダッシュボード（期間別集計、ヒートマップ、番組ランキング）
 - Podcasting 2.0の`podcast:transcript`取り込みと文字起こしの全文検索
 - 購読番組・エピソードのライブラリ横断検索と、Kodi向け`.nfo`出力
-- ライト/ダーク/システムテーマと6色のアクセントカラー、カスタムアクセント
-- ダウンロード済みエピソードの個人RSSフィード出力とチャプター連動の広告スキップ
+- ライト/ダーク/システムテーマと6色のアクセントカラー、カスタムアクセント、レイアウト密度、テーマプリセットの保存
+- ダウンロード済みエピソードの個人RSSフィード出力と、チャプターおよびSponsorBlockによる広告スキップ
 - 保存検索（スマートプレイリスト）から結果をキューへ追加
 - TOTP二段階認証（リカバリコード付き）とhttpOnlyセッションCookie認証
 - 任意の文字起こし（OpenAI、Groq、Google AI、OpenRouter、Bifrost、OpenCodeGo、OpenAI互換API、Ollama、ローカルwhisper.cpp）
@@ -110,6 +114,8 @@ pnpm dev
 | `ALLOW_PRIVATE_URLS` | `false` | プライベート / ループバックURLの取得と購読を許可 |
 | `OIDC_ENABLED`ほか`OIDC_*` | 無効 | 外部IdPによるSSO設定 |
 | `BASE_PATH` | 空 | サブパス配備時のベースパス（フロントエンドのビルド時のみ） |
+| `SPONSORBLOCK_ENABLED` / `SPONSORBLOCK_API_URL` / `SPONSORBLOCK_CATEGORIES` | `true` / `https://sponsor.ajay.app` / `sponsor,selfpromo` | SponsorBlockのスキップ区間取得（`skip`アクションのみ使用） |
+| `PODCASTINDEX_KEY` / `PODCASTINDEX_SECRET` / `PODCASTINDEX_API_URL` | 空 / 空 / `https://api.podcastindex.org/api/1.0` | Podcast Indexディレクトリ検索（キーとシークレットの両方を設定した場合に有効） |
 
 > [!WARNING]
 > `ALLOW_PRIVATE_URLS=false`（既定）では、SSRF対策としてプライベートネットワークやループバック宛てのフィード取得・購読を拒否します。LAN内のフィードサーバーを購読する場合のみ`true`にしてください。
@@ -123,9 +129,14 @@ pnpm dev
 | OpenAPI | `/api/v1/openapi.json` |
 | MCP | `POST /api/v1/mcp`（JSON-RPC 2.0）。購読管理、検索、キュー操作、プレイリスト、統計ツールを提供 |
 | Webhook | 管理画面でURLと通知イベント（`new_episode` / `feed_error`）を設定 |
+| Podcast Index | APIキー設定時に`GET /api/v1/podcasts/podcastindex/config`と`/search`を利用可能 |
+| SponsorBlock | `GET /api/v1/episodes/{id}/skip-segments`がチャプター由来の広告区間とSponsorBlock区間を統合して返す |
+| YouTube | RSS購読欄または`POST /api/v1/podcasts`にチャンネル・`@handle`・プレイリスト・動画URLを指定可能 |
 | 文字起こし | 設定画面の「Automation & notifications」でプロバイダー・APIキー・ベースURL・モデル・言語を設定。Podcasting 2.0の文字起こしは必要時に取得し、`/search`または`GET /api/v1/transcripts/search`で全文検索できます |
 
 WebhookはURLから送信先を判定します。ntfyはプレーンテキスト、Gotifyは`title` / `message` / `priority`、Telegramは`chat_id`クエリ付きのBot API URLに`chat_id`と`text`を送り、それ以外は汎用JSONを送信します。
+
+動画エピソードはカバー画像をポスターにした小窓の`<video>`プレイヤーで再生します。YouTubeエピソード（`video/youtube`）はYouTubeのAtomフィードから取り込み、再生時は新しいタブで開きます。YouTubeエピソードのダウンロードと動画エピソードの文字起こしは、分かりやすいエラーで拒否します。
 
 ## 運用
 
@@ -183,7 +194,7 @@ WALを考慮したオンラインバックアップが必要な場合は、`sqli
 
 既定のSQLite（`journal_mode=wal`、`synchronous=normal`、`busy_timeout=5000`）は、個人から小規模チームの運用（数百番組・数万エピソード・数ユーザー）を想定しています。
 
-PostgreSQLは任意の選択肢として`postgres` Cargo featureで維持しています。同時書き込みが多い、複数インスタンスで水平スケールする、DB側でバックアップや監視を行いたいといった場合に選択してください。
+PostgreSQLは任意の選択肢として`postgres` Cargo featureで維持しています。同時書き込みが多い、複数インスタンスで水平スケールする、DB側でバックアップや監視を行いたいといった場合に選択してください。PostgreSQLの文字起こし全文検索は、日本語のような分かち書きしない言語の部分一致に対応するため、`pg_trgm`拡張のGINインデックスと`ILIKE`部分一致を使用します。
 
 ```sh
 cd backend
@@ -203,7 +214,12 @@ cd backend
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test --all-targets
+cargo test --features postgres --all-targets   # PostgreSQL 16に対して実行
 cargo check --features postgres
+cargo bench --bench core
+
+# 起動中のインスタンスへの負荷試験
+node scripts/load-test.mjs --url http://127.0.0.1:8000 --path /up --requests 200 --concurrency 10
 
 # web
 cd web
@@ -215,7 +231,7 @@ BASE_PATH=/podcast pnpm build
 pnpm test:e2e
 ```
 
-`.github/workflows/ci.yml`が同じ検証とDockerイメージのビルドを実行します。
+`.github/workflows/ci.yml`が同じ検証、PostgreSQLジョブ、Dockerイメージのビルドを実行します。`backend/tests/fuzz.rs`は決定論的に生成した入力をRSS・Range・TOTP・文字起こし・OPML・ファイル名・YouTube URLの各パーサへ投入します。
 
 ## リポジトリ構成
 

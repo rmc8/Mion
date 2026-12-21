@@ -64,6 +64,8 @@ export const ptBR: Messages = {
 		tabSearch: 'Buscar',
 		tabCharts: 'Rankings',
 		tabRss: 'URL RSS',
+		tabPodcastIndex: 'Podcast Index',
+		youtubeHint: 'URLs de canais, playlists ou vídeos do YouTube também são aceitas',
 		chartsEmpty: 'Nenhum ranking disponível para esta região',
 		chartsSubtitle: 'Principais podcasts por país e gênero',
 		genreLabel: 'Gênero',
@@ -248,6 +250,26 @@ export const ptBR: Messages = {
 		themeDark: 'Escuro',
 		themeSystem: 'Sistema',
 		toggleTheme: 'Alternar tema',
+
+		density: 'Densidade do layout',
+
+		densityComfortable: 'Confortável',
+
+		densityCompact: 'Compacta',
+
+		themePresets: 'Presets de tema',
+
+		presetNamePlaceholder: 'Nome do preset',
+
+		savePreset: 'Salvar preset',
+
+		applyPreset: 'Aplicar',
+
+		deletePreset: 'Excluir',
+
+		presetSaved: 'Preset salvo',
+
+		presetEmpty: 'Nenhum preset salvo ainda',
 		language: 'Idioma',
 		playbackSpeed: 'Velocidade padrão',
 		autoPlayNext: 'Reproduzir próximo episódio automaticamente',

@@ -1,5 +1,20 @@
-export type ThemeMode = 'light' | 'dark' | 'system';
-export type ThemeAccent = 'neutral' | 'blue' | 'green' | 'purple' | 'orange' | 'rose' | 'custom';
+import {
+	addThemePreset,
+	createThemePreset,
+	DEFAULT_CUSTOM_ACCENT,
+	normalizeHex,
+	parseDensity,
+	parseThemePresets,
+	removeThemePreset,
+	serializeThemePresets,
+	type ThemeAccent,
+	type ThemeDensity,
+	type ThemeMode,
+	type ThemePreset
+} from './theme-logic';
+
+export type { ThemeAccent, ThemeDensity, ThemeMode, ThemePreset };
+export { THEME_DENSITIES } from './theme-logic';
 
 export const THEME_ACCENTS: readonly ThemeAccent[] = [
 	'neutral',
@@ -14,7 +29,8 @@ export const THEME_ACCENTS: readonly ThemeAccent[] = [
 const STORAGE_KEY = 'mion-theme';
 const ACCENT_KEY = 'mion-accent';
 const CUSTOM_ACCENT_KEY = 'mion-accent-custom';
-const DEFAULT_CUSTOM_ACCENT = '#4f8ef7';
+const DENSITY_KEY = 'mion-density';
+const PRESETS_KEY = 'mion-theme-presets';
 
 function readInitialTheme(): ThemeMode {
 	if (typeof window === 'undefined') return 'system';
@@ -25,11 +41,6 @@ function readInitialTheme(): ThemeMode {
 		// ignore storage errors
 	}
 	return 'system';
-}
-
-function normalizeHex(value: string): string | null {
-	const trimmed = value.trim().toLowerCase();
-	return /^#[0-9a-f]{6}$/.test(trimmed) ? trimmed : null;
 }
 
 function readInitialAccent(): ThemeAccent {
@@ -54,6 +65,24 @@ function readInitialCustomAccent(): string {
 	}
 }
 
+function readInitialDensity(): ThemeDensity {
+	if (typeof window === 'undefined') return 'comfortable';
+	try {
+		return parseDensity(localStorage.getItem(DENSITY_KEY));
+	} catch {
+		return 'comfortable';
+	}
+}
+
+function readInitialPresets(): ThemePreset[] {
+	if (typeof window === 'undefined') return [];
+	try {
+		return parseThemePresets(localStorage.getItem(PRESETS_KEY));
+	} catch {
+		return [];
+	}
+}
+
 function contrastForeground(hex: string): string {
 	const r = Number.parseInt(hex.slice(1, 3), 16) / 255;
 	const g = Number.parseInt(hex.slice(3, 5), 16) / 255;
@@ -62,11 +91,19 @@ function contrastForeground(hex: string): string {
 	return luminance > 0.6 ? '#0a0a0a' : '#fafafa';
 }
 
-export const themeState = $state<{ mode: ThemeMode; accent: ThemeAccent; customColor: string }>({
+export const themeState = $state<{
+	mode: ThemeMode;
+	accent: ThemeAccent;
+	customColor: string;
+	density: ThemeDensity;
+}>({
 	mode: readInitialTheme(),
 	accent: readInitialAccent(),
-	customColor: readInitialCustomAccent()
+	customColor: readInitialCustomAccent(),
+	density: readInitialDensity()
 });
+
+export const themePresets = $state<ThemePreset[]>(readInitialPresets());
 
 function applyCustomProperties(color: string) {
 	const root = document.documentElement;
@@ -80,6 +117,16 @@ function clearCustomProperties() {
 	root.style.removeProperty('--primary');
 	root.style.removeProperty('--primary-foreground');
 	root.style.removeProperty('--ring');
+}
+
+function persistPresets(next: ThemePreset[]) {
+	themePresets.splice(0, themePresets.length, ...next);
+	if (typeof window === 'undefined') return;
+	try {
+		localStorage.setItem(PRESETS_KEY, serializeThemePresets(next));
+	} catch {
+		// ignore storage errors
+	}
 }
 
 export function applyTheme(mode: ThemeMode) {
@@ -127,8 +174,49 @@ export function applyCustomAccent(color: string) {
 	applyCustomProperties(normalized);
 }
 
+export function applyDensity(density: ThemeDensity) {
+	themeState.density = density;
+	if (typeof window === 'undefined') return;
+	try {
+		localStorage.setItem(DENSITY_KEY, density);
+	} catch {
+		// ignore storage errors
+	}
+	document.documentElement.dataset.density = density;
+}
+
+export function saveThemePreset(name: string): ThemePreset | null {
+	const trimmed = name.trim();
+	if (!trimmed) return null;
+	const id =
+		typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+			? crypto.randomUUID()
+			: `preset-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+	const preset = createThemePreset(trimmed, themeState, id);
+	persistPresets(addThemePreset(themePresets, preset));
+	return preset;
+}
+
+export function applyThemePreset(id: string): boolean {
+	const preset = themePresets.find((item) => item.id === id);
+	if (!preset) return false;
+	applyTheme(preset.mode);
+	applyDensity(preset.density);
+	if (preset.accent === 'custom') {
+		applyCustomAccent(preset.customColor);
+	} else {
+		applyAccent(preset.accent);
+	}
+	return true;
+}
+
+export function deleteThemePreset(id: string) {
+	persistPresets(removeThemePreset(themePresets, id));
+}
+
 if (typeof document !== 'undefined') {
 	document.documentElement.dataset.accent = themeState.accent;
+	document.documentElement.dataset.density = themeState.density;
 	if (themeState.accent === 'custom') {
 		applyCustomProperties(themeState.customColor);
 	}

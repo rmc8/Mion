@@ -161,6 +161,38 @@
 	let searching = $state(false);
 	let hasSearched = $state(false);
 	let error = $state<string | null>(null);
+	let piEnabled = $state(false);
+	let piQuery = $state('');
+	let piResults = $state<PodcastSearchResult[]>([]);
+	let piSearching = $state(false);
+	let piHasSearched = $state(false);
+	let piError = $state<string | null>(null);
+
+	async function loadPodcastIndexConfig() {
+		if (!authStore.token) return;
+		try {
+			const res = await apiRequest<{ enabled: boolean }>('/api/v1/podcasts/podcastindex/config');
+			piEnabled = res.enabled;
+		} catch {
+			piEnabled = false;
+		}
+	}
+
+	async function runPodcastIndexSearch() {
+		if (!piQuery.trim()) return;
+		piError = null;
+		piSearching = true;
+		piHasSearched = true;
+		try {
+			const params = new URLSearchParams({ q: piQuery.trim(), limit: '20' });
+			piResults = await apiRequest<PodcastSearchResult[]>(`/api/v1/podcasts/podcastindex/search?${params}`);
+		} catch (err) {
+			piError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+			piResults = [];
+		} finally {
+			piSearching = false;
+		}
+	}
 
 	async function loadSubscriptions() {
 		if (!authStore.token) return;
@@ -252,7 +284,10 @@
 		}
 	}
 
-	onMount(loadSubscriptions);
+	onMount(() => {
+		void loadSubscriptions();
+		void loadPodcastIndexConfig();
+	});
 </script>
 
 {#snippet countryPicker()}
@@ -312,6 +347,9 @@
 			<Tabs.Trigger value="search">{t.podcasts.tabSearch}</Tabs.Trigger>
 			<Tabs.Trigger value="charts">{t.podcasts.tabCharts}</Tabs.Trigger>
 			<Tabs.Trigger value="rss">{t.podcasts.tabRss}</Tabs.Trigger>
+			{#if piEnabled}
+				<Tabs.Trigger value="podcastindex">{t.podcasts.tabPodcastIndex}</Tabs.Trigger>
+			{/if}
 		</Tabs.List>
 
 		<Tabs.Content value="search" class="flex flex-col gap-4">
@@ -594,6 +632,88 @@
 			{/if}
 		</Tabs.Content>
 
+		<Tabs.Content value="podcastindex" class="flex flex-col gap-4">
+			<form
+				class="flex max-w-xl items-center gap-2"
+				onsubmit={(event) => {
+					event.preventDefault();
+					void runPodcastIndexSearch();
+				}}
+			>
+				<Input bind:value={piQuery} placeholder={t.podcasts.searchPlaceholder} required />
+				<Button type="submit" disabled={piSearching}>
+					<SearchIcon data-icon="inline-start" />
+					{piSearching ? t.podcasts.searching : t.podcasts.searchButton}
+				</Button>
+			</form>
+
+			{#if piError}
+				<p class="text-sm text-destructive">{piError}</p>
+			{/if}
+
+			{#if piHasSearched && !piSearching && piResults.length === 0}
+				<p class="border-t border-border py-8 text-sm text-muted-foreground">{t.podcasts.noResults}</p>
+			{:else if piResults.length > 0}
+				<ul class="divide-y divide-border border-y border-border">
+					{#each piResults as item (item.rss_url)}
+						<li class="flex items-center justify-between gap-4 py-3">
+							<button
+								type="button"
+								onclick={() =>
+									void openPreview({
+										title: item.title,
+										author: item.author,
+										image_url: item.image_url,
+										rss_url: item.rss_url
+									})}
+								class="flex min-w-0 flex-1 items-center gap-3 text-left hover:opacity-85"
+							>
+								{#if item.image_url}
+									<img
+										src={item.image_url}
+										alt=""
+										loading="lazy"
+										decoding="async"
+										class="size-12 shrink-0 rounded-md object-cover"
+									/>
+								{:else}
+									<div class="size-12 shrink-0 rounded-md bg-secondary"></div>
+								{/if}
+								<div class="flex min-w-0 flex-col gap-0.5">
+									<span class="truncate text-sm font-medium">{item.title}</span>
+									<span class="truncate text-xs text-muted-foreground">
+										{item.author ?? item.rss_url}
+										{#if item.genre} · {item.genre}{/if}
+									</span>
+								</div>
+							</button>
+							{#if subscribedUrls.has(item.rss_url)}
+								<Button
+									size="sm"
+									variant="secondary"
+									class="min-w-20"
+									onclick={() => void unsubscribeByUrl(item.rss_url)}
+									title={t.podcasts.unsubscribe}
+								>
+									{t.podcasts.unsubscribe}
+								</Button>
+							{:else}
+								<Button
+									size="sm"
+									variant="outline"
+									class="min-w-20"
+									onclick={() => void subscribeUrl(item.rss_url)}
+								>
+									<PlusIcon data-icon="inline-start" />
+									{t.podcasts.addButton}
+								</Button>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</Tabs.Content>
+
 		<Tabs.Content value="rss" class="flex flex-col gap-4">
 			<form
 				class="flex max-w-xl items-center gap-2"
@@ -608,6 +728,7 @@
 					{t.podcasts.addButton}
 				</Button>
 			</form>
+			<p class="text-xs text-muted-foreground">{t.podcasts.youtubeHint}</p>
 			{#if error}
 				<p class="text-sm text-destructive">{error}</p>
 			{/if}

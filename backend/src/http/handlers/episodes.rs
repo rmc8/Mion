@@ -416,9 +416,25 @@ pub async fn skip_segments(
                 "end_time": end,
                 "category": "ad",
                 "title": chapter.title,
+                "source": "chapters",
             }));
         }
     }
+
+    if mion.sponsorblock_enabled
+        && let Some(video_id) = crate::services::sponsorblock::video_id_for_episode(&episode)
+    {
+        match crate::services::sponsorblock::fetch_segments(&mion, &video_id).await {
+            Ok(sponsor_segments) => segments.extend(sponsor_segments),
+            Err(err) => tracing::warn!(error = %err, episode_id = episode.id, "SponsorBlock lookup failed"),
+        }
+    }
+    segments.sort_by(|left, right| {
+        left["start_time"]
+            .as_f64()
+            .unwrap_or_default()
+            .total_cmp(&right["start_time"].as_f64().unwrap_or_default())
+    });
 
     Ok(Json(json!({ "segments": segments })).into_response())
 }

@@ -64,6 +64,8 @@ export const es: Messages = {
 		tabSearch: 'Buscar',
 		tabCharts: 'Top',
 		tabRss: 'URL RSS',
+		tabPodcastIndex: 'Podcast Index',
+		youtubeHint: 'También se admiten URL de canales, listas o videos de YouTube',
 		chartsEmpty: 'No hay rankings disponibles para esta región',
 		chartsSubtitle: 'Podcasts destacados por país y género',
 		genreLabel: 'Género',
@@ -248,6 +250,26 @@ export const es: Messages = {
 		themeDark: 'Oscuro',
 		themeSystem: 'Sistema',
 		toggleTheme: 'Cambiar tema',
+
+		density: 'Densidad de diseño',
+
+		densityComfortable: 'Cómoda',
+
+		densityCompact: 'Compacta',
+
+		themePresets: 'Ajustes de tema',
+
+		presetNamePlaceholder: 'Nombre del ajuste',
+
+		savePreset: 'Guardar ajuste',
+
+		applyPreset: 'Aplicar',
+
+		deletePreset: 'Eliminar',
+
+		presetSaved: 'Ajuste guardado',
+
+		presetEmpty: 'Aún no hay ajustes guardados',
 		language: 'Idioma',
 		playbackSpeed: 'Velocidad predeterminada',
 		autoPlayNext: 'Reproducir siguiente automáticamente',

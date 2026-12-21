@@ -23,6 +23,9 @@
 				if (['blue', 'green', 'purple', 'orange', 'rose', 'custom'].includes(accent)) {
 					document.documentElement.dataset.accent = accent;
 				}
+				if (localStorage.getItem('mion-density') === 'compact') {
+					document.documentElement.dataset.density = 'compact';
+				}
 				if (accent === 'custom') {
 					const custom = localStorage.getItem('mion-accent-custom') ?? '';
 					if (/^#[0-9a-f]{6}$/i.test(custom)) {

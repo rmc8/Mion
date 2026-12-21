@@ -308,6 +308,13 @@ pub async fn transcribe(
     let Some(episode) = accessible_episode(user.id, id).await? else {
         return Ok(ApiError::not_found("Episode not found.").into_response());
     };
+    if episode
+        .media_type
+        .as_deref()
+        .is_some_and(|mime| mime.to_ascii_lowercase().starts_with("video/"))
+    {
+        return Ok(ApiError::bad_request("Transcription is not supported for video episodes.").into_response());
+    }
 
     let settings = server_settings::load_settings(&mion).await;
     let config = server_settings::transcription_config(&settings);
@@ -388,7 +395,7 @@ pub async fn transcribe(
     Ok(Json(json!({ "transcript": transcript_payload(episode.id, &row) })).into_response())
 }
 
-/// Uses SQLite FTS5 (trigram) or PostgreSQL full-text search for queries of three or more characters.
+/// Uses SQLite FTS5 (trigram) or PostgreSQL trigram substring search for queries of three or more characters.
 /// Returns `None` when the caller should fall back to `LIKE`.
 async fn matching_transcript_ids(needle: &str) -> laravel::Result<Option<Vec<u64>>> {
     if needle.chars().count() < 3 {
@@ -409,12 +416,13 @@ async fn matching_transcript_ids(needle: &str) -> laravel::Result<Option<Vec<u64
                 .await?
         }
         laravel::db::Driver::Postgres => {
+            let escaped = needle.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
             connection
                 .query(
                     "SELECT id FROM episode_transcripts \
-                     WHERE to_tsvector('simple', content) @@ plainto_tsquery('simple', $1)",
+                     WHERE content ILIKE $1 ESCAPE E'\\\\'",
                 )
-                .bind(needle)
+                .bind(format!("%{escaped}%"))
                 .select()
                 .await?
         }

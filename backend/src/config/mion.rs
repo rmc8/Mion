@@ -73,4 +73,22 @@ pub struct Mion {
 
     #[env("OIDC_AUTO_REGISTER", default = true)]
     pub oidc_auto_register: bool,
+
+    #[env("SPONSORBLOCK_ENABLED", default = true)]
+    pub sponsorblock_enabled: bool,
+
+    #[env("SPONSORBLOCK_API_URL", default = "https://sponsor.ajay.app")]
+    pub sponsorblock_api_url: String,
+
+    #[env("SPONSORBLOCK_CATEGORIES", default = "sponsor,selfpromo")]
+    pub sponsorblock_categories: String,
+
+    #[env("PODCASTINDEX_KEY", default = "")]
+    pub podcastindex_key: String,
+
+    #[env("PODCASTINDEX_SECRET", default = "")]
+    pub podcastindex_secret: String,
+
+    #[env("PODCASTINDEX_API_URL", default = "https://api.podcastindex.org/api/1.0")]
+    pub podcastindex_api_url: String,
 }

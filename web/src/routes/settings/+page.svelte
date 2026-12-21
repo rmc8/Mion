@@ -11,10 +11,17 @@
 	import {
 		applyAccent,
 		applyCustomAccent,
+		applyDensity,
 		applyTheme,
+		applyThemePreset,
+		deleteThemePreset,
+		saveThemePreset,
 		THEME_ACCENTS,
+		THEME_DENSITIES,
+		themePresets,
 		themeState,
 		type ThemeAccent,
+		type ThemeDensity,
 		type ThemeMode
 	} from '$lib/theme.svelte';
 	import {
@@ -105,6 +112,12 @@
 		custom: t.settings.accentCustom
 	});
 	const accents = $derived(THEME_ACCENTS.map((accent) => ({ accent, label: accentLabels[accent] })));
+	const densityLabels: Record<ThemeDensity, string> = $derived({
+		comfortable: t.settings.densityComfortable,
+		compact: t.settings.densityCompact
+	});
+	const densities = $derived(THEME_DENSITIES.map((density) => ({ density, label: densityLabels[density] })));
+	let presetName = $state('');
 	const currentLocaleLabel = $derived(
 		LOCALES.find((l) => l.code === i18n.locale)?.label ?? i18n.locale
 	);
@@ -624,6 +637,65 @@
 									oninput={(event) => applyCustomAccent(event.currentTarget.value)}
 									aria-label={t.settings.accentCustom}
 								/>
+							{/if}
+						</div>
+
+						<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+							<span class="text-sm font-medium">{t.settings.density}</span>
+							<ToggleGroup.Root
+								type="single"
+								variant="outline"
+								size="sm"
+								value={themeState.density}
+								onValueChange={(value) => {
+									if (value) applyDensity(value as ThemeDensity);
+								}}
+								aria-label={t.settings.density}
+							>
+								{#each densities as item (item.density)}
+									<ToggleGroup.Item value={item.density}>{item.label}</ToggleGroup.Item>
+								{/each}
+							</ToggleGroup.Root>
+						</div>
+
+						<div class="flex flex-col gap-3 py-4">
+							<span class="text-sm font-medium">{t.settings.themePresets}</span>
+							<form
+								class="flex flex-wrap items-center gap-2"
+								onsubmit={(event) => {
+									event.preventDefault();
+									if (!saveThemePreset(presetName)) return;
+									presetName = '';
+									toast(t.settings.presetSaved);
+								}}
+							>
+								<Input
+									value={presetName}
+									oninput={(event) => (presetName = event.currentTarget.value)}
+									placeholder={t.settings.presetNamePlaceholder}
+									class="w-48"
+									maxlength={40}
+								/>
+								<Button type="submit" size="sm" variant="outline">{t.settings.savePreset}</Button>
+							</form>
+							{#if themePresets.length === 0}
+								<p class="text-sm text-muted-foreground">{t.settings.presetEmpty}</p>
+							{:else}
+								<ul class="divide-y divide-border border-y border-border">
+									{#each themePresets as preset (preset.id)}
+										<li class="flex items-center justify-between gap-3 py-2">
+											<span class="truncate text-sm">{preset.name}</span>
+											<div class="flex shrink-0 items-center gap-1">
+												<Button size="sm" variant="ghost" onclick={() => applyThemePreset(preset.id)}>
+													{t.settings.applyPreset}
+												</Button>
+												<Button size="sm" variant="ghost" onclick={() => deleteThemePreset(preset.id)}>
+													{t.settings.deletePreset}
+												</Button>
+											</div>
+										</li>
+									{/each}
+								</ul>
 							{/if}
 						</div>
 

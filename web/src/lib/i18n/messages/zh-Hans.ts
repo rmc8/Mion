@@ -64,6 +64,8 @@ export const zhHans: Messages = {
 		tabSearch: '搜索',
 		tabCharts: '排行榜',
 		tabRss: 'RSS 链接',
+		tabPodcastIndex: 'Podcast Index',
+		youtubeHint: '也支持 YouTube 频道、播放列表和视频网址',
 		chartsEmpty: '暂无该地区的排行榜数据',
 		chartsSubtitle: '按国家/地区和分类的热门播客',
 		genreLabel: '分类',
@@ -248,6 +250,26 @@ export const zhHans: Messages = {
 		themeDark: '深色',
 		themeSystem: '跟随系统',
 		toggleTheme: '切换主题',
+
+		density: '布局密度',
+
+		densityComfortable: '宽松',
+
+		densityCompact: '紧凑',
+
+		themePresets: '主题预设',
+
+		presetNamePlaceholder: '预设名称',
+
+		savePreset: '保存预设',
+
+		applyPreset: '应用',
+
+		deletePreset: '删除',
+
+		presetSaved: '预设已保存',
+
+		presetEmpty: '还没有保存的预设',
 		language: '显示语言',
 		playbackSpeed: '默认倍速',
 		autoPlayNext: '自动播放下一集',

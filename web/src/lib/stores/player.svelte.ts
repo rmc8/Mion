@@ -8,6 +8,7 @@ import {
 	type SkipSegmentsResponse
 } from '$lib/api/client.svelte';
 import { getOfflineAudioUrl } from '$lib/offline/downloads.svelte';
+import { isYoutubeMediaType } from '$lib/media';
 import {
 	enqueueProgressUpdate,
 	flushQueuedProgress,
@@ -171,7 +172,7 @@ export const player = $state<{
 	sleepRemainingSeconds: 0
 });
 
-let audioEl: HTMLAudioElement | null = null;
+let audioEl: HTMLMediaElement | null = null;
 let audioCtx: AudioContext | null = null;
 let sourceNode: MediaElementAudioSourceNode | null = null;
 let compressorNode: DynamicsCompressorNode | null = null;
@@ -197,7 +198,7 @@ function stopSleepInterval() {
 	}
 }
 
-export function attachAudio(element: HTMLAudioElement) {
+export function attachAudio(element: HTMLMediaElement) {
 	audioEl = element;
 	audioEl.playbackRate = player.speed;
 	audioEl.volume = player.volume;
@@ -291,6 +292,12 @@ async function fetchSkipSegmentsForEpisode(episodeId: number) {
 }
 
 export function playEpisode(episode: Episode, startAt?: number) {
+	if (isYoutubeMediaType(episode.media_type)) {
+		if (typeof window !== 'undefined') {
+			window.open(episode.audio_url, '_blank', 'noopener,noreferrer');
+		}
+		return;
+	}
 	const resumeAt = resumePosition(episode, startAt);
 	player.current = episode;
 	player.position = resumeAt;

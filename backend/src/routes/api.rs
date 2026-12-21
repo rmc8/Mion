@@ -50,6 +50,8 @@ pub fn routes(route: &mut Router) {
         route.get("/podcasts/search", search::index);
         route.get("/podcasts/top", search::top);
         route.get("/podcasts/preview", search::preview);
+        route.get("/podcasts/podcastindex/config", search::podcastindex_config);
+        route.get("/podcasts/podcastindex/search", search::podcastindex_search);
         route.get("/library/search", library::search);
         route.get("/saved-searches", saved_searches::index);
         route.post("/saved-searches", saved_searches::store);
