@@ -191,6 +191,7 @@ export const nl: Messages = {
 		empty: 'Wachtrij is leeg. Voeg afleveringen toe om continu af te spelen',
 		moveUp: 'Omhoog verplaatsen',
 		moveDown: 'Omlaag verplaatsen',
+		dragToReorder: 'Sleep om opnieuw te rangschikken',
 		remove: 'Verwijderen'
 	},
 	playlists: {
@@ -356,6 +357,7 @@ export const nl: Messages = {
 		keepLatest: 'Max bestanden bewaard per show (0 = onbeperkt)',
 		deleteAfterPlayed: 'Afgespeelde bestanden automatisch verwijderen',
 		excludeKeywords: 'Trefwoorden uitsluiten (komma-gescheiden)',
+		downloadFilenameTemplate: 'Sjabloon voor downloadbestandsnaam',
 		webhookEnabled: 'Webhookmeldingen inschakelen',
 		webhookUrl: 'Webhook-URL (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'Test verzenden',

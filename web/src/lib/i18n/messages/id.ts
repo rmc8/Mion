@@ -191,6 +191,7 @@ export const id: Messages = {
 		empty: 'Antrean kosong. Tambahkan episode untuk memutar secara berkelanjutan',
 		moveUp: 'Naikkan',
 		moveDown: 'Turunkan',
+		dragToReorder: 'Seret untuk mengurutkan ulang',
 		remove: 'Hapus'
 	},
 	playlists: {
@@ -356,6 +357,7 @@ export const id: Messages = {
 		keepLatest: 'Maksimum file disimpan per acara (0 = tanpa batas)',
 		deleteAfterPlayed: 'Hapus otomatis file yang sudah diputar',
 		excludeKeywords: 'Kecualikan kata kunci (dipisahkan koma)',
+		downloadFilenameTemplate: 'Templat nama file unduhan',
 		webhookEnabled: 'Aktifkan notifikasi webhook',
 		webhookUrl: 'URL webhook (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'Kirim uji coba',

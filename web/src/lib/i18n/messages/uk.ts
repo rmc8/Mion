@@ -191,6 +191,7 @@ export const uk: Messages = {
 		empty: 'Черга порожня. Додайте епізоди для безперервного відтворення',
 		moveUp: 'Перемістити вгору',
 		moveDown: 'Перемістити вниз',
+		dragToReorder: 'Перетягніть, щоб змінити порядок',
 		remove: 'Видалити'
 	},
 	playlists: {
@@ -356,6 +357,7 @@ export const uk: Messages = {
 		keepLatest: 'Макс. файлів на шоу (0 = без обмежень)',
 		deleteAfterPlayed: 'Автовидалення прослуханих файлів',
 		excludeKeywords: 'Виключені ключові слова (через кому)',
+		downloadFilenameTemplate: 'Шаблон назви завантажуваного файлу',
 		webhookEnabled: 'Увімкнути webhook-сповіщення',
 		webhookUrl: 'URL Webhook (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'Надіслати тест',

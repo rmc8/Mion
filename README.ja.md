@@ -34,7 +34,8 @@ Mionは購読・再生・ダウンロード・同期をひとつにまとめた�
 - 再生位置の保存・復元、再生キュー、連続再生、プレイリスト、お気に入り、タグ
 - エピソードの一括操作（再生済み・未再生・キュー追加・ダウンロード削除）
 - Chromium系ブラウザからのChromecastキャスト（短期署名付きメディアURL）
-- 番組ごとの自動ダウンロード・自動クリーンアップ設定
+- 番組ごとの自動ダウンロード・自動クリーンアップ設定と、ダウンロードファイル名テンプレート（`{podcast}`・`{episode}`・`{episode_id}`・`{date}`・`{year}`）
+- SQLiteの日次自動バックアップ（`VACUUM INTO`による一貫スナップショット、7世代保存）
 - 聴取統計ダッシュボード（期間別集計、ヒートマップ、番組ランキング）
 - Podcasting 2.0の`podcast:transcript`取り込みと文字起こしの全文検索
 - 購読番組・エピソードのライブラリ横断検索と、Kodi向け`.nfo`出力
@@ -188,20 +189,16 @@ S3_ALLOW_HTTP=true
 
 ### バックアップと復元
 
+メンテナンススケジューラが1日1回、`VACUUM INTO`で一貫したSQLiteスナップショットを作成し、最新7世代を`<DBディレクトリ>/backups/mion-YYYYMMDD.sqlite`へ保存します（Dockerでは`mion-db`ボリューム内）。
+
 ```sh
-# 管理APIから取得（WALの未反映分は含まれない）
+# 管理APIから一貫したスナップショットを取得
 curl -H "Authorization: Bearer <API_KEY>" \
   -o mion-backup.sqlite \
   https://podcast.example.com/api/v1/system/backup
-
-# 一貫性が必要なら、サービス停止中にボリュームからコピー
-docker compose stop mion
-docker run --rm -v mion-db:/data -v "$PWD":/backup alpine \
-  sh -c 'cp /data/mion.sqlite /backup/mion.sqlite'
-docker compose start mion
 ```
 
-WALを考慮したオンラインバックアップが必要な場合は、`sqlite3` CLIの`.backup`を`mion-db`ボリュームへマウントしたホストや別コンテナから実行してください。メディアディレクトリは`tar`やボリュームスナップショットで別途保存します。
+サービス停止中のボリュームコピーも引き続き利用できます。メディアディレクトリは`tar`やボリュームスナップショットで別途保存します。
 
 復元時はサービスを停止し、`mion.sqlite`（と`-wal` / `-shm`）を退避してからバックアップを配置します。DBスキーマは起動時にマイグレーションされるため、より新しいバージョンのDBを古いバイナリへ戻さないでください。
 

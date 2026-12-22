@@ -191,6 +191,7 @@ export const ja: Messages = {
 		empty: 'キューは空です。エピソードを追加すると連続再生できます',
 		moveUp: '上へ',
 		moveDown: '下へ',
+		dragToReorder: 'ドラッグして並び替え',
 		remove: '外す'
 	},
 	playlists: {
@@ -356,6 +357,7 @@ export const ja: Messages = {
 		keepLatest: '番組ごとの最大保持件数（0で無制限）',
 		deleteAfterPlayed: '再生済みファイルを自動削除',
 		excludeKeywords: '除外キーワード（カンマ区切り）',
+		downloadFilenameTemplate: 'ダウンロードファイル名テンプレート',
 		webhookEnabled: 'Webhook 通知を有効化',
 		webhookUrl: 'Webhook URL（Discord / Slack / ntfy / Gotify）',
 		testWebhook: 'テスト送信',

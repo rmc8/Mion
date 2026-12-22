@@ -191,6 +191,7 @@ export const ar: Messages = {
 		empty: 'قائمة الانتظار فارغة. أضف حلقات للتشغيل المتواصل',
 		moveUp: 'نقل لأعلى',
 		moveDown: 'نقل لأسفل',
+		dragToReorder: 'اسحب لإعادة الترتيب',
 		remove: 'إزالة'
 	},
 	playlists: {
@@ -356,6 +357,7 @@ export const ar: Messages = {
 		keepLatest: 'أقصى عدد ملفات محفوظة لكل برنامج (0 = غير محدود)',
 		deleteAfterPlayed: 'الحذف التلقائي للملفات المُشغَّلة',
 		excludeKeywords: 'الكلمات المفتاحية المستبعدة (مفصولة بفواصل)',
+		downloadFilenameTemplate: 'قالب اسم ملف التنزيل',
 		webhookEnabled: 'تفعيل إشعارات Webhook',
 		webhookUrl: 'رابط Webhook (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'إرسال اختبار',

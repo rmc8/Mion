@@ -191,6 +191,7 @@ export const de: Messages = {
 		empty: 'Die Warteschlange ist leer',
 		moveUp: 'Nach oben',
 		moveDown: 'Nach unten',
+		dragToReorder: 'Zum Umsortieren ziehen',
 		remove: 'Entfernen'
 	},
 	playlists: {
@@ -356,6 +357,7 @@ export const de: Messages = {
 		keepLatest: 'Max. Dateien pro Sendung (0 = unbegrenzt)',
 		deleteAfterPlayed: 'Gespielte Dateien automatisch löschen',
 		excludeKeywords: 'Ausschluss-Stichwörter (kommagetrennt)',
+		downloadFilenameTemplate: 'Dateinamen-Vorlage für Downloads',
 		webhookEnabled: 'Webhook-Benachrichtigungen aktivieren',
 		webhookUrl: 'Webhook-URL (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'Test senden',

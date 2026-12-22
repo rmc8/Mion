@@ -191,6 +191,7 @@ export const ko: Messages = {
 		empty: '대기열이 비어 있습니다',
 		moveUp: '위로',
 		moveDown: '아래로',
+		dragToReorder: '드래그하여 순서 변경',
 		remove: '제거'
 	},
 	playlists: {
@@ -356,6 +357,7 @@ export const ko: Messages = {
 		keepLatest: '프로그램당 최대 보관 수 (0 = 무제한)',
 		deleteAfterPlayed: '재생한 파일 자동 삭제',
 		excludeKeywords: '제외 키워드 (쉼표 구분)',
+		downloadFilenameTemplate: '다운로드 파일 이름 템플릿',
 		webhookEnabled: 'Webhook 알림 활성화',
 		webhookUrl: 'Webhook URL (Discord / Slack / ntfy / Gotify)',
 		testWebhook: '테스트 전송',

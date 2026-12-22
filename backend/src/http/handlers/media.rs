@@ -10,11 +10,13 @@ use serde_json::json;
 use tokio::fs;
 
 use crate::config::mion::Mion;
+use crate::http::handlers::server_settings;
 use crate::models::{Episode, EpisodeFile, Podcast, User};
 use crate::services::downloader::{self, DownloadError};
 use crate::support::api_error::ApiError;
+use crate::support::download_naming;
 use crate::support::media_storage::{MediaStorage, StorageError};
-use crate::support::storage::{extension_from_media_type_or_url, resolve_path, sanitize_filename_component};
+use crate::support::storage::{extension_from_media_type_or_url, resolve_path};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ByteRange {
@@ -138,7 +140,10 @@ pub async fn download(
     let scratch_dir = tmp_dir.join(format!("download-{}-{stamp}", episode.id));
 
     let ext = extension_from_media_type_or_url(episode.media_type.as_deref(), &episode.audio_url);
-    let filename = sanitize_filename_component(&format!("ep-{}.{ext}", episode.id));
+    let podcast = Podcast::find(episode.podcast_id).await?;
+    let settings = server_settings::load_settings(&mion).await;
+    let naming = download_naming::DownloadNaming::from_episode(&episode, podcast.as_ref());
+    let filename = download_naming::render_filename(&settings.download_filename_template, &naming, ext);
 
     let job_id = crate::support::download_jobs::start_job(
         user.id,

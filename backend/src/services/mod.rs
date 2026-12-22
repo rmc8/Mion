@@ -1,4 +1,5 @@
 pub mod access;
+pub mod backup;
 pub mod downloader;
 pub mod embeddings;
 pub mod podcast_index;

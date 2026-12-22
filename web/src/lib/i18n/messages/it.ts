@@ -191,6 +191,7 @@ export const it: Messages = {
 		empty: 'La coda è vuota. Aggiungi episodi per ascoltarli di seguito',
 		moveUp: 'Sposta su',
 		moveDown: 'Sposta giù',
+		dragToReorder: 'Trascina per riordinare',
 		remove: 'Rimuovi'
 	},
 	playlists: {
@@ -356,6 +357,7 @@ export const it: Messages = {
 		keepLatest: 'Max file per programma (0 = illimitato)',
 		deleteAfterPlayed: 'Elimina automaticamente i file riprodotti',
 		excludeKeywords: 'Parole chiave escluse (separate da virgole)',
+		downloadFilenameTemplate: 'Modello nome file scaricato',
 		webhookEnabled: 'Abilita notifiche webhook',
 		webhookUrl: 'URL webhook (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'Invia test',

@@ -3,20 +3,24 @@
 	import * as Card from '$lib/components/ui/card';
 	import { Button } from '$lib/components/ui/button';
 	import { Badge } from '$lib/components/ui/badge';
-	import { messages } from '$lib/i18n/index.svelte';
-	import { apiRequest, authStore, type QueueItemView, type QueueResponse } from '$lib/api/client.svelte';
+	import { messages, translateError } from '$lib/i18n/index.svelte';
+	import { ApiClientError, apiRequest, authStore, type QueueItemView, type QueueResponse } from '$lib/api/client.svelte';
 	import { player, playEpisode } from '$lib/stores/player.svelte';
 	import { formatDuration, formatHumanDuration } from '$lib/utils/format';
+	import { DragReorder } from '$lib/utils/drag-reorder.svelte';
 	import { onSync } from '$lib/realtime.svelte';
+	import { toast } from 'svelte-sonner';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
+	import GripVerticalIcon from '@lucide/svelte/icons/grip-vertical';
 
 	const t = $derived(messages());
 
 	let items = $state<QueueItemView[]>([]);
 	let totalRemaining = $state(0);
+	const drag = new DragReorder((from, to) => void reorder(from, to));
 
 	async function load() {
 		if (!authStore.token) return;
@@ -25,18 +29,27 @@
 		totalRemaining = data.total_remaining_seconds;
 	}
 
-	async function move(index: number, delta: number) {
-		const target = index + delta;
-		if (target < 0 || target >= items.length) return;
+	async function reorder(from: number, to: number) {
+		if (from === to || from < 0 || to < 0 || from >= items.length || to >= items.length) return;
 		const next = [...items];
-		const [moved] = next.splice(index, 1);
-		next.splice(target, 0, moved);
+		const [moved] = next.splice(from, 1);
+		next.splice(to, 0, moved);
 		items = next;
-		await apiRequest('/api/v1/queue/reorder', {
-			method: 'PUT',
-			body: JSON.stringify({ episode_ids: next.map((i) => i.episode.id) })
-		});
+		try {
+			await apiRequest('/api/v1/queue/reorder', {
+				method: 'PUT',
+				body: JSON.stringify({ episode_ids: next.map((i) => i.episode.id) })
+			});
+		} catch (error) {
+			toast.error(error instanceof ApiClientError ? translateError(error.code) : t.errors.NETWORK_ERROR);
+			await load();
+		}
 	}
+
+	function move(index: number, delta: number) {
+		void reorder(index, index + delta);
+	}
+
 
 	async function remove(episodeId: number) {
 		await apiRequest(`/api/v1/queue/${episodeId}`, { method: 'DELETE' });
@@ -85,9 +98,25 @@
 	{:else}
 		<div class="flex flex-col gap-2">
 			{#each items as item, idx (item.id)}
-				<Card.Root class="py-3">
+				<Card.Root
+					class="py-3 transition-all {drag.rowClass(idx)}"
+					ondragstart={(event) => drag.start(event, idx)}
+					ondragover={(event) => drag.over(event, idx)}
+					ondrop={(event) => drag.drop(event, idx)}
+					ondragend={() => drag.end()}
+				>
 					<Card.Content class="flex items-center justify-between gap-4 px-4">
 						<div class="flex min-w-0 items-center gap-3">
+							{#if items.length > 1}
+								<span
+									class="hidden size-5 shrink-0 cursor-grab items-center justify-center text-muted-foreground/60 active:cursor-grabbing sm:flex"
+									title={t.queue.dragToReorder}
+									draggable="true"
+									aria-hidden="true"
+								>
+									<GripVerticalIcon class="size-4" />
+								</span>
+							{/if}
 							<span class="w-5 font-mono text-xs text-muted-foreground tabular-nums">{idx + 1}</span>
 							{#if item.episode.image_url}
 								<img
@@ -95,6 +124,7 @@
 									alt=""
 									loading="lazy"
 									decoding="async"
+									draggable="false"
 									class="size-10 shrink-0 rounded object-cover"
 								/>
 							{:else}

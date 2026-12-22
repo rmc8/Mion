@@ -191,6 +191,7 @@ export const th: Messages = {
 		empty: 'คิวว่างอยู่ เพิ่มตอนเพื่อเล่นต่อเนื่อง',
 		moveUp: 'เลื่อนขึ้น',
 		moveDown: 'เลื่อนลง',
+		dragToReorder: 'ลากเพื่อจัดเรียงใหม่',
 		remove: 'นำออก'
 	},
 	playlists: {
@@ -356,6 +357,7 @@ export const th: Messages = {
 		keepLatest: 'จำนวนไฟล์สูงสุดที่เก็บต่อรายการ (0 = ไม่จำกัด)',
 		deleteAfterPlayed: 'ลบไฟล์ที่เล่นแล้วอัตโนมัติ',
 		excludeKeywords: 'คำที่ต้องการยกเว้น (คั่นด้วยจุลภาค)',
+		downloadFilenameTemplate: 'เทมเพลตชื่อไฟล์ที่ดาวน์โหลด',
 		webhookEnabled: 'เปิดใช้งานการแจ้งเตือนผ่าน webhook',
 		webhookUrl: 'URL ของ Webhook (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'ส่งข้อความทดสอบ',

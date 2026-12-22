@@ -191,6 +191,7 @@ export const fr: Messages = {
 		empty: 'La file est vide',
 		moveUp: 'Monter',
 		moveDown: 'Descendre',
+		dragToReorder: 'Faire glisser pour réorganiser',
 		remove: 'Retirer'
 	},
 	playlists: {
@@ -356,6 +357,7 @@ export const fr: Messages = {
 		keepLatest: 'Fichiers max par émission (0 = illimité)',
 		deleteAfterPlayed: 'Supprimer automatiquement les fichiers écoutés',
 		excludeKeywords: 'Mots-clés exclus (séparés par des virgules)',
+		downloadFilenameTemplate: 'Modèle de nom de fichier téléchargé',
 		webhookEnabled: 'Activer les notifications webhook',
 		webhookUrl: 'URL webhook (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'Envoyer un test',

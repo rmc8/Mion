@@ -191,6 +191,7 @@ export const vi: Messages = {
 		empty: 'Hàng đợi trống. Thêm tập để phát liên tục',
 		moveUp: 'Di chuyển lên',
 		moveDown: 'Di chuyển xuống',
+		dragToReorder: 'Kéo để sắp xếp lại',
 		remove: 'Xóa'
 	},
 	playlists: {
@@ -356,6 +357,7 @@ export const vi: Messages = {
 		keepLatest: 'Số tệp tối đa giữ lại mỗi chương trình (0 = không giới hạn)',
 		deleteAfterPlayed: 'Tự động xóa tệp đã phát',
 		excludeKeywords: 'Từ khóa loại trừ (phân tách bằng dấu phẩy)',
+		downloadFilenameTemplate: 'Mẫu tên tệp tải xuống',
 		webhookEnabled: 'Bật thông báo webhook',
 		webhookUrl: 'URL webhook (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'Gửi thử',

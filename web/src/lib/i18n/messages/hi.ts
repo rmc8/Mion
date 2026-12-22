@@ -191,6 +191,7 @@ export const hi: Messages = {
 		empty: 'कतार खाली है। लगातार चलाने के लिए एपिसोड जोड़ें',
 		moveUp: 'ऊपर ले जाएँ',
 		moveDown: 'नीचे ले जाएँ',
+		dragToReorder: 'पुनः क्रमबद्ध करने के लिए खींचें',
 		remove: 'हटाएँ'
 	},
 	playlists: {
@@ -356,6 +357,7 @@ export const hi: Messages = {
 		keepLatest: 'प्रति शो अधिकतम रखी फ़ाइलें (0 = असीमित)',
 		deleteAfterPlayed: 'चलाए गए फ़ाइलें स्वतः हटाएँ',
 		excludeKeywords: 'बाहर रखे जाने वाले कीवर्ड (कॉमा से अलग)',
+		downloadFilenameTemplate: 'डाउनलोड फ़ाइल नाम टेम्पलेट',
 		webhookEnabled: 'वेबहुक सूचनाएँ सक्षम करें',
 		webhookUrl: 'वेबहुक URL (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'परीक्षण भेजें',

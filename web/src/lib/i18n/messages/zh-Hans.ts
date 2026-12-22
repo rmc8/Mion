@@ -191,6 +191,7 @@ export const zhHans: Messages = {
 		empty: '队列为空，添加单集即可连续播放',
 		moveUp: '上移',
 		moveDown: '下移',
+		dragToReorder: '拖动以重新排序',
 		remove: '移除'
 	},
 	playlists: {
@@ -356,6 +357,7 @@ export const zhHans: Messages = {
 		keepLatest: '每节目最大保留数（0 = 无限制）',
 		deleteAfterPlayed: '自动删除已播放文件',
 		excludeKeywords: '排除关键词（逗号分隔）',
+		downloadFilenameTemplate: '下载文件名模板',
 		webhookEnabled: '启用 Webhook 通知',
 		webhookUrl: 'Webhook URL（Discord / Slack / ntfy / Gotify）',
 		testWebhook: '发送测试',

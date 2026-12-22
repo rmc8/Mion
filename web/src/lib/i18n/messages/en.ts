@@ -189,6 +189,7 @@ export const en = {
 		empty: 'Queue is empty. Add episodes to play continuously',
 		moveUp: 'Move up',
 		moveDown: 'Move down',
+		dragToReorder: 'Drag to reorder',
 		remove: 'Remove'
 	},
 	playlists: {
@@ -354,6 +355,7 @@ export const en = {
 		keepLatest: 'Max files kept per show (0 = unlimited)',
 		deleteAfterPlayed: 'Auto-delete played files',
 		excludeKeywords: 'Exclude keywords (comma-separated)',
+		downloadFilenameTemplate: 'Download filename template',
 		webhookEnabled: 'Enable webhook notifications',
 		webhookUrl: 'Webhook URL (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'Send test',

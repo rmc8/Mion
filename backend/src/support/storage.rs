@@ -89,6 +89,18 @@ pub fn sanitize_filename_component(raw: &str) -> String {
     truncate_utf8_bytes(trimmed, MAX_COMPONENT_BYTES).to_string()
 }
 
+/// Sanitizes a base filename and appends an extension while keeping the whole component within
+/// the filesystem byte limit.
+#[must_use]
+pub fn sanitize_filename_with_extension(raw: &str, ext: &str) -> String {
+    let ext = ext.trim_start_matches('.');
+    let max_base = MAX_COMPONENT_BYTES.saturating_sub(ext.len() + 1);
+    let cleaned = sanitize_filename_component(raw);
+    let trimmed = truncate_utf8_bytes(&cleaned, max_base).trim().trim_matches('.');
+    let base = if trimmed.is_empty() { "file" } else { trimmed };
+    format!("{base}.{ext}")
+}
+
 /// Maps a media MIME type or URL suffix to an allowlisted audio file extension.
 #[must_use]
 pub fn extension_from_media_type_or_url(media_type: Option<&str>, raw_url: &str) -> &'static str {

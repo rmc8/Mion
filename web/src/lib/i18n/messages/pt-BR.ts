@@ -191,6 +191,7 @@ export const ptBR: Messages = {
 		empty: 'A fila está vazia. Adicione episódios para ouvir continuamente',
 		moveUp: 'Mover para cima',
 		moveDown: 'Mover para baixo',
+		dragToReorder: 'Arraste para reordenar',
 		remove: 'Remover'
 	},
 	playlists: {
@@ -356,6 +357,7 @@ export const ptBR: Messages = {
 		keepLatest: 'Máximo de arquivos por programa (0 = ilimitado)',
 		deleteAfterPlayed: 'Excluir automaticamente arquivos reproduzidos',
 		excludeKeywords: 'Palavras-chave excluídas (separadas por vírgula)',
+		downloadFilenameTemplate: 'Modelo de nome do arquivo baixado',
 		webhookEnabled: 'Ativar notificações webhook',
 		webhookUrl: 'URL do webhook (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'Enviar teste',

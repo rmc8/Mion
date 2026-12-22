@@ -34,7 +34,8 @@ Mion brings subscriptions, playback, downloads, and sync together in a self-host
 - Playback position save and restore, play queue, continuous playback, playlists, favorites, tags
 - Bulk episode actions (mark played/unplayed, queue, delete downloads) from show pages
 - Chromecast casting from Chromium browsers with a short-lived signed media URL
-- Per-show auto-download and auto-cleanup settings
+- Per-show auto-download and auto-cleanup settings, plus a configurable download filename template (`{podcast}`, `{episode}`, `{episode_id}`, `{date}`, `{year}`)
+- Automatic daily SQLite backups (consistent `VACUUM INTO` snapshots, 7-day retention)
 - Listening stats dashboard (period totals, heatmap, show rankings)
 - Podcasting 2.0 `podcast:transcript` import and full-text transcript search
 - Library-wide search across subscribed shows and episodes, plus Kodi-compatible `.nfo` export
@@ -189,20 +190,16 @@ Subpath deployments build the frontend with `BASE_PATH=/podcast pnpm build` (Doc
 
 ### Backup and restore
 
+The maintenance scheduler creates one consistent SQLite snapshot per day with `VACUUM INTO` and keeps the newest 7 files in `<database directory>/backups/mion-YYYYMMDD.sqlite` (inside `mion-db` for Docker deployments).
+
 ```sh
-# Download via the admin API (does not include unflushed WAL frames)
+# Download a consistent snapshot via the admin API
 curl -H "Authorization: Bearer <API_KEY>" \
   -o mion-backup.sqlite \
   https://podcast.example.com/api/v1/system/backup
-
-# For strict consistency, copy from the volume while the service is stopped
-docker compose stop mion
-docker run --rm -v mion-db:/data -v "$PWD":/backup alpine \
-  sh -c 'cp /data/mion.sqlite /backup/mion.sqlite'
-docker compose start mion
 ```
 
-If you need an online backup that accounts for WAL, run `sqlite3`'s `.backup` from a host or another container with the `mion-db` volume mounted. Save the media directory separately with `tar` or a volume snapshot.
+Offline copies from the volume are still supported. Save the media directory separately with `tar` or a volume snapshot.
 
 To restore, stop the service, move `mion.sqlite` (plus `-wal` / `-shm`) aside, and place the backup in its spot. The schema is migrated on startup, so do not move a database from a newer version back to an older binary.
 

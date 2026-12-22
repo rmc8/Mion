@@ -13,10 +13,11 @@ use crate::config::mion::Mion;
 use crate::http::handlers::podcasts::{self, RefreshResult};
 use crate::http::handlers::server_settings;
 use crate::models::{Episode, EpisodeFile, PlaybackPosition, Podcast, PodcastSetting, ROLE_ADMIN, Subscription, User};
-use crate::services::downloader;
+use crate::services::{backup, downloader};
 use crate::support::api_error::ApiError;
+use crate::support::download_naming;
 use crate::support::media_storage::MediaStorage;
-use crate::support::storage::{extension_from_media_type_or_url, resolve_path, sanitize_filename_component};
+use crate::support::storage::{extension_from_media_type_or_url, resolve_path};
 
 const MAX_AUTO_DOWNLOAD_PER_SHOW: u64 = 3;
 
@@ -59,6 +60,7 @@ pub struct MaintenanceReport {
     pub added_episodes: usize,
     pub downloaded: usize,
     pub cleaned_up: usize,
+    pub backed_up: usize,
     pub errors: usize,
 }
 
@@ -130,6 +132,13 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
 
     if !auto_dl_rules.is_empty() {
         let podcast_ids: Vec<u64> = auto_dl_rules.keys().copied().collect();
+        let podcasts: HashMap<u64, Podcast> = Podcast::query()
+            .filter(Podcast::id.is_in(podcast_ids.clone()))
+            .get()
+            .await?
+            .into_iter()
+            .map(|podcast| (podcast.id, podcast))
+            .collect();
         // Load candidate episodes for every auto-download show in a single query, then keep the
         // newest `limit` per podcast in memory.
         let episodes = Episode::query()
@@ -193,7 +202,8 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
 
             let podcast_id = episode.podcast_id;
             let ext = extension_from_media_type_or_url(episode.media_type.as_deref(), &episode.audio_url);
-            let filename = format!("{}.{ext}", sanitize_filename_component(&episode.id.to_string()));
+            let naming = download_naming::DownloadNaming::from_episode(&episode, podcasts.get(&podcast_id));
+            let filename = download_naming::render_filename(&settings.download_filename_template, &naming, ext);
             let stamp = SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .map_or(0, |duration| duration.as_nanos());
@@ -356,6 +366,18 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
                 let _ = file.delete().await;
                 report.cleaned_up += 1;
             }
+        }
+    }
+
+    match backup::run_daily_backup().await {
+        Ok(Some(path)) => {
+            report.backed_up = 1;
+            tracing::info!(path = %path.display(), "daily database backup created");
+        }
+        Ok(None) => {}
+        Err(err) => {
+            report.errors += 1;
+            tracing::warn!(error = %err, "daily database backup failed");
         }
     }
 

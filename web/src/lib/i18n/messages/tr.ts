@@ -180,6 +180,7 @@ export const tr: Messages = {
 		empty: 'Kuyruk boş. Kesintisiz oynatmak için bölüm ekleyin',
 		moveUp: 'Yukarı taşı',
 		moveDown: 'Aşağı taşı',
+		dragToReorder: 'Yeniden sıralamak için sürükleyin',
 		remove: 'Kaldır'
 	},
 	playlists: {
@@ -334,6 +335,7 @@ export const tr: Messages = {
 		keepLatest: 'Program başına tutulacak en fazla dosya (0 = sınırsız)',
 		deleteAfterPlayed: 'Dinlenen dosyaları otomatik sil',
 		excludeKeywords: 'Hariç tutulacak anahtar kelimeler (virgülle ayrılmış)',
+		downloadFilenameTemplate: 'İndirilen dosya adı şablonu',
 		webhookEnabled: 'Webhook bildirimlerini etkinleştir',
 		webhookUrl: 'Webhook URL (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'Test gönder',

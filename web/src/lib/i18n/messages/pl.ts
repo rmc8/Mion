@@ -191,6 +191,7 @@ export const pl: Messages = {
 		empty: 'Kolejka jest pusta. Dodaj odcinki do ciągłego odtwarzania',
 		moveUp: 'Przenieś w górę',
 		moveDown: 'Przenieś w dół',
+		dragToReorder: 'Przeciągnij, aby zmienić kolejność',
 		remove: 'Usuń'
 	},
 	playlists: {
@@ -356,6 +357,7 @@ export const pl: Messages = {
 		keepLatest: 'Maksymalna liczba plików na program (0 = bez limitu)',
 		deleteAfterPlayed: 'Automatycznie usuwaj odtworzone pliki',
 		excludeKeywords: 'Wyklucz słowa kluczowe (oddzielone przecinkami)',
+		downloadFilenameTemplate: 'Szablon nazwy pobieranego pliku',
 		webhookEnabled: 'Włącz powiadomienia webhook',
 		webhookUrl: 'Adres URL webhooka (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'Wyślij test',
