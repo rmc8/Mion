@@ -84,8 +84,13 @@
 
 	const displayedPosition = $derived(scrubbing ? scrubPosition : player.position);
 
-	function handleSeekChange(value: number) {
+	function handleSeekStart() {
 		scrubbing = true;
+		scrubPosition = player.position;
+	}
+
+	function handleSeekChange(value: number) {
+		if (!scrubbing) return;
 		scrubPosition = value;
 	}
 
@@ -215,6 +220,7 @@
 				onValueChange={handleSeekChange}
 				onValueCommit={handleSeekCommit}
 				aria-label="Seek"
+				onpointerdown={handleSeekStart}
 			/>
 		</div>
 	{/if}
@@ -311,6 +317,7 @@
 						onValueChange={handleSeekChange}
 						onValueCommit={handleSeekCommit}
 						aria-label="Seek"
+						onpointerdown={handleSeekStart}
 					/>
 					{#each chapterDots as dot, i (i)}
 						<span
@@ -581,6 +588,7 @@
 									onValueChange={handleSeekChange}
 									onValueCommit={handleSeekCommit}
 									aria-label="Seek"
+									onpointerdown={handleSeekStart}
 								/>
 								{#each chapterDots as dot, i (i)}
 									<button
