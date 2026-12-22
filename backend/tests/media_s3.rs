@@ -105,7 +105,7 @@ async fn spawn_s3_mock() -> (String, Arc<Mutex<HashMap<String, Vec<u8>>>>, Arc<M
                         let map = objects.lock().unwrap();
                         if let Some(existing) = map.get(&key) {
                             let total = existing.len();
-                            let etag = format!("ETag: \"etag-{}\"\r\n", total);
+                            let etag = format!("ETag: \"etag-{total}\"\r\n");
                             if let Some(range) = header_value(&headers, "range") {
                                 let spec = range.trim_start_matches("bytes=");
                                 let (start_s, end_s) = spec.split_once('-').unwrap_or((spec, ""));
@@ -127,7 +127,7 @@ async fn spawn_s3_mock() -> (String, Arc<Mutex<HashMap<String, Vec<u8>>>>, Arc<M
                                 }
                             } else {
                                 body_out = existing.clone();
-                                head.push_str(&format!("{etag}Content-Length: {}\r\nAccept-Ranges: bytes\r\n", total));
+                                head.push_str(&format!("{etag}Content-Length: {total}\r\nAccept-Ranges: bytes\r\n"));
                             }
                         } else {
                             status = "404 Not Found";
