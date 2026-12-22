@@ -290,7 +290,17 @@
 	let embeddingClearKey = $state(false);
 	let ragClearKey = $state(false);
 
-	const embeddingProviders = ['openai', 'openai_compatible', 'ollama'];
+	const embeddingProviders = [
+		'openai',
+		'openrouter',
+		'mistral',
+		'together',
+		'fireworks',
+		'voyage',
+		'jina',
+		'openai_compatible',
+		'ollama'
+	];
 	let systemInfo = $state<SystemInfo | null>(null);
 
 	const transcriptionProviders = [

@@ -59,10 +59,7 @@ pub(super) fn chat_config(settings: &server_settings::ServerSettings) -> Result<
     let model = {
         let configured = settings.rag_model.trim();
         if configured.is_empty() {
-            match provider {
-                embeddings::EmbeddingProvider::Ollama => "llama3.1".to_string(),
-                _ => "gpt-4o-mini".to_string(),
-            }
+            provider.default_chat_model().to_string()
         } else {
             configured.to_string()
         }
@@ -100,11 +97,11 @@ async fn chat_completion(
             };
             (endpoint, true)
         }
-        embeddings::EmbeddingProvider::OpenAi | embeddings::EmbeddingProvider::OpenAiCompatible => {
+        _ => {
             let root = {
                 let trimmed = config.base_url.trim().trim_end_matches('/');
                 if trimmed.is_empty() {
-                    "https://api.openai.com/v1"
+                    config.provider.default_base()
                 } else {
                     trimmed
                 }

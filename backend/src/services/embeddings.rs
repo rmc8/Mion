@@ -23,6 +23,12 @@ pub struct EmbeddingConfig {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EmbeddingProvider {
     OpenAi,
+    OpenRouter,
+    Mistral,
+    Together,
+    Fireworks,
+    Voyage,
+    Jina,
     OpenAiCompatible,
     Ollama,
 }
@@ -30,9 +36,15 @@ pub enum EmbeddingProvider {
 impl EmbeddingProvider {
     #[must_use]
     pub fn parse(raw: &str) -> Option<Self> {
-        match raw.trim().to_ascii_lowercase().as_str() {
+        match raw.trim().to_ascii_lowercase().replace('-', "_").as_str() {
             "openai" => Some(Self::OpenAi),
-            "openai_compatible" | "openai-compatible" => Some(Self::OpenAiCompatible),
+            "openrouter" | "open_router" => Some(Self::OpenRouter),
+            "mistral" => Some(Self::Mistral),
+            "together" | "together_ai" => Some(Self::Together),
+            "fireworks" | "fireworks_ai" => Some(Self::Fireworks),
+            "voyage" | "voyageai" | "voyage_ai" => Some(Self::Voyage),
+            "jina" | "jinaai" | "jina_ai" => Some(Self::Jina),
+            "openai_compatible" | "compatible" | "custom" => Some(Self::OpenAiCompatible),
             "ollama" => Some(Self::Ollama),
             _ => None,
         }
@@ -42,6 +54,12 @@ impl EmbeddingProvider {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::OpenAi => "openai",
+            Self::OpenRouter => "openrouter",
+            Self::Mistral => "mistral",
+            Self::Together => "together",
+            Self::Fireworks => "fireworks",
+            Self::Voyage => "voyage",
+            Self::Jina => "jina",
             Self::OpenAiCompatible => "openai_compatible",
             Self::Ollama => "ollama",
         }
@@ -50,8 +68,13 @@ impl EmbeddingProvider {
     #[must_use]
     pub fn default_base(self) -> &'static str {
         match self {
-            Self::OpenAi => "https://api.openai.com/v1",
-            Self::OpenAiCompatible => "https://api.openai.com/v1",
+            Self::OpenAi | Self::OpenAiCompatible => "https://api.openai.com/v1",
+            Self::OpenRouter => "https://openrouter.ai/api/v1",
+            Self::Mistral => "https://api.mistral.ai/v1",
+            Self::Together => "https://api.together.xyz/v1",
+            Self::Fireworks => "https://api.fireworks.ai/inference/v1",
+            Self::Voyage => "https://api.voyageai.com/v1",
+            Self::Jina => "https://api.jina.ai/v1",
             Self::Ollama => "http://127.0.0.1:11434",
         }
     }
@@ -60,13 +83,31 @@ impl EmbeddingProvider {
     pub fn default_model(self) -> &'static str {
         match self {
             Self::OpenAi | Self::OpenAiCompatible => "text-embedding-3-small",
+            Self::OpenRouter => "openai/text-embedding-3-small",
+            Self::Mistral => "mistral-embed",
+            Self::Together => "togethercomputer/m2-bert-80M-8k-retrieval",
+            Self::Fireworks => "nomic-ai/nomic-embed-text-v1.5",
+            Self::Voyage => "voyage-3-lite",
+            Self::Jina => "jina-embeddings-v3",
             Self::Ollama => "nomic-embed-text",
         }
     }
 
     #[must_use]
+    pub fn default_chat_model(self) -> &'static str {
+        match self {
+            Self::Ollama => "llama3.1",
+            Self::OpenRouter => "openai/gpt-4o-mini",
+            Self::Mistral => "mistral-small-latest",
+            Self::Together => "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            Self::Fireworks => "accounts/fireworks/models/llama-v3p3-70b-instruct",
+            _ => "gpt-4o-mini",
+        }
+    }
+
+    #[must_use]
     pub fn requires_api_key(self) -> bool {
-        matches!(self, Self::OpenAi)
+        !matches!(self, Self::Ollama | Self::OpenAiCompatible)
     }
 }
 
@@ -189,7 +230,7 @@ async fn embed_batch(
 ) -> Result<Vec<Vec<f32>>, String> {
     let (url, ollama) = match provider {
         EmbeddingProvider::Ollama => (endpoint(&config.base_url, provider.default_base(), "/api/embed"), true),
-        EmbeddingProvider::OpenAi | EmbeddingProvider::OpenAiCompatible => (
+        _ => (
             endpoint(&config.base_url, provider.default_base(), "/embeddings"),
             false,
         ),
