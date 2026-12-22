@@ -20,6 +20,8 @@ if (!existsSync(bin)) {
 const tempDir = mkdtempSync(join(tmpdir(), 'mion-e2e-'));
 const env = {
 	...process.env,
+	APP_ENV: 'local',
+	APP_URL: 'http://127.0.0.1:8123',
 	APP_KEY: `base64:${randomBytes(32).toString('base64')}`,
 	DATA_DIR: join(tempDir, 'data'),
 	MEDIA_DIR: join(tempDir, 'media'),

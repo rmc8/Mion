@@ -70,16 +70,9 @@ async function startFeedServer(): Promise<{ server: Server; feedUrl: string; aud
 	};
 }
 
-	test('setup, RSS subscribe, playback and position restore', async ({ page }) => {
+test('setup, RSS subscribe, playback and position restore', async ({ page }) => {
 	const feed = await startFeedServer();
 	try {
-		page.on('pageerror', (error) => console.log('PAGEERROR', error.message));
-		page.on('console', (message) => {
-			if (message.type() === 'error') console.log('CONSOLE_ERROR', message.text());
-		});
-		page.on('requestfailed', (request) =>
-			console.log('REQUEST_FAILED', request.url(), request.failure()?.errorText)
-		);
 		await page.addInitScript(() => {
 			try {
 				localStorage.setItem('mion-locale', 'en');
@@ -89,14 +82,7 @@ async function startFeedServer(): Promise<{ server: Server; feedUrl: string; aud
 		});
 
 		await page.goto('/');
-		try {
-			await expect(page.getByRole('heading', { name: 'Initial setup' })).toBeVisible();
-		} catch (error) {
-			console.log('DEBUG_URL', page.url());
-			console.log('DEBUG_LOCALE', await page.evaluate(() => localStorage.getItem('mion-locale')));
-			console.log('DEBUG_BODY', await page.locator('body').innerText());
-			throw error;
-		}
+		await expect(page.getByRole('heading', { name: 'Initial setup' })).toBeVisible();
 		await page.getByLabel('Name').fill('Admin');
 		await page.getByLabel('Email').fill('admin@example.com');
 		await page.getByLabel('Password').fill('StrongPassword123!');
