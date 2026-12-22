@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.7] - 2026-12-22
+
+### Added
+
+- Regular-expression matching (`query_is_regex`) for smart playlist queries and podcast search in the smart playlist dialog
+
+### Changed
+
+- Expanded the smart playlist dialog layout and added podcast filtering controls
+- Made `/history` load more automatically when the bottom sentinel approaches the viewport, while keeping the manual load-more button as an accessible fallback
+
+### Fixed
+
+- Merged contiguous progress updates into one listening session (30-minute gap) so played episodes appear in `/history` and stats with accurate durations; existing split events are merged by migration
+- Ignored stale progress retries when recording listening events
+
 ## [0.1.6] - 2026-12-22
 
 ### Added
@@ -27,8 +43,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Merged contiguous progress updates into one listening session (30-minute gap) so played episodes appear in `/history` and stats with accurate durations; existing split events are merged by migration
-- Ignored stale progress retries when recording listening events
 - Filtered out listening history entries shorter than 60 seconds (`0m`) in both `GET /api/v1/history` and `/history`
 - Fixed `[ / ]` shortcut key badge parsing in `PlayerBar.svelte` so both `[` and `]` render as `<kbd>` elements
 - Removed duplicate `"metadata"` key in Audiobookshelf item serializer

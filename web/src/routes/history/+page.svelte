@@ -8,7 +8,6 @@
 	import { withBase } from '$lib/api/base';
 
 	const PAGE_SIZE = 50;
-	const MIN_HISTORY_DELTA_SECS = 60;
 
 	const t = $derived(messages());
 	const intlLocale = $derived(
@@ -25,6 +24,9 @@
 	let total = $state(0);
 	let loading = $state(true);
 	let loadingMore = $state(false);
+	let loadError = $state(false);
+	let sentinel = $state<HTMLDivElement | null>(null);
+	let sentinelObserver: IntersectionObserver | null = null;
 
 	async function load(reset = true) {
 		if (!authStore.token) {
@@ -33,15 +35,16 @@
 		}
 		if (reset) loading = true;
 		else loadingMore = true;
+		loadError = false;
 		try {
 			const offset = reset ? 0 : items.length;
 			const res = await apiRequest<HistoryResponse>(
 				`/api/v1/history?limit=${PAGE_SIZE}&offset=${offset}`
 			);
-			const filtered = res.items.filter((item) => item.delta_seconds >= MIN_HISTORY_DELTA_SECS);
-			items = reset ? filtered : [...items, ...filtered];
+			items = reset ? res.items : [...items, ...res.items];
 			total = res.total;
 		} catch {
+			loadError = true;
 			if (reset) {
 				items = [];
 				total = 0;
@@ -51,6 +54,34 @@
 			loadingMore = false;
 		}
 	}
+
+	$effect(() => {
+		const target = sentinel;
+		const loadedCount = items.length;
+		const totalCount = total;
+		if (
+			!target ||
+			typeof IntersectionObserver === 'undefined' ||
+			loading ||
+			loadingMore ||
+			loadError ||
+			loadedCount >= totalCount
+		) {
+			return;
+		}
+		sentinelObserver?.disconnect();
+		sentinelObserver = new IntersectionObserver(
+			(entries) => {
+				if (entries.some((entry) => entry.isIntersecting)) {
+					sentinelObserver?.disconnect();
+					void load(false);
+				}
+			},
+			{ rootMargin: '300px 0px' }
+		);
+		sentinelObserver.observe(target);
+		return () => sentinelObserver?.disconnect();
+	});
 
 	function formatListened(seconds: number): string {
 		return new Intl.DateTimeFormat(intlLocale, {
@@ -119,6 +150,7 @@
 		</div>
 
 		{#if items.length < total}
+			<div bind:this={sentinel} class="h-px" aria-hidden="true"></div>
 			<Button
 				size="sm"
 				variant="outline"
