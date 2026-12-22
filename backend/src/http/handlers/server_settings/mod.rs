@@ -12,7 +12,7 @@ use crate::services::embeddings::EmbeddingConfig;
 use crate::services::transcript::TranscriptionConfig;
 use crate::support::storage::{TempFileGuard, resolve_path};
 
-pub use handlers::{backup, show, system_info, test_embedding, test_transcription, update};
+pub use handlers::{ModelsQuery, backup, list_models, show, system_info, test_embedding, test_transcription, update};
 pub use webhook::{notify_webhook, test_webhook};
 
 const SETTINGS_FILE: &str = "server_settings.json";

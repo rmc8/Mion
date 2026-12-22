@@ -202,6 +202,170 @@ pub async fn test_embedding(
     }
 }
 
+#[laravel::query]
+pub struct ModelsQuery {
+    pub kind: Option<String>,
+}
+
+/// Lists available model IDs from the saved provider API (`GET /api/v1/settings/models?kind=rag|embedding|transcription`).
+///
+/// # Errors
+///
+/// Returns an error if the user is not an admin or the request fails.
+pub async fn list_models(
+    Authenticated(user): Authenticated<User>,
+    mion: Section<Mion>,
+    Query(query): Query<ModelsQuery>,
+) -> laravel::Result<Response> {
+    if !user.is_admin() {
+        return Ok(ApiError::forbidden("Administrator privileges are required.").into_response());
+    }
+    let settings = load_settings(&mion).await;
+    let kind = query.kind.as_deref().unwrap_or("rag").trim().to_ascii_lowercase();
+    let (raw_provider, raw_base, raw_key, is_ollama) = match kind.as_str() {
+        "embedding" => {
+            let p = settings.embedding_provider.trim().to_ascii_lowercase();
+            let ollama = p == "ollama";
+            (p, settings.embedding_base_url, settings.embedding_api_key, ollama)
+        }
+        "transcription" => {
+            let p = settings.transcription_provider.trim().to_ascii_lowercase();
+            let ollama = p == "ollama";
+            (
+                p,
+                settings.transcription_base_url,
+                settings.transcription_api_key,
+                ollama,
+            )
+        }
+        _ => {
+            let p = if settings.rag_provider.trim().is_empty() {
+                settings.embedding_provider.trim().to_ascii_lowercase()
+            } else {
+                settings.rag_provider.trim().to_ascii_lowercase()
+            };
+            let base = if settings.rag_base_url.trim().is_empty() {
+                settings.embedding_base_url
+            } else {
+                settings.rag_base_url
+            };
+            let key = if settings.rag_api_key.trim().is_empty() {
+                settings.embedding_api_key
+            } else {
+                settings.rag_api_key
+            };
+            let ollama = p == "ollama";
+            (p, base, key, ollama)
+        }
+    };
+    if raw_provider.is_empty() {
+        return Ok(ApiError::bad_request("Provider is not configured.").into_response());
+    }
+    let default_base = embeddings::EmbeddingProvider::parse(&raw_provider)
+        .map(embeddings::EmbeddingProvider::default_base)
+        .or_else(|| transcript::Provider::parse(&raw_provider).map(transcript::Provider::default_base))
+        .unwrap_or("");
+    let root = {
+        let trimmed = raw_base.trim().trim_end_matches('/');
+        if trimmed.is_empty() { default_base } else { trimmed }
+    };
+    if root.is_empty() {
+        return Ok(ApiError::bad_request("Base URL is required for this provider.").into_response());
+    }
+    let url = if is_ollama {
+        let base = root.strip_suffix("/v1").unwrap_or(root);
+        format!("{base}/api/tags")
+    } else if root.ends_with("/models") {
+        root.to_string()
+    } else {
+        format!("{root}/models")
+    };
+    if let Err(err) = ssrf::validate_outbound_url(&url, mion.allow_private_urls).await {
+        return Ok(ApiError::bad_request(err.to_string()).into_response());
+    }
+    let Ok(client) = crate::support::http::build_client(
+        mion.allow_private_urls,
+        std::time::Duration::from_secs(15),
+        "Mion/0.1 (+https://github.com/rmc8/Mion)",
+    ) else {
+        return Ok(ApiError::new(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "INTERNAL_ERROR",
+            "Failed to build HTTP client.",
+        )
+        .into_response());
+    };
+    let mut request = client.get(&url);
+    if !raw_key.trim().is_empty() {
+        request = request.bearer_auth(raw_key.trim());
+    }
+    let response = match request.send().await {
+        Ok(resp) => resp,
+        Err(err) => {
+            return Ok(ApiError::new(
+                StatusCode::BAD_GATEWAY,
+                "MODEL_LIST_FAILED",
+                format!("Failed to fetch models: {err}"),
+            )
+            .into_response());
+        }
+    };
+    let status = response.status();
+    let bytes = match crate::support::http::read_limited_body(response, 4 * 1024 * 1024, "Model list").await {
+        Ok(bytes) => bytes,
+        Err(err) => {
+            return Ok(ApiError::new(StatusCode::BAD_GATEWAY, "MODEL_LIST_FAILED", err).into_response());
+        }
+    };
+    if !status.is_success() {
+        return Ok(ApiError::new(
+            StatusCode::BAD_GATEWAY,
+            "MODEL_LIST_FAILED",
+            format!("Provider returned HTTP {}", status.as_u16()),
+        )
+        .into_response());
+    }
+    let value: serde_json::Value = match serde_json::from_slice(&bytes) {
+        Ok(v) => v,
+        Err(err) => {
+            return Ok(ApiError::new(
+                StatusCode::BAD_GATEWAY,
+                "MODEL_LIST_FAILED",
+                format!("Invalid JSON response: {err}"),
+            )
+            .into_response());
+        }
+    };
+    let mut models: Vec<String> = if is_ollama {
+        value
+            .get("models")
+            .and_then(serde_json::Value::as_array)
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(|item| item.get("name").and_then(serde_json::Value::as_str))
+                    .map(ToOwned::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default()
+    } else {
+        value
+            .get("data")
+            .and_then(serde_json::Value::as_array)
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(|item| item.get("id").and_then(serde_json::Value::as_str))
+                    .map(ToOwned::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    models.sort();
+    models.dedup();
+    Ok(Json(json!({ "models": models })).into_response())
+}
+
 pub async fn system_info(Authenticated(user): Authenticated<User>) -> laravel::Result<Response> {
     if !user.is_admin() {
         return Ok(ApiError::forbidden("Administrator privileges are required.").into_response());
