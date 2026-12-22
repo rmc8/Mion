@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
 	import * as Dialog from '$lib/components/ui/dialog';
+	import * as Select from '$lib/components/ui/select';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Switch } from '$lib/components/ui/switch';
@@ -111,31 +112,53 @@
 			<Input bind:value={query} placeholder={t.smart.queryPlaceholder} />
 
 			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-				<label class="flex flex-col gap-1 text-xs text-muted-foreground">
-					{t.smart.status}
-					<select
-						class="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground"
-						bind:value={status}
-					>
-						<option value="any">{t.podcasts.all}</option>
-						<option value="unplayed">{t.episode.statusUnplayed}</option>
-						<option value="in_progress">{t.episode.statusInProgress}</option>
-						<option value="completed">{t.episode.statusCompleted}</option>
-					</select>
-				</label>
-				<label class="flex flex-col gap-1 text-xs text-muted-foreground">
-					{t.smart.sort}
-					<select
-						class="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground"
-						bind:value={sort}
-					>
-						<option value="newest">{t.podcasts.sortNewest}</option>
-						<option value="oldest">{t.podcasts.sortOldest}</option>
-						<option value="longest">{t.podcasts.sortLongest}</option>
-						<option value="shortest">{t.podcasts.sortShortest}</option>
-						<option value="title">{t.podcasts.sortTitle}</option>
-					</select>
-				</label>
+				<div class="flex flex-col gap-1 text-xs text-muted-foreground">
+					<span>{t.smart.status}</span>
+					<Select.Root type="single" value={status} onValueChange={(v) => (status = v as typeof status)}>
+						<Select.Trigger class="w-full text-foreground">
+							{status === 'unplayed'
+								? t.episode.statusUnplayed
+								: status === 'in_progress'
+									? t.episode.statusInProgress
+									: status === 'completed'
+										? t.episode.statusCompleted
+										: t.podcasts.all}
+						</Select.Trigger>
+						<Select.Content>
+							<Select.Group>
+								<Select.Item value="any" label={t.podcasts.all} />
+								<Select.Item value="unplayed" label={t.episode.statusUnplayed} />
+								<Select.Item value="in_progress" label={t.episode.statusInProgress} />
+								<Select.Item value="completed" label={t.episode.statusCompleted} />
+							</Select.Group>
+						</Select.Content>
+					</Select.Root>
+				</div>
+				<div class="flex flex-col gap-1 text-xs text-muted-foreground">
+					<span>{t.smart.sort}</span>
+					<Select.Root type="single" value={sort} onValueChange={(v) => (sort = v as typeof sort)}>
+						<Select.Trigger class="w-full text-foreground">
+							{sort === 'oldest'
+								? t.podcasts.sortOldest
+								: sort === 'longest'
+									? t.podcasts.sortLongest
+									: sort === 'shortest'
+										? t.podcasts.sortShortest
+										: sort === 'title'
+											? t.podcasts.sortTitle
+											: t.podcasts.sortNewest}
+						</Select.Trigger>
+						<Select.Content>
+							<Select.Group>
+								<Select.Item value="newest" label={t.podcasts.sortNewest} />
+								<Select.Item value="oldest" label={t.podcasts.sortOldest} />
+								<Select.Item value="longest" label={t.podcasts.sortLongest} />
+								<Select.Item value="shortest" label={t.podcasts.sortShortest} />
+								<Select.Item value="title" label={t.podcasts.sortTitle} />
+							</Select.Group>
+						</Select.Content>
+					</Select.Root>
+				</div>
 			</div>
 
 			<div class="flex items-center justify-between gap-4">
