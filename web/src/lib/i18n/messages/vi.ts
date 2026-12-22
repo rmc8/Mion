@@ -11,7 +11,8 @@ export const vi: Messages = {
 		settings: 'Cài đặt',
 		menu: 'Menu',
 		search: 'Tìm kiếm',
-		history: 'Lịch sử'
+		history: 'Lịch sử',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: 'Đang tải…',
@@ -523,6 +524,20 @@ export const vi: Messages = {
 		libraryEmpty: 'Không có podcast hoặc tập phù hợp',
 		podcasts: 'Podcast',
 		episodes: 'Các tập',
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
 	},
 	local: {
 		tab: 'Local audio',

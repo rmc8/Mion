@@ -11,7 +11,8 @@ export const nl: Messages = {
 		settings: 'Instellingen',
 		menu: 'Menu',
 		search: 'Zoeken',
-		history: 'Geschiedenis'
+		history: 'Geschiedenis',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: 'Laden…',
@@ -523,6 +524,20 @@ export const nl: Messages = {
 		libraryEmpty: 'Geen overeenkomende podcasts of afleveringen',
 		podcasts: 'Podcasts',
 		episodes: 'Afleveringen'
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
 	},
 	local: {
 		tab: 'Local audio',

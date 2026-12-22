@@ -11,7 +11,8 @@ export const ptBR: Messages = {
 		settings: 'Configurações',
 		menu: 'Menu',
 		search: 'Buscar',
-		history: 'Histórico'
+		history: 'Histórico',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: 'Carregando…',
@@ -523,6 +524,20 @@ export const ptBR: Messages = {
 		libraryEmpty: 'Nenhum podcast ou episódio correspondente',
 		podcasts: 'Podcasts',
 		episodes: 'Episódios',
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
 	},
 	local: {
 		tab: 'Local audio',

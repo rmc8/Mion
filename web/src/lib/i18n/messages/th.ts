@@ -11,7 +11,8 @@ export const th: Messages = {
 		settings: 'การตั้งค่า',
 		menu: 'เมนู',
 		search: 'ค้นหา',
-		history: 'ประวัติ'
+		history: 'ประวัติ',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: 'กำลังโหลด…',
@@ -523,6 +524,20 @@ export const th: Messages = {
 		libraryEmpty: 'ไม่พบพอดแคสต์หรือตอนที่ตรงกัน',
 		podcasts: 'พอดแคสต์',
 		episodes: 'ตอน',
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
 	},
 	local: {
 		tab: 'Local audio',

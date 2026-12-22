@@ -11,7 +11,8 @@ export const ar: Messages = {
 		settings: 'الإعدادات',
 		menu: 'القائمة',
 		search: 'البحث',
-		history: 'السجل'
+		history: 'السجل',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: 'جارٍ التحميل…',
@@ -523,6 +524,20 @@ export const ar: Messages = {
 		libraryEmpty: 'لا توجد بودكاست أو حلقات مطابقة',
 		podcasts: 'البودكاست',
 		episodes: 'الحلقات'
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
 	},
 	local: {
 		tab: 'Local audio',

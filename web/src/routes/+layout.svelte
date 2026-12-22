@@ -56,6 +56,7 @@
 		{ href: '/inbox', label: t.inbox.title },
 		{ href: '/history', label: t.nav.history },
 		{ href: '/favorites', label: t.podcasts.favorites },
+		{ href: '/hosts', label: t.nav.hosts },
 		{ href: '/queue', label: t.nav.queue },
 		{ href: '/playlists', label: t.nav.playlists },
 		{ href: '/stats', label: t.nav.stats }

@@ -11,7 +11,8 @@ export const hi: Messages = {
 		settings: 'सेटिंग्स',
 		menu: 'मेनू',
 		search: 'खोजें',
-		history: 'इतिहास'
+		history: 'इतिहास',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: 'लोड हो रहा है…',
@@ -523,6 +524,20 @@ export const hi: Messages = {
 		libraryEmpty: 'कोई मिलता-जुलता पॉडकास्ट या एपिसोड नहीं',
 		podcasts: 'पॉडकास्ट',
 		episodes: 'एपिसोड',
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
 	},
 	local: {
 		tab: 'Local audio',

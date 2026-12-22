@@ -11,7 +11,8 @@ export const uk: Messages = {
 		settings: 'Налаштування',
 		menu: 'Меню',
 		search: 'Пошук',
-		history: 'Історія'
+		history: 'Історія',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: 'Завантаження…',
@@ -523,6 +524,20 @@ export const uk: Messages = {
 		libraryEmpty: 'Подкастів або епізодів не знайдено',
 		podcasts: 'Подкасти',
 		episodes: 'Епізоди'
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
 	},
 	local: {
 		tab: 'Local audio',

@@ -47,7 +47,7 @@ Mion brings subscriptions, playback, downloads, and sync together in a self-host
 - Saved searches and condition-based smart playlists (query, status, favorite, duration, date, podcast/tag, sort) that can queue matching episodes
 - Podcast metadata, cover image, and episode metadata/chapter editing with reset to feed values (admin/manager only; edits survive feed refreshes)
 - Local audio upload and folder import (admin/manager) with filename metadata extraction (`Artist - Title`), authenticated streaming, and rescan that removes missing files
-- Podcasting 2.0 extensions: persons (hosts/guests), funding links, value/recipients, seekable soundbites, and live items
+- Podcasting 2.0 extensions: persons (hosts/guests), funding links, value/recipients, seekable soundbites, and live items, plus host following across shows with a dedicated `/hosts` page
 - TOTP two-factor authentication with recovery codes and httpOnly session cookie auth
 - Optional transcription via OpenAI, Groq, Google AI, OpenRouter, Bifrost, OpenCodeGo, OpenAI-compatible endpoints, Ollama, or local whisper.cpp
 - Subscription and playback-position sync with AntennaPod / Kasts via the gPodder API v2

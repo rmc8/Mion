@@ -11,7 +11,8 @@ export const zhHant: Messages = {
 		settings: '設定',
 		menu: '選單',
 		search: '搜尋',
-		history: '歷史'
+		history: '歷史',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: '載入中…',
@@ -523,6 +524,20 @@ export const zhHant: Messages = {
 		libraryEmpty: '沒有符合的節目或單集',
 		podcasts: '節目',
 		episodes: '單集',
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
 	},
 	local: {
 		tab: 'Local audio',

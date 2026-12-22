@@ -11,7 +11,8 @@ export const ko: Messages = {
 		settings: '설정',
 		menu: '메뉴',
 		search: '검색',
-		history: '기록'
+		history: '기록',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: '불러오는 중…',
@@ -523,6 +524,20 @@ export const ko: Messages = {
 		libraryEmpty: '일치하는 팟캐스트나 에피소드가 없습니다',
 		podcasts: '팟캐스트',
 		episodes: '에피소드',
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
 	},
 	local: {
 		tab: 'Local audio',

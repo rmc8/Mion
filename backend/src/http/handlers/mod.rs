@@ -20,6 +20,7 @@ pub mod media;
 pub mod nfo;
 pub mod oidc;
 pub mod opml;
+pub mod person_follows;
 pub mod playlists;
 pub mod podcast_covers;
 pub mod podcasts;

@@ -11,7 +11,8 @@ export const ja: Messages = {
 		settings: '設定',
 		menu: 'メニュー',
 		search: '検索',
-		history: '履歴'
+		history: '履歴',
+		hosts: '出演者'
 	},
 	common: {
 		loading: '読み込み中…',
@@ -523,6 +524,20 @@ export const ja: Messages = {
 		libraryEmpty: '一致する番組・エピソードがありません',
 		podcasts: '番組',
 		episodes: 'エピソード',
+	},
+	hosts: {
+		title: 'フォロー中の出演者',
+		subtitle: '番組をまたいでフォローしている出演者・ゲスト',
+		follow: 'フォロー',
+		following: 'フォロー中',
+		unfollow: 'フォロー解除',
+		empty: 'まだ出演者をフォローしていません',
+		appearsIn: '出演番組',
+		showEpisodes: 'エピソードを表示',
+		hideEpisodes: 'エピソードを隠す',
+		noEpisodes: 'この出演者のエピソードはありません',
+		followed: '出演者をフォローしました',
+		unfollowed: '出演者のフォローを解除しました'
 	},
 	local: {
 		tab: 'ローカル音声',

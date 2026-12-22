@@ -131,6 +131,30 @@ export interface EpisodeSoundbite {
 	title: string | null;
 }
 
+export interface PersonFollow {
+	id: number;
+	key: string;
+	name: string;
+	role: string | null;
+	group: string | null;
+	href: string | null;
+	img: string | null;
+}
+
+export interface PersonFollowDetailResponse {
+	follow: PersonFollow;
+	podcasts: { id: number; title: string; image_url: string | null }[];
+	episodes: {
+		id: number;
+		title: string;
+		podcast_id: number;
+		podcast_title: string | null;
+		image_url: string | null;
+		duration_seconds: number | null;
+		published_at: string | null;
+	}[];
+}
+
 export interface LocalUploadResponse {
 	podcast_id: number;
 	podcast: { id: number; title: string; is_local: boolean; created: boolean };

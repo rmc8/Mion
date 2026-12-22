@@ -11,7 +11,8 @@ export const ru: Messages = {
 		settings: 'Настройки',
 		menu: 'Меню',
 		search: 'Поиск',
-		history: 'История'
+		history: 'История',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: 'Загрузка…',
@@ -523,6 +524,20 @@ export const ru: Messages = {
 		libraryEmpty: 'Нет подходящих подкастов или выпусков',
 		podcasts: 'Подкасты',
 		episodes: 'Выпуски',
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
 	},
 	local: {
 		tab: 'Local audio',

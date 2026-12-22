@@ -9,7 +9,8 @@ export const en = {
 		settings: 'Settings',
 		menu: 'Menu',
 		search: 'Search',
-		history: 'History'
+		history: 'History',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: 'Loading…',
@@ -521,6 +522,20 @@ export const en = {
 		libraryEmpty: 'No matching podcasts or episodes',
 		podcasts: 'Podcasts',
 		episodes: 'Episodes',
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
 	},
 	local: {
 		tab: 'Local audio',

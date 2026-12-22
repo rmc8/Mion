@@ -11,7 +11,8 @@ export const pl: Messages = {
 		settings: 'Ustawienia',
 		menu: 'Menu',
 		search: 'Szukaj',
-		history: 'Historia'
+		history: 'Historia',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: 'Ładowanie…',
@@ -523,6 +524,20 @@ export const pl: Messages = {
 		libraryEmpty: 'Brak pasujących podcastów lub odcinków',
 		podcasts: 'Podcasty',
 		episodes: 'Odcinki',
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
 	},
 	local: {
 		tab: 'Local audio',

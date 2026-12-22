@@ -21,8 +21,16 @@
 		type Episode,
 		type Podcast,
 		type PodcastDetailResponse,
+		type PodcastPerson,
 		type PodcastSetting
 	} from '$lib/api/client.svelte';
+	import {
+		followPerson,
+		isPersonFollowed,
+		loadPersonFollows,
+		unfollowPersonKey
+	} from '$lib/stores/personFollows.svelte';
+	import { personKey } from '$lib/utils/persons';
 	import { player, playEpisode } from '$lib/stores/player.svelte';
 	import {
 		canUseOfflineStorage,
@@ -432,8 +440,23 @@
 		}
 	}
 
+	async function togglePersonFollow(person: PodcastPerson) {
+		try {
+			if (isPersonFollowed(person)) {
+				await unfollowPersonKey(personKey(person.name, person.href));
+				toast(t.hosts.unfollowed);
+			} else {
+				await followPerson(person);
+				toast(t.hosts.followed);
+			}
+		} catch (err) {
+			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
+		}
+	}
+
 	onMount(() => {
 		void load();
+		void loadPersonFollows();
 	});
 </script>
 
@@ -613,18 +636,28 @@
 							<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
 								<span class="font-medium">{t.local.hosts}:</span>
 								{#each podcast.persons ?? [] as person (person.name + (person.href ?? ''))}
-									{#if person.href}
-										<a
-											href={person.href}
-											target="_blank"
-											rel="noopener noreferrer"
-											class="underline underline-offset-2 hover:text-foreground"
+									<span class="inline-flex items-center gap-1">
+										{#if person.href}
+											<a
+												href={person.href}
+												target="_blank"
+												rel="noopener noreferrer"
+												class="underline underline-offset-2 hover:text-foreground"
+											>
+												{person.name}{#if person.role} · {person.role}{/if}
+											</a>
+										{:else}
+											<span>{person.name}{#if person.role} · {person.role}{/if}</span>
+										{/if}
+										<Button
+											size="xs"
+											variant={isPersonFollowed(person) ? 'secondary' : 'outline'}
+											aria-pressed={isPersonFollowed(person)}
+											onclick={() => void togglePersonFollow(person)}
 										>
-											{person.name}{#if person.role} · {person.role}{/if}
-										</a>
-									{:else}
-										<span>{person.name}{#if person.role} · {person.role}{/if}</span>
-									{/if}
+											{isPersonFollowed(person) ? t.hosts.following : t.hosts.follow}
+										</Button>
+									</span>
 								{/each}
 							</div>
 						{/if}
