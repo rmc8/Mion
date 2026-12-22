@@ -956,12 +956,14 @@
 							<form class="grid max-w-xl gap-2 sm:grid-cols-[1fr_1fr_auto]" onsubmit={changePassword}>
 								<Input
 									type="password"
+									autocomplete="current-password"
 									bind:value={currentPassword}
 									placeholder={t.settings.currentPassword}
 									required
 								/>
 								<Input
 									type="password"
+									autocomplete="new-password"
 									bind:value={newPassword}
 									placeholder={t.settings.newPassword}
 									required
@@ -992,6 +994,7 @@
 								<form class="flex max-w-md flex-col gap-2 sm:flex-row" onsubmit={disableMfa}>
 									<Input
 										type="password"
+										autocomplete="current-password"
 										bind:value={mfaDisablePassword}
 										placeholder={t.settings.mfaDisablePassword}
 										required
