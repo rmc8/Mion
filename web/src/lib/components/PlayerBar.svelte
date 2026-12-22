@@ -59,7 +59,7 @@
 			.map((part) => part.trim())
 			.filter(Boolean)
 			.map((part) => {
-				const match = part.match(/^([A-Za-z←→[\]/\s-]+?)\s+(.+)$/);
+				const match = part.match(/^([A-Za-z←→[\]-]+(?:\s*\/\s*[A-Za-z←→[\]-]+)*)\s+(.+)$/);
 				if (!match) return { keys: [] as string[], label: part };
 				const keys = match[1]
 					.replace(/\s*\/\s*/g, '/')
