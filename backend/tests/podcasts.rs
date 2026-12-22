@@ -138,12 +138,20 @@ async fn podcast_lifecycle_should_subscribe_refresh_304_update_settings_and_unsu
         .await;
     settings.assert_ok();
     assert_eq!(settings.json()["auto_queue_mode"].as_str(), Some("play_next"));
+    assert_eq!(settings.json()["playback_speed"].as_f64(), Some(1.5));
     assert_eq!(settings.json()["skip_intro_seconds"].as_i64(), Some(30));
     assert_eq!(settings.json()["min_duration_seconds"].as_i64(), Some(60));
     assert_eq!(settings.json()["max_duration_seconds"].as_i64(), Some(3600));
     assert_eq!(settings.json()["keep_latest"].as_i64(), Some(2));
     assert_eq!(settings.json()["auto_cleanup_days"].as_i64(), Some(30));
     assert_eq!(settings.json()["exclude_keywords"].as_str(), Some("trailer, 予告"));
+
+    let episodes_after = app
+        .get(format!("/api/v1/episodes?podcast_id={podcast_id}&q=Pilot"))
+        .header("X-API-Key", &key)
+        .await;
+    episodes_after.assert_ok();
+    assert_eq!(episodes_after.json()[0]["podcast_speed"].as_f64(), Some(1.5));
 
     app.delete(format!("/api/v1/subscriptions/{podcast_id}"))
         .header("X-API-Key", &key)

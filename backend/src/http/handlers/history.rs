@@ -8,7 +8,6 @@ use crate::support::artwork::episode_artwork;
 
 const DEFAULT_LIMIT: u64 = 50;
 const MAX_LIMIT: u64 = 100;
-const MIN_HISTORY_DELTA_SECS: i64 = 60;
 
 #[laravel::query]
 pub struct HistoryQuery {
@@ -30,12 +29,10 @@ pub async fn index(
 
     let total = ListeningEvent::query()
         .filter(ListeningEvent::user_id.eq(user.id))
-        .filter(ListeningEvent::delta_seconds.ge(MIN_HISTORY_DELTA_SECS))
         .count()
         .await?;
     let events = ListeningEvent::query()
         .filter(ListeningEvent::user_id.eq(user.id))
-        .filter(ListeningEvent::delta_seconds.ge(MIN_HISTORY_DELTA_SECS))
         .order_by(ListeningEvent::listened_at.desc())
         .order_by(ListeningEvent::id.desc())
         .limit(limit)

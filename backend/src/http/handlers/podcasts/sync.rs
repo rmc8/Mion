@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use laravel::db;
 use laravel::model::{create, update};
 use serde_json::json;
@@ -209,6 +211,22 @@ pub(crate) async fn ensure_subscription(user_id: u64, podcast_id: u64) -> larave
     }
 
     create!(Subscription { user_id, podcast_id }).await
+}
+
+pub(crate) async fn podcast_speeds_for_user(user_id: u64, podcast_ids: &[u64]) -> laravel::Result<HashMap<u64, f64>> {
+    if podcast_ids.is_empty() {
+        return Ok(HashMap::new());
+    }
+    let mut ids = podcast_ids.to_vec();
+    ids.sort_unstable();
+    ids.dedup();
+    Ok(PodcastSetting::query()
+        .filter(PodcastSetting::user_id.eq(user_id) & PodcastSetting::podcast_id.is_in(ids))
+        .get()
+        .await?
+        .into_iter()
+        .map(|setting| (setting.podcast_id, setting.playback_speed))
+        .collect())
 }
 
 pub(crate) async fn ensure_podcast_setting(user_id: u64, podcast_id: u64) -> laravel::Result<PodcastSetting> {

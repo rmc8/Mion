@@ -40,7 +40,7 @@ pub use favorite_episode::FavoriteEpisode;
 pub use favorite_podcast::FavoritePodcast;
 pub use gpodder_device::GpodderDevice;
 pub use invite::Invite;
-pub use listening_event::ListeningEvent;
+pub use listening_event::{ListeningEvent, SESSION_GAP_SECS};
 pub use person_follow::PersonFollow;
 pub use playback_position::PlaybackPosition;
 pub use playlist::Playlist;

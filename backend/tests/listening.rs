@@ -338,3 +338,150 @@ async fn playlist_detail_inbox_triage_notes_search_and_jobs_should_work(app: App
     jobs.assert_ok();
     assert!(jobs.json().as_array().expect("jobs array").is_empty());
 }
+
+#[laravel::test(app = app_with_private_urls)]
+async fn progress_flushes_should_merge_into_history_sessions(app: Application) {
+    let feed_url = spawn_two_episode_feed().await;
+    let key = setup_admin(&app).await;
+
+    let podcast = app
+        .post("/api/v1/podcasts")
+        .header("X-API-Key", &key)
+        .json(json!({ "rss_url": feed_url }))
+        .await;
+    podcast.assert_status(201);
+    let podcast_id = podcast.json()["id"].as_u64().expect("podcast id");
+
+    let episodes = app
+        .get(format!("/api/v1/episodes?podcast_id={podcast_id}"))
+        .header("X-API-Key", &key)
+        .await;
+    episodes.assert_ok();
+    let ep_list = episodes.json();
+    let ep1 = ep_list
+        .as_array()
+        .expect("episodes array")
+        .iter()
+        .find(|e| e["guid"].as_str() == Some("ep-1"))
+        .expect("ep-1")["id"]
+        .as_u64()
+        .expect("ep1 id");
+    let ep2 = ep_list
+        .as_array()
+        .expect("episodes array")
+        .iter()
+        .find(|e| e["guid"].as_str() == Some("ep-2"))
+        .expect("ep-2")["id"]
+        .as_u64()
+        .expect("ep2 id");
+
+    let sent_at = 1_700_003_600_000_i64;
+    // Four 15-second flushes in one contiguous session (total 60s).
+    for (index, position) in [15_i64, 30, 45, 60].into_iter().enumerate() {
+        let age_secs = 4000 - 15 * i64::try_from(index).expect("index");
+        let progress = app
+            .post("/api/v1/progress")
+            .header("X-API-Key", &key)
+            .json(json!({
+                "sent_at": sent_at,
+                "client": "web",
+                "updates": [{
+                    "episode_id": ep1,
+                    "position": position,
+                    "at": sent_at - age_secs * 1000,
+                    "listened": 15,
+                    "duration": 1000
+                }]
+            }))
+            .await;
+        progress.assert_ok();
+    }
+
+    let history = app.get("/api/v1/history").header("X-API-Key", &key).await;
+    history.assert_ok();
+    assert_eq!(history.json()["total"].as_u64(), Some(1));
+    assert_eq!(history.json()["items"][0]["episode_id"].as_u64(), Some(ep1));
+    assert_eq!(history.json()["items"][0]["delta_seconds"].as_i64(), Some(60));
+
+    let stats = app.get("/api/v1/stats/overview").header("X-API-Key", &key).await;
+    stats.assert_ok();
+    assert_eq!(stats.json()["total_seconds"].as_i64(), Some(60));
+    assert_eq!(stats.json()["session_count"].as_u64(), Some(1));
+
+    // A stale retry must not create another session or add listening time.
+    let stale = app
+        .post("/api/v1/progress")
+        .header("X-API-Key", &key)
+        .json(json!({
+            "sent_at": sent_at,
+            "client": "web",
+            "updates": [{
+                "episode_id": ep1,
+                "position": 10,
+                "at": sent_at - 5_000 * 1000,
+                "listened": 15,
+                "duration": 1000
+            }]
+        }))
+        .await;
+    stale.assert_ok();
+    assert_eq!(stale.json()["results"][0]["applied"].as_bool(), Some(false));
+
+    // A later resume after more than 30 minutes starts a new session (2 x 30s = 60s).
+    for (age_secs, position) in [(60_i64, 120_i64), (0, 150)] {
+        let progress = app
+            .post("/api/v1/progress")
+            .header("X-API-Key", &key)
+            .json(json!({
+                "sent_at": sent_at,
+                "client": "web",
+                "updates": [{
+                    "episode_id": ep1,
+                    "position": position,
+                    "at": sent_at - age_secs * 1000,
+                    "listened": 30,
+                    "duration": 1000
+                }]
+            }))
+            .await;
+        progress.assert_ok();
+    }
+
+    let history_after = app.get("/api/v1/history").header("X-API-Key", &key).await;
+    history_after.assert_ok();
+    assert_eq!(history_after.json()["total"].as_u64(), Some(2));
+    assert_eq!(history_after.json()["items"][0]["delta_seconds"].as_i64(), Some(60));
+    assert_eq!(history_after.json()["items"][1]["delta_seconds"].as_i64(), Some(60));
+
+    let stats_after = app.get("/api/v1/stats/overview").header("X-API-Key", &key).await;
+    stats_after.assert_ok();
+    assert_eq!(stats_after.json()["total_seconds"].as_i64(), Some(120));
+    assert_eq!(stats_after.json()["session_count"].as_u64(), Some(2));
+
+    // Short sessions under 60 seconds are still recorded and returned by history.
+    app.post("/api/v1/progress")
+        .header("X-API-Key", &key)
+        .json(json!({
+            "sent_at": sent_at,
+            "client": "web",
+            "updates": [{
+                "episode_id": ep2,
+                "position": 30,
+                "at": sent_at,
+                "listened": 30,
+                "duration": 600
+            }]
+        }))
+        .await
+        .assert_ok();
+    let history_short = app.get("/api/v1/history").header("X-API-Key", &key).await;
+    history_short.assert_ok();
+    assert_eq!(history_short.json()["total"].as_u64(), Some(3));
+    assert!(
+        history_short.json()["items"]
+            .as_array()
+            .expect("history items")
+            .iter()
+            .any(|item| item["episode_id"].as_u64() == Some(ep2) && item["delta_seconds"].as_i64() == Some(30))
+    );
+}

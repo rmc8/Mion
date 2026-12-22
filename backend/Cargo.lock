@@ -265,7 +265,7 @@ dependencies = [
 
 [[package]]
 name = "backend"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "axum",
  "base64",
@@ -282,6 +282,7 @@ dependencies = [
  "object_store",
  "quick-xml 0.37.5",
  "rand",
+ "regex",
  "reqwest",
  "serde",
  "serde_json",

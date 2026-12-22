@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.7] - 2026-12-22
+
+### Added
+
+- Regular-expression matching (`query_is_regex`) for smart playlist queries and podcast search in the smart playlist dialog
+- Queue shuffle button that randomizes the current queue and persists the new order
+- Per-podcast playback speed (`playback_speed` in podcast settings, exposed as `podcast_speed` on episode APIs); the player applies it instead of the app default unless it is `1.0`
+
+### Changed
+
+- Expanded the smart playlist dialog layout and added podcast filtering controls; dialog labels are translated in all 20 locales
+- Made `/history` load more automatically when the bottom sentinel approaches the viewport, while keeping the manual load-more button as an accessible fallback
+- Grouped `/history` entries by local date with today/yesterday and date headings
+- Showed listening durations shorter than 60 seconds in seconds (for example `15s`) instead of `0m`, and stopped filtering short sessions from history
+
+### Fixed
+
+- Merged contiguous progress updates into one listening session (30-minute gap) so played episodes appear in `/history` and stats with accurate durations; existing split events are merged by migration
+- Ignored stale progress retries when recording listening events
+
 ## [0.1.6] - 2026-12-22
 
 ### Added

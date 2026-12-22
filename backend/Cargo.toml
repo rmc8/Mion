@@ -1,6 +1,6 @@
 [package]
 name = "backend"
-version = "0.1.6"
+version = "0.1.7"
 edition = "2024"
 rust-version = "1.99"
 publish = false
@@ -29,6 +29,7 @@ mimalloc = "0.1"
 object_store = { version = "0.14.3", features = ["aws", "tokio"] }
 quick-xml = "0.37.5"
 rand = "0.10.5"
+regex = "1"
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "gzip", "deflate", "stream", "multipart"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

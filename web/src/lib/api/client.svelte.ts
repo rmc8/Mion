@@ -185,6 +185,7 @@ export interface Episode {
 	id: number;
 	podcast_id: number;
 	podcast_title?: string | null;
+	podcast_speed?: number | null;
 	guid: string;
 	title: string;
 	description?: string | null;
@@ -376,6 +377,7 @@ export interface SavedSearch {
 
 export interface SmartPlaylistFilters {
 	query?: string | null;
+	query_is_regex?: boolean;
 	podcast_ids?: number[];
 	tag_ids?: number[];
 	status?: 'unplayed' | 'in_progress' | 'completed' | null;

@@ -6,6 +6,7 @@ import {
 	normalizeSpeed,
 	normalizeVolume,
 	parsePlayerPrefs,
+	resolvePlaybackSpeed,
 	resumePosition,
 	sleepRemainingSeconds,
 	stepSpeedValue
@@ -23,6 +24,13 @@ describe('player logic', () => {
 		expect(stepSpeedValue(1, -1)).toBe(0.75);
 		expect(stepSpeedValue(3, 1)).toBe(3);
 		expect(stepSpeedValue(0.75, -1)).toBe(0.75);
+	});
+
+	it('uses podcast speed overrides while deferring the 1.0 default to the app speed', () => {
+		expect(resolvePlaybackSpeed(1.5, 1)).toBe(1.5);
+		expect(resolvePlaybackSpeed(1, 1.25)).toBe(1.25);
+		expect(resolvePlaybackSpeed(null, 1.25)).toBe(1.25);
+		expect(resolvePlaybackSpeed(4, 1.25)).toBe(3);
 	});
 
 	it('clamps volume between mute and full', () => {
