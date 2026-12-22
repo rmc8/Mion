@@ -30,6 +30,7 @@ export const THEME_ACCENTS: readonly ThemeAccent[] = [
 	'rose',
 	'orange',
 	'yellow',
+	'lime',
 	'green',
 	'teal',
 	'blue',

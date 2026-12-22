@@ -125,6 +125,18 @@
 	--ring: oklch(0.72 0.14 90);
 }
 
+:root[data-accent='lime'] {
+	--primary: oklch(0.52 0.16 130);
+	--primary-foreground: oklch(0.985 0 0);
+	--ring: oklch(0.62 0.14 130);
+}
+
+:root[data-accent='lime'].dark {
+	--primary: oklch(0.76 0.16 130);
+	--primary-foreground: oklch(0.18 0.04 130);
+	--ring: oklch(0.68 0.15 130);
+}
+
 :root[data-accent='teal'] {
 	--primary: oklch(0.50 0.11 195);
 	--primary-foreground: oklch(0.985 0 0);

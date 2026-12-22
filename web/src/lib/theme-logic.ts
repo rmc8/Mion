@@ -1,5 +1,5 @@
 export type ThemeMode = 'light' | 'dark' | 'system';
-export type ThemeAccent = 'neutral' | 'rose' | 'orange' | 'yellow' | 'green' | 'teal' | 'blue' | 'indigo' | 'purple' | 'custom';
+export type ThemeAccent = 'neutral' | 'rose' | 'orange' | 'yellow' | 'lime' | 'green' | 'teal' | 'blue' | 'indigo' | 'purple' | 'custom';
 export type ThemeDensity = 'comfortable' | 'compact';
 export type ThemeFont = 'sans' | 'system' | 'serif' | 'mono';
 export type ThemeRadius = 'default' | 'rounded' | 'square';
