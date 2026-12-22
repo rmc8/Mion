@@ -8,6 +8,7 @@
 	import { withBase } from '$lib/api/base';
 
 	const PAGE_SIZE = 50;
+	const MIN_HISTORY_DELTA_SECS = 60;
 
 	const t = $derived(messages());
 	const intlLocale = $derived(
@@ -37,7 +38,8 @@
 			const res = await apiRequest<HistoryResponse>(
 				`/api/v1/history?limit=${PAGE_SIZE}&offset=${offset}`
 			);
-			items = reset ? res.items : [...items, ...res.items];
+			const filtered = res.items.filter((item) => item.delta_seconds >= MIN_HISTORY_DELTA_SECS);
+			items = reset ? filtered : [...items, ...filtered];
 			total = res.total;
 		} catch {
 			if (reset) {

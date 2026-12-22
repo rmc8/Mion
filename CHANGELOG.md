@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Filtered out listening history entries shorter than 60 seconds (`0m`) in both `GET /api/v1/history` and `/history`
 - Fixed `[ / ]` shortcut key badge parsing in `PlayerBar.svelte` so both `[` and `]` render as `<kbd>` elements
 - Removed duplicate `"metadata"` key in Audiobookshelf item serializer
 - Fixed `needless_collect` in local whisper stderr excerpt handling
