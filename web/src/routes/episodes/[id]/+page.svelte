@@ -26,6 +26,7 @@
 	import { withBase } from '$lib/api/base';
 	import { tokenizeShowNotes } from '$lib/utils/show-notes';
 	import PlaylistPicker from '$lib/components/PlaylistPicker.svelte';
+	import ShareDialog from '$lib/components/ShareDialog.svelte';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import PauseIcon from '@lucide/svelte/icons/pause';
@@ -344,6 +345,7 @@
 						{episode.is_favorited ? t.podcasts.unfavorite : t.podcasts.favorite}
 					</Button>
 					<PlaylistPicker episodeId={episode.id} />
+					<ShareDialog episodeId={episode.id} />
 					<Button
 						size="sm"
 						variant={isEpisodeOffline(episode.id) ? 'secondary' : 'outline'}

@@ -195,6 +195,19 @@ export const zhHant: Messages = {
 		dragToReorder: '拖曳以重新排序',
 		remove: '移除'
 	},
+	share: {
+		button: '分享',
+		title: '分享單集',
+		description: '建立此單集的限時公開連結。',
+		create: '建立連結',
+		copy: '複製連結',
+		copied: '已複製連結',
+		revoke: '撤銷',
+		empty: '沒有有效連結',
+		expires: '到期時間',
+		notFound: '此分享連結無效或已過期',
+		openInMion: '在Mion中開啟'
+	},
 	playlists: {
 		title: '播放清單',
 		subtitle: '整理後可一鍵加入佇列連續播放',

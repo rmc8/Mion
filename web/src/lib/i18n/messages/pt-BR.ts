@@ -195,6 +195,19 @@ export const ptBR: Messages = {
 		dragToReorder: 'Arraste para reordenar',
 		remove: 'Remover'
 	},
+	share: {
+		button: 'Compartilhar',
+		title: 'Compartilhar episódio',
+		description: 'Crie um link público temporário para este episódio.',
+		create: 'Criar link',
+		copy: 'Copiar link',
+		copied: 'Link copiado',
+		revoke: 'Revogar',
+		empty: 'Nenhum link ativo',
+		expires: 'Expira',
+		notFound: 'Este link de compartilhamento é inválido ou expirou',
+		openInMion: 'Abrir no Mion'
+	},
 	playlists: {
 		title: 'Playlists',
 		subtitle: 'Listas organizadas para colocar na fila',

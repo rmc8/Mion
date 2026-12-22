@@ -195,6 +195,19 @@ export const ko: Messages = {
 		dragToReorder: '드래그하여 순서 변경',
 		remove: '제거'
 	},
+	share: {
+		button: '공유',
+		title: '에피소드 공유',
+		description: '이 에피소드의 기간 한정 공개 링크를 만듭니다.',
+		create: '링크 만들기',
+		copy: '링크 복사',
+		copied: '링크를 복사했습니다',
+		revoke: '취소',
+		empty: '활성 링크 없음',
+		expires: '만료',
+		notFound: '이 공유 링크는 잘못되었거나 만료되었습니다',
+		openInMion: 'Mion에서 열기'
+	},
 	playlists: {
 		title: '플레이리스트',
 		subtitle: '한 번에 대기열에 추가할 수 있는 목록',

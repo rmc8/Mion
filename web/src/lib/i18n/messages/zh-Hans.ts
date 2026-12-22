@@ -195,6 +195,19 @@ export const zhHans: Messages = {
 		dragToReorder: '拖动以重新排序',
 		remove: '移除'
 	},
+	share: {
+		button: '分享',
+		title: '分享单集',
+		description: '创建此单集的限时公开链接。',
+		create: '创建链接',
+		copy: '复制链接',
+		copied: '已复制链接',
+		revoke: '撤销',
+		empty: '没有有效链接',
+		expires: '过期时间',
+		notFound: '此分享链接无效或已过期',
+		openInMion: '在Mion中打开'
+	},
 	playlists: {
 		title: '播放列表',
 		subtitle: '可一键加入队列的精选列表',

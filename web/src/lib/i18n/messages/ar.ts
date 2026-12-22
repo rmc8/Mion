@@ -195,6 +195,19 @@ export const ar: Messages = {
 		dragToReorder: 'اسحب لإعادة الترتيب',
 		remove: 'إزالة'
 	},
+	share: {
+		button: 'مشاركة',
+		title: 'مشاركة الحلقة',
+		description: 'أنشئ رابطًا عامًا محدد المدة لهذه الحلقة.',
+		create: 'إنشاء رابط',
+		copy: 'نسخ الرابط',
+		copied: 'تم نسخ الرابط',
+		revoke: 'إلغاء',
+		empty: 'لا توجد روابط نشطة',
+		expires: 'ينتهي',
+		notFound: 'رابط المشاركة هذا غير صالح أو منتهي الصلاحية',
+		openInMion: 'فتح في Mion'
+	},
 	playlists: {
 		title: 'قوائم التشغيل',
 		subtitle: 'قوائم مختارة يمكنك إضافتها إلى قائمة الانتظار للتشغيل المتواصل',

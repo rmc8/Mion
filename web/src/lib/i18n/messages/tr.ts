@@ -184,6 +184,19 @@ export const tr: Messages = {
 		dragToReorder: 'Yeniden sıralamak için sürükleyin',
 		remove: 'Kaldır'
 	},
+	share: {
+		button: 'Paylaş',
+		title: 'Bölümü paylaş',
+		description: 'Bu bölüm için süreli bir genel bağlantı oluşturun.',
+		create: 'Bağlantı oluştur',
+		copy: 'Bağlantıyı kopyala',
+		copied: 'Bağlantı kopyalandı',
+		revoke: 'İptal et',
+		empty: 'Etkin bağlantı yok',
+		expires: 'Sona erer',
+		notFound: 'Bu paylaşım bağlantısı geçersiz veya süresi dolmuş',
+		openInMion: 'Mion’da aç'
+	},
 	playlists: {
 		title: 'Çalma listeleri',
 		subtitle: 'Kesintisiz oynatma için kuyruğa ekleyebileceğiniz özel listeler',

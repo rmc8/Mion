@@ -193,6 +193,19 @@ export const en = {
 		dragToReorder: 'Drag to reorder',
 		remove: 'Remove'
 	},
+	share: {
+		button: 'Share',
+		title: 'Share episode',
+		description: 'Create a time-limited public link to this episode.',
+		create: 'Create link',
+		copy: 'Copy link',
+		copied: 'Link copied',
+		revoke: 'Revoke',
+		empty: 'No active links',
+		expires: 'Expires',
+		notFound: 'This share link is invalid or has expired',
+		openInMion: 'Open in Mion'
+	},
 	playlists: {
 		title: 'Playlists',
 		subtitle: 'Curated lists you can enqueue for continuous playback',

@@ -195,6 +195,19 @@ export const vi: Messages = {
 		dragToReorder: 'Kéo để sắp xếp lại',
 		remove: 'Xóa'
 	},
+	share: {
+		button: 'Chia sẻ',
+		title: 'Chia sẻ tập',
+		description: 'Tạo liên kết công khai có thời hạn cho tập này.',
+		create: 'Tạo liên kết',
+		copy: 'Sao chép liên kết',
+		copied: 'Đã sao chép liên kết',
+		revoke: 'Thu hồi',
+		empty: 'Không có liên kết đang hoạt động',
+		expires: 'Hết hạn',
+		notFound: 'Liên kết chia sẻ này không hợp lệ hoặc đã hết hạn',
+		openInMion: 'Mở trong Mion'
+	},
 	playlists: {
 		title: 'Danh sách phát',
 		subtitle: 'Danh sách tuyển chọn bạn có thể thêm vào hàng đợi để phát liên tục',

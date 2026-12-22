@@ -43,7 +43,7 @@ Mion brings subscriptions, playback, downloads, and sync together in a self-host
 - Light/dark/system themes with six accent colors, a custom accent, layout density, font family, corner radius, font size, and saved theme presets
 - 20 UI languages (English, Japanese, German, Spanish, French, Italian, Korean, Portuguese (BR), Russian, Simplified/Traditional Chinese, Dutch, Polish, Turkish, Vietnamese, Indonesian, Thai, Hindi, Ukrainian, and Arabic with RTL layout). The initial language follows the browser language preferences and falls back to English
 - External player and ecosystem exports: M3U playlists for Mopidy/Kodi and a minimal Audiobookshelf-compatible API under `/abs` (including bookmarks and collections)
-- Personal RSS feed of downloaded episodes and ad skipping from chapters and SponsorBlock
+- Personal RSS feed of downloaded episodes, time-limited public episode share links, and ad skipping from chapters and SponsorBlock
 - Saved searches (smart playlists) that can queue matching episodes
 - TOTP two-factor authentication with recovery codes and httpOnly session cookie auth
 - Optional transcription via OpenAI, Groq, Google AI, OpenRouter, Bifrost, OpenCodeGo, OpenAI-compatible endpoints, Ollama, or local whisper.cpp

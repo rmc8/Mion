@@ -195,6 +195,19 @@ export const nl: Messages = {
 		dragToReorder: 'Sleep om opnieuw te rangschikken',
 		remove: 'Verwijderen'
 	},
+	share: {
+		button: 'Delen',
+		title: 'Aflevering delen',
+		description: 'Maak een tijdelijke openbare link naar deze aflevering.',
+		create: 'Link maken',
+		copy: 'Link kopiëren',
+		copied: 'Link gekopieerd',
+		revoke: 'Intrekken',
+		empty: 'Geen actieve links',
+		expires: 'Verloopt',
+		notFound: 'Deze deellink is ongeldig of verlopen',
+		openInMion: 'Openen in Mion'
+	},
 	playlists: {
 		title: 'Afspeellijsten',
 		subtitle: 'Samengestelde lijsten die je in de wachtrij kunt zetten voor continu afspelen',

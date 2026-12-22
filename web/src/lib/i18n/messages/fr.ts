@@ -195,6 +195,19 @@ export const fr: Messages = {
 		dragToReorder: 'Faire glisser pour réorganiser',
 		remove: 'Retirer'
 	},
+	share: {
+		button: 'Partager',
+		title: 'Partager l’épisode',
+		description: 'Créez un lien public limité dans le temps pour cet épisode.',
+		create: 'Créer un lien',
+		copy: 'Copier le lien',
+		copied: 'Lien copié',
+		revoke: 'Révoquer',
+		empty: 'Aucun lien actif',
+		expires: 'Expire',
+		notFound: 'Ce lien de partage est invalide ou expiré',
+		openInMion: 'Ouvrir dans Mion'
+	},
 	playlists: {
 		title: 'Playlists',
 		subtitle: 'Listes à ajouter à la file de lecture',

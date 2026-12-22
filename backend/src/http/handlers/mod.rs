@@ -28,6 +28,7 @@ pub mod search;
 pub mod semantic;
 pub mod server_settings;
 pub mod setup;
+pub mod shares;
 pub mod spa;
 pub mod stats;
 pub mod sync;

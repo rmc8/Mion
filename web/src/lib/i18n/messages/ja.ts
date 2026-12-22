@@ -195,6 +195,19 @@ export const ja: Messages = {
 		dragToReorder: 'ドラッグして並び替え',
 		remove: '外す'
 	},
+	share: {
+		button: '共有',
+		title: 'エピソードを共有',
+		description: 'このエピソードを期間限定の公開リンクで共有します。',
+		create: 'リンクを作成',
+		copy: 'リンクをコピー',
+		copied: 'リンクをコピーしました',
+		revoke: '失効',
+		empty: '有効なリンクはありません',
+		expires: '有効期限',
+		notFound: 'この共有リンクは無効か期限切れです',
+		openInMion: 'Mionで開く'
+	},
 	playlists: {
 		title: 'プレイリスト',
 		subtitle: 'まとめてキューに入れて連続再生できるリスト',

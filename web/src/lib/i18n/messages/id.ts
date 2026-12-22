@@ -195,6 +195,19 @@ export const id: Messages = {
 		dragToReorder: 'Seret untuk mengurutkan ulang',
 		remove: 'Hapus'
 	},
+	share: {
+		button: 'Bagikan',
+		title: 'Bagikan episode',
+		description: 'Buat tautan publik sementara untuk episode ini.',
+		create: 'Buat tautan',
+		copy: 'Salin tautan',
+		copied: 'Tautan disalin',
+		revoke: 'Cabut',
+		empty: 'Tidak ada tautan aktif',
+		expires: 'Kedaluwarsa',
+		notFound: 'Tautan berbagi ini tidak valid atau telah kedaluwarsa',
+		openInMion: 'Buka di Mion'
+	},
 	playlists: {
 		title: 'Daftar putar',
 		subtitle: 'Daftar kurasi yang dapat Anda masukkan ke antrean untuk pemutaran berkelanjutan',

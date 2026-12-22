@@ -354,6 +354,26 @@ export interface HistoryResponse {
 	total: number;
 }
 
+export interface EpisodeShare {
+	id: number;
+	episode_id: number;
+	token: string;
+	share_path: string;
+	expires_at: number;
+}
+
+export interface SharedEpisode {
+	episode_id: number;
+	title: string;
+	podcast_title: string | null;
+	description_plain: string | null;
+	image_url: string | null;
+	duration_seconds: number | null;
+	published_at: number | null;
+	media_path: string;
+	expires_at: number;
+}
+
 export interface StatsOverview {
 	scope?: 'all' | 'year';
 	total_seconds: number;

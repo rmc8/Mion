@@ -274,7 +274,16 @@ pub(crate) async fn stream_episode_for_user(
     let Some(episode) = find_accessible_episode(user_id, id).await? else {
         return Ok(ApiError::not_found("Episode not found.").into_response());
     };
+    stream_episode_object(&episode, mion, request).await
+}
 
+/// Streams an episode without a per-user access check. Callers must verify access or a valid share
+/// token before calling this function.
+pub(crate) async fn stream_episode_object(
+    episode: &Episode,
+    mion: &Mion,
+    request: Request,
+) -> laravel::Result<Response> {
     let Some(record) = active_episode_file(episode.id).await? else {
         return Ok(Redirect::to(&episode.audio_url).into_response());
     };

@@ -6,7 +6,7 @@ use crate::http::guards::ApiKeyGuard;
 use crate::http::handlers::{
     api_keys, auth, cast, ecosystem, episodes, favorites, feeds, history, inbox, invites, jobs, library, mcp, media,
     nfo, oidc, opml, playlists, podcast_covers, podcasts, progress, queue, saved_searches, search, semantic,
-    server_settings, setup, stats, sync, tags, transcripts, users,
+    server_settings, setup, shares, stats, sync, tags, transcripts, users,
 };
 use crate::services::scheduler;
 use crate::support::api_error::ApiError;
@@ -34,6 +34,8 @@ pub fn routes(route: &mut Router) {
     route.get("/feeds/downloaded/{filename}/media/{episode_id}", feeds::media);
     route.get("/players/{token}/media/{episode_id}", ecosystem::media);
     route.get("/cast/media/{id}", cast::media);
+    route.get("/shares/{token}", shares::public_show);
+    route.get("/shares/{token}/media", shares::public_media);
 
     route.middleware(Authenticate::via::<ApiKeyGuard>()).group(|route| {
         route.get("/auth/me", auth::me);
@@ -103,6 +105,9 @@ pub fn routes(route: &mut Router) {
         route.get("/semantic/status", semantic::status);
         route.post("/semantic/reindex", semantic::reindex);
         route.post("/episodes/{id}/favorite", favorites::favorite_episode);
+        route.get("/episodes/{id}/shares", shares::index);
+        route.post("/episodes/{id}/shares", shares::create);
+        route.delete("/episodes/{id}/shares/{share_id}", shares::destroy);
         route.delete("/episodes/{id}/favorite", favorites::unfavorite_episode);
         route.post("/episodes/{id}/download", media::download);
         route.delete("/episodes/{id}/download", media::delete_download);

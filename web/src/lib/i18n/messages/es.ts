@@ -195,6 +195,19 @@ export const es: Messages = {
 		dragToReorder: 'Arrastra para reordenar',
 		remove: 'Quitar'
 	},
+	share: {
+		button: 'Compartir',
+		title: 'Compartir episodio',
+		description: 'Crea un enlace público temporal para este episodio.',
+		create: 'Crear enlace',
+		copy: 'Copiar enlace',
+		copied: 'Enlace copiado',
+		revoke: 'Revocar',
+		empty: 'No hay enlaces activos',
+		expires: 'Caduca',
+		notFound: 'Este enlace de compartir no es válido o ha caducado',
+		openInMion: 'Abrir en Mion'
+	},
 	playlists: {
 		title: 'Listas',
 		subtitle: 'Listas listas para añadir a la cola',

@@ -195,6 +195,19 @@ export const pl: Messages = {
 		dragToReorder: 'Przeciągnij, aby zmienić kolejność',
 		remove: 'Usuń'
 	},
+	share: {
+		button: 'Udostępnij',
+		title: 'Udostępnij odcinek',
+		description: 'Utwórz tymczasowy publiczny link do tego odcinka.',
+		create: 'Utwórz link',
+		copy: 'Kopiuj link',
+		copied: 'Link skopiowany',
+		revoke: 'Unieważnij',
+		empty: 'Brak aktywnych linków',
+		expires: 'Wygasa',
+		notFound: 'Ten link jest nieprawidłowy lub wygasł',
+		openInMion: 'Otwórz w Mion'
+	},
 	playlists: {
 		title: 'Playlisty',
 		subtitle: 'Wybrane listy, które możesz dodać do kolejki i odtwarzać bez przerwy',

@@ -195,6 +195,19 @@ export const de: Messages = {
 		dragToReorder: 'Zum Umsortieren ziehen',
 		remove: 'Entfernen'
 	},
+	share: {
+		button: 'Teilen',
+		title: 'Folge teilen',
+		description: 'Erstelle einen zeitlich begrenzten öffentlichen Link zu dieser Folge.',
+		create: 'Link erstellen',
+		copy: 'Link kopieren',
+		copied: 'Link kopiert',
+		revoke: 'Widerrufen',
+		empty: 'Keine aktiven Links',
+		expires: 'Läuft ab',
+		notFound: 'Dieser Freigabelink ist ungültig oder abgelaufen',
+		openInMion: 'In Mion öffnen'
+	},
 	playlists: {
 		title: 'Playlists',
 		subtitle: 'Kuratierte Listen zum Einreihen',
