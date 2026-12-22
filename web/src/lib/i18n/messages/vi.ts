@@ -512,6 +512,13 @@ export const vi: Messages = {
 		podcasts: 'Podcast',
 		episodes: 'Các tập',
 	},
+	favorites: {
+		subtitle: 'Chương trình và tập yêu thích được nhóm theo danh mục',
+		newCategoryPlaceholder: 'Tên danh mục mới',
+		empty: 'Chưa có mục yêu thích',
+		emptyCategory: 'Không có mục yêu thích trong danh mục này',
+		categories: 'Danh mục'
+	},
 	inbox: {
 		title: 'Hộp thư đến',
 		subtitle: 'Các tập chưa nghe đang chờ bạn',

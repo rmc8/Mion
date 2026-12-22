@@ -31,7 +31,7 @@ Mion brings subscriptions, playback, downloads, and sync together in a self-host
 - Optional Podcast Index directory search, and subscriptions from YouTube channel, playlist, or video URLs
 - Streaming playback with HTTP Range / If-Range / HEAD support, plus local downloads
 - Video podcast episodes (video enclosure playback in a small overlay player; YouTube episodes open externally)
-- Playback position save and restore, play queue, continuous playback, playlists, favorites, tags
+- Playback position save and restore, play queue, continuous playback, playlists, favorites with custom categories, tags
 - Bulk episode actions (mark played/unplayed, queue, delete downloads) from show pages
 - Chromecast casting from Chromium browsers with a short-lived signed media URL
 - Per-show auto-download and auto-cleanup settings, plus a configurable download filename template (`{podcast}`, `{episode}`, `{episode_id}`, `{date}`, `{year}`)

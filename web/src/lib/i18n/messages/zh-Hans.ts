@@ -512,6 +512,13 @@ export const zhHans: Messages = {
 		podcasts: '播客',
 		episodes: '单集',
 	},
+	favorites: {
+		subtitle: '按类别整理喜爱的节目和单集',
+		newCategoryPlaceholder: '新类别名称',
+		empty: '还没有收藏',
+		emptyCategory: '此类别中没有收藏',
+		categories: '类别'
+	},
 	inbox: {
 		title: '收件箱',
 		subtitle: '等待收听的未播放单集',

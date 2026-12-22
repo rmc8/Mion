@@ -512,6 +512,13 @@ export const hi: Messages = {
 		podcasts: 'पॉडकास्ट',
 		episodes: 'एपिसोड',
 	},
+	favorites: {
+		subtitle: 'पसंदीदा शो और एपिसोड श्रेणियों में व्यवस्थित',
+		newCategoryPlaceholder: 'नई श्रेणी का नाम',
+		empty: 'अभी तक कोई पसंदीदा नहीं',
+		emptyCategory: 'इस श्रेणी में कोई पसंदीदा नहीं',
+		categories: 'श्रेणियां'
+	},
 	inbox: {
 		title: 'इनबॉक्स',
 		subtitle: 'आपके लिए प्रतीक्षा में अनसुने एपिसोड',

@@ -354,6 +354,14 @@ export interface HistoryResponse {
 	total: number;
 }
 
+export interface FavoriteCategory {
+	id: number;
+	name: string;
+	podcast_ids: number[];
+	episode_ids: number[];
+	item_count: number;
+}
+
 export interface EpisodeShare {
 	id: number;
 	episode_id: number;

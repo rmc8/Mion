@@ -512,6 +512,13 @@ export const zhHant: Messages = {
 		podcasts: '節目',
 		episodes: '單集',
 	},
+	favorites: {
+		subtitle: '依類別整理喜愛的節目與單集',
+		newCategoryPlaceholder: '新類別名稱',
+		empty: '還沒有收藏',
+		emptyCategory: '此類別中沒有收藏',
+		categories: '類別'
+	},
 	inbox: {
 		title: '收件匣',
 		subtitle: '等待聆聽的未播放單集',

@@ -512,6 +512,13 @@ export const nl: Messages = {
 		podcasts: 'Podcasts',
 		episodes: 'Afleveringen'
 	},
+	favorites: {
+		subtitle: 'Favoriete shows en afleveringen gegroepeerd per categorie',
+		newCategoryPlaceholder: 'Naam van nieuwe categorie',
+		empty: 'Nog geen favorieten',
+		emptyCategory: 'Geen favorieten in deze categorie',
+		categories: 'Categorieën'
+	},
 	inbox: {
 		title: 'Postvak in',
 		subtitle: 'Onbeluisterde afleveringen die op je wachten',

@@ -512,6 +512,13 @@ export const ptBR: Messages = {
 		podcasts: 'Podcasts',
 		episodes: 'Episódios',
 	},
+	favorites: {
+		subtitle: 'Programas e episódios favoritos organizados por categorias',
+		newCategoryPlaceholder: 'Nome da nova categoria',
+		empty: 'Ainda não há favoritos',
+		emptyCategory: 'Nenhum favorito nesta categoria',
+		categories: 'Categorias'
+	},
 	inbox: {
 		title: 'Caixa de entrada',
 		subtitle: 'Episódios não reproduzidos aguardando',

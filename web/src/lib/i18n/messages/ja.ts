@@ -512,6 +512,13 @@ export const ja: Messages = {
 		podcasts: '番組',
 		episodes: 'エピソード',
 	},
+	favorites: {
+		subtitle: 'お気に入りの番組とエピソードをカテゴリで整理',
+		newCategoryPlaceholder: '新しいカテゴリ名',
+		empty: 'お気に入りはまだありません',
+		emptyCategory: 'このカテゴリにお気に入りはありません',
+		categories: 'カテゴリ'
+	},
 	inbox: {
 		title: '受信トレイ',
 		subtitle: '未再生のエピソードをここで整理できます',

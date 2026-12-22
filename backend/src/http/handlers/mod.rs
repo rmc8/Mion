@@ -4,6 +4,7 @@ pub mod auth;
 pub mod cast;
 pub mod ecosystem;
 pub mod episodes;
+pub mod favorite_categories;
 pub mod favorites;
 pub mod feeds;
 pub mod gpodder;

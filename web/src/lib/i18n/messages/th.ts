@@ -512,6 +512,13 @@ export const th: Messages = {
 		podcasts: 'พอดแคสต์',
 		episodes: 'ตอน',
 	},
+	favorites: {
+		subtitle: 'รายการและตอนที่ชื่นชอบจัดกลุ่มตามหมวดหมู่',
+		newCategoryPlaceholder: 'ชื่อหมวดหมู่ใหม่',
+		empty: 'ยังไม่มีรายการโปรด',
+		emptyCategory: 'ไม่มีรายการโปรดในหมวดหมู่นี้',
+		categories: 'หมวดหมู่'
+	},
 	inbox: {
 		title: 'กล่องขาเข้า',
 		subtitle: 'ตอนที่ยังไม่ได้ฟังรอคุณอยู่',

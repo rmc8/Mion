@@ -512,6 +512,13 @@ export const id: Messages = {
 		podcasts: 'Podcast',
 		episodes: 'Episode',
 	},
+	favorites: {
+		subtitle: 'Acara dan episode favorit dikelompokkan berdasarkan kategori',
+		newCategoryPlaceholder: 'Nama kategori baru',
+		empty: 'Belum ada favorit',
+		emptyCategory: 'Tidak ada favorit di kategori ini',
+		categories: 'Kategori'
+	},
 	inbox: {
 		title: 'Kotak masuk',
 		subtitle: 'Episode belum diputar yang menunggu Anda',

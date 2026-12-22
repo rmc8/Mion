@@ -512,6 +512,13 @@ export const de: Messages = {
 		podcasts: 'Podcasts',
 		episodes: 'Folgen',
 	},
+	favorites: {
+		subtitle: 'Lieblingssendungen und -folgen nach Kategorien sortiert',
+		newCategoryPlaceholder: 'Name der neuen Kategorie',
+		empty: 'Noch keine Favoriten',
+		emptyCategory: 'Keine Favoriten in dieser Kategorie',
+		categories: 'Kategorien'
+	},
 	inbox: {
 		title: 'Posteingang',
 		subtitle: 'Ungespielte Folgen warten auf dich',

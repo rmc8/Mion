@@ -486,6 +486,13 @@ export const tr: Messages = {
 		podcasts: 'Podcast\'ler',
 		episodes: 'Bölümler',
 	},
+	favorites: {
+		subtitle: 'Favori programlar ve bölümler kategorilere göre düzenlenir',
+		newCategoryPlaceholder: 'Yeni kategori adı',
+		empty: 'Henüz favori yok',
+		emptyCategory: 'Bu kategoride favori yok',
+		categories: 'Kategoriler'
+	},
 	inbox: {
 		title: 'Gelen kutusu',
 		subtitle: 'Dinlenmemiş bölümler sizi bekliyor',

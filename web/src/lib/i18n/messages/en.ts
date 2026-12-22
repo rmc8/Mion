@@ -510,6 +510,13 @@ export const en = {
 		podcasts: 'Podcasts',
 		episodes: 'Episodes',
 	},
+	favorites: {
+		subtitle: 'Favorite shows and episodes grouped into categories',
+		newCategoryPlaceholder: 'New category name',
+		empty: 'No favorites yet',
+		emptyCategory: 'No favorites in this category',
+		categories: 'Categories'
+	},
 	inbox: {
 		title: 'Inbox',
 		subtitle: 'Unplayed episodes waiting for you',

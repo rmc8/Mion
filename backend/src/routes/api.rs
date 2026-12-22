@@ -4,9 +4,9 @@ use serde_json::json;
 
 use crate::http::guards::ApiKeyGuard;
 use crate::http::handlers::{
-    api_keys, auth, cast, ecosystem, episodes, favorites, feeds, history, inbox, invites, jobs, library, mcp, media,
-    nfo, oidc, opml, playlists, podcast_covers, podcasts, progress, queue, saved_searches, search, semantic,
-    server_settings, setup, shares, stats, sync, tags, transcripts, users,
+    api_keys, auth, cast, ecosystem, episodes, favorite_categories, favorites, feeds, history, inbox, invites, jobs,
+    library, mcp, media, nfo, oidc, opml, playlists, podcast_covers, podcasts, progress, queue, saved_searches, search,
+    semantic, server_settings, setup, shares, stats, sync, tags, transcripts, users,
 };
 use crate::services::scheduler;
 use crate::support::api_error::ApiError;
@@ -85,6 +85,15 @@ pub fn routes(route: &mut Router) {
         route.delete("/podcasts/{podcast_id}/tags/{tag_id}", tags::detach);
         route.post("/podcasts/{id}/favorite", favorites::favorite_podcast);
         route.delete("/podcasts/{id}/favorite", favorites::unfavorite_podcast);
+        route.get("/favorite-categories", favorite_categories::index);
+        route.post("/favorite-categories", favorite_categories::store);
+        route.patch("/favorite-categories/{id}", favorite_categories::update);
+        route.delete("/favorite-categories/{id}", favorite_categories::destroy);
+        route.post("/favorite-categories/{id}/items", favorite_categories::add_item);
+        route.delete(
+            "/favorite-categories/{id}/items/{item_type}/{item_id}",
+            favorite_categories::remove_item,
+        );
         route.delete("/subscriptions/{podcast_id}", podcasts::unsubscribe);
 
         route.get("/tags", tags::index);

@@ -512,6 +512,13 @@ export const ko: Messages = {
 		podcasts: '팟캐스트',
 		episodes: '에피소드',
 	},
+	favorites: {
+		subtitle: '좋아하는 프로그램과 에피소드를 카테고리로 정리',
+		newCategoryPlaceholder: '새 카테고리 이름',
+		empty: '아직 즐겨찾기가 없습니다',
+		emptyCategory: '이 카테고리에 즐겨찾기가 없습니다',
+		categories: '카테고리'
+	},
 	inbox: {
 		title: '받은편지함',
 		subtitle: '아직 듣지 않은 에피소드',

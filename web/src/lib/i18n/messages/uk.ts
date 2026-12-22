@@ -512,6 +512,13 @@ export const uk: Messages = {
 		podcasts: 'Подкасти',
 		episodes: 'Епізоди'
 	},
+	favorites: {
+		subtitle: 'Улюблені шоу та випуски, згруповані за категоріями',
+		newCategoryPlaceholder: 'Назва нової категорії',
+		empty: 'Улюблених ще немає',
+		emptyCategory: 'У цій категорії немає улюблених',
+		categories: 'Категорії'
+	},
 	inbox: {
 		title: 'Вхідні',
 		subtitle: 'Непрослухані епізоди чекають на вас',

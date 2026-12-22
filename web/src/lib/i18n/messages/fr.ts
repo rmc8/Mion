@@ -512,6 +512,13 @@ export const fr: Messages = {
 		podcasts: 'Podcasts',
 		episodes: 'Épisodes',
 	},
+	favorites: {
+		subtitle: 'Émissions et épisodes favoris classés par catégorie',
+		newCategoryPlaceholder: 'Nom de la nouvelle catégorie',
+		empty: 'Aucun favori pour le moment',
+		emptyCategory: 'Aucun favori dans cette catégorie',
+		categories: 'Catégories'
+	},
 	inbox: {
 		title: 'Boîte de réception',
 		subtitle: 'Épisodes non écoutés en attente',

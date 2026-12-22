@@ -512,6 +512,13 @@ export const pl: Messages = {
 		podcasts: 'Podcasty',
 		episodes: 'Odcinki',
 	},
+	favorites: {
+		subtitle: 'Ulubione programy i odcinki pogrupowane w kategoriach',
+		newCategoryPlaceholder: 'Nazwa nowej kategorii',
+		empty: 'Brak ulubionych',
+		emptyCategory: 'Brak ulubionych w tej kategorii',
+		categories: 'Kategorie'
+	},
 	inbox: {
 		title: 'Skrzynka odbiorcza',
 		subtitle: 'Nieodsłuchane odcinki czekające na Ciebie',

@@ -512,6 +512,13 @@ export const ar: Messages = {
 		podcasts: 'البودكاست',
 		episodes: 'الحلقات'
 	},
+	favorites: {
+		subtitle: 'البرامج والحلقات المفضلة مرتبة حسب الفئات',
+		newCategoryPlaceholder: 'اسم الفئة الجديدة',
+		empty: 'لا توجد مفضلات بعد',
+		emptyCategory: 'لا توجد مفضلات في هذه الفئة',
+		categories: 'الفئات'
+	},
 	inbox: {
 		title: 'صندوق الوارد',
 		subtitle: 'حلقات لم تُشغَّل في انتظارك',

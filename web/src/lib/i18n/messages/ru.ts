@@ -512,6 +512,13 @@ export const ru: Messages = {
 		podcasts: 'Подкасты',
 		episodes: 'Выпуски',
 	},
+	favorites: {
+		subtitle: 'Любимые шоу и выпуски, разложенные по категориям',
+		newCategoryPlaceholder: 'Название новой категории',
+		empty: 'Пока нет избранного',
+		emptyCategory: 'В этой категории нет избранного',
+		categories: 'Категории'
+	},
 	inbox: {
 		title: 'Входящие',
 		subtitle: 'Непрослушанные эпизоды ждут вас',
