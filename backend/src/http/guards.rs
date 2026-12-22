@@ -47,6 +47,9 @@ async fn user_for_key(raw_key: &str) -> laravel::Result<Option<User>> {
     Ok(Some(user))
 }
 
+/// Resolves a user from a reverse-proxy auth header when `PROXY_AUTH_ENABLED=true`.
+///
+/// Only enable this behind a trusted reverse proxy that strips client-supplied identity headers.
 async fn user_for_proxy_header(request: &Request) -> laravel::Result<Option<User>> {
     let enabled = std::env::var("PROXY_AUTH_ENABLED")
         .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))

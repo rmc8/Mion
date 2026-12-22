@@ -204,9 +204,7 @@ pub async fn search_for_user(
         }));
     }
 
-    let pool_size = offset_usize
-        .saturating_add(limit_usize)
-        .clamp(50, MAX_CANDIDATE_POOL);
+    let pool_size = offset_usize.saturating_add(limit_usize).clamp(50, MAX_CANDIDATE_POOL);
     let keyword_limit = u64::try_from(pool_size).unwrap_or(1000);
     let (keyword_items, _) = transcripts::run_search(user.id, query, keyword_limit, 0).await?;
     let candidates = semantic_candidates(user, mion, query, pool_size).await;

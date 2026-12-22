@@ -1,5 +1,6 @@
 use laravel::hash::{self, PasswordHash};
 use laravel::http::StatusCode;
+use laravel::model::update;
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use serde::Deserialize;
@@ -108,9 +109,13 @@ pub async fn login(request: Request) -> laravel::Result<Response> {
         rate_limit::hit(&key, limit).await?;
         return Ok(json_error(StatusCode::UNAUTHORIZED, "Invalid username or password"));
     }
+    let mut user = user;
     if user.totp_enabled_at.is_some() {
         let Some(secret) = user.totp_secret.as_deref() else {
-            return Ok(json_error(StatusCode::UNAUTHORIZED, "MFA is misconfigured for this account"));
+            return Ok(json_error(
+                StatusCode::UNAUTHORIZED,
+                "MFA is misconfigured for this account",
+            ));
         };
         let Some(code) = body
             .totp_code
@@ -121,10 +126,19 @@ pub async fn login(request: Request) -> laravel::Result<Response> {
             return Ok(json_error(StatusCode::UNAUTHORIZED, "MFA code required"));
         };
         let now = signed_token::now_unix_seconds();
-        if totp::verify_code_with_step(secret, code, now).is_none() {
+        let Some(step) = totp::verify_code_with_step(secret, code, now) else {
             rate_limit::hit(&key, limit).await?;
             return Ok(json_error(StatusCode::UNAUTHORIZED, "Invalid MFA code"));
+        };
+        let step = i64::try_from(step).unwrap_or(i64::MAX);
+        if user.totp_last_used_step.is_some_and(|last| step <= last) {
+            rate_limit::hit(&key, limit).await?;
+            return Ok(json_error(StatusCode::UNAUTHORIZED, "MFA code already used"));
         }
+        update!(user {
+            totp_last_used_step: Some(step)
+        })
+        .await?;
     }
     rate_limit::clear(&key).await?;
     let Some(secret) = app_secret() else {
