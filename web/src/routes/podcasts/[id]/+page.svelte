@@ -81,6 +81,7 @@
 	let loading = $state(true);
 	let refreshing = $state(false);
 	let sharingBusy = $state(false);
+	let rescanning = $state(false);
 	let savedNotice = $state(false);
 	let error = $state<string | null>(null);
 	let descriptionExpanded = $state(false);
@@ -182,6 +183,21 @@
 			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
 		} finally {
 			if (!silent) loading = false;
+		}
+	}
+
+	async function rescanLocal() {
+		if (rescanning) return;
+		rescanning = true;
+		error = null;
+		try {
+			await apiRequest(`/api/v1/podcasts/${podcastId}/local/rescan`, { method: 'POST' });
+			await load(true);
+			toast(t.local.rescanDone);
+		} catch (err) {
+			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		} finally {
+			rescanning = false;
 		}
 	}
 
@@ -503,6 +519,9 @@
 						{/if}
 					</div>
 					<div class="flex flex-wrap items-center gap-1 sm:gap-1.5">
+						{#if podcast.is_local}
+							<Badge variant="secondary">{t.local.localBadge}</Badge>
+						{/if}
 						{#if podcast.is_shared}
 							<Badge variant="secondary">{t.podcasts.shared}</Badge>
 						{/if}
@@ -527,7 +546,14 @@
 							<HeartIcon data-icon="inline-start" class={podcastFavorited ? 'fill-current' : ''} />
 							{podcastFavorited ? t.podcasts.unfavorite : t.podcasts.favorite}
 						</Button>
-						{#if isSubscribed || canManageLibrary}
+						{#if podcast.is_local}
+							{#if canManageLibrary}
+								<Button size="sm" variant="outline" disabled={rescanning} onclick={() => void rescanLocal()}>
+									<RefreshCwIcon data-icon="inline-start" class={rescanning ? 'animate-spin' : ''} />
+									{t.local.rescan}
+								</Button>
+							{/if}
+						{:else if isSubscribed || canManageLibrary}
 							<Button size="sm" variant="outline" disabled={refreshing} onclick={refreshFeed}>
 								<RefreshCwIcon data-icon="inline-start" class={refreshing ? 'animate-spin' : ''} />
 								{t.podcasts.refreshAll}
@@ -560,6 +586,71 @@
 							>
 								{descriptionExpanded ? t.podcasts.showLess : t.podcasts.showMore}
 							</Button>
+						{/if}
+					</div>
+				{/if}
+				{#if (podcast.live_items?.length ?? 0) > 0 || (podcast.persons?.length ?? 0) > 0 || (podcast.funding?.length ?? 0) > 0 || (podcast.value?.recipients.length ?? 0) > 0}
+					<div class="flex flex-col gap-2 text-xs text-muted-foreground">
+						{#each podcast.live_items ?? [] as live (live.guid + (live.start ?? ''))}
+							{#if live.status === 'live'}
+								<div class="flex flex-wrap items-center gap-2">
+									<Badge variant="destructive">{t.local.live}</Badge>
+									<span class="font-medium text-foreground">{live.title ?? live.guid}</span>
+									{#if live.content_link}
+										<a
+											href={live.content_link}
+											target="_blank"
+											rel="noopener noreferrer"
+											class="underline underline-offset-2 hover:text-foreground"
+										>
+											{t.common.play}
+										</a>
+									{/if}
+								</div>
+							{/if}
+						{/each}
+						{#if (podcast.persons?.length ?? 0) > 0}
+							<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+								<span class="font-medium">{t.local.hosts}:</span>
+								{#each podcast.persons ?? [] as person (person.name + (person.href ?? ''))}
+									{#if person.href}
+										<a
+											href={person.href}
+											target="_blank"
+											rel="noopener noreferrer"
+											class="underline underline-offset-2 hover:text-foreground"
+										>
+											{person.name}{#if person.role} · {person.role}{/if}
+										</a>
+									{:else}
+										<span>{person.name}{#if person.role} · {person.role}{/if}</span>
+									{/if}
+								{/each}
+							</div>
+						{/if}
+						{#if (podcast.funding?.length ?? 0) > 0}
+							<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+								<span class="font-medium">{t.local.funding}:</span>
+								{#each podcast.funding ?? [] as item}
+									<a
+										href={item.url}
+										target="_blank"
+										rel="noopener noreferrer"
+										class="underline underline-offset-2 hover:text-foreground"
+									>
+										{item.message || item.url}
+									</a>
+								{/each}
+							</div>
+						{/if}
+						{#if podcast.value && podcast.value.recipients.length > 0}
+							<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+								<span class="font-medium">{t.local.value}:</span>
+								<span>{podcast.value.method ?? podcast.value.type ?? ''}</span>
+								{#each podcast.value.recipients as recipient}
+									<span>{recipient.name ?? recipient.address ?? ''}</span>
+								{/each}
+							</div>
 						{/if}
 					</div>
 				{/if}

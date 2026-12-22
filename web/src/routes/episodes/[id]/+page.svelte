@@ -304,6 +304,9 @@
 					{#if episode.file_size_bytes}
 						<span class="font-mono tabular-nums">{formatBytes(episode.file_size_bytes)}</span>
 					{/if}
+					{#if (episode.persons?.length ?? 0) > 0}
+						<span>{episode.persons?.map((person) => person.name).join(', ')}</span>
+					{/if}
 					{#if episode.completed}
 						<Badge variant="secondary">{t.episode.statusCompleted}</Badge>
 					{:else if episode.duration_seconds && (episode.position_seconds ?? 0) > 0}
@@ -379,6 +382,29 @@
 
 		{#if error}
 			<p class="text-sm text-destructive">{error}</p>
+		{/if}
+
+		{#if (episode.soundbites?.length ?? 0) > 0}
+			<section class="flex max-w-3xl flex-col gap-2">
+				<h2 class="text-sm font-medium text-muted-foreground">{t.local.soundbites}</h2>
+				<div class="flex flex-wrap gap-1.5">
+					{#each episode.soundbites ?? [] as bite, index (index)}
+						<button
+							type="button"
+							onclick={() => episode && seekEpisodeTo(episode, bite.start_time)}
+							title={t.episode.jumpToTimestamp}
+							class="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs transition-colors hover:bg-muted"
+						>
+							<span class="font-mono text-primary tabular-nums">
+								{formatDuration(bite.start_time)}
+							</span>
+							{#if bite.title}
+								<span>{bite.title}</span>
+							{/if}
+						</button>
+					{/each}
+				</div>
+			</section>
 		{/if}
 
 		<section class="flex max-w-3xl flex-col gap-3">

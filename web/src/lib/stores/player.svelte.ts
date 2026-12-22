@@ -8,6 +8,7 @@ import {
 	type SkipSegmentsResponse
 } from '$lib/api/client.svelte';
 import { getOfflineAudioUrl } from '$lib/offline/downloads.svelte';
+import { withBase } from '$lib/api/base';
 import { broadcastSync } from '$lib/realtime.svelte';
 import { isYoutubeMediaType } from '$lib/media';
 import {
@@ -367,7 +368,10 @@ export function playEpisode(episode: Episode, startAt?: number) {
 		}
 
 		// Reuse the same <audio> element so iOS Safari keeps playback context across track switches.
-		audioEl.src = localUrl ?? episode.audio_url;
+		const remoteUrl = episode.audio_url.startsWith('local://')
+			? withBase(`/media/episodes/${episode.id}`)
+			: episode.audio_url;
+		audioEl.src = localUrl ?? remoteUrl;
 		if (resumeAt > 0) {
 			audioEl.currentTime = resumeAt;
 		}

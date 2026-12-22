@@ -286,6 +286,14 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<u
             json!(podcast.as_ref().map(|p| p.title.as_str())),
         );
         obj.insert("image_url".to_string(), json!(artwork));
+        obj.insert(
+            "soundbites".to_string(),
+            crate::http::handlers::podcasts::decode_json_list(episode.soundbites.as_deref()),
+        );
+        obj.insert(
+            "persons".to_string(),
+            crate::http::handlers::podcasts::decode_json_list(episode.persons.as_deref()),
+        );
         if let Some(raw_desc) = episode.description.as_deref() {
             obj.insert("description_plain".to_string(), json!(rss::strip_html_tags(raw_desc)));
         }

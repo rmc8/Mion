@@ -14,6 +14,7 @@ pub mod inbox;
 pub mod invites;
 pub mod jobs;
 pub mod library;
+pub mod local;
 pub mod mcp;
 pub mod media;
 pub mod nfo;

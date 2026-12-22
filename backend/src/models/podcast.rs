@@ -21,6 +21,12 @@ pub struct Podcast {
     #[default]
     pub image_url_overridden: bool,
     pub cached_image_path: Option<String>,
+    #[default]
+    pub is_local: bool,
+    pub persons: Option<String>,
+    pub funding: Option<String>,
+    pub value: Option<String>,
+    pub live_items: Option<String>,
     pub language: Option<String>,
     #[default]
     pub explicit: bool,

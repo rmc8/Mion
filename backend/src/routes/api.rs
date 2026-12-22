@@ -1,12 +1,13 @@
 use laravel::auth::Authenticate;
+use laravel::http::middleware::LimitUploads;
 use laravel::prelude::*;
 use serde_json::json;
 
 use crate::http::guards::ApiKeyGuard;
 use crate::http::handlers::{
     api_keys, auth, cast, ecosystem, episodes, favorite_categories, favorites, feeds, history, inbox, invites, jobs,
-    library, mcp, media, nfo, oidc, opml, playlists, podcast_covers, podcasts, progress, queue, saved_searches, search,
-    semantic, server_settings, setup, shares, smart_playlists, stats, sync, tags, transcripts, users,
+    library, local, mcp, media, nfo, oidc, opml, playlists, podcast_covers, podcasts, progress, queue, saved_searches,
+    search, semantic, server_settings, setup, shares, smart_playlists, stats, sync, tags, transcripts, users,
 };
 use crate::services::scheduler;
 use crate::support::api_error::ApiError;
@@ -82,6 +83,10 @@ pub fn routes(route: &mut Router) {
         route.get("/smart-playlists/{id}/episodes", smart_playlists::episodes);
         route.post("/smart-playlists/{id}/queue", smart_playlists::enqueue);
         route.post("/podcasts", podcasts::store);
+        route
+            .post("/local/episodes", local::upload)
+            .middleware(LimitUploads::megabytes(1024));
+        route.post("/podcasts/{id}/local/rescan", local::rescan);
         route.get("/podcasts/{id}", podcasts::show);
         route.get("/podcasts/{id}/m3u", ecosystem::podcast_m3u);
         route.get("/podcasts/{id}/nfo", nfo::podcast);

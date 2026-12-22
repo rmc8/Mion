@@ -63,6 +63,46 @@ export interface PodcastDetailResponse {
 	is_favorited?: boolean;
 }
 
+export interface PodcastPerson {
+	name: string;
+	role: string | null;
+	group: string | null;
+	img: string | null;
+	href: string | null;
+}
+
+export interface PodcastFunding {
+	url: string;
+	message: string | null;
+}
+
+export interface PodcastValueRecipient {
+	name: string | null;
+	type: string | null;
+	address: string | null;
+	split: number | null;
+	custom_key: string | null;
+	custom_value: string | null;
+}
+
+export interface PodcastValue {
+	type: string | null;
+	method: string | null;
+	suggested: string | null;
+	recipients: PodcastValueRecipient[];
+}
+
+export interface PodcastLiveItem {
+	guid: string;
+	title: string | null;
+	status: string | null;
+	start: string | null;
+	end: string | null;
+	content_link: string | null;
+	image: string | null;
+	description: string | null;
+}
+
 export interface Podcast {
 	id: number;
 	rss_url: string;
@@ -74,10 +114,35 @@ export interface Podcast {
 	is_favorited?: boolean;
 	is_shared?: boolean;
 	subscribed?: boolean;
+	is_local?: boolean;
 	image_url: string | null;
+	persons?: PodcastPerson[];
+	funding?: PodcastFunding[];
+	value?: PodcastValue | null;
+	live_items?: PodcastLiveItem[];
 	consecutive_failures: number;
 	last_error: string | null;
 	last_fetched_at: string | null;
+}
+
+export interface EpisodeSoundbite {
+	start_time: number;
+	duration: number;
+	title: string | null;
+}
+
+export interface LocalUploadResponse {
+	podcast_id: number;
+	podcast: { id: number; title: string; is_local: boolean; created: boolean };
+	episodes: {
+		id: number;
+		title: string;
+		filename: string;
+		artist: string | null;
+		size_bytes: number;
+		mime_type: string;
+	}[];
+	skipped: string[];
 }
 
 export interface CastSessionResponse {
@@ -109,6 +174,9 @@ export interface Episode {
 	image_url: string | null;
 	chapters_url?: string | null;
 	chapters_type?: string | null;
+	soundbites?: EpisodeSoundbite[];
+	persons?: PodcastPerson[];
+	source_filename?: string | null;
 	transcript_url?: string | null;
 	transcript_type?: string | null;
 	transcript_language?: string | null;
@@ -497,7 +565,7 @@ export function setAuthToken(token: string | null, user: User | null = null) {
 
 export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
 	const headers = new Headers(init.headers);
-	if (init.body && !headers.has('Content-Type')) {
+	if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
 		headers.set('Content-Type', 'application/json');
 	}
 	if (usesApiKeyHeader(authStore.token)) {

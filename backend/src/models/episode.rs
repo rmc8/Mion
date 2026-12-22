@@ -10,6 +10,8 @@ pub struct Episode {
     pub description: Option<String>,
     pub description_plain: Option<String>,
     pub audio_url: String,
+    #[default]
+    pub source_filename: Option<String>,
     pub media_type: Option<String>,
     pub file_size_bytes: Option<i64>,
     pub duration_seconds: Option<i64>,
@@ -18,6 +20,8 @@ pub struct Episode {
     pub image_url: Option<String>,
     pub chapters_url: Option<String>,
     pub chapters_type: Option<String>,
+    pub soundbites: Option<String>,
+    pub persons: Option<String>,
     #[default]
     pub custom_chapters: Option<String>,
     pub transcript_url: Option<String>,

@@ -94,7 +94,7 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
 
     if !active_podcast_ids.is_empty() {
         let mut podcasts = Podcast::query()
-            .filter(Podcast::id.is_in(active_podcast_ids))
+            .filter(Podcast::id.is_in(active_podcast_ids) & Podcast::is_local.eq(false))
             .get()
             .await?;
 

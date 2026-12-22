@@ -7,6 +7,7 @@ use futures_util::StreamExt;
 use laravel::time::Timestamp;
 use reqwest::header::{ETAG, IF_MODIFIED_SINCE, IF_NONE_MATCH, LAST_MODIFIED, LOCATION};
 use reqwest::{Client, StatusCode, redirect};
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use url::Url;
 
@@ -50,7 +51,67 @@ pub struct ParsedFeed {
     pub image_url: Option<String>,
     pub language: Option<String>,
     pub explicit: bool,
+    pub persons: Vec<Person>,
+    pub funding: Vec<Funding>,
+    pub value: Option<ValueInfo>,
+    pub live_items: Vec<LiveItem>,
     pub episodes: Vec<ParsedEpisode>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct Person {
+    pub name: String,
+    pub role: Option<String>,
+    pub group: Option<String>,
+    pub img: Option<String>,
+    pub href: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct Funding {
+    pub url: String,
+    pub message: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct ValueRecipient {
+    pub name: Option<String>,
+    #[serde(rename = "type")]
+    pub recipient_type: Option<String>,
+    pub address: Option<String>,
+    pub split: Option<i64>,
+    pub custom_key: Option<String>,
+    pub custom_value: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct ValueInfo {
+    #[serde(rename = "type")]
+    pub value_type: Option<String>,
+    pub method: Option<String>,
+    pub suggested: Option<String>,
+    #[serde(default)]
+    pub recipients: Vec<ValueRecipient>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct LiveItem {
+    #[serde(default)]
+    pub guid: String,
+    pub title: Option<String>,
+    pub status: Option<String>,
+    pub start: Option<String>,
+    pub end: Option<String>,
+    pub content_link: Option<String>,
+    pub image: Option<String>,
+    pub description: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct Soundbite {
+    pub start_time: f64,
+    pub duration: f64,
+    pub title: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -70,6 +131,8 @@ pub struct ParsedEpisode {
     pub transcript_language: Option<String>,
     pub chapters_url: Option<String>,
     pub chapters_type: Option<String>,
+    pub soundbites: Vec<Soundbite>,
+    pub persons: Vec<Person>,
 }
 
 #[derive(Debug, Clone)]
@@ -234,7 +297,418 @@ pub fn parse_feed_bytes(bytes: &[u8]) -> Result<ParsedFeed, FeedError> {
             }
         }
     }
+    let p2 = extract_podcast2_meta(bytes);
+    parsed.persons = p2.persons;
+    parsed.funding = p2.funding;
+    parsed.value = p2.value;
+    parsed.live_items = p2.live_items;
+    for episode in &mut parsed.episodes {
+        if let Some(persons) = p2.entry_persons.get(&episode.guid) {
+            episode.persons = persons.clone();
+        }
+        if let Some(soundbites) = p2.entry_soundbites.get(&episode.guid) {
+            episode.soundbites = soundbites.clone();
+        }
+    }
     Ok(parsed)
+}
+
+#[derive(Default)]
+struct Podcast2Meta {
+    persons: Vec<Person>,
+    funding: Vec<Funding>,
+    value: Option<ValueInfo>,
+    live_items: Vec<LiveItem>,
+    entry_persons: HashMap<String, Vec<Person>>,
+    entry_soundbites: HashMap<String, Vec<Soundbite>>,
+}
+
+fn extract_podcast2_meta(bytes: &[u8]) -> Podcast2Meta {
+    use quick_xml::Reader;
+    use quick_xml::events::{BytesStart, Event};
+
+    fn attrs(e: &BytesStart<'_>, decoder: quick_xml::Decoder) -> HashMap<String, String> {
+        let mut map = HashMap::new();
+        for attr in e.attributes().flatten() {
+            let Ok(value) = attr.decode_and_unescape_value(decoder) else {
+                continue;
+            };
+            let value = value.trim();
+            if value.is_empty() {
+                continue;
+            }
+            let key = String::from_utf8_lossy(attr.key.local_name().as_ref()).into_owned();
+            map.insert(key, value.to_string());
+        }
+        map
+    }
+
+    fn attr_num(map: &HashMap<String, String>, keys: &[&str]) -> Option<f64> {
+        keys.iter()
+            .find_map(|key| map.get(*key).and_then(|value| value.parse::<f64>().ok()))
+    }
+
+    fn person_from(map: &HashMap<String, String>) -> Person {
+        Person {
+            name: map.get("name").cloned().unwrap_or_default(),
+            role: map.get("role").cloned(),
+            group: map.get("group").cloned(),
+            img: map.get("img").cloned(),
+            href: map.get("href").cloned(),
+        }
+    }
+
+    fn soundbite_from(map: &HashMap<String, String>) -> Soundbite {
+        Soundbite {
+            start_time: attr_num(map, &["startTime", "start-time", "start_time", "start"]).unwrap_or(-1.0),
+            duration: attr_num(map, &["duration"]).unwrap_or(0.0),
+            title: map.get("title").cloned(),
+        }
+    }
+
+    fn recipient_from(map: &HashMap<String, String>) -> ValueRecipient {
+        ValueRecipient {
+            name: map.get("name").cloned(),
+            recipient_type: map.get("type").cloned(),
+            address: map.get("address").cloned(),
+            split: map.get("split").and_then(|value| value.parse::<i64>().ok()),
+            custom_key: map.get("customKey").or_else(|| map.get("custom-key")).cloned(),
+            custom_value: map.get("customValue").or_else(|| map.get("custom-value")).cloned(),
+        }
+    }
+
+    fn value_from(map: &HashMap<String, String>) -> ValueInfo {
+        ValueInfo {
+            value_type: map.get("type").cloned(),
+            method: map.get("method").cloned(),
+            suggested: map.get("suggested").cloned(),
+            recipients: Vec::new(),
+        }
+    }
+
+    let mut reader = Reader::from_reader(bytes);
+    let mut buf = Vec::new();
+    let mut meta = Podcast2Meta::default();
+
+    let mut in_item = false;
+    let mut in_live = false;
+    let mut in_value = false;
+    let mut capture_guid = false;
+    let mut guid_buf = String::new();
+    let mut item_persons: Vec<Person> = Vec::new();
+    let mut item_soundbites: Vec<Soundbite> = Vec::new();
+    let mut pending_person: Option<Person> = None;
+    let mut person_text = String::new();
+    let mut pending_soundbite: Option<Soundbite> = None;
+    let mut soundbite_text = String::new();
+    let mut pending_funding: Option<Funding> = None;
+    let mut funding_text = String::new();
+    let mut live_builder: Option<LiveItem> = None;
+    let mut live_field: Option<&'static str> = None;
+    let mut live_text = String::new();
+    let mut value_builder: Option<ValueInfo> = None;
+
+    loop {
+        match reader.read_event_into(&mut buf) {
+            Ok(Event::Eof) | Err(_) => break,
+            Ok(Event::Start(e)) => {
+                let local = e.local_name();
+                let name = local.as_ref();
+                let map = attrs(&e, reader.decoder());
+                match name {
+                    b"item" if !in_live => {
+                        in_item = true;
+                        guid_buf.clear();
+                        item_persons.clear();
+                        item_soundbites.clear();
+                    }
+                    b"liveItem" => {
+                        in_live = true;
+                        live_field = None;
+                        live_builder = Some(LiveItem {
+                            status: map.get("status").cloned(),
+                            start: map.get("start").cloned(),
+                            end: map.get("end").cloned(),
+                            content_link: map.get("url").cloned().or_else(|| map.get("href").cloned()),
+                            ..LiveItem::default()
+                        });
+                    }
+                    b"guid" if in_live => {
+                        live_field = Some("guid");
+                        live_text.clear();
+                    }
+                    b"title" if in_live => {
+                        live_field = Some("title");
+                        live_text.clear();
+                    }
+                    b"description" if in_live => {
+                        live_field = Some("description");
+                        live_text.clear();
+                    }
+                    b"link" if in_live => {
+                        live_field = Some("link");
+                        live_text.clear();
+                    }
+                    b"enclosure" | b"content" if in_live => {
+                        if let Some(live) = live_builder.as_mut()
+                            && live.content_link.is_none()
+                        {
+                            live.content_link = map.get("url").cloned().or_else(|| map.get("href").cloned());
+                        }
+                    }
+                    b"image" if in_live => {
+                        if let Some(live) = live_builder.as_mut()
+                            && live.image.is_none()
+                        {
+                            live.image = map.get("href").cloned().or_else(|| map.get("url").cloned());
+                        }
+                    }
+                    b"person" if !in_live => {
+                        pending_person = Some(person_from(&map));
+                        person_text.clear();
+                    }
+                    b"funding" if !in_item && !in_live && !in_value => {
+                        if let Some(url) = map.get("url").cloned() {
+                            pending_funding = Some(Funding {
+                                url,
+                                message: map.get("message").cloned(),
+                            });
+                            funding_text.clear();
+                        }
+                    }
+                    b"value" if !in_item && !in_live => {
+                        in_value = true;
+                        value_builder = Some(value_from(&map));
+                    }
+                    b"valueRecipient" if in_value => {
+                        if let Some(value) = value_builder.as_mut() {
+                            value.recipients.push(recipient_from(&map));
+                        }
+                    }
+                    b"soundbite" if in_item && !in_live => {
+                        pending_soundbite = Some(soundbite_from(&map));
+                        soundbite_text.clear();
+                    }
+                    b"guid" if in_item && !in_live => {
+                        capture_guid = true;
+                        guid_buf.clear();
+                    }
+                    _ => {}
+                }
+            }
+            Ok(Event::Empty(e)) => {
+                let local = e.local_name();
+                let name = local.as_ref();
+                let map = attrs(&e, reader.decoder());
+                match name {
+                    b"liveItem" => {
+                        let live = LiveItem {
+                            status: map.get("status").cloned(),
+                            start: map.get("start").cloned(),
+                            end: map.get("end").cloned(),
+                            content_link: map.get("url").cloned().or_else(|| map.get("href").cloned()),
+                            ..LiveItem::default()
+                        };
+                        if !live.guid.is_empty() || live.title.is_some() || live.status.is_some() {
+                            meta.live_items.push(live);
+                        }
+                    }
+                    b"person" if !in_live => {
+                        let person = person_from(&map);
+                        if !person.name.is_empty() {
+                            if in_item {
+                                item_persons.push(person);
+                            } else {
+                                meta.persons.push(person);
+                            }
+                        }
+                    }
+                    b"funding" if !in_item && !in_live && !in_value => {
+                        if let Some(url) = map.get("url").cloned() {
+                            meta.funding.push(Funding {
+                                url,
+                                message: map.get("message").cloned(),
+                            });
+                        }
+                    }
+                    b"value" if !in_item && !in_live => {
+                        let value = value_from(&map);
+                        meta.value = Some(value);
+                    }
+                    b"valueRecipient" if in_value => {
+                        if let Some(value) = value_builder.as_mut() {
+                            value.recipients.push(recipient_from(&map));
+                        }
+                    }
+                    b"soundbite" if in_item && !in_live => {
+                        let mut bite = soundbite_from(&map);
+                        if bite.title.is_none() {
+                            bite.title = map.get("title").cloned();
+                        }
+                        if bite.start_time >= 0.0 {
+                            item_soundbites.push(bite);
+                        }
+                    }
+                    b"enclosure" | b"content" if in_live => {
+                        if let Some(live) = live_builder.as_mut()
+                            && live.content_link.is_none()
+                        {
+                            live.content_link = map.get("url").cloned().or_else(|| map.get("href").cloned());
+                        }
+                    }
+                    b"image" if in_live => {
+                        if let Some(live) = live_builder.as_mut()
+                            && live.image.is_none()
+                        {
+                            live.image = map.get("href").cloned().or_else(|| map.get("url").cloned());
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            Ok(Event::Text(e)) => {
+                let Ok(text) = e.unescape() else {
+                    buf.clear();
+                    continue;
+                };
+                let text = text.into_owned();
+                if capture_guid {
+                    guid_buf.push_str(&text);
+                }
+                if pending_person.is_some() {
+                    person_text.push_str(&text);
+                }
+                if pending_soundbite.is_some() {
+                    soundbite_text.push_str(&text);
+                }
+                if pending_funding.is_some() {
+                    funding_text.push_str(&text);
+                }
+                if live_field.is_some() {
+                    live_text.push_str(&text);
+                }
+            }
+            Ok(Event::CData(e)) => {
+                let text = String::from_utf8_lossy(&e.into_inner()).into_owned();
+                if capture_guid {
+                    guid_buf.push_str(&text);
+                }
+                if pending_person.is_some() {
+                    person_text.push_str(&text);
+                }
+                if pending_soundbite.is_some() {
+                    soundbite_text.push_str(&text);
+                }
+                if pending_funding.is_some() {
+                    funding_text.push_str(&text);
+                }
+                if live_field.is_some() {
+                    live_text.push_str(&text);
+                }
+            }
+            Ok(Event::End(e)) => {
+                let local = e.local_name();
+                match local.as_ref() {
+                    b"item" if in_item && !in_live => {
+                        in_item = false;
+                        capture_guid = false;
+                        let key = guid_buf.trim().to_string();
+                        if !key.is_empty() {
+                            if !item_persons.is_empty() {
+                                meta.entry_persons
+                                    .insert(key.clone(), std::mem::take(&mut item_persons));
+                            }
+                            if !item_soundbites.is_empty() {
+                                meta.entry_soundbites.insert(key, std::mem::take(&mut item_soundbites));
+                            }
+                        }
+                        item_persons.clear();
+                        item_soundbites.clear();
+                    }
+                    b"liveItem" if in_live => {
+                        in_live = false;
+                        live_field = None;
+                        live_text.clear();
+                        if let Some(live) = live_builder.take()
+                            && (!live.guid.trim().is_empty() || live.title.is_some() || live.status.is_some())
+                        {
+                            meta.live_items.push(live);
+                        }
+                    }
+                    b"guid" | b"id" if in_item && !in_live => {
+                        capture_guid = false;
+                    }
+                    b"guid" | b"title" | b"description" | b"link" if in_live => {
+                        if let Some(live) = live_builder.as_mut() {
+                            let value = live_text.trim().to_string();
+                            match live_field {
+                                Some("guid") => live.guid = value,
+                                Some("title") => live.title = Some(value).filter(|v| !v.is_empty()),
+                                Some("description") => {
+                                    live.description = Some(value).filter(|v| !v.is_empty());
+                                }
+                                Some("link") if live.content_link.is_none() && !value.is_empty() => {
+                                    live.content_link = Some(value);
+                                }
+                                _ => {}
+                            }
+                        }
+                        live_field = None;
+                        live_text.clear();
+                    }
+                    b"person" => {
+                        if let Some(mut person) = pending_person.take() {
+                            let text = person_text.trim();
+                            if person.name.is_empty() {
+                                person.name = text.to_string();
+                            }
+                            if !person.name.is_empty() {
+                                if in_item && !in_live {
+                                    item_persons.push(person);
+                                } else if !in_live {
+                                    meta.persons.push(person);
+                                }
+                            }
+                        }
+                        person_text.clear();
+                    }
+                    b"soundbite" if in_item && !in_live => {
+                        if let Some(mut bite) = pending_soundbite.take() {
+                            let text = soundbite_text.trim();
+                            if bite.title.is_none() && !text.is_empty() {
+                                bite.title = Some(text.to_string());
+                            }
+                            if bite.start_time >= 0.0 {
+                                item_soundbites.push(bite);
+                            }
+                        }
+                        soundbite_text.clear();
+                    }
+                    b"funding" => {
+                        if let Some(mut funding) = pending_funding.take() {
+                            let text = funding_text.trim();
+                            if funding.message.is_none() && !text.is_empty() {
+                                funding.message = Some(text.to_string());
+                            }
+                            meta.funding.push(funding);
+                        }
+                        funding_text.clear();
+                    }
+                    b"value" if in_value => {
+                        in_value = false;
+                        if let Some(value) = value_builder.take() {
+                            meta.value = Some(value);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            _ => {}
+        }
+        buf.clear();
+    }
+
+    meta
 }
 
 /// Extracts Podcasting 2.0 `<podcast:chapters>` elements keyed by item guid/id.
@@ -508,6 +982,10 @@ fn normalize_feed(feed: Feed) -> ParsedFeed {
         image_url,
         language: feed.language,
         explicit: false,
+        persons: Vec::new(),
+        funding: Vec::new(),
+        value: None,
+        live_items: Vec::new(),
         episodes,
     }
 }
@@ -569,6 +1047,8 @@ fn normalize_entry(entry: Entry) -> Option<ParsedEpisode> {
         transcript_language: None,
         chapters_url: None,
         chapters_type: None,
+        soundbites: Vec::new(),
+        persons: Vec::new(),
     })
 }
 
@@ -842,6 +1322,64 @@ mod tests {
         );
         assert_eq!(feed.episodes[0].transcript_type.as_deref(), Some("application/json"));
         assert_eq!(feed.episodes[0].transcript_language.as_deref(), Some("ja"));
+    }
+
+    #[test]
+    fn parse_feed_bytes_should_extract_podcasting2_extensions() {
+        let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0" xmlns:podcast="https://podcastindex.org/namespace/1.0">
+          <channel>
+            <title>P2 Show</title>
+            <podcast:person role="host" group="cast" href="https://example.com/host" img="https://example.com/host.jpg">Alice</podcast:person>
+            <podcast:funding url="https://example.com/support">Support us</podcast:funding>
+            <podcast:value type="lightning" method="keysend" suggested="0.00000005000">
+              <podcast:valueRecipient name="Alice" type="node" address="abc" split="100" customKey="k" customValue="v" />
+            </podcast:value>
+            <podcast:liveItem status="live" start="2026-01-01T00:00:00Z" end="2026-01-01T01:00:00Z">
+              <guid>live-1</guid>
+              <title>Live Stream</title>
+              <enclosure url="https://example.com/live.mp3" type="audio/mpeg" />
+            </podcast:liveItem>
+            <item>
+              <guid>ep-1</guid>
+              <title>Episode 1</title>
+              <enclosure url="https://example.com/ep1.mp3" type="audio/mpeg" />
+              <podcast:person role="guest">Bob</podcast:person>
+              <podcast:soundbite startTime="12.5" duration="30">Intro</podcast:soundbite>
+            </item>
+          </channel>
+        </rss>"#;
+
+        let feed = parse_feed_bytes(xml.as_bytes()).expect("valid rss should parse");
+        assert_eq!(feed.persons.len(), 1);
+        assert_eq!(feed.persons[0].name, "Alice");
+        assert_eq!(feed.persons[0].role.as_deref(), Some("host"));
+        assert_eq!(feed.persons[0].href.as_deref(), Some("https://example.com/host"));
+        assert_eq!(feed.funding.len(), 1);
+        assert_eq!(feed.funding[0].url, "https://example.com/support");
+        assert_eq!(feed.funding[0].message.as_deref(), Some("Support us"));
+        let value = feed.value.as_ref().expect("value block");
+        assert_eq!(value.method.as_deref(), Some("keysend"));
+        assert_eq!(value.recipients.len(), 1);
+        assert_eq!(value.recipients[0].address.as_deref(), Some("abc"));
+        assert_eq!(value.recipients[0].split, Some(100));
+        assert_eq!(value.recipients[0].custom_key.as_deref(), Some("k"));
+        assert_eq!(feed.live_items.len(), 1);
+        assert_eq!(feed.live_items[0].guid, "live-1");
+        assert_eq!(feed.live_items[0].status.as_deref(), Some("live"));
+        assert_eq!(feed.live_items[0].title.as_deref(), Some("Live Stream"));
+        assert_eq!(
+            feed.live_items[0].content_link.as_deref(),
+            Some("https://example.com/live.mp3")
+        );
+        let episode = &feed.episodes[0];
+        assert_eq!(episode.persons.len(), 1);
+        assert_eq!(episode.persons[0].name, "Bob");
+        assert_eq!(episode.persons[0].role.as_deref(), Some("guest"));
+        assert_eq!(episode.soundbites.len(), 1);
+        assert!((episode.soundbites[0].start_time - 12.5).abs() < f64::EPSILON);
+        assert!((episode.soundbites[0].duration - 30.0).abs() < f64::EPSILON);
+        assert_eq!(episode.soundbites[0].title.as_deref(), Some("Intro"));
     }
 
     #[test]

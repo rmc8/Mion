@@ -126,6 +126,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
                 "tags": tags,
                 "is_favorited": is_favorited,
                 "is_shared": is_shared,
+                "is_local": podcast.is_local,
                 "subscribed": subscribed_ids.contains(&podcast.id),
                 "image_url": podcast.image_url,
                 "language": podcast.language,
@@ -179,6 +180,10 @@ pub async fn store(
         let stored_url = moved_to_url.as_deref().unwrap_or(&final_url);
         let categories = encode_categories(&feed.categories);
 
+        let persons = encode_list(&feed.persons);
+        let funding = encode_list(&feed.funding);
+        let value = encode_optional(&feed.value);
+        let live_items = encode_list(&feed.live_items);
         db::transaction(async |_| {
             let podcast = create!(Podcast {
                 rss_url: stored_url,
@@ -189,6 +194,10 @@ pub async fn store(
                 categories: categories.as_deref(),
                 website_url: feed.website_url.as_deref(),
                 image_url: feed.image_url.as_deref(),
+                persons: persons.as_deref(),
+                funding: funding.as_deref(),
+                value: value.as_deref(),
+                live_items: live_items.as_deref(),
                 language: feed.language.as_deref(),
                 explicit: feed.explicit,
                 is_shared: false,
@@ -234,6 +243,20 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<u
         }
         obj.insert("is_shared".to_string(), json!(podcast.is_shared));
         obj.insert("subscribed".to_string(), json!(is_subscribed));
+        obj.insert("persons".to_string(), decode_json_list(podcast.persons.as_deref()));
+        obj.insert("funding".to_string(), decode_json_list(podcast.funding.as_deref()));
+        obj.insert(
+            "live_items".to_string(),
+            decode_json_list(podcast.live_items.as_deref()),
+        );
+        obj.insert(
+            "value".to_string(),
+            podcast
+                .value
+                .as_deref()
+                .and_then(|raw| serde_json::from_str::<serde_json::Value>(raw).ok())
+                .unwrap_or(serde_json::Value::Null),
+        );
     }
 
     Ok(Json(json!({
@@ -455,6 +478,10 @@ pub(crate) async fn subscribe_url_for_user(
         let stored_url = moved_to_url.as_deref().unwrap_or(&final_url);
         let categories = encode_categories(&feed.categories);
 
+        let persons = encode_list(&feed.persons);
+        let funding = encode_list(&feed.funding);
+        let value = encode_optional(&feed.value);
+        let live_items = encode_list(&feed.live_items);
         let podcast = db::transaction(async |_| {
             let podcast = create!(Podcast {
                 rss_url: stored_url,
@@ -465,6 +492,10 @@ pub(crate) async fn subscribe_url_for_user(
                 categories: categories.as_deref(),
                 website_url: feed.website_url.as_deref(),
                 image_url: feed.image_url.as_deref(),
+                persons: persons.as_deref(),
+                funding: funding.as_deref(),
+                value: value.as_deref(),
+                live_items: live_items.as_deref(),
                 language: feed.language.as_deref(),
                 explicit: feed.explicit,
                 is_shared: false,
@@ -548,6 +579,10 @@ pub(crate) async fn refresh_podcast_record(
                     feed.image_url.clone()
                 };
 
+                let p2_persons = encode_list(&feed.persons);
+                let p2_funding = encode_list(&feed.funding);
+                let p2_value = encode_optional(&feed.value);
+                let p2_live_items = encode_list(&feed.live_items);
                 update!(podcast {
                     title: &title,
                     author: author.as_deref(),
@@ -556,6 +591,10 @@ pub(crate) async fn refresh_podcast_record(
                     categories: categories.as_deref(),
                     website_url: feed.website_url.as_deref(),
                     image_url: image_url.as_deref(),
+                    persons: p2_persons.as_deref(),
+                    funding: p2_funding.as_deref(),
+                    value: p2_value.as_deref(),
+                    live_items: p2_live_items.as_deref(),
                     language: feed.language.as_deref(),
                     moved_to_url: moved_to_url.as_deref(),
                     etag: etag.as_deref(),
@@ -602,6 +641,9 @@ pub async fn refresh(
     let Some(mut podcast) = Podcast::find(id).await? else {
         return Ok(ApiError::not_found("Podcast not found.").into_response());
     };
+    if podcast.is_local {
+        return Ok(ApiError::bad_request("Local podcasts are not refreshed from a feed.").into_response());
+    }
 
     match refresh_podcast_record(&mut podcast, mion.allow_private_urls).await? {
         RefreshResult::NotModified => {
@@ -638,7 +680,7 @@ async fn active_subscription(user_id: u64, podcast_id: u64) -> laravel::Result<O
     .await
 }
 
-async fn ensure_subscription(user_id: u64, podcast_id: u64) -> laravel::Result<Subscription> {
+pub(crate) async fn ensure_subscription(user_id: u64, podcast_id: u64) -> laravel::Result<Subscription> {
     if let Some(mut sub) =
         Subscription::first_where(Subscription::user_id.eq(user_id) & Subscription::podcast_id.eq(podcast_id)).await?
     {
@@ -654,7 +696,7 @@ async fn ensure_subscription(user_id: u64, podcast_id: u64) -> laravel::Result<S
     create!(Subscription { user_id, podcast_id }).await
 }
 
-async fn ensure_podcast_setting(user_id: u64, podcast_id: u64) -> laravel::Result<PodcastSetting> {
+pub(crate) async fn ensure_podcast_setting(user_id: u64, podcast_id: u64) -> laravel::Result<PodcastSetting> {
     if let Some(setting) =
         PodcastSetting::first_where(PodcastSetting::user_id.eq(user_id) & PodcastSetting::podcast_id.eq(podcast_id))
             .await?
@@ -686,13 +728,19 @@ async fn insert_episode_if_missing(podcast_id: u64, ep: &ParsedEpisode) -> larav
             || existing.transcript_language.as_deref() != ep.transcript_language.as_deref();
         let chapters_changed = existing.chapters_url.as_deref() != ep.chapters_url.as_deref()
             || existing.chapters_type.as_deref() != ep.chapters_type.as_deref();
-        if transcript_changed || chapters_changed {
+        let soundbites = encode_list(&ep.soundbites);
+        let persons = encode_list(&ep.persons);
+        let extras_changed = existing.soundbites.as_deref() != soundbites.as_deref()
+            || existing.persons.as_deref() != persons.as_deref();
+        if transcript_changed || chapters_changed || extras_changed {
             update!(existing {
                 transcript_url: ep.transcript_url.as_deref(),
                 transcript_type: ep.transcript_type.as_deref(),
                 transcript_language: ep.transcript_language.as_deref(),
                 chapters_url: ep.chapters_url.as_deref(),
                 chapters_type: ep.chapters_type.as_deref(),
+                soundbites: soundbites.as_deref(),
+                persons: persons.as_deref(),
             })
             .await?;
         }
@@ -715,6 +763,8 @@ async fn insert_episode_if_missing(podcast_id: u64, ep: &ParsedEpisode) -> larav
         transcript_language: ep.transcript_language.as_deref(),
         chapters_url: ep.chapters_url.as_deref(),
         chapters_type: ep.chapters_type.as_deref(),
+        soundbites: encode_list(&ep.soundbites).as_deref(),
+        persons: encode_list(&ep.persons).as_deref(),
         published_at: ep.published_at,
     })
     .await?;
@@ -728,6 +778,23 @@ fn encode_categories(categories: &[String]) -> Option<String> {
     }
 
     serde_json::to_string(categories).ok()
+}
+
+pub(crate) fn encode_list<T: serde::Serialize>(items: &[T]) -> Option<String> {
+    if items.is_empty() {
+        return None;
+    }
+
+    serde_json::to_string(items).ok()
+}
+
+pub(crate) fn encode_optional<T: serde::Serialize>(item: &Option<T>) -> Option<String> {
+    item.as_ref().and_then(|value| serde_json::to_string(value).ok())
+}
+
+pub(crate) fn decode_json_list(raw: Option<&str>) -> serde_json::Value {
+    raw.and_then(|text| serde_json::from_str::<serde_json::Value>(text).ok())
+        .unwrap_or_else(|| json!([]))
 }
 
 fn map_feed_error(err: FeedError) -> ApiError {
