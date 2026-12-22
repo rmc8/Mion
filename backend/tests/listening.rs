@@ -13,6 +13,7 @@ async fn spawn_two_episode_feed() -> String {
         <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
           <channel>
             <title>Mion Listening Show</title>
+            <itunes:image href="https://example.com/cover.jpg" />
             <item>
               <guid>ep-1</guid>
               <title>First Episode</title>
@@ -142,6 +143,10 @@ async fn progress_queue_playlists_and_stats_should_work_end_to_end(app: Applicat
     let queue_before = app.get("/api/v1/queue").header("X-API-Key", &key).await;
     queue_before.assert_ok();
     assert_eq!(queue_before.json()["items"][0]["episode"]["id"].as_u64(), Some(ep2));
+    assert_eq!(
+        queue_before.json()["items"][0]["episode"]["image_url"].as_str(),
+        Some("https://example.com/cover.jpg")
+    );
     assert_eq!(queue_before.json()["total_remaining_seconds"].as_i64(), Some(1600));
 
     // Report batch progress with a 1-hour skewed client clock; finishing ep2 removes it from queue.

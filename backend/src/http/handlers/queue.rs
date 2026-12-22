@@ -6,7 +6,7 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::models::{Episode, PlaybackPosition, QueueItem, User};
+use crate::models::{Episode, PlaybackPosition, Podcast, QueueItem, User};
 use crate::support::api_error::ApiError;
 
 const MODE_PLAY_NEXT: &str = "play_next";
@@ -56,6 +56,21 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .map(|pos| (pos.episode_id, pos))
         .collect();
 
+    let mut podcast_ids: Vec<u64> = episodes.values().map(|episode| episode.podcast_id).collect();
+    podcast_ids.sort_unstable();
+    podcast_ids.dedup();
+    let podcasts: HashMap<u64, Podcast> = if podcast_ids.is_empty() {
+        HashMap::new()
+    } else {
+        Podcast::query()
+            .filter(Podcast::id.is_in(podcast_ids))
+            .get()
+            .await?
+            .into_iter()
+            .map(|podcast| (podcast.id, podcast))
+            .collect()
+    };
+
     let mut total_remaining: i64 = 0;
     let payload: Vec<serde_json::Value> = items
         .into_iter()
@@ -68,10 +83,21 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
                 .map_or(0, |dur| dur.saturating_sub(current_pos));
             total_remaining = total_remaining.saturating_add(remaining);
 
+            let podcast = podcasts.get(&episode.podcast_id);
+            let artwork = episode
+                .image_url
+                .as_deref()
+                .or_else(|| podcast.and_then(|p| p.image_url.as_deref()));
+            let mut episode_json = serde_json::to_value(episode).unwrap_or_else(|_| json!({}));
+            if let Some(obj) = episode_json.as_object_mut() {
+                obj.insert("image_url".to_string(), json!(artwork));
+                obj.insert("podcast_title".to_string(), json!(podcast.map(|p| p.title.as_str())));
+            }
+
             Some(json!({
                 "id": item.id,
                 "position": item.position,
-                "episode": episode,
+                "episode": episode_json,
                 "playback_position_seconds": current_pos,
                 "remaining_seconds": remaining,
                 "added_at": item.added_at.as_second(),
