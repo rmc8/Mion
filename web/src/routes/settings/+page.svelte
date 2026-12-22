@@ -66,6 +66,7 @@
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
+	import ModelPicker from './components/ModelPicker.svelte';
 	import SettingsAboutSection from './components/SettingsAboutSection.svelte';
 	import SettingsGeneralSection from './components/SettingsGeneralSection.svelte';
 	import SettingsPlaybackSection from './components/SettingsPlaybackSection.svelte';
@@ -1526,8 +1527,8 @@
 								</div>
 								<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
 									<span class="text-sm font-medium">{t.settings.ragModel}</span>
-									<Input
-										class="w-full sm:w-64"
+									<ModelPicker
+										kind="rag"
 										bind:value={serverSettings.rag_model}
 										placeholder="gpt-4o-mini"
 									/>

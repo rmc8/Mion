@@ -1,0 +1,102 @@
+<script lang="ts">
+	import { toast } from 'svelte-sonner';
+	import { Button } from '$lib/components/ui/button';
+	import { Input } from '$lib/components/ui/input';
+	import * as Popover from '$lib/components/ui/popover';
+	import { ApiClientError, apiRequest } from '$lib/api/client.svelte';
+	import { translateError } from '$lib/i18n/index.svelte';
+	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
+
+	let {
+		kind,
+		value = $bindable(''),
+		placeholder = ''
+	}: {
+		kind: 'rag' | 'embedding' | 'transcription';
+		value: string;
+		placeholder?: string;
+	} = $props();
+
+	let open = $state(false);
+	let loading = $state(false);
+	let filter = $state('');
+	let models = $state.raw<string[]>([]);
+
+	const filtered = $derived(
+		filter.trim()
+			? models.filter((m) => m.toLowerCase().includes(filter.trim().toLowerCase()))
+			: models
+	);
+
+	async function fetchModels() {
+		loading = true;
+		try {
+			const res = await apiRequest<{ models: string[] }>(`/api/v1/settings/models?kind=${kind}`);
+			models = res.models ?? [];
+			filter = '';
+			open = true;
+			if (models.length === 0) {
+				toast('No models returned by provider.');
+			}
+		} catch (err) {
+			toast.error(
+				err instanceof ApiClientError ? translateError(err.code) : 'Failed to fetch models'
+			);
+		} finally {
+			loading = false;
+		}
+	}
+
+	function selectModel(model: string) {
+		value = model;
+		open = false;
+	}
+</script>
+
+<div class="flex w-full items-center gap-2 sm:w-80">
+	<Input class="min-w-0 flex-1" bind:value {placeholder} />
+	<Popover.Root bind:open>
+		<Popover.Trigger>
+			{#snippet child({ props })}
+				<Button
+					{...props}
+					type="button"
+					variant="outline"
+					size="icon"
+					disabled={loading}
+					aria-label="Fetch models"
+					title="Fetch models"
+					onclick={() => void fetchModels()}
+				>
+					<RefreshCwIcon class={loading ? 'animate-spin' : undefined} />
+				</Button>
+			{/snippet}
+		</Popover.Trigger>
+		<Popover.Content align="end" class="w-80 p-2">
+			<div class="flex flex-col gap-2">
+				<Input
+					bind:value={filter}
+					placeholder="Filter models..."
+					class="h-8 text-xs"
+				/>
+				{#if filtered.length === 0}
+					<p class="px-2 py-3 text-center text-xs text-muted-foreground">No matching models</p>
+				{:else}
+					<ul class="max-h-60 overflow-y-auto">
+						{#each filtered as model (model)}
+							<li>
+								<button
+									type="button"
+									class="w-full truncate rounded-sm px-2 py-1.5 text-start font-mono text-xs transition-colors hover:bg-accent hover:text-accent-foreground {model === value ? 'bg-accent font-medium' : ''}"
+									onclick={() => selectModel(model)}
+								>
+									{model}
+								</button>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</div>
+		</Popover.Content>
+	</Popover.Root>
+</div>
