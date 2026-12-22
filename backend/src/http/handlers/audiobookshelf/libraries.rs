@@ -192,15 +192,22 @@ pub async fn library_series(Params(id): Params<String>, request: Request) -> lar
         return Ok(json_error(StatusCode::NOT_FOUND, "Library not found"));
     }
     let (podcast_ids, podcasts) = accessible_podcasts(user.id).await?;
+    let mut episode_counts: HashMap<u64, u64> = HashMap::new();
+    if !podcast_ids.is_empty() {
+        for episode in Episode::query()
+            .filter(Episode::podcast_id.is_in(podcast_ids.clone()))
+            .get()
+            .await?
+        {
+            *episode_counts.entry(episode.podcast_id).or_insert(0) += 1;
+        }
+    }
     let mut results = Vec::with_capacity(podcast_ids.len());
     for podcast_id in podcast_ids {
         let Some(podcast) = podcasts.get(&podcast_id) else {
             continue;
         };
-        let episode_count = Episode::query()
-            .filter(Episode::podcast_id.eq(podcast.id))
-            .count()
-            .await?;
+        let episode_count = episode_counts.get(&podcast.id).copied().unwrap_or(0);
         let added_ms = podcast.created_at.as_second() * 1000;
         let updated_ms = podcast.updated_at.as_second() * 1000;
         results.push(json!({
