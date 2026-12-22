@@ -19,7 +19,7 @@ pub(super) const MAX_QDRANT_RESPONSE_BYTES: usize = 8 * 1024 * 1024;
 pub(super) const CHAT_TIMEOUT: Duration = Duration::from_secs(60);
 pub(super) const MAX_CHAT_RESPONSE_BYTES: usize = 4 * 1024 * 1024;
 pub(super) const RRF_K: f64 = 60.0;
-pub(super) const MAX_CANDIDATE_POOL: usize = 200;
+pub(super) const MAX_CANDIDATE_POOL: usize = 1000;
 pub(super) const USER_AGENT: &str = "Mion/0.1 (+https://github.com/rmc8/Mion)";
 
 pub(super) fn backend_name(mion: &Mion) -> String {
