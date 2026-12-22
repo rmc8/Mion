@@ -515,7 +515,6 @@ export const tr: Messages = {
 	},
 	local: {
 		tab: 'Local audio',
-		heading: 'Upload local audio',
 		hint: 'Upload audio files or a whole folder. Titles come from file names (Artist - Title) when left empty.',
 		addTo: 'Add to',
 		newPodcast: 'New local podcast',
@@ -533,7 +532,6 @@ export const tr: Messages = {
 		localBadge: 'Local',
 		hosts: 'Hosts',
 		funding: 'Support this podcast',
-		value: 'Value',
 		live: 'Live',
 		soundbites: 'Soundbites'
 	},

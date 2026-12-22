@@ -304,9 +304,7 @@
 					{#if episode.file_size_bytes}
 						<span class="font-mono tabular-nums">{formatBytes(episode.file_size_bytes)}</span>
 					{/if}
-					{#if (episode.persons?.length ?? 0) > 0}
-						<span>{episode.persons?.map((person) => person.name).join(', ')}</span>
-					{/if}
+
 					{#if episode.completed}
 						<Badge variant="secondary">{t.episode.statusCompleted}</Badge>
 					{:else if episode.duration_seconds && (episode.position_seconds ?? 0) > 0}
@@ -317,6 +315,31 @@
 						</span>
 					{/if}
 				</div>
+
+				{#if (episode.persons?.length ?? 0) > 0}
+					<div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+						<span>{t.local.hosts}:</span>
+						{#each episode.persons ?? [] as person (person.name + (person.href ?? ''))}
+							<span class="inline-flex items-center gap-1">
+								{#if person.href}
+									<a
+										href={person.href}
+										target="_blank"
+										rel="noopener noreferrer"
+										class="text-foreground hover:underline"
+									>
+										{person.name}
+									</a>
+								{:else}
+									<span class="text-foreground">{person.name}</span>
+								{/if}
+								{#if person.role}
+									<span class="font-mono text-xs">{person.role}</span>
+								{/if}
+							</span>
+						{/each}
+					</div>
+				{/if}
 
 				<div class="flex flex-wrap items-center gap-2 pt-1">
 					<Button size="sm" onclick={handlePrimaryPlay}>
@@ -393,7 +416,7 @@
 							type="button"
 							onclick={() => episode && seekEpisodeTo(episode, bite.start_time)}
 							title={t.episode.jumpToTimestamp}
-							class="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs transition-colors hover:bg-muted"
+							class="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs transition-colors hover:bg-muted"
 						>
 							<span class="font-mono text-primary tabular-nums">
 								{formatDuration(bite.start_time)}

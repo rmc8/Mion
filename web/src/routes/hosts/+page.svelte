@@ -23,6 +23,11 @@
 	let detailLoading = $state<number | null>(null);
 	let error = $state<string | null>(null);
 	const expandedDetail = $derived(expandedId !== null ? details[expandedId] : undefined);
+	let brokenImages = $state<Record<number, boolean>>({});
+
+	function markImageBroken(id: number) {
+		brokenImages = { ...brokenImages, [id]: true };
+	}
 
 	async function toggleEpisodes(id: number) {
 		if (expandedId === id) {
@@ -79,12 +84,13 @@
 				<li class="flex flex-col gap-3 py-4">
 					<div class="flex flex-wrap items-center justify-between gap-3">
 						<div class="flex min-w-0 items-center gap-3">
-							{#if follow.img}
+							{#if follow.img && !brokenImages[follow.id]}
 								<img
 									src={follow.img}
 									alt=""
 									loading="lazy"
 									decoding="async"
+									onerror={() => markImageBroken(follow.id)}
 									class="size-10 shrink-0 rounded-full object-cover"
 								/>
 							{:else}
@@ -108,7 +114,7 @@
 									<span class="truncate text-sm font-medium">{follow.name}</span>
 								{/if}
 								{#if follow.role || follow.group}
-									<span class="truncate text-xs text-muted-foreground">
+									<span class="truncate font-mono text-xs text-muted-foreground">
 										{[follow.role, follow.group].filter(Boolean).join(' · ')}
 									</span>
 								{/if}
@@ -147,7 +153,7 @@
 										<li>
 											<a
 												href={withBase(`/episodes/${episode.id}`)}
-												class="flex items-center justify-between gap-4 py-2.5 text-sm hover:bg-muted/40"
+												class="flex items-center justify-between gap-4 py-3 text-sm hover:bg-muted/40"
 											>
 												<span class="min-w-0 truncate">{episode.title}</span>
 												<span class="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">

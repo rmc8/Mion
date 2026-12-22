@@ -541,7 +541,6 @@ export const ja: Messages = {
 	},
 	local: {
 		tab: 'ローカル音声',
-		heading: 'ローカル音声をアップロード',
 		hint: '音声ファイルまたはフォルダをアップロードします。タイトルが空の場合はファイル名（アーティスト - タイトル）から取得します。',
 		addTo: '追加先',
 		newPodcast: '新しいローカルポッドキャスト',
@@ -559,7 +558,6 @@ export const ja: Messages = {
 		localBadge: 'ローカル',
 		hosts: '出演者',
 		funding: 'この番組を支援',
-		value: 'バリュー',
 		live: 'ライブ',
 		soundbites: 'サウンドバイト'
 	},

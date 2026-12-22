@@ -83,6 +83,12 @@
 	);
 	let localPodcasts = $state<Podcast[]>([]);
 	let localTarget = $state('new');
+	const selectedLocalTargetLabel = $derived(
+		localTarget === 'new'
+			? t.local.newPodcast
+			: (localPodcasts.find((podcast) => String(podcast.id) === localTarget)?.title ??
+				t.local.newPodcast)
+	);
 	let localTitle = $state('');
 	let localAuthor = $state('');
 	let localDescription = $state('');
@@ -798,10 +804,7 @@
 
 		{#if canManageLibrary}
 			<Tabs.Content value="local" class="flex flex-col gap-4">
-				<div class="flex max-w-xl flex-col gap-1">
-					<h2 class="text-sm font-medium">{t.local.heading}</h2>
-					<p class="text-xs text-muted-foreground">{t.local.hint}</p>
-				</div>
+				<p class="max-w-xl text-xs text-muted-foreground">{t.local.hint}</p>
 				<form
 					class="flex max-w-xl flex-col gap-3"
 					onsubmit={(event) => {
@@ -809,18 +812,22 @@
 						void uploadLocal();
 					}}
 				>
-					<label class="flex flex-col gap-1 text-xs text-muted-foreground">
-						{t.local.addTo}
-						<select
-							bind:value={localTarget}
-							class="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground"
-						>
-							<option value="new">{t.local.newPodcast}</option>
-							{#each localPodcasts as podcast (podcast.id)}
-								<option value={String(podcast.id)}>{podcast.title}</option>
-							{/each}
-						</select>
-					</label>
+					<div class="flex flex-col gap-1 text-xs text-muted-foreground">
+						<span>{t.local.addTo}</span>
+						<Select.Root type="single" bind:value={localTarget}>
+							<Select.Trigger class="w-full sm:w-64" aria-label={t.local.addTo}>
+								{selectedLocalTargetLabel}
+							</Select.Trigger>
+							<Select.Content>
+								<Select.Group>
+									<Select.Item value="new" label={t.local.newPodcast} />
+									{#each localPodcasts as podcast (podcast.id)}
+										<Select.Item value={String(podcast.id)} label={podcast.title} />
+									{/each}
+								</Select.Group>
+							</Select.Content>
+						</Select.Root>
+					</div>
 					{#if localTarget === 'new'}
 						<label class="flex flex-col gap-1 text-xs text-muted-foreground">
 							{t.local.title}
@@ -870,6 +877,8 @@
 								<li class="truncate border-b border-border px-2 py-1 last:border-b-0">{file.name}</li>
 							{/each}
 						</ul>
+					{:else}
+						<p class="text-xs text-muted-foreground">{t.local.empty}</p>
 					{/if}
 					<div class="flex flex-wrap items-center gap-2">
 						<Button type="submit" disabled={localFiles.length === 0 || localUploading}>
@@ -885,9 +894,6 @@
 							</Button>
 						{/if}
 					</div>
-					{#if localFiles.length === 0}
-						<p class="text-xs text-muted-foreground">{t.local.empty}</p>
-					{/if}
 					{#if localError}
 						<p class="text-sm text-destructive">{localError}</p>
 					{/if}
