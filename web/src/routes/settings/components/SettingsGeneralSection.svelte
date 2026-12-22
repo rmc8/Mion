@@ -127,11 +127,11 @@
 			<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
 				<span class="text-sm font-medium">{t.settings.accent}</span>
 				<div class="flex flex-wrap items-center gap-2">
-					<div class="flex items-center gap-2" role="group" aria-label={t.settings.accent}>
+					<div class="flex flex-wrap items-center gap-1.5" role="group" aria-label={t.settings.accent}>
 						{#each accents as item (item.accent)}
 							<button
 								type="button"
-								class="relative flex size-8 items-center justify-center rounded-full border border-border transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background {themeState.accent ===
+								class="relative flex size-7 items-center justify-center rounded-full border border-border transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background {themeState.accent ===
 								item.accent
 									? 'ring-2 ring-foreground ring-offset-2 ring-offset-background'
 									: 'hover:ring-2 hover:ring-ring/40 hover:ring-offset-2 hover:ring-offset-background'}"
