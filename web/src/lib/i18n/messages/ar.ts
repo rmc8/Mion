@@ -10,7 +10,8 @@ export const ar: Messages = {
 		stats: 'الإحصائيات',
 		settings: 'الإعدادات',
 		menu: 'القائمة',
-		search: 'البحث'
+		search: 'البحث',
+		history: 'السجل'
 	},
 	common: {
 		loading: 'جارٍ التحميل…',
@@ -207,6 +208,11 @@ export const ar: Messages = {
 		saveSearch: 'حفظ البحث',
 		searchNamePlaceholder: 'سمِّ هذا البحث…',
 		savedSearchSaved: 'تم الحفظ'
+	},
+	history: {
+		subtitle: 'جميع جلسات الاستماع في مكتبتك',
+		empty: 'لا يوجد سجل استماع بعد',
+		loadMore: 'تحميل المزيد'
 	},
 	stats: {
 		title: 'الإحصائيات',

@@ -10,7 +10,8 @@ export const zhHant: Messages = {
 		stats: '統計',
 		settings: '設定',
 		menu: '選單',
-		search: '搜尋'
+		search: '搜尋',
+		history: '歷史'
 	},
 	common: {
 		loading: '載入中…',
@@ -207,6 +208,11 @@ export const zhHant: Messages = {
 		saveSearch: '儲存搜尋',
 		searchNamePlaceholder: '搜尋名稱…',
 		savedSearchSaved: '已儲存',
+	},
+	history: {
+		subtitle: '資料庫中的全部收聽記錄',
+		empty: '還沒有收聽記錄',
+		loadMore: '載入更多'
 	},
 	stats: {
 		title: '收聽統計',

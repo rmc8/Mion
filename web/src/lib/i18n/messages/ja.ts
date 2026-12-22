@@ -10,7 +10,8 @@ export const ja: Messages = {
 		stats: '統計',
 		settings: '設定',
 		menu: 'メニュー',
-		search: '検索'
+		search: '検索',
+		history: '履歴'
 	},
 	common: {
 		loading: '読み込み中…',
@@ -207,6 +208,11 @@ export const ja: Messages = {
 		saveSearch: '検索を保存',
 		searchNamePlaceholder: '検索の名前…',
 		savedSearchSaved: '保存しました',
+	},
+	history: {
+		subtitle: '視聴したエピソードのセッション履歴',
+		empty: '視聴履歴はまだありません',
+		loadMore: 'さらに読み込む'
 	},
 	stats: {
 		title: '聴取統計',

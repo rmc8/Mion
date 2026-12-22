@@ -10,7 +10,8 @@ export const pl: Messages = {
 		stats: 'Statystyki',
 		settings: 'Ustawienia',
 		menu: 'Menu',
-		search: 'Szukaj'
+		search: 'Szukaj',
+		history: 'Historia'
 	},
 	common: {
 		loading: 'Ładowanie…',
@@ -207,6 +208,11 @@ export const pl: Messages = {
 		saveSearch: 'Zapisz wyszukiwanie',
 		searchNamePlaceholder: 'Nazwij to wyszukiwanie…',
 		savedSearchSaved: 'Zapisano',
+	},
+	history: {
+		subtitle: 'Wszystkie sesje słuchania w twojej bibliotece',
+		empty: 'Brak historii słuchania',
+		loadMore: 'Załaduj więcej'
 	},
 	stats: {
 		title: 'Statystyki',

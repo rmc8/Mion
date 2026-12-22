@@ -10,7 +10,8 @@ export const tr: Messages = {
 		stats: 'İstatistikler',
 		settings: 'Ayarlar',
 		menu: 'Menü',
-		search: 'Ara'
+		search: 'Ara',
+		history: 'Geçmiş'
 	},
 	common: {
 		loading: 'Yükleniyor…',
@@ -196,6 +197,11 @@ export const tr: Messages = {
 		saveSearch: 'Aramayı kaydet',
 		searchNamePlaceholder: 'Bu aramaya bir ad verin…',
 		savedSearchSaved: 'Kaydedildi',
+	},
+	history: {
+		subtitle: 'Kitaplığındaki tüm dinleme oturumları',
+		empty: 'Henüz dinleme geçmişi yok',
+		loadMore: 'Daha fazla yükle'
 	},
 	stats: {
 		title: 'İstatistikler',

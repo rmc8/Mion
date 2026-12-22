@@ -4,9 +4,9 @@ use serde_json::json;
 
 use crate::http::guards::ApiKeyGuard;
 use crate::http::handlers::{
-    api_keys, auth, cast, ecosystem, episodes, favorites, feeds, inbox, invites, jobs, library, mcp, media, nfo, oidc,
-    opml, playlists, podcast_covers, podcasts, progress, queue, saved_searches, search, semantic, server_settings,
-    setup, stats, sync, tags, transcripts, users,
+    api_keys, auth, cast, ecosystem, episodes, favorites, feeds, history, inbox, invites, jobs, library, mcp, media,
+    nfo, oidc, opml, playlists, podcast_covers, podcasts, progress, queue, saved_searches, search, semantic,
+    server_settings, setup, stats, sync, tags, transcripts, users,
 };
 use crate::services::scheduler;
 use crate::support::api_error::ApiError;
@@ -41,6 +41,7 @@ pub fn routes(route: &mut Router) {
         route.get("/users/{id}/avatar", auth::user_avatar);
         route.get("/jobs", jobs::index);
         route.get("/sync/events", sync::events);
+        route.get("/history", history::index);
         route.get("/inbox", inbox::index);
         route.post("/inbox/archive", inbox::archive);
         route.post("/inbox/unarchive", inbox::unarchive);

@@ -10,7 +10,8 @@ export const zhHans: Messages = {
 		stats: '统计',
 		settings: '设置',
 		menu: '菜单',
-		search: '搜索'
+		search: '搜索',
+		history: '历史'
 	},
 	common: {
 		loading: '加载中…',
@@ -207,6 +208,11 @@ export const zhHans: Messages = {
 		saveSearch: '保存搜索',
 		searchNamePlaceholder: '搜索名称…',
 		savedSearchSaved: '已保存',
+	},
+	history: {
+		subtitle: '资料库中的全部收听记录',
+		empty: '还没有收听记录',
+		loadMore: '加载更多'
 	},
 	stats: {
 		title: '收听统计',

@@ -10,7 +10,8 @@ export const nl: Messages = {
 		stats: 'Statistieken',
 		settings: 'Instellingen',
 		menu: 'Menu',
-		search: 'Zoeken'
+		search: 'Zoeken',
+		history: 'Geschiedenis'
 	},
 	common: {
 		loading: 'Laden…',
@@ -207,6 +208,11 @@ export const nl: Messages = {
 		saveSearch: 'Zoekopdracht opslaan',
 		searchNamePlaceholder: 'Geef deze zoekopdracht een naam…',
 		savedSearchSaved: 'Opgeslagen'
+	},
+	history: {
+		subtitle: 'Alle luistersessies in je bibliotheek',
+		empty: 'Nog geen luistergeschiedenis',
+		loadMore: 'Meer laden'
 	},
 	stats: {
 		title: 'Statistieken',

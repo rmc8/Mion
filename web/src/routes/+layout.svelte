@@ -54,6 +54,7 @@
 		{ href: '/discover', label: t.nav.discover },
 		{ href: '/search', label: t.nav.search },
 		{ href: '/inbox', label: t.inbox.title },
+		{ href: '/history', label: t.nav.history },
 		{ href: '/queue', label: t.nav.queue },
 		{ href: '/playlists', label: t.nav.playlists },
 		{ href: '/stats', label: t.nav.stats }

@@ -10,7 +10,8 @@ export const th: Messages = {
 		stats: 'สถิติ',
 		settings: 'การตั้งค่า',
 		menu: 'เมนู',
-		search: 'ค้นหา'
+		search: 'ค้นหา',
+		history: 'ประวัติ'
 	},
 	common: {
 		loading: 'กำลังโหลด…',
@@ -207,6 +208,11 @@ export const th: Messages = {
 		saveSearch: 'บันทึกการค้นหา',
 		searchNamePlaceholder: 'ตั้งชื่อการค้นหานี้…',
 		savedSearchSaved: 'บันทึกแล้ว',
+	},
+	history: {
+		subtitle: 'ทุกเซสชันการฟังในคลังของคุณ',
+		empty: 'ยังไม่มีประวัติการฟัง',
+		loadMore: 'โหลดเพิ่มเติม'
 	},
 	stats: {
 		title: 'สถิติ',

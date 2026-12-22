@@ -10,7 +10,8 @@ export const ko: Messages = {
 		stats: '통계',
 		settings: '설정',
 		menu: '메뉴',
-		search: '검색'
+		search: '검색',
+		history: '기록'
 	},
 	common: {
 		loading: '불러오는 중…',
@@ -207,6 +208,11 @@ export const ko: Messages = {
 		saveSearch: '검색 저장',
 		searchNamePlaceholder: '검색 이름…',
 		savedSearchSaved: '저장됨',
+	},
+	history: {
+		subtitle: '라이브러리의 모든 청취 세션',
+		empty: '아직 청취 기록이 없습니다',
+		loadMore: '더 불러오기'
 	},
 	stats: {
 		title: '청취 통계',

@@ -10,7 +10,8 @@ export const id: Messages = {
 		stats: 'Statistik',
 		settings: 'Pengaturan',
 		menu: 'Menu',
-		search: 'Cari'
+		search: 'Cari',
+		history: 'Riwayat'
 	},
 	common: {
 		loading: 'Memuat…',
@@ -207,6 +208,11 @@ export const id: Messages = {
 		saveSearch: 'Simpan pencarian',
 		searchNamePlaceholder: 'Beri nama pencarian ini…',
 		savedSearchSaved: 'Tersimpan',
+	},
+	history: {
+		subtitle: 'Semua sesi mendengarkan di pustaka Anda',
+		empty: 'Belum ada riwayat mendengarkan',
+		loadMore: 'Muat lebih banyak'
 	},
 	stats: {
 		title: 'Statistik',

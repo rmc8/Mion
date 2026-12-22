@@ -10,7 +10,8 @@ export const vi: Messages = {
 		stats: 'Thống kê',
 		settings: 'Cài đặt',
 		menu: 'Menu',
-		search: 'Tìm kiếm'
+		search: 'Tìm kiếm',
+		history: 'Lịch sử'
 	},
 	common: {
 		loading: 'Đang tải…',
@@ -207,6 +208,11 @@ export const vi: Messages = {
 		saveSearch: 'Lưu tìm kiếm',
 		searchNamePlaceholder: 'Đặt tên cho tìm kiếm này…',
 		savedSearchSaved: 'Đã lưu',
+	},
+	history: {
+		subtitle: 'Tất cả phiên nghe trong thư viện của bạn',
+		empty: 'Chưa có lịch sử nghe',
+		loadMore: 'Tải thêm'
 	},
 	stats: {
 		title: 'Thống kê',

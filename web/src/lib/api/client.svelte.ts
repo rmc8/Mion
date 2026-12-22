@@ -335,6 +335,25 @@ export interface InboxResponse {
 	total: number;
 }
 
+export interface HistoryItem {
+	id: number;
+	episode_id: number;
+	episode_title: string | null;
+	podcast_id: number;
+	podcast_title: string | null;
+	image_url: string | null;
+	media_kind: string;
+	client: string;
+	delta_seconds: number;
+	duration_seconds: number | null;
+	listened_at: number;
+}
+
+export interface HistoryResponse {
+	items: HistoryItem[];
+	total: number;
+}
+
 export interface StatsOverview {
 	scope?: 'all' | 'year';
 	total_seconds: number;

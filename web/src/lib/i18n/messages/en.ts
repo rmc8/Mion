@@ -8,7 +8,8 @@ export const en = {
 		stats: 'Stats',
 		settings: 'Settings',
 		menu: 'Menu',
-		search: 'Search'
+		search: 'Search',
+		history: 'History'
 	},
 	common: {
 		loading: 'Loading…',
@@ -205,6 +206,11 @@ export const en = {
 		saveSearch: 'Save search',
 		searchNamePlaceholder: 'Name this search…',
 		savedSearchSaved: 'Saved',
+	},
+	history: {
+		subtitle: 'Every listening session across your library',
+		empty: 'No listening history yet',
+		loadMore: 'Load more'
 	},
 	stats: {
 		title: 'Stats',

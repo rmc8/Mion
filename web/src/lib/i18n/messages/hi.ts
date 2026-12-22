@@ -10,7 +10,8 @@ export const hi: Messages = {
 		stats: 'आँकड़े',
 		settings: 'सेटिंग्स',
 		menu: 'मेनू',
-		search: 'खोजें'
+		search: 'खोजें',
+		history: 'इतिहास'
 	},
 	common: {
 		loading: 'लोड हो रहा है…',
@@ -207,6 +208,11 @@ export const hi: Messages = {
 		saveSearch: 'खोज सहेजें',
 		searchNamePlaceholder: 'इस खोज को नाम दें…',
 		savedSearchSaved: 'सहेजा गया',
+	},
+	history: {
+		subtitle: 'आपकी लाइब्रेरी के सभी सुनने के सत्र',
+		empty: 'अभी तक कोई सुनने का इतिहास नहीं',
+		loadMore: 'और लोड करें'
 	},
 	stats: {
 		title: 'आँकड़े',

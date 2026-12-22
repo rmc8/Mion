@@ -36,7 +36,7 @@ Mion brings subscriptions, playback, downloads, and sync together in a self-host
 - Chromecast casting from Chromium browsers with a short-lived signed media URL
 - Per-show auto-download and auto-cleanup settings, plus a configurable download filename template (`{podcast}`, `{episode}`, `{episode_id}`, `{date}`, `{year}`)
 - Automatic daily SQLite backups (consistent `VACUUM INTO` snapshots, 7-day retention)
-- Listening stats dashboard (period totals, heatmap, show rankings)
+- Listening stats dashboard (period totals, heatmap, show rankings) and a paged listening history page
 - Podcasting 2.0 `podcast:transcript` import and full-text transcript search
 - Library-wide search across subscribed shows and episodes, plus Kodi-compatible `.nfo` export
 - Transcript search with optional semantic (embedding) search and hybrid keyword + vector ranking, plus RAG-style library Q&A with timestamped citations

@@ -10,7 +10,8 @@ export const uk: Messages = {
 		stats: 'Статистика',
 		settings: 'Налаштування',
 		menu: 'Меню',
-		search: 'Пошук'
+		search: 'Пошук',
+		history: 'Історія'
 	},
 	common: {
 		loading: 'Завантаження…',
@@ -207,6 +208,11 @@ export const uk: Messages = {
 		saveSearch: 'Зберегти пошук',
 		searchNamePlaceholder: 'Назвіть цей пошук…',
 		savedSearchSaved: 'Збережено'
+	},
+	history: {
+		subtitle: 'Усі сеанси прослуховування у вашій бібліотеці',
+		empty: 'Історії прослуховування ще немає',
+		loadMore: 'Завантажити ще'
 	},
 	stats: {
 		title: 'Статистика',

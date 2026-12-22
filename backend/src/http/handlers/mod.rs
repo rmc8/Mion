@@ -8,6 +8,7 @@ pub mod favorites;
 pub mod feeds;
 pub mod gpodder;
 pub mod health;
+pub mod history;
 pub mod inbox;
 pub mod invites;
 pub mod jobs;

@@ -10,7 +10,8 @@ export const ptBR: Messages = {
 		stats: 'Estatísticas',
 		settings: 'Configurações',
 		menu: 'Menu',
-		search: 'Buscar'
+		search: 'Buscar',
+		history: 'Histórico'
 	},
 	common: {
 		loading: 'Carregando…',
@@ -207,6 +208,11 @@ export const ptBR: Messages = {
 		saveSearch: 'Salvar busca',
 		searchNamePlaceholder: 'Nome da busca…',
 		savedSearchSaved: 'Salvo',
+	},
+	history: {
+		subtitle: 'Todas as sessões de escuta da sua biblioteca',
+		empty: 'Ainda não há histórico de escuta',
+		loadMore: 'Carregar mais'
 	},
 	stats: {
 		title: 'Estatísticas',
