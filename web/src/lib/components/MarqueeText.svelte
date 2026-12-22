@@ -50,12 +50,12 @@
 
 <style>
 	.marquee-fade {
-		mask-image: linear-gradient(to right, transparent, black 12px, black calc(100% - 12px), transparent);
+		mask-image: linear-gradient(to right, transparent, black 24px, black calc(100% - 24px), transparent);
 		-webkit-mask-image: linear-gradient(
 			to right,
 			transparent,
-			black 12px,
-			black calc(100% - 12px),
+			black 24px,
+			black calc(100% - 24px),
 			transparent
 		);
 	}

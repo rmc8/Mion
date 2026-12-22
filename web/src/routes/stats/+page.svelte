@@ -306,13 +306,13 @@
 			<div class="flex flex-col gap-1">
 				<span class="text-xs text-muted-foreground">{t.stats.sessions}</span>
 				<span class="font-mono text-3xl font-medium tracking-tight tabular-nums">
-					{stats.session_count}
+					{stats.session_count.toLocaleString()}
 				</span>
 			</div>
 			<div class="flex flex-col gap-1">
 				<span class="text-xs text-muted-foreground">{t.stats.completedEpisodes}</span>
 				<span class="font-mono text-3xl font-medium tracking-tight tabular-nums">
-					{stats.year_review.completed_episodes}
+					{stats.year_review.completed_episodes.toLocaleString()}
 				</span>
 			</div>
 			<div class="flex flex-col gap-1">
