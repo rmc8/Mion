@@ -52,7 +52,6 @@
 		{ href: '/', label: t.nav.home },
 		{ href: '/podcasts', label: t.nav.podcasts },
 		{ href: '/discover', label: t.nav.discover },
-		{ href: '/search', label: t.nav.search },
 		{ href: '/inbox', label: t.inbox.title },
 		{ href: '/history', label: t.nav.history },
 		{ href: '/favorites', label: t.podcasts.favorites },

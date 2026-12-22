@@ -316,10 +316,17 @@
 				</span>
 			</div>
 			<div class="flex flex-col gap-1">
-				<span class="text-xs text-muted-foreground">{t.stats.timeSaved}</span>
-				<span class="font-mono text-3xl font-medium tracking-tight tabular-nums">
-					{formatHumanDuration(stats.speed_saved_seconds + stats.skip_saved_seconds)}
-				</span>
+				{#if stats.speed_saved_seconds + stats.skip_saved_seconds > 0}
+					<span class="text-xs text-muted-foreground">{t.stats.timeSaved}</span>
+					<span class="font-mono text-3xl font-medium tracking-tight tabular-nums">
+						{formatHumanDuration(stats.speed_saved_seconds + stats.skip_saved_seconds)}
+					</span>
+				{:else}
+					<span class="text-xs text-muted-foreground">{t.stats.last7Days}</span>
+					<span class="font-mono text-3xl font-medium tracking-tight tabular-nums">
+						{formatHumanDuration(stats.current_week_seconds)}
+					</span>
+				{/if}
 			</div>
 		</div>
 

@@ -401,7 +401,7 @@
 	</Popover.Root>
 {/snippet}
 
-<div class="flex flex-col gap-8">
+<div class="flex flex-col gap-8 pb-24">
 	<div class="flex flex-col gap-1 border-b border-border pb-4">
 		<h1 class="text-2xl font-semibold tracking-tight">{t.podcasts.discoverTitle}</h1>
 		<p class="text-sm text-muted-foreground">{t.podcasts.discoverSubtitle}</p>
