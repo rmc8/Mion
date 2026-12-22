@@ -123,6 +123,9 @@
 	}
 
 	async function signOut() {
+		if (typeof window !== 'undefined' && !window.confirm(`${t.auth.signOut}?`)) {
+			return;
+		}
 		await apiRequest('/api/v1/auth/logout', { method: 'POST' }).catch(() => {});
 		setAuthToken(null, null);
 		await goto(withBase('/'));
