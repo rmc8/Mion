@@ -66,6 +66,8 @@
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
+	import SettingsAboutSection from './components/SettingsAboutSection.svelte';
+	import SettingsJobsCard from './components/SettingsJobsCard.svelte';
 
 	type SectionId = 'general' | 'playback' | 'account' | 'automation' | 'data' | 'about';
 
@@ -2024,58 +2026,17 @@
 						</section>
 					{/if}
 
-					<section class="rounded-xl border border-border bg-card">
-						<div class="border-b border-border px-4 py-3">
-							<h3 class="text-sm font-medium">{t.jobs.title}</h3>
-						</div>
-						{#if downloadJobs.length === 0}
-						<p class="px-4 py-3 text-sm text-muted-foreground">{t.jobs.empty}</p>
-						{:else}
-						<ul class="divide-y divide-border">
-						{#each downloadJobs.slice(0, 8) as job (job.id)}
-						<li class="flex flex-col gap-1.5 px-4 py-2.5 text-sm">
-						<div class="flex items-center justify-between gap-3">
-						<span class="truncate font-medium">{job.title}</span>
-						<Badge variant={job.status === 'failed' ? 'destructive' : 'secondary'}>
-						{job.status === 'running' ? t.jobs.running : job.status === 'completed' ? t.jobs.completed : t.jobs.failed}
-						</Badge>
-						</div>
-						{#if job.status === 'running' && job.total_bytes > 0}
-						<div class="h-1.5 overflow-hidden rounded-full bg-secondary">
-						<div class="h-full rounded-full bg-primary" style={`width: ${Math.min(100, Math.round((job.received_bytes / job.total_bytes) * 100))}%`}></div>
-						</div>
-						<span class="font-mono text-xs text-muted-foreground tabular-nums">
-						{formatBytes(job.received_bytes)} / {formatBytes(job.total_bytes)}
-						</span>
-						{:else if job.error}
-						<span class="text-xs text-destructive">{job.error}</span>
-						{/if}
-						</li>
-						{/each}
-						</ul>
-						{/if}
-					</section>
+					<SettingsJobsCard
+						jobs={downloadJobs}
+						title={t.jobs.title}
+						emptyLabel={t.jobs.empty}
+						runningLabel={t.jobs.running}
+						completedLabel={t.jobs.completed}
+						failedLabel={t.jobs.failed}
+					/>
 				</div>
 			{:else}
-				<section class="flex flex-col gap-4">
-					<h2 class="text-base font-medium">{t.settings.sectionAbout}</h2>
-					<div class="divide-y divide-border rounded-xl border border-border bg-card">
-						{#each projectLinks as link (link.href)}
-							<a
-								href={link.href}
-								target="_blank"
-								rel="noopener noreferrer"
-								class="flex items-center justify-between gap-4 px-4 py-3 text-sm transition-colors hover:bg-muted/40"
-							>
-								<span class="font-medium">{link.label}</span>
-								<span class="flex min-w-0 items-center gap-1.5 font-mono text-xs text-muted-foreground">
-									<span class="truncate">{link.href}</span>
-									<ExternalLinkIcon class="size-3.5 shrink-0" />
-								</span>
-							</a>
-						{/each}
-					</div>
-				</section>
+				<SettingsAboutSection title={t.settings.sectionAbout} links={projectLinks} />
 			{/if}
 		</div>
 	</div>
