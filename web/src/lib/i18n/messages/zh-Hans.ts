@@ -10,7 +10,9 @@ export const zhHans: Messages = {
 		stats: '统计',
 		settings: '设置',
 		menu: '菜单',
-		search: '搜索'
+		search: '搜索',
+		history: '历史',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: '加载中…',
@@ -191,7 +193,33 @@ export const zhHans: Messages = {
 		empty: '队列为空，添加单集即可连续播放',
 		moveUp: '上移',
 		moveDown: '下移',
+		dragToReorder: '拖动以重新排序',
 		remove: '移除'
+	},
+	share: {
+		button: '分享',
+		title: '分享单集',
+		description: '创建此单集的限时公开链接。',
+		create: '创建链接',
+		copy: '复制链接',
+		copied: '已复制链接',
+		revoke: '撤销',
+		empty: '没有有效链接',
+		expires: '过期时间',
+		notFound: '此分享链接无效或已过期',
+		openInMion: '在Mion中打开'
+	},
+	smart: {
+		title: '智能播放列表',
+		empty: '还没有智能播放列表',
+		create: '新建智能播放列表',
+		edit: '编辑智能播放列表',
+		namePlaceholder: '智能播放列表名称',
+		queryPlaceholder: '标题或描述包含…',
+		status: '播放状态',
+		publishedAfter: '发布于之后',
+		publishedBefore: '发布于之前',
+		sort: '排序'
 	},
 	playlists: {
 		title: '播放列表',
@@ -206,6 +234,11 @@ export const zhHans: Messages = {
 		saveSearch: '保存搜索',
 		searchNamePlaceholder: '搜索名称…',
 		savedSearchSaved: '已保存',
+	},
+	history: {
+		subtitle: '资料库中的全部收听记录',
+		empty: '还没有收听记录',
+		loadMore: '加载更多'
 	},
 	stats: {
 		title: '收听统计',
@@ -356,6 +389,7 @@ export const zhHans: Messages = {
 		keepLatest: '每节目最大保留数（0 = 无限制）',
 		deleteAfterPlayed: '自动删除已播放文件',
 		excludeKeywords: '排除关键词（逗号分隔）',
+		downloadFilenameTemplate: '下载文件名模板',
 		webhookEnabled: '启用 Webhook 通知',
 		webhookUrl: 'Webhook URL（Discord / Slack / ntfy / Gotify）',
 		testWebhook: '发送测试',
@@ -490,6 +524,64 @@ export const zhHans: Messages = {
 		libraryEmpty: '没有匹配的播客或单集',
 		podcasts: '播客',
 		episodes: '单集',
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
+	},
+	local: {
+		tab: 'Local audio',
+		hint: 'Upload audio files or a whole folder. Titles come from file names (Artist - Title) when left empty.',
+		addTo: 'Add to',
+		newPodcast: 'New local podcast',
+		title: 'Podcast title',
+		author: 'Author',
+		description: 'Description',
+		chooseFiles: 'Choose audio files',
+		chooseFolder: 'Choose folder',
+		upload: 'Upload',
+		uploading: 'Uploading…',
+		uploaded: 'Audio uploaded',
+		empty: 'Select audio files to upload',
+		rescan: 'Rescan files',
+		rescanDone: 'Rescan complete',
+		localBadge: 'Local',
+		hosts: 'Hosts',
+		funding: 'Support this podcast',
+		live: 'Live',
+		soundbites: 'Soundbites'
+	},
+	metadata: {
+		editPodcast: '编辑播客元数据',
+		editEpisode: '编辑单集元数据',
+		editChapters: '编辑章节',
+		title: '标题',
+		author: '作者',
+		description: '描述',
+		imageUrl: '封面图片 URL',
+		saved: '元数据已保存',
+		resetToFeed: '重置为订阅源内容',
+		resetDone: '已重置为订阅源内容',
+		startSeconds: '开始（秒）',
+		chapterTitle: '章节标题',
+		chaptersSaved: '章节已保存'
+	},
+	favorites: {
+		subtitle: '按类别整理喜爱的节目和单集',
+		newCategoryPlaceholder: '新类别名称',
+		empty: '还没有收藏',
+		emptyCategory: '此类别中没有收藏',
+		categories: '类别'
 	},
 	inbox: {
 		title: '收件箱',

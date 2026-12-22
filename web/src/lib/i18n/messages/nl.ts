@@ -10,7 +10,9 @@ export const nl: Messages = {
 		stats: 'Statistieken',
 		settings: 'Instellingen',
 		menu: 'Menu',
-		search: 'Zoeken'
+		search: 'Zoeken',
+		history: 'Geschiedenis',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: 'Laden…',
@@ -191,7 +193,33 @@ export const nl: Messages = {
 		empty: 'Wachtrij is leeg. Voeg afleveringen toe om continu af te spelen',
 		moveUp: 'Omhoog verplaatsen',
 		moveDown: 'Omlaag verplaatsen',
+		dragToReorder: 'Sleep om opnieuw te rangschikken',
 		remove: 'Verwijderen'
+	},
+	share: {
+		button: 'Delen',
+		title: 'Aflevering delen',
+		description: 'Maak een tijdelijke openbare link naar deze aflevering.',
+		create: 'Link maken',
+		copy: 'Link kopiëren',
+		copied: 'Link gekopieerd',
+		revoke: 'Intrekken',
+		empty: 'Geen actieve links',
+		expires: 'Verloopt',
+		notFound: 'Deze deellink is ongeldig of verlopen',
+		openInMion: 'Openen in Mion'
+	},
+	smart: {
+		title: 'Slimme afspeellijsten',
+		empty: 'Nog geen slimme afspeellijsten',
+		create: 'Nieuwe slimme afspeellijst',
+		edit: 'Slimme afspeellijst bewerken',
+		namePlaceholder: 'Naam van slimme afspeellijst',
+		queryPlaceholder: 'Titel of beschrijving bevat…',
+		status: 'Afspeelstatus',
+		publishedAfter: 'Gepubliceerd na',
+		publishedBefore: 'Gepubliceerd voor',
+		sort: 'Sorteren'
 	},
 	playlists: {
 		title: 'Afspeellijsten',
@@ -206,6 +234,11 @@ export const nl: Messages = {
 		saveSearch: 'Zoekopdracht opslaan',
 		searchNamePlaceholder: 'Geef deze zoekopdracht een naam…',
 		savedSearchSaved: 'Opgeslagen'
+	},
+	history: {
+		subtitle: 'Alle luistersessies in je bibliotheek',
+		empty: 'Nog geen luistergeschiedenis',
+		loadMore: 'Meer laden'
 	},
 	stats: {
 		title: 'Statistieken',
@@ -356,6 +389,7 @@ export const nl: Messages = {
 		keepLatest: 'Max bestanden bewaard per show (0 = onbeperkt)',
 		deleteAfterPlayed: 'Afgespeelde bestanden automatisch verwijderen',
 		excludeKeywords: 'Trefwoorden uitsluiten (komma-gescheiden)',
+		downloadFilenameTemplate: 'Sjabloon voor downloadbestandsnaam',
 		webhookEnabled: 'Webhookmeldingen inschakelen',
 		webhookUrl: 'Webhook-URL (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'Test verzenden',
@@ -490,6 +524,64 @@ export const nl: Messages = {
 		libraryEmpty: 'Geen overeenkomende podcasts of afleveringen',
 		podcasts: 'Podcasts',
 		episodes: 'Afleveringen'
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
+	},
+	local: {
+		tab: 'Local audio',
+		hint: 'Upload audio files or a whole folder. Titles come from file names (Artist - Title) when left empty.',
+		addTo: 'Add to',
+		newPodcast: 'New local podcast',
+		title: 'Podcast title',
+		author: 'Author',
+		description: 'Description',
+		chooseFiles: 'Choose audio files',
+		chooseFolder: 'Choose folder',
+		upload: 'Upload',
+		uploading: 'Uploading…',
+		uploaded: 'Audio uploaded',
+		empty: 'Select audio files to upload',
+		rescan: 'Rescan files',
+		rescanDone: 'Rescan complete',
+		localBadge: 'Local',
+		hosts: 'Hosts',
+		funding: 'Support this podcast',
+		live: 'Live',
+		soundbites: 'Soundbites'
+	},
+	metadata: {
+		editPodcast: 'Podcastmetagegevens bewerken',
+		editEpisode: 'Afleveringsmetagegevens bewerken',
+		editChapters: 'Hoofdstukken bewerken',
+		title: 'Titel',
+		author: 'Auteur',
+		description: 'Beschrijving',
+		imageUrl: 'URL van omslagafbeelding',
+		saved: 'Metagegevens opgeslagen',
+		resetToFeed: 'Terugzetten naar feed',
+		resetDone: 'Teruggezet naar feedgegevens',
+		startSeconds: 'Start (sec)',
+		chapterTitle: 'Hoofdstukttitel',
+		chaptersSaved: 'Hoofdstukken opgeslagen'
+	},
+	favorites: {
+		subtitle: 'Favoriete shows en afleveringen gegroepeerd per categorie',
+		newCategoryPlaceholder: 'Naam van nieuwe categorie',
+		empty: 'Nog geen favorieten',
+		emptyCategory: 'Geen favorieten in deze categorie',
+		categories: 'Categorieën'
 	},
 	inbox: {
 		title: 'Postvak in',

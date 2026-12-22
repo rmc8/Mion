@@ -1,0 +1,131 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { Button } from '$lib/components/ui/button';
+	import { Badge } from '$lib/components/ui/badge';
+	import { apiRequest, authStore, type HistoryItem, type HistoryResponse } from '$lib/api/client.svelte';
+	import { i18n, messages } from '$lib/i18n/index.svelte';
+	import { formatHumanDuration } from '$lib/utils/format';
+	import { withBase } from '$lib/api/base';
+
+	const PAGE_SIZE = 50;
+
+	const t = $derived(messages());
+	const intlLocale = $derived(
+		i18n.locale === 'ja'
+			? 'ja-JP'
+			: i18n.locale === 'zh-Hans'
+				? 'zh-CN'
+				: i18n.locale === 'zh-Hant'
+					? 'zh-TW'
+					: i18n.locale
+	);
+
+	let items = $state<HistoryItem[]>([]);
+	let total = $state(0);
+	let loading = $state(true);
+	let loadingMore = $state(false);
+
+	async function load(reset = true) {
+		if (!authStore.token) {
+			loading = false;
+			return;
+		}
+		if (reset) loading = true;
+		else loadingMore = true;
+		try {
+			const offset = reset ? 0 : items.length;
+			const res = await apiRequest<HistoryResponse>(
+				`/api/v1/history?limit=${PAGE_SIZE}&offset=${offset}`
+			);
+			items = reset ? res.items : [...items, ...res.items];
+			total = res.total;
+		} catch {
+			if (reset) {
+				items = [];
+				total = 0;
+			}
+		} finally {
+			loading = false;
+			loadingMore = false;
+		}
+	}
+
+	function formatListened(seconds: number): string {
+		return new Intl.DateTimeFormat(intlLocale, {
+			dateStyle: 'medium',
+			timeStyle: 'short'
+		}).format(new Date(seconds * 1000));
+	}
+
+	onMount(() => {
+		void load();
+	});
+</script>
+
+<div class="flex flex-col gap-6">
+	<header class="flex flex-col gap-1">
+		<h1 class="text-2xl font-semibold tracking-tight">{t.nav.history}</h1>
+		<p class="text-sm text-muted-foreground">{t.history.subtitle}</p>
+	</header>
+
+	{#if loading}
+		<p class="text-sm text-muted-foreground">{t.common.loading}</p>
+	{:else if items.length === 0}
+		<p class="text-sm text-muted-foreground">{t.history.empty}</p>
+	{:else}
+		<p class="text-sm text-muted-foreground">{total} {t.common.episodes}</p>
+		<div class="flex flex-col divide-y divide-border border-y border-border">
+			{#each items as item (item.id)}
+				<div class="flex items-center justify-between gap-4 py-3">
+					<div class="flex min-w-0 items-center gap-3">
+						<a href={withBase(`/episodes/${item.episode_id}`)} class="shrink-0 hover:opacity-85">
+							{#if item.image_url}
+								<img
+									src={item.image_url}
+									alt=""
+									loading="lazy"
+									decoding="async"
+									class="size-12 rounded-md object-cover"
+								/>
+							{:else}
+								<div class="size-12 rounded-md bg-secondary"></div>
+							{/if}
+						</a>
+						<div class="flex min-w-0 flex-col gap-0.5">
+							<a
+								href={withBase(`/episodes/${item.episode_id}`)}
+								class="truncate text-sm font-medium hover:underline"
+							>
+								{item.episode_title ?? `#${item.episode_id}`}
+							</a>
+							<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+								{#if item.podcast_title}
+									<span class="truncate">{item.podcast_title}</span>
+								{/if}
+								<span class="tabular-nums">{formatListened(item.listened_at)}</span>
+								<Badge variant="secondary" class="font-mono tabular-nums">
+									{formatHumanDuration(item.delta_seconds)}
+								</Badge>
+								{#if item.client}
+									<span class="truncate">{item.client}</span>
+								{/if}
+							</div>
+						</div>
+					</div>
+				</div>
+			{/each}
+		</div>
+
+		{#if items.length < total}
+			<Button
+				size="sm"
+				variant="outline"
+				class="w-fit"
+				disabled={loadingMore}
+				onclick={() => void load(false)}
+			>
+				{loadingMore ? t.common.loading : t.history.loadMore}
+			</Button>
+		{/if}
+	{/if}
+</div>

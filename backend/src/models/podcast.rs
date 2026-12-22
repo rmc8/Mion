@@ -6,13 +6,27 @@ pub struct Podcast {
     pub id: u64,
     pub rss_url: String,
     pub title: String,
+    #[default]
+    pub title_overridden: bool,
     pub author: Option<String>,
+    #[default]
+    pub author_overridden: bool,
     pub description: Option<String>,
     pub description_plain: Option<String>,
+    #[default]
+    pub description_overridden: bool,
     pub categories: Option<String>,
     pub website_url: Option<String>,
     pub image_url: Option<String>,
+    #[default]
+    pub image_url_overridden: bool,
     pub cached_image_path: Option<String>,
+    #[default]
+    pub is_local: bool,
+    pub persons: Option<String>,
+    pub funding: Option<String>,
+    pub value: Option<String>,
+    pub live_items: Option<String>,
     pub language: Option<String>,
     #[default]
     pub explicit: bool,

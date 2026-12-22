@@ -8,6 +8,7 @@
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
+	import { Textarea } from '$lib/components/ui/textarea';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { i18n, messages, translateError } from '$lib/i18n/index.svelte';
@@ -21,6 +22,7 @@
 		type Podcast,
 		type PodcastChartItem,
 		type PodcastChartsResponse,
+		type LocalUploadResponse,
 		type PodcastPreviewResponse,
 		type PodcastSearchResponse,
 		type PodcastSearchResult
@@ -76,6 +78,26 @@
 	);
 
 	let activeTab = $state('search');
+	const canManageLibrary = $derived(
+		authStore.user?.role === 'admin' || authStore.user?.role === 'manager'
+	);
+	let localPodcasts = $state<Podcast[]>([]);
+	let localTarget = $state('new');
+	const selectedLocalTargetLabel = $derived(
+		localTarget === 'new'
+			? t.local.newPodcast
+			: (localPodcasts.find((podcast) => String(podcast.id) === localTarget)?.title ??
+				t.local.newPodcast)
+	);
+	let localTitle = $state('');
+	let localAuthor = $state('');
+	let localDescription = $state('');
+	let localFiles = $state<File[]>([]);
+	let localUploading = $state(false);
+	let localError = $state<string | null>(null);
+	let localUploadedId = $state<number | null>(null);
+	let localFileInput = $state<HTMLInputElement | null>(null);
+	let localFolderInput = $state<HTMLInputElement | null>(null);
 	let charts = $state<PodcastChartItem[]>([]);
 	let chartsLoading = $state(false);
 	let chartsKey = $state<string | null>(null);
@@ -199,8 +221,51 @@
 		try {
 			const pods = await apiRequest<Podcast[]>('/api/v1/podcasts');
 			subscribedByUrl = new Map(pods.map((p) => [p.rss_url, p.id]));
+			localPodcasts = pods.filter((p) => p.is_local);
 		} catch {
 			// keep empty map on error
+		}
+	}
+
+	function addLocalFiles(files: FileList | null) {
+		if (!files || files.length === 0) return;
+		localFiles = [...localFiles, ...Array.from(files)];
+		localError = null;
+	}
+
+	async function uploadLocal() {
+		if (localFiles.length === 0 || localUploading) return;
+		localUploading = true;
+		localError = null;
+		try {
+			const form = new FormData();
+			if (localTarget === 'new') {
+				if (localTitle.trim()) form.append('title', localTitle.trim());
+				if (localAuthor.trim()) form.append('author', localAuthor.trim());
+				if (localDescription.trim()) form.append('description', localDescription.trim());
+			} else {
+				form.append('podcast_id', localTarget);
+			}
+			for (const file of localFiles) form.append('files[]', file, file.name);
+			const res = await apiRequest<LocalUploadResponse>('/api/v1/local/episodes', {
+				method: 'POST',
+				body: form
+			});
+			localUploadedId = res.podcast_id;
+			localTarget = String(res.podcast_id);
+			localTitle = '';
+			localAuthor = '';
+			localDescription = '';
+			localFiles = [];
+			if (localFileInput) localFileInput.value = '';
+			if (localFolderInput) localFolderInput.value = '';
+			toast(t.local.uploaded);
+			await loadSubscriptions();
+		} catch (err) {
+			localError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+			toast.error(localError);
+		} finally {
+			localUploading = false;
 		}
 	}
 
@@ -349,6 +414,9 @@
 			<Tabs.Trigger value="rss">{t.podcasts.tabRss}</Tabs.Trigger>
 			{#if piEnabled}
 				<Tabs.Trigger value="podcastindex">{t.podcasts.tabPodcastIndex}</Tabs.Trigger>
+			{/if}
+			{#if canManageLibrary}
+				<Tabs.Trigger value="local">{t.local.tab}</Tabs.Trigger>
 			{/if}
 		</Tabs.List>
 
@@ -733,6 +801,105 @@
 				<p class="text-sm text-destructive">{error}</p>
 			{/if}
 		</Tabs.Content>
+
+		{#if canManageLibrary}
+			<Tabs.Content value="local" class="flex flex-col gap-4">
+				<p class="max-w-xl text-xs text-muted-foreground">{t.local.hint}</p>
+				<form
+					class="flex max-w-xl flex-col gap-3"
+					onsubmit={(event) => {
+						event.preventDefault();
+						void uploadLocal();
+					}}
+				>
+					<div class="flex flex-col gap-1 text-xs text-muted-foreground">
+						<span>{t.local.addTo}</span>
+						<Select.Root type="single" bind:value={localTarget}>
+							<Select.Trigger class="w-full sm:w-64" aria-label={t.local.addTo}>
+								{selectedLocalTargetLabel}
+							</Select.Trigger>
+							<Select.Content>
+								<Select.Group>
+									<Select.Item value="new" label={t.local.newPodcast} />
+									{#each localPodcasts as podcast (podcast.id)}
+										<Select.Item value={String(podcast.id)} label={podcast.title} />
+									{/each}
+								</Select.Group>
+							</Select.Content>
+						</Select.Root>
+					</div>
+					{#if localTarget === 'new'}
+						<label class="flex flex-col gap-1 text-xs text-muted-foreground">
+							{t.local.title}
+							<Input bind:value={localTitle} />
+						</label>
+						<label class="flex flex-col gap-1 text-xs text-muted-foreground">
+							{t.local.author}
+							<Input bind:value={localAuthor} />
+						</label>
+						<label class="flex flex-col gap-1 text-xs text-muted-foreground">
+							{t.local.description}
+							<Textarea rows={3} bind:value={localDescription} />
+						</label>
+					{/if}
+					<div class="flex flex-wrap items-center gap-2">
+						<input
+							bind:this={localFileInput}
+							type="file"
+							multiple
+							accept="audio/*,video/mp4,video/webm,video/quicktime"
+							class="hidden"
+							onchange={(event) => addLocalFiles(event.currentTarget.files)}
+						/>
+						<Button type="button" size="sm" variant="outline" onclick={() => localFileInput?.click()}>
+							{t.local.chooseFiles}
+						</Button>
+						<input
+							bind:this={localFolderInput}
+							type="file"
+							multiple
+							webkitdirectory={true}
+							class="hidden"
+							onchange={(event) => addLocalFiles(event.currentTarget.files)}
+						/>
+						<Button type="button" size="sm" variant="outline" onclick={() => localFolderInput?.click()}>
+							{t.local.chooseFolder}
+						</Button>
+						{#if localFiles.length > 0}
+							<span class="font-mono text-xs text-muted-foreground tabular-nums">
+								{localFiles.length}
+							</span>
+						{/if}
+					</div>
+					{#if localFiles.length > 0}
+						<ul class="max-h-40 overflow-y-auto rounded-md border border-border text-xs text-muted-foreground">
+							{#each localFiles as file (file.name + file.size + file.lastModified)}
+								<li class="truncate border-b border-border px-2 py-1 last:border-b-0">{file.name}</li>
+							{/each}
+						</ul>
+					{:else}
+						<p class="text-xs text-muted-foreground">{t.local.empty}</p>
+					{/if}
+					<div class="flex flex-wrap items-center gap-2">
+						<Button type="submit" disabled={localFiles.length === 0 || localUploading}>
+							{localUploading ? t.local.uploading : t.local.upload}
+						</Button>
+						{#if localUploadedId !== null}
+							<Button
+								size="sm"
+								variant="secondary"
+								href={withBase(`/podcasts/${localUploadedId}`)}
+							>
+								{t.podcasts.openShowPage}
+							</Button>
+						{/if}
+					</div>
+					{#if localError}
+						<p class="text-sm text-destructive">{localError}</p>
+					{/if}
+				</form>
+			</Tabs.Content>
+		{/if}
 	</Tabs.Root>
 
 	<Dialog.Root bind:open={previewOpen}>

@@ -75,6 +75,7 @@
 		keep_latest_per_podcast: number;
 		delete_after_played: boolean;
 		exclude_keywords: string;
+		download_filename_template: string;
 		webhook_enabled: boolean;
 		webhook_url: string;
 		webhook_events: string[];
@@ -246,6 +247,7 @@
 		keep_latest_per_podcast: 0,
 		delete_after_played: false,
 		exclude_keywords: '',
+		download_filename_template: 'ep-{episode_id}',
 		webhook_enabled: false,
 		webhook_url: '',
 		webhook_events: ['new_episode', 'feed_error'],
@@ -1568,12 +1570,23 @@
 									<Switch bind:checked={serverSettings.delete_after_played} />
 								</div>
 								<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-									<span class="text-sm font-medium">{t.settings.excludeKeywords}</span>
-									<Input
-										class="w-full sm:w-80"
-										bind:value={serverSettings.exclude_keywords}
-										placeholder="trailer, 予告, 広告"
-									/>
+								<span class="text-sm font-medium">{t.settings.excludeKeywords}</span>
+								<Input
+								class="w-full sm:w-80"
+								bind:value={serverSettings.exclude_keywords}
+								placeholder="trailer, 予告, 広告"
+								/>
+								</div>
+								<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+								<div class="flex flex-col gap-0.5">
+									<span class="text-sm font-medium">{t.settings.downloadFilenameTemplate}</span>
+									<span class="font-mono text-xs text-muted-foreground">{'{podcast} {episode} {episode_id} {date} {year}'}</span>
+								</div>
+								<Input
+								class="w-full font-mono sm:w-80"
+								bind:value={serverSettings.download_filename_template}
+								placeholder={'ep-{episode_id}'}
+								/>
 								</div>
 							</div>
 						</div>

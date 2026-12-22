@@ -20,7 +20,7 @@
 
 Website: <https://mion.rmc-8.com/>
 
-Mion brings subscriptions, playback, downloads, and sync together in a self-hosted podcast server. The backend is Laravel for Rust (axum) and the frontend is a SvelteKit SPA; the web UI, API, and media streaming all share one origin. Data lives in SQLite by default, so one binary and its volumes are enough to run it.
+Mion is a self-hosted podcast server for subscriptions, playback, downloads, and sync. The backend is Laravel for Rust (axum) and the frontend is a SvelteKit SPA, with the web UI, API, and media streaming on one origin. Data is stored in SQLite by default, so you can run it with one binary and its volumes.
 
 ## Features
 
@@ -31,25 +31,29 @@ Mion brings subscriptions, playback, downloads, and sync together in a self-host
 - Optional Podcast Index directory search, and subscriptions from YouTube channel, playlist, or video URLs
 - Streaming playback with HTTP Range / If-Range / HEAD support, plus local downloads
 - Video podcast episodes (video enclosure playback in a small overlay player; YouTube episodes open externally)
-- Playback position save and restore, play queue, continuous playback, playlists, favorites, tags
+- Playback position save and restore, play queue, continuous playback, playlists, favorites with custom categories, tags
 - Bulk episode actions (mark played/unplayed, queue, delete downloads) from show pages
 - Chromecast casting from Chromium browsers with a short-lived signed media URL
-- Per-show auto-download and auto-cleanup settings
-- Listening stats dashboard (period totals, heatmap, show rankings)
+- Per-show auto-download and auto-cleanup settings, plus a configurable download filename template (`{podcast}`, `{episode}`, `{episode_id}`, `{date}`, `{year}`)
+- Automatic daily SQLite backups (consistent `VACUUM INTO` snapshots, 7-day retention)
+- Listening stats dashboard (period totals, heatmap, show rankings) and a paged listening history page
 - Podcasting 2.0 `podcast:transcript` import and full-text transcript search
 - Library-wide search across subscribed shows and episodes, plus Kodi-compatible `.nfo` export
 - Transcript search with optional semantic (embedding) search and hybrid keyword + vector ranking, plus RAG-style library Q&A with timestamped citations
 - Light/dark/system themes with six accent colors, a custom accent, layout density, font family, corner radius, font size, and saved theme presets
 - 20 UI languages (English, Japanese, German, Spanish, French, Italian, Korean, Portuguese (BR), Russian, Simplified/Traditional Chinese, Dutch, Polish, Turkish, Vietnamese, Indonesian, Thai, Hindi, Ukrainian, and Arabic with RTL layout). The initial language follows the browser language preferences and falls back to English
 - External player and ecosystem exports: M3U playlists for Mopidy/Kodi and a minimal Audiobookshelf-compatible API under `/abs` (including bookmarks and collections)
-- Personal RSS feed of downloaded episodes and ad skipping from chapters and SponsorBlock
-- Saved searches (smart playlists) that can queue matching episodes
+- Personal RSS feed of downloaded episodes, time-limited public episode share links, and ad skipping from chapters and SponsorBlock
+- Saved searches and condition-based smart playlists (query, status, favorite, duration, date, podcast/tag, sort) that can queue matching episodes
+- Podcast metadata, cover image, and episode metadata/chapter editing with reset to feed values (admin/manager only; edits survive feed refreshes)
+- Local audio upload and folder import (admin/manager) with filename metadata extraction (`Artist - Title`), authenticated streaming, and rescan that removes missing files
+- Podcasting 2.0 extensions: persons (hosts/guests), funding links, value/recipients, seekable soundbites, and live items, plus host following across shows with a dedicated `/hosts` page
 - TOTP two-factor authentication with recovery codes and httpOnly session cookie auth
 - Optional transcription via OpenAI, Groq, Google AI, OpenRouter, Bifrost, OpenCodeGo, OpenAI-compatible endpoints, Ollama, or local whisper.cpp
 - Subscription and playback-position sync with AntennaPod / Kasts via the gPodder API v2
-- Installable as a PWA, with offline playback and a multilingual UI (Japanese among them)
+- Installable as a PWA with offline playback
 - OpenAPI schema and MCP (HTTP JSON-RPC 2.0) for external agents (including `semantic_search` and `ask_library`)
-- External player and ecosystem exports: M3U playlists for Mopidy/Kodi and a minimal Audiobookshelf-compatible API under `/abs`
+
 - Webhook notifications (generic JSON, ntfy, Gotify, Telegram Bot)
 - SQLite backup API and admin screen
 
@@ -152,7 +156,7 @@ Webhooks pick the sender from the URL. ntfy receives plain text, Gotify receives
 
 Roles control what each account can do: `admin` manages users, server settings, and library sharing; `manager` manages shared library flags and can refresh shared shows; `user` manages their own subscriptions, progress, queues, downloads, and transcription; `guest` can browse and listen to the shared library (including progress and queue) but cannot subscribe, download, or transcribe. Bulk actions live at `POST /api/v1/library/bulk`. See `mion-docs/guide/integrations.md` for the external integration details and Audiobookshelf compatibility scope.
 
-Video episodes play in a small overlay `<video>` player using the episode artwork as poster. YouTube episodes (`video/youtube`) resolve through the YouTube Atom feed and open in a new tab when played. Downloading YouTube episodes and transcribing video episodes are rejected with a clear error message.
+Video episodes play in a small overlay `<video>` player using the episode artwork as poster. YouTube episodes (`video/youtube`) resolve through the YouTube Atom feed and open in a new tab when played. Mion rejects download requests for YouTube episodes and transcription of video episodes.
 
 ## Operations
 
@@ -189,20 +193,16 @@ Subpath deployments build the frontend with `BASE_PATH=/podcast pnpm build` (Doc
 
 ### Backup and restore
 
+The maintenance scheduler creates one consistent SQLite snapshot per day with `VACUUM INTO` and keeps the newest 7 files in `<database directory>/backups/mion-YYYYMMDD.sqlite` (inside `mion-db` for Docker deployments).
+
 ```sh
-# Download via the admin API (does not include unflushed WAL frames)
+# Download a consistent snapshot via the admin API
 curl -H "Authorization: Bearer <API_KEY>" \
   -o mion-backup.sqlite \
   https://podcast.example.com/api/v1/system/backup
-
-# For strict consistency, copy from the volume while the service is stopped
-docker compose stop mion
-docker run --rm -v mion-db:/data -v "$PWD":/backup alpine \
-  sh -c 'cp /data/mion.sqlite /backup/mion.sqlite'
-docker compose start mion
 ```
 
-If you need an online backup that accounts for WAL, run `sqlite3`'s `.backup` from a host or another container with the `mion-db` volume mounted. Save the media directory separately with `tar` or a volume snapshot.
+Offline copies from the volume are still supported. Save the media directory separately with `tar` or a volume snapshot.
 
 To restore, stop the service, move `mion.sqlite` (plus `-wal` / `-shm`) aside, and place the backup in its spot. The schema is migrated on startup, so do not move a database from a newer version back to an older binary.
 
@@ -247,7 +247,7 @@ BASE_PATH=/podcast pnpm build
 pnpm test:e2e
 ```
 
-`.github/workflows/ci.yml` runs the same checks, a PostgreSQL job, and builds the Docker image. `backend/tests/fuzz.rs` feeds deterministically generated inputs to the RSS, range, TOTP, transcript, OPML, filename, and YouTube URL parsers.
+`.github/workflows/ci.yml` runs the same checks and a PostgreSQL job, and builds the Docker image. `backend/tests/fuzz.rs` feeds deterministically generated inputs to the RSS, range, TOTP, transcript, OPML, filename, and YouTube URL parsers.
 
 ## Repository layout
 

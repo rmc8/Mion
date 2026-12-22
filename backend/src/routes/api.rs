@@ -1,12 +1,14 @@
 use laravel::auth::Authenticate;
+use laravel::http::middleware::LimitUploads;
 use laravel::prelude::*;
 use serde_json::json;
 
 use crate::http::guards::ApiKeyGuard;
 use crate::http::handlers::{
-    api_keys, auth, cast, ecosystem, episodes, favorites, feeds, inbox, invites, jobs, library, mcp, media, nfo, oidc,
-    opml, playlists, podcast_covers, podcasts, progress, queue, saved_searches, search, semantic, server_settings,
-    setup, stats, sync, tags, transcripts, users,
+    api_keys, auth, cast, ecosystem, episodes, favorite_categories, favorites, feeds, history, inbox, invites, jobs,
+    library, local, mcp, media, nfo, oidc, opml, person_follows, playlists, podcast_covers, podcasts, progress, queue,
+    saved_searches, search, semantic, server_settings, setup, shares, smart_playlists, stats, sync, tags, transcripts,
+    users,
 };
 use crate::services::scheduler;
 use crate::support::api_error::ApiError;
@@ -34,6 +36,8 @@ pub fn routes(route: &mut Router) {
     route.get("/feeds/downloaded/{filename}/media/{episode_id}", feeds::media);
     route.get("/players/{token}/media/{episode_id}", ecosystem::media);
     route.get("/cast/media/{id}", cast::media);
+    route.get("/shares/{token}", shares::public_show);
+    route.get("/shares/{token}/media", shares::public_media);
 
     route.middleware(Authenticate::via::<ApiKeyGuard>()).group(|route| {
         route.get("/auth/me", auth::me);
@@ -41,6 +45,7 @@ pub fn routes(route: &mut Router) {
         route.get("/users/{id}/avatar", auth::user_avatar);
         route.get("/jobs", jobs::index);
         route.get("/sync/events", sync::events);
+        route.get("/history", history::index);
         route.get("/inbox", inbox::index);
         route.post("/inbox/archive", inbox::archive);
         route.post("/inbox/unarchive", inbox::unarchive);
@@ -71,17 +76,43 @@ pub fn routes(route: &mut Router) {
         route.post("/saved-searches", saved_searches::store);
         route.delete("/saved-searches/{id}", saved_searches::destroy);
         route.post("/saved-searches/{id}/queue", saved_searches::enqueue);
+        route.get("/smart-playlists", smart_playlists::index);
+        route.post("/smart-playlists", smart_playlists::store);
+        route.get("/smart-playlists/{id}", smart_playlists::show);
+        route.patch("/smart-playlists/{id}", smart_playlists::update);
+        route.delete("/smart-playlists/{id}", smart_playlists::destroy);
+        route.get("/smart-playlists/{id}/episodes", smart_playlists::episodes);
+        route.post("/smart-playlists/{id}/queue", smart_playlists::enqueue);
         route.post("/podcasts", podcasts::store);
+        route
+            .post("/local/episodes", local::upload)
+            .middleware(LimitUploads::megabytes(1024));
+        route.post("/podcasts/{id}/local/rescan", local::rescan);
         route.get("/podcasts/{id}", podcasts::show);
         route.get("/podcasts/{id}/m3u", ecosystem::podcast_m3u);
         route.get("/podcasts/{id}/nfo", nfo::podcast);
         route.patch("/podcasts/{id}/settings", podcasts::update_settings);
         route.patch("/podcasts/{id}/sharing", podcasts::update_sharing);
+        route.patch("/podcasts/{id}/metadata", podcasts::update_metadata);
+        route.delete("/podcasts/{id}/metadata", podcasts::reset_metadata);
         route.post("/podcasts/{id}/refresh", podcasts::refresh);
         route.post("/podcasts/{podcast_id}/tags", tags::attach);
         route.delete("/podcasts/{podcast_id}/tags/{tag_id}", tags::detach);
         route.post("/podcasts/{id}/favorite", favorites::favorite_podcast);
         route.delete("/podcasts/{id}/favorite", favorites::unfavorite_podcast);
+        route.get("/person-follows", person_follows::index);
+        route.post("/person-follows", person_follows::store);
+        route.delete("/person-follows/{id}", person_follows::destroy);
+        route.get("/person-follows/{id}/episodes", person_follows::episodes);
+        route.get("/favorite-categories", favorite_categories::index);
+        route.post("/favorite-categories", favorite_categories::store);
+        route.patch("/favorite-categories/{id}", favorite_categories::update);
+        route.delete("/favorite-categories/{id}", favorite_categories::destroy);
+        route.post("/favorite-categories/{id}/items", favorite_categories::add_item);
+        route.delete(
+            "/favorite-categories/{id}/items/{item_type}/{item_id}",
+            favorite_categories::remove_item,
+        );
         route.delete("/subscriptions/{podcast_id}", podcasts::unsubscribe);
 
         route.get("/tags", tags::index);
@@ -92,7 +123,10 @@ pub fn routes(route: &mut Router) {
         route.get("/episodes/{id}", episodes::show);
         route.get("/episodes/{id}/nfo", nfo::episode);
         route.get("/episodes/{id}/stream-url", ecosystem::episode_stream_url);
+        route.patch("/episodes/{id}/metadata", episodes::update_metadata);
         route.get("/episodes/{id}/chapters", episodes::chapters);
+        route.put("/episodes/{id}/chapters", episodes::update_chapters);
+        route.delete("/episodes/{id}/chapters", episodes::reset_chapters);
         route.get("/episodes/{id}/skip-segments", episodes::skip_segments);
         route.get("/episodes/{id}/transcript", transcripts::show);
         route.post("/episodes/{id}/transcribe", transcripts::transcribe);
@@ -102,6 +136,9 @@ pub fn routes(route: &mut Router) {
         route.get("/semantic/status", semantic::status);
         route.post("/semantic/reindex", semantic::reindex);
         route.post("/episodes/{id}/favorite", favorites::favorite_episode);
+        route.get("/episodes/{id}/shares", shares::index);
+        route.post("/episodes/{id}/shares", shares::create);
+        route.delete("/episodes/{id}/shares/{share_id}", shares::destroy);
         route.delete("/episodes/{id}/favorite", favorites::unfavorite_episode);
         route.post("/episodes/{id}/download", media::download);
         route.delete("/episodes/{id}/download", media::delete_download);

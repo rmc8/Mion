@@ -63,6 +63,46 @@ export interface PodcastDetailResponse {
 	is_favorited?: boolean;
 }
 
+export interface PodcastPerson {
+	name: string;
+	role: string | null;
+	group: string | null;
+	img: string | null;
+	href: string | null;
+}
+
+export interface PodcastFunding {
+	url: string;
+	message: string | null;
+}
+
+export interface PodcastValueRecipient {
+	name: string | null;
+	type: string | null;
+	address: string | null;
+	split: number | null;
+	custom_key: string | null;
+	custom_value: string | null;
+}
+
+export interface PodcastValue {
+	type: string | null;
+	method: string | null;
+	suggested: string | null;
+	recipients: PodcastValueRecipient[];
+}
+
+export interface PodcastLiveItem {
+	guid: string;
+	title: string | null;
+	status: string | null;
+	start: string | null;
+	end: string | null;
+	content_link: string | null;
+	image: string | null;
+	description: string | null;
+}
+
 export interface Podcast {
 	id: number;
 	rss_url: string;
@@ -74,10 +114,59 @@ export interface Podcast {
 	is_favorited?: boolean;
 	is_shared?: boolean;
 	subscribed?: boolean;
+	is_local?: boolean;
 	image_url: string | null;
+	persons?: PodcastPerson[];
+	funding?: PodcastFunding[];
+	value?: PodcastValue | null;
+	live_items?: PodcastLiveItem[];
 	consecutive_failures: number;
 	last_error: string | null;
 	last_fetched_at: string | null;
+}
+
+export interface EpisodeSoundbite {
+	start_time: number;
+	duration: number;
+	title: string | null;
+}
+
+export interface PersonFollow {
+	id: number;
+	key: string;
+	name: string;
+	role: string | null;
+	group: string | null;
+	href: string | null;
+	img: string | null;
+}
+
+export interface PersonFollowDetailResponse {
+	follow: PersonFollow;
+	podcasts: { id: number; title: string; image_url: string | null }[];
+	episodes: {
+		id: number;
+		title: string;
+		podcast_id: number;
+		podcast_title: string | null;
+		image_url: string | null;
+		duration_seconds: number | null;
+		published_at: string | null;
+	}[];
+}
+
+export interface LocalUploadResponse {
+	podcast_id: number;
+	podcast: { id: number; title: string; is_local: boolean; created: boolean };
+	episodes: {
+		id: number;
+		title: string;
+		filename: string;
+		artist: string | null;
+		size_bytes: number;
+		mime_type: string;
+	}[];
+	skipped: string[];
 }
 
 export interface CastSessionResponse {
@@ -109,6 +198,9 @@ export interface Episode {
 	image_url: string | null;
 	chapters_url?: string | null;
 	chapters_type?: string | null;
+	soundbites?: EpisodeSoundbite[];
+	persons?: PodcastPerson[];
+	source_filename?: string | null;
 	transcript_url?: string | null;
 	transcript_type?: string | null;
 	transcript_language?: string | null;
@@ -178,6 +270,7 @@ export interface ChapterItem {
 
 export interface ChaptersResponse {
 	chapters: ChapterItem[];
+	custom?: boolean;
 }
 
 export interface TranscriptSegment {
@@ -281,6 +374,30 @@ export interface SavedSearch {
 	term: string;
 }
 
+export interface SmartPlaylistFilters {
+	query?: string | null;
+	podcast_ids?: number[];
+	tag_ids?: number[];
+	status?: 'unplayed' | 'in_progress' | 'completed' | null;
+	favorite?: boolean;
+	min_duration_seconds?: number | null;
+	max_duration_seconds?: number | null;
+	published_after?: string | null;
+	published_before?: string | null;
+	sort?: 'newest' | 'oldest' | 'longest' | 'shortest' | 'title' | null;
+}
+
+export interface SmartPlaylist {
+	id: number;
+	name: string;
+	filters: SmartPlaylistFilters;
+}
+
+export interface SmartPlaylistEpisodesResponse {
+	items: Episode[];
+	total: number;
+}
+
 export interface LibrarySearchResponse {
 	podcasts: LibrarySearchPodcast[];
 	episodes: LibrarySearchEpisode[];
@@ -333,6 +450,53 @@ export interface DownloadJob {
 export interface InboxResponse {
 	items: (Episode & { completed?: boolean; position_seconds?: number; archived_at?: number | null })[];
 	total: number;
+}
+
+export interface HistoryItem {
+	id: number;
+	episode_id: number;
+	episode_title: string | null;
+	podcast_id: number;
+	podcast_title: string | null;
+	image_url: string | null;
+	media_kind: string;
+	client: string;
+	delta_seconds: number;
+	duration_seconds: number | null;
+	listened_at: number;
+}
+
+export interface HistoryResponse {
+	items: HistoryItem[];
+	total: number;
+}
+
+export interface FavoriteCategory {
+	id: number;
+	name: string;
+	podcast_ids: number[];
+	episode_ids: number[];
+	item_count: number;
+}
+
+export interface EpisodeShare {
+	id: number;
+	episode_id: number;
+	token: string;
+	share_path: string;
+	expires_at: number;
+}
+
+export interface SharedEpisode {
+	episode_id: number;
+	title: string;
+	podcast_title: string | null;
+	description_plain: string | null;
+	image_url: string | null;
+	duration_seconds: number | null;
+	published_at: number | null;
+	media_path: string;
+	expires_at: number;
 }
 
 export interface StatsOverview {
@@ -425,7 +589,7 @@ export function setAuthToken(token: string | null, user: User | null = null) {
 
 export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
 	const headers = new Headers(init.headers);
-	if (init.body && !headers.has('Content-Type')) {
+	if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
 		headers.set('Content-Type', 'application/json');
 	}
 	if (usesApiKeyHeader(authStore.token)) {

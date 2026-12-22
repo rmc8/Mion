@@ -8,7 +8,9 @@ export const en = {
 		stats: 'Stats',
 		settings: 'Settings',
 		menu: 'Menu',
-		search: 'Search'
+		search: 'Search',
+		history: 'History',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: 'Loading…',
@@ -189,7 +191,33 @@ export const en = {
 		empty: 'Queue is empty. Add episodes to play continuously',
 		moveUp: 'Move up',
 		moveDown: 'Move down',
+		dragToReorder: 'Drag to reorder',
 		remove: 'Remove'
+	},
+	share: {
+		button: 'Share',
+		title: 'Share episode',
+		description: 'Create a time-limited public link to this episode.',
+		create: 'Create link',
+		copy: 'Copy link',
+		copied: 'Link copied',
+		revoke: 'Revoke',
+		empty: 'No active links',
+		expires: 'Expires',
+		notFound: 'This share link is invalid or has expired',
+		openInMion: 'Open in Mion'
+	},
+	smart: {
+		title: 'Smart playlists',
+		empty: 'No smart playlists yet',
+		create: 'New smart playlist',
+		edit: 'Edit smart playlist',
+		namePlaceholder: 'Smart playlist name',
+		queryPlaceholder: 'Title or description contains…',
+		status: 'Playback status',
+		publishedAfter: 'Published after',
+		publishedBefore: 'Published before',
+		sort: 'Sort'
 	},
 	playlists: {
 		title: 'Playlists',
@@ -204,6 +232,11 @@ export const en = {
 		saveSearch: 'Save search',
 		searchNamePlaceholder: 'Name this search…',
 		savedSearchSaved: 'Saved',
+	},
+	history: {
+		subtitle: 'Every listening session across your library',
+		empty: 'No listening history yet',
+		loadMore: 'Load more'
 	},
 	stats: {
 		title: 'Stats',
@@ -354,6 +387,7 @@ export const en = {
 		keepLatest: 'Max files kept per show (0 = unlimited)',
 		deleteAfterPlayed: 'Auto-delete played files',
 		excludeKeywords: 'Exclude keywords (comma-separated)',
+		downloadFilenameTemplate: 'Download filename template',
 		webhookEnabled: 'Enable webhook notifications',
 		webhookUrl: 'Webhook URL (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'Send test',
@@ -488,6 +522,64 @@ export const en = {
 		libraryEmpty: 'No matching podcasts or episodes',
 		podcasts: 'Podcasts',
 		episodes: 'Episodes',
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
+	},
+	local: {
+		tab: 'Local audio',
+		hint: 'Upload audio files or a whole folder. Titles come from file names (Artist - Title) when left empty.',
+		addTo: 'Add to',
+		newPodcast: 'New local podcast',
+		title: 'Podcast title',
+		author: 'Author',
+		description: 'Description',
+		chooseFiles: 'Choose audio files',
+		chooseFolder: 'Choose folder',
+		upload: 'Upload',
+		uploading: 'Uploading…',
+		uploaded: 'Audio uploaded',
+		empty: 'Select audio files to upload',
+		rescan: 'Rescan files',
+		rescanDone: 'Rescan complete',
+		localBadge: 'Local',
+		hosts: 'Hosts',
+		funding: 'Support this podcast',
+		live: 'Live',
+		soundbites: 'Soundbites'
+	},
+	metadata: {
+		editPodcast: 'Edit podcast metadata',
+		editEpisode: 'Edit episode metadata',
+		editChapters: 'Edit chapters',
+		title: 'Title',
+		author: 'Author',
+		description: 'Description',
+		imageUrl: 'Cover image URL',
+		saved: 'Metadata saved',
+		resetToFeed: 'Reset to feed',
+		resetDone: 'Reset to feed data',
+		startSeconds: 'Start (sec)',
+		chapterTitle: 'Chapter title',
+		chaptersSaved: 'Chapters saved'
+	},
+	favorites: {
+		subtitle: 'Favorite shows and episodes grouped into categories',
+		newCategoryPlaceholder: 'New category name',
+		empty: 'No favorites yet',
+		emptyCategory: 'No favorites in this category',
+		categories: 'Categories'
 	},
 	inbox: {
 		title: 'Inbox',

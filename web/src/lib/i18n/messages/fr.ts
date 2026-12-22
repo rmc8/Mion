@@ -10,7 +10,9 @@ export const fr: Messages = {
 		stats: 'Stats',
 		settings: 'Paramètres',
 		menu: 'Menu',
-		search: 'Rechercher'
+		search: 'Rechercher',
+		history: 'Historique',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: 'Chargement…',
@@ -191,7 +193,33 @@ export const fr: Messages = {
 		empty: 'La file est vide',
 		moveUp: 'Monter',
 		moveDown: 'Descendre',
+		dragToReorder: 'Faire glisser pour réorganiser',
 		remove: 'Retirer'
+	},
+	share: {
+		button: 'Partager',
+		title: 'Partager l’épisode',
+		description: 'Créez un lien public limité dans le temps pour cet épisode.',
+		create: 'Créer un lien',
+		copy: 'Copier le lien',
+		copied: 'Lien copié',
+		revoke: 'Révoquer',
+		empty: 'Aucun lien actif',
+		expires: 'Expire',
+		notFound: 'Ce lien de partage est invalide ou expiré',
+		openInMion: 'Ouvrir dans Mion'
+	},
+	smart: {
+		title: 'Listes de lecture intelligentes',
+		empty: 'Aucune liste intelligente',
+		create: 'Nouvelle liste intelligente',
+		edit: 'Modifier la liste intelligente',
+		namePlaceholder: 'Nom de la liste intelligente',
+		queryPlaceholder: 'Titre ou description contient…',
+		status: 'État de lecture',
+		publishedAfter: 'Publié après',
+		publishedBefore: 'Publié avant',
+		sort: 'Tri'
 	},
 	playlists: {
 		title: 'Playlists',
@@ -206,6 +234,11 @@ export const fr: Messages = {
 		saveSearch: 'Enregistrer la recherche',
 		searchNamePlaceholder: 'Nom de la recherche…',
 		savedSearchSaved: 'Enregistré',
+	},
+	history: {
+		subtitle: 'Toutes les sessions d’écoute de votre bibliothèque',
+		empty: 'Aucun historique d’écoute',
+		loadMore: 'Charger plus'
 	},
 	stats: {
 		title: 'Statistiques',
@@ -356,6 +389,7 @@ export const fr: Messages = {
 		keepLatest: 'Fichiers max par émission (0 = illimité)',
 		deleteAfterPlayed: 'Supprimer automatiquement les fichiers écoutés',
 		excludeKeywords: 'Mots-clés exclus (séparés par des virgules)',
+		downloadFilenameTemplate: 'Modèle de nom de fichier téléchargé',
 		webhookEnabled: 'Activer les notifications webhook',
 		webhookUrl: 'URL webhook (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'Envoyer un test',
@@ -490,6 +524,64 @@ export const fr: Messages = {
 		libraryEmpty: 'Aucun podcast ni épisode correspondant',
 		podcasts: 'Podcasts',
 		episodes: 'Épisodes',
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
+	},
+	local: {
+		tab: 'Local audio',
+		hint: 'Upload audio files or a whole folder. Titles come from file names (Artist - Title) when left empty.',
+		addTo: 'Add to',
+		newPodcast: 'New local podcast',
+		title: 'Podcast title',
+		author: 'Author',
+		description: 'Description',
+		chooseFiles: 'Choose audio files',
+		chooseFolder: 'Choose folder',
+		upload: 'Upload',
+		uploading: 'Uploading…',
+		uploaded: 'Audio uploaded',
+		empty: 'Select audio files to upload',
+		rescan: 'Rescan files',
+		rescanDone: 'Rescan complete',
+		localBadge: 'Local',
+		hosts: 'Hosts',
+		funding: 'Support this podcast',
+		live: 'Live',
+		soundbites: 'Soundbites'
+	},
+	metadata: {
+		editPodcast: 'Modifier les métadonnées du podcast',
+		editEpisode: 'Modifier les métadonnées de l’épisode',
+		editChapters: 'Modifier les chapitres',
+		title: 'Titre',
+		author: 'Auteur',
+		description: 'Description',
+		imageUrl: 'URL de l’image de couverture',
+		saved: 'Métadonnées enregistrées',
+		resetToFeed: 'Réinitialiser depuis le flux',
+		resetDone: 'Données du flux restaurées',
+		startSeconds: 'Début (s)',
+		chapterTitle: 'Titre du chapitre',
+		chaptersSaved: 'Chapitres enregistrés'
+	},
+	favorites: {
+		subtitle: 'Émissions et épisodes favoris classés par catégorie',
+		newCategoryPlaceholder: 'Nom de la nouvelle catégorie',
+		empty: 'Aucun favori pour le moment',
+		emptyCategory: 'Aucun favori dans cette catégorie',
+		categories: 'Catégories'
 	},
 	inbox: {
 		title: 'Boîte de réception',

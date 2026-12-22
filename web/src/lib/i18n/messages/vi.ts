@@ -10,7 +10,9 @@ export const vi: Messages = {
 		stats: 'Thống kê',
 		settings: 'Cài đặt',
 		menu: 'Menu',
-		search: 'Tìm kiếm'
+		search: 'Tìm kiếm',
+		history: 'Lịch sử',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: 'Đang tải…',
@@ -191,7 +193,33 @@ export const vi: Messages = {
 		empty: 'Hàng đợi trống. Thêm tập để phát liên tục',
 		moveUp: 'Di chuyển lên',
 		moveDown: 'Di chuyển xuống',
+		dragToReorder: 'Kéo để sắp xếp lại',
 		remove: 'Xóa'
+	},
+	share: {
+		button: 'Chia sẻ',
+		title: 'Chia sẻ tập',
+		description: 'Tạo liên kết công khai có thời hạn cho tập này.',
+		create: 'Tạo liên kết',
+		copy: 'Sao chép liên kết',
+		copied: 'Đã sao chép liên kết',
+		revoke: 'Thu hồi',
+		empty: 'Không có liên kết đang hoạt động',
+		expires: 'Hết hạn',
+		notFound: 'Liên kết chia sẻ này không hợp lệ hoặc đã hết hạn',
+		openInMion: 'Mở trong Mion'
+	},
+	smart: {
+		title: 'Danh sách phát thông minh',
+		empty: 'Chưa có danh sách phát thông minh',
+		create: 'Danh sách phát thông minh mới',
+		edit: 'Sửa danh sách phát thông minh',
+		namePlaceholder: 'Tên danh sách phát thông minh',
+		queryPlaceholder: 'Tiêu đề hoặc mô tả chứa…',
+		status: 'Trạng thái phát',
+		publishedAfter: 'Xuất bản sau',
+		publishedBefore: 'Xuất bản trước',
+		sort: 'Sắp xếp'
 	},
 	playlists: {
 		title: 'Danh sách phát',
@@ -206,6 +234,11 @@ export const vi: Messages = {
 		saveSearch: 'Lưu tìm kiếm',
 		searchNamePlaceholder: 'Đặt tên cho tìm kiếm này…',
 		savedSearchSaved: 'Đã lưu',
+	},
+	history: {
+		subtitle: 'Tất cả phiên nghe trong thư viện của bạn',
+		empty: 'Chưa có lịch sử nghe',
+		loadMore: 'Tải thêm'
 	},
 	stats: {
 		title: 'Thống kê',
@@ -356,6 +389,7 @@ export const vi: Messages = {
 		keepLatest: 'Số tệp tối đa giữ lại mỗi chương trình (0 = không giới hạn)',
 		deleteAfterPlayed: 'Tự động xóa tệp đã phát',
 		excludeKeywords: 'Từ khóa loại trừ (phân tách bằng dấu phẩy)',
+		downloadFilenameTemplate: 'Mẫu tên tệp tải xuống',
 		webhookEnabled: 'Bật thông báo webhook',
 		webhookUrl: 'URL webhook (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'Gửi thử',
@@ -490,6 +524,64 @@ export const vi: Messages = {
 		libraryEmpty: 'Không có podcast hoặc tập phù hợp',
 		podcasts: 'Podcast',
 		episodes: 'Các tập',
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
+	},
+	local: {
+		tab: 'Local audio',
+		hint: 'Upload audio files or a whole folder. Titles come from file names (Artist - Title) when left empty.',
+		addTo: 'Add to',
+		newPodcast: 'New local podcast',
+		title: 'Podcast title',
+		author: 'Author',
+		description: 'Description',
+		chooseFiles: 'Choose audio files',
+		chooseFolder: 'Choose folder',
+		upload: 'Upload',
+		uploading: 'Uploading…',
+		uploaded: 'Audio uploaded',
+		empty: 'Select audio files to upload',
+		rescan: 'Rescan files',
+		rescanDone: 'Rescan complete',
+		localBadge: 'Local',
+		hosts: 'Hosts',
+		funding: 'Support this podcast',
+		live: 'Live',
+		soundbites: 'Soundbites'
+	},
+	metadata: {
+		editPodcast: 'Sửa siêu dữ liệu podcast',
+		editEpisode: 'Sửa siêu dữ liệu tập',
+		editChapters: 'Sửa chương',
+		title: 'Tiêu đề',
+		author: 'Tác giả',
+		description: 'Mô tả',
+		imageUrl: 'URL ảnh bìa',
+		saved: 'Đã lưu siêu dữ liệu',
+		resetToFeed: 'Đặt lại về nguồn cấp',
+		resetDone: 'Đã đặt lại về dữ liệu nguồn cấp',
+		startSeconds: 'Bắt đầu (giây)',
+		chapterTitle: 'Tiêu đề chương',
+		chaptersSaved: 'Đã lưu chương'
+	},
+	favorites: {
+		subtitle: 'Chương trình và tập yêu thích được nhóm theo danh mục',
+		newCategoryPlaceholder: 'Tên danh mục mới',
+		empty: 'Chưa có mục yêu thích',
+		emptyCategory: 'Không có mục yêu thích trong danh mục này',
+		categories: 'Danh mục'
 	},
 	inbox: {
 		title: 'Hộp thư đến',

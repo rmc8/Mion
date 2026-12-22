@@ -10,7 +10,9 @@ export const ar: Messages = {
 		stats: 'الإحصائيات',
 		settings: 'الإعدادات',
 		menu: 'القائمة',
-		search: 'البحث'
+		search: 'البحث',
+		history: 'السجل',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: 'جارٍ التحميل…',
@@ -191,7 +193,33 @@ export const ar: Messages = {
 		empty: 'قائمة الانتظار فارغة. أضف حلقات للتشغيل المتواصل',
 		moveUp: 'نقل لأعلى',
 		moveDown: 'نقل لأسفل',
+		dragToReorder: 'اسحب لإعادة الترتيب',
 		remove: 'إزالة'
+	},
+	share: {
+		button: 'مشاركة',
+		title: 'مشاركة الحلقة',
+		description: 'أنشئ رابطًا عامًا محدد المدة لهذه الحلقة.',
+		create: 'إنشاء رابط',
+		copy: 'نسخ الرابط',
+		copied: 'تم نسخ الرابط',
+		revoke: 'إلغاء',
+		empty: 'لا توجد روابط نشطة',
+		expires: 'ينتهي',
+		notFound: 'رابط المشاركة هذا غير صالح أو منتهي الصلاحية',
+		openInMion: 'فتح في Mion'
+	},
+	smart: {
+		title: 'قوائم التشغيل الذكية',
+		empty: 'لا توجد قوائم تشغيل ذكية بعد',
+		create: 'قائمة تشغيل ذكية جديدة',
+		edit: 'تعديل قائمة التشغيل الذكية',
+		namePlaceholder: 'اسم قائمة التشغيل الذكية',
+		queryPlaceholder: 'العنوان أو الوصف يحتوي…',
+		status: 'حالة التشغيل',
+		publishedAfter: 'نُشر بعد',
+		publishedBefore: 'نُشر قبل',
+		sort: 'ترتيب'
 	},
 	playlists: {
 		title: 'قوائم التشغيل',
@@ -206,6 +234,11 @@ export const ar: Messages = {
 		saveSearch: 'حفظ البحث',
 		searchNamePlaceholder: 'سمِّ هذا البحث…',
 		savedSearchSaved: 'تم الحفظ'
+	},
+	history: {
+		subtitle: 'جميع جلسات الاستماع في مكتبتك',
+		empty: 'لا يوجد سجل استماع بعد',
+		loadMore: 'تحميل المزيد'
 	},
 	stats: {
 		title: 'الإحصائيات',
@@ -356,6 +389,7 @@ export const ar: Messages = {
 		keepLatest: 'أقصى عدد ملفات محفوظة لكل برنامج (0 = غير محدود)',
 		deleteAfterPlayed: 'الحذف التلقائي للملفات المُشغَّلة',
 		excludeKeywords: 'الكلمات المفتاحية المستبعدة (مفصولة بفواصل)',
+		downloadFilenameTemplate: 'قالب اسم ملف التنزيل',
 		webhookEnabled: 'تفعيل إشعارات Webhook',
 		webhookUrl: 'رابط Webhook (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'إرسال اختبار',
@@ -490,6 +524,64 @@ export const ar: Messages = {
 		libraryEmpty: 'لا توجد بودكاست أو حلقات مطابقة',
 		podcasts: 'البودكاست',
 		episodes: 'الحلقات'
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
+	},
+	local: {
+		tab: 'Local audio',
+		hint: 'Upload audio files or a whole folder. Titles come from file names (Artist - Title) when left empty.',
+		addTo: 'Add to',
+		newPodcast: 'New local podcast',
+		title: 'Podcast title',
+		author: 'Author',
+		description: 'Description',
+		chooseFiles: 'Choose audio files',
+		chooseFolder: 'Choose folder',
+		upload: 'Upload',
+		uploading: 'Uploading…',
+		uploaded: 'Audio uploaded',
+		empty: 'Select audio files to upload',
+		rescan: 'Rescan files',
+		rescanDone: 'Rescan complete',
+		localBadge: 'Local',
+		hosts: 'Hosts',
+		funding: 'Support this podcast',
+		live: 'Live',
+		soundbites: 'Soundbites'
+	},
+	metadata: {
+		editPodcast: 'تعديل بيانات البودكاست الوصفية',
+		editEpisode: 'تعديل بيانات الحلقة الوصفية',
+		editChapters: 'تعديل الفصول',
+		title: 'العنوان',
+		author: 'المؤلف',
+		description: 'الوصف',
+		imageUrl: 'رابط صورة الغلاف',
+		saved: 'تم حفظ البيانات الوصفية',
+		resetToFeed: 'إعادة التعيين إلى بيانات التلقيم',
+		resetDone: 'تمت إعادة التعيين إلى بيانات التلقيم',
+		startSeconds: 'البداية (ث)',
+		chapterTitle: 'عنوان الفصل',
+		chaptersSaved: 'تم حفظ الفصول'
+	},
+	favorites: {
+		subtitle: 'البرامج والحلقات المفضلة مرتبة حسب الفئات',
+		newCategoryPlaceholder: 'اسم الفئة الجديدة',
+		empty: 'لا توجد مفضلات بعد',
+		emptyCategory: 'لا توجد مفضلات في هذه الفئة',
+		categories: 'الفئات'
 	},
 	inbox: {
 		title: 'صندوق الوارد',

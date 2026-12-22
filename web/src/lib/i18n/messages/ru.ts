@@ -10,7 +10,9 @@ export const ru: Messages = {
 		stats: 'Статистика',
 		settings: 'Настройки',
 		menu: 'Меню',
-		search: 'Поиск'
+		search: 'Поиск',
+		history: 'История',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: 'Загрузка…',
@@ -191,7 +193,33 @@ export const ru: Messages = {
 		empty: 'Очередь пуста. Добавьте выпуски для непрерывного воспроизведения',
 		moveUp: 'Выше',
 		moveDown: 'Ниже',
+		dragToReorder: 'Перетащите, чтобы изменить порядок',
 		remove: 'Удалить'
+	},
+	share: {
+		button: 'Поделиться',
+		title: 'Поделиться выпуском',
+		description: 'Создайте временную публичную ссылку на этот выпуск.',
+		create: 'Создать ссылку',
+		copy: 'Копировать ссылку',
+		copied: 'Ссылка скопирована',
+		revoke: 'Отозвать',
+		empty: 'Нет активных ссылок',
+		expires: 'Истекает',
+		notFound: 'Эта ссылка недействительна или истекла',
+		openInMion: 'Открыть в Mion'
+	},
+	smart: {
+		title: 'Умные плейлисты',
+		empty: 'Умных плейлистов пока нет',
+		create: 'Новый умный плейлист',
+		edit: 'Изменить умный плейлист',
+		namePlaceholder: 'Название умного плейлиста',
+		queryPlaceholder: 'Название или описание содержит…',
+		status: 'Статус воспроизведения',
+		publishedAfter: 'Опубликовано после',
+		publishedBefore: 'Опубликовано до',
+		sort: 'Сортировка'
 	},
 	playlists: {
 		title: 'Плейлисты',
@@ -206,6 +234,11 @@ export const ru: Messages = {
 		saveSearch: 'Сохранить поиск',
 		searchNamePlaceholder: 'Название поиска…',
 		savedSearchSaved: 'Сохранено',
+	},
+	history: {
+		subtitle: 'Все сессии прослушивания в вашей библиотеке',
+		empty: 'Истории прослушивания пока нет',
+		loadMore: 'Загрузить ещё'
 	},
 	stats: {
 		title: 'Статистика',
@@ -356,6 +389,7 @@ export const ru: Messages = {
 		keepLatest: 'Макс. файлов на подкаст (0 = без лимита)',
 		deleteAfterPlayed: 'Автоудаление прослушанных файлов',
 		excludeKeywords: 'Исключаемые ключевые слова (через запятую)',
+		downloadFilenameTemplate: 'Шаблон имени скачиваемого файла',
 		webhookEnabled: 'Включить webhook-уведомления',
 		webhookUrl: 'Webhook URL (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'Отправить тест',
@@ -490,6 +524,64 @@ export const ru: Messages = {
 		libraryEmpty: 'Нет подходящих подкастов или выпусков',
 		podcasts: 'Подкасты',
 		episodes: 'Выпуски',
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
+	},
+	local: {
+		tab: 'Local audio',
+		hint: 'Upload audio files or a whole folder. Titles come from file names (Artist - Title) when left empty.',
+		addTo: 'Add to',
+		newPodcast: 'New local podcast',
+		title: 'Podcast title',
+		author: 'Author',
+		description: 'Description',
+		chooseFiles: 'Choose audio files',
+		chooseFolder: 'Choose folder',
+		upload: 'Upload',
+		uploading: 'Uploading…',
+		uploaded: 'Audio uploaded',
+		empty: 'Select audio files to upload',
+		rescan: 'Rescan files',
+		rescanDone: 'Rescan complete',
+		localBadge: 'Local',
+		hosts: 'Hosts',
+		funding: 'Support this podcast',
+		live: 'Live',
+		soundbites: 'Soundbites'
+	},
+	metadata: {
+		editPodcast: 'Изменить метаданные подкаста',
+		editEpisode: 'Изменить метаданные выпуска',
+		editChapters: 'Изменить главы',
+		title: 'Название',
+		author: 'Автор',
+		description: 'Описание',
+		imageUrl: 'URL обложки',
+		saved: 'Метаданные сохранены',
+		resetToFeed: 'Сбросить к данным ленты',
+		resetDone: 'Данные ленты восстановлены',
+		startSeconds: 'Начало (с)',
+		chapterTitle: 'Название главы',
+		chaptersSaved: 'Главы сохранены'
+	},
+	favorites: {
+		subtitle: 'Любимые шоу и выпуски, разложенные по категориям',
+		newCategoryPlaceholder: 'Название новой категории',
+		empty: 'Пока нет избранного',
+		emptyCategory: 'В этой категории нет избранного',
+		categories: 'Категории'
 	},
 	inbox: {
 		title: 'Входящие',

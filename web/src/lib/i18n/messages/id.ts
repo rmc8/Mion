@@ -10,7 +10,9 @@ export const id: Messages = {
 		stats: 'Statistik',
 		settings: 'Pengaturan',
 		menu: 'Menu',
-		search: 'Cari'
+		search: 'Cari',
+		history: 'Riwayat',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: 'Memuat…',
@@ -191,7 +193,33 @@ export const id: Messages = {
 		empty: 'Antrean kosong. Tambahkan episode untuk memutar secara berkelanjutan',
 		moveUp: 'Naikkan',
 		moveDown: 'Turunkan',
+		dragToReorder: 'Seret untuk mengurutkan ulang',
 		remove: 'Hapus'
+	},
+	share: {
+		button: 'Bagikan',
+		title: 'Bagikan episode',
+		description: 'Buat tautan publik sementara untuk episode ini.',
+		create: 'Buat tautan',
+		copy: 'Salin tautan',
+		copied: 'Tautan disalin',
+		revoke: 'Cabut',
+		empty: 'Tidak ada tautan aktif',
+		expires: 'Kedaluwarsa',
+		notFound: 'Tautan berbagi ini tidak valid atau telah kedaluwarsa',
+		openInMion: 'Buka di Mion'
+	},
+	smart: {
+		title: 'Daftar putar pintar',
+		empty: 'Belum ada daftar putar pintar',
+		create: 'Daftar putar pintar baru',
+		edit: 'Edit daftar putar pintar',
+		namePlaceholder: 'Nama daftar putar pintar',
+		queryPlaceholder: 'Judul atau deskripsi berisi…',
+		status: 'Status pemutaran',
+		publishedAfter: 'Diterbitkan setelah',
+		publishedBefore: 'Diterbitkan sebelum',
+		sort: 'Urutkan'
 	},
 	playlists: {
 		title: 'Daftar putar',
@@ -206,6 +234,11 @@ export const id: Messages = {
 		saveSearch: 'Simpan pencarian',
 		searchNamePlaceholder: 'Beri nama pencarian ini…',
 		savedSearchSaved: 'Tersimpan',
+	},
+	history: {
+		subtitle: 'Semua sesi mendengarkan di pustaka Anda',
+		empty: 'Belum ada riwayat mendengarkan',
+		loadMore: 'Muat lebih banyak'
 	},
 	stats: {
 		title: 'Statistik',
@@ -356,6 +389,7 @@ export const id: Messages = {
 		keepLatest: 'Maksimum file disimpan per acara (0 = tanpa batas)',
 		deleteAfterPlayed: 'Hapus otomatis file yang sudah diputar',
 		excludeKeywords: 'Kecualikan kata kunci (dipisahkan koma)',
+		downloadFilenameTemplate: 'Templat nama file unduhan',
 		webhookEnabled: 'Aktifkan notifikasi webhook',
 		webhookUrl: 'URL webhook (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'Kirim uji coba',
@@ -490,6 +524,64 @@ export const id: Messages = {
 		libraryEmpty: 'Tidak ada podcast atau episode yang cocok',
 		podcasts: 'Podcast',
 		episodes: 'Episode',
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
+	},
+	local: {
+		tab: 'Local audio',
+		hint: 'Upload audio files or a whole folder. Titles come from file names (Artist - Title) when left empty.',
+		addTo: 'Add to',
+		newPodcast: 'New local podcast',
+		title: 'Podcast title',
+		author: 'Author',
+		description: 'Description',
+		chooseFiles: 'Choose audio files',
+		chooseFolder: 'Choose folder',
+		upload: 'Upload',
+		uploading: 'Uploading…',
+		uploaded: 'Audio uploaded',
+		empty: 'Select audio files to upload',
+		rescan: 'Rescan files',
+		rescanDone: 'Rescan complete',
+		localBadge: 'Local',
+		hosts: 'Hosts',
+		funding: 'Support this podcast',
+		live: 'Live',
+		soundbites: 'Soundbites'
+	},
+	metadata: {
+		editPodcast: 'Edit metadata podcast',
+		editEpisode: 'Edit metadata episode',
+		editChapters: 'Edit bab',
+		title: 'Judul',
+		author: 'Penulis',
+		description: 'Deskripsi',
+		imageUrl: 'URL gambar sampul',
+		saved: 'Metadata disimpan',
+		resetToFeed: 'Atur ulang ke feed',
+		resetDone: 'Direset ke data feed',
+		startSeconds: 'Mulai (dtk)',
+		chapterTitle: 'Judul bab',
+		chaptersSaved: 'Bab disimpan'
+	},
+	favorites: {
+		subtitle: 'Acara dan episode favorit dikelompokkan berdasarkan kategori',
+		newCategoryPlaceholder: 'Nama kategori baru',
+		empty: 'Belum ada favorit',
+		emptyCategory: 'Tidak ada favorit di kategori ini',
+		categories: 'Kategori'
 	},
 	inbox: {
 		title: 'Kotak masuk',

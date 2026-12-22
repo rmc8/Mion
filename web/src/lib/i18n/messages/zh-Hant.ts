@@ -10,7 +10,9 @@ export const zhHant: Messages = {
 		stats: '統計',
 		settings: '設定',
 		menu: '選單',
-		search: '搜尋'
+		search: '搜尋',
+		history: '歷史',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: '載入中…',
@@ -191,7 +193,33 @@ export const zhHant: Messages = {
 		empty: '佇列目前為空，加入單集即可連續播放',
 		moveUp: '上移',
 		moveDown: '下移',
+		dragToReorder: '拖曳以重新排序',
 		remove: '移除'
+	},
+	share: {
+		button: '分享',
+		title: '分享單集',
+		description: '建立此單集的限時公開連結。',
+		create: '建立連結',
+		copy: '複製連結',
+		copied: '已複製連結',
+		revoke: '撤銷',
+		empty: '沒有有效連結',
+		expires: '到期時間',
+		notFound: '此分享連結無效或已過期',
+		openInMion: '在Mion中開啟'
+	},
+	smart: {
+		title: '智慧播放清單',
+		empty: '還沒有智慧播放清單',
+		create: '新增智慧播放清單',
+		edit: '編輯智慧播放清單',
+		namePlaceholder: '智慧播放清單名稱',
+		queryPlaceholder: '標題或描述包含…',
+		status: '播放狀態',
+		publishedAfter: '發佈於之後',
+		publishedBefore: '發佈於之前',
+		sort: '排序'
 	},
 	playlists: {
 		title: '播放清單',
@@ -206,6 +234,11 @@ export const zhHant: Messages = {
 		saveSearch: '儲存搜尋',
 		searchNamePlaceholder: '搜尋名稱…',
 		savedSearchSaved: '已儲存',
+	},
+	history: {
+		subtitle: '資料庫中的全部收聽記錄',
+		empty: '還沒有收聽記錄',
+		loadMore: '載入更多'
 	},
 	stats: {
 		title: '收聽統計',
@@ -356,6 +389,7 @@ export const zhHant: Messages = {
 		keepLatest: '每節目最大保留數（0 = 無限制）',
 		deleteAfterPlayed: '自動刪除已播放檔案',
 		excludeKeywords: '排除關鍵字（逗號分隔）',
+		downloadFilenameTemplate: '下載檔案名稱範本',
 		webhookEnabled: '啟用 Webhook 通知',
 		webhookUrl: 'Webhook URL（Discord / Slack / ntfy / Gotify）',
 		testWebhook: '傳送測試',
@@ -490,6 +524,64 @@ export const zhHant: Messages = {
 		libraryEmpty: '沒有符合的節目或單集',
 		podcasts: '節目',
 		episodes: '單集',
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
+	},
+	local: {
+		tab: 'Local audio',
+		hint: 'Upload audio files or a whole folder. Titles come from file names (Artist - Title) when left empty.',
+		addTo: 'Add to',
+		newPodcast: 'New local podcast',
+		title: 'Podcast title',
+		author: 'Author',
+		description: 'Description',
+		chooseFiles: 'Choose audio files',
+		chooseFolder: 'Choose folder',
+		upload: 'Upload',
+		uploading: 'Uploading…',
+		uploaded: 'Audio uploaded',
+		empty: 'Select audio files to upload',
+		rescan: 'Rescan files',
+		rescanDone: 'Rescan complete',
+		localBadge: 'Local',
+		hosts: 'Hosts',
+		funding: 'Support this podcast',
+		live: 'Live',
+		soundbites: 'Soundbites'
+	},
+	metadata: {
+		editPodcast: '編輯播客中繼資料',
+		editEpisode: '編輯單集中繼資料',
+		editChapters: '編輯章節',
+		title: '標題',
+		author: '作者',
+		description: '描述',
+		imageUrl: '封面圖片 URL',
+		saved: '中繼資料已儲存',
+		resetToFeed: '重設為訂閱來源內容',
+		resetDone: '已重設為訂閱來源內容',
+		startSeconds: '開始（秒）',
+		chapterTitle: '章節標題',
+		chaptersSaved: '章節已儲存'
+	},
+	favorites: {
+		subtitle: '依類別整理喜愛的節目與單集',
+		newCategoryPlaceholder: '新類別名稱',
+		empty: '還沒有收藏',
+		emptyCategory: '此類別中沒有收藏',
+		categories: '類別'
 	},
 	inbox: {
 		title: '收件匣',

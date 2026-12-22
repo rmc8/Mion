@@ -10,7 +10,9 @@ export const ja: Messages = {
 		stats: '統計',
 		settings: '設定',
 		menu: 'メニュー',
-		search: '検索'
+		search: '検索',
+		history: '履歴',
+		hosts: '出演者'
 	},
 	common: {
 		loading: '読み込み中…',
@@ -191,7 +193,33 @@ export const ja: Messages = {
 		empty: 'キューは空です。エピソードを追加すると連続再生できます',
 		moveUp: '上へ',
 		moveDown: '下へ',
+		dragToReorder: 'ドラッグして並び替え',
 		remove: '外す'
+	},
+	share: {
+		button: '共有',
+		title: 'エピソードを共有',
+		description: 'このエピソードを期間限定の公開リンクで共有します。',
+		create: 'リンクを作成',
+		copy: 'リンクをコピー',
+		copied: 'リンクをコピーしました',
+		revoke: '失効',
+		empty: '有効なリンクはありません',
+		expires: '有効期限',
+		notFound: 'この共有リンクは無効か期限切れです',
+		openInMion: 'Mionで開く'
+	},
+	smart: {
+		title: 'スマートプレイリスト',
+		empty: 'スマートプレイリストはまだありません',
+		create: '新しいスマートプレイリスト',
+		edit: 'スマートプレイリストを編集',
+		namePlaceholder: 'スマートプレイリスト名',
+		queryPlaceholder: 'タイトルまたは説明に含む…',
+		status: '再生状態',
+		publishedAfter: '配信日（以降）',
+		publishedBefore: '配信日（以前）',
+		sort: '並び順'
 	},
 	playlists: {
 		title: 'プレイリスト',
@@ -206,6 +234,11 @@ export const ja: Messages = {
 		saveSearch: '検索を保存',
 		searchNamePlaceholder: '検索の名前…',
 		savedSearchSaved: '保存しました',
+	},
+	history: {
+		subtitle: '視聴したエピソードのセッション履歴',
+		empty: '視聴履歴はまだありません',
+		loadMore: 'さらに読み込む'
 	},
 	stats: {
 		title: '聴取統計',
@@ -356,6 +389,7 @@ export const ja: Messages = {
 		keepLatest: '番組ごとの最大保持件数（0で無制限）',
 		deleteAfterPlayed: '再生済みファイルを自動削除',
 		excludeKeywords: '除外キーワード（カンマ区切り）',
+		downloadFilenameTemplate: 'ダウンロードファイル名テンプレート',
 		webhookEnabled: 'Webhook 通知を有効化',
 		webhookUrl: 'Webhook URL（Discord / Slack / ntfy / Gotify）',
 		testWebhook: 'テスト送信',
@@ -490,6 +524,64 @@ export const ja: Messages = {
 		libraryEmpty: '一致する番組・エピソードがありません',
 		podcasts: '番組',
 		episodes: 'エピソード',
+	},
+	hosts: {
+		title: 'フォロー中の出演者',
+		subtitle: '番組をまたいでフォローしている出演者・ゲスト',
+		follow: 'フォロー',
+		following: 'フォロー中',
+		unfollow: 'フォロー解除',
+		empty: 'まだ出演者をフォローしていません',
+		appearsIn: '出演番組',
+		showEpisodes: 'エピソードを表示',
+		hideEpisodes: 'エピソードを隠す',
+		noEpisodes: 'この出演者のエピソードはありません',
+		followed: '出演者をフォローしました',
+		unfollowed: '出演者のフォローを解除しました'
+	},
+	local: {
+		tab: 'ローカル音声',
+		hint: '音声ファイルまたはフォルダをアップロードします。タイトルが空の場合はファイル名（アーティスト - タイトル）から取得します。',
+		addTo: '追加先',
+		newPodcast: '新しいローカルポッドキャスト',
+		title: 'ポッドキャスト名',
+		author: '作者',
+		description: '説明',
+		chooseFiles: '音声ファイルを選択',
+		chooseFolder: 'フォルダを選択',
+		upload: 'アップロード',
+		uploading: 'アップロード中…',
+		uploaded: '音声をアップロードしました',
+		empty: 'アップロードする音声ファイルを選択してください',
+		rescan: 'ファイルを再スキャン',
+		rescanDone: '再スキャンが完了しました',
+		localBadge: 'ローカル',
+		hosts: '出演者',
+		funding: 'この番組を支援',
+		live: 'ライブ',
+		soundbites: 'サウンドバイト'
+	},
+	metadata: {
+		editPodcast: '番組のメタデータを編集',
+		editEpisode: 'エピソードのメタデータを編集',
+		editChapters: 'チャプターを編集',
+		title: 'タイトル',
+		author: '作者',
+		description: '説明',
+		imageUrl: 'カバー画像URL',
+		saved: 'メタデータを保存しました',
+		resetToFeed: 'フィードの内容に戻す',
+		resetDone: 'フィードの内容に戻しました',
+		startSeconds: '開始（秒）',
+		chapterTitle: 'チャプター名',
+		chaptersSaved: 'チャプターを保存しました'
+	},
+	favorites: {
+		subtitle: 'お気に入りの番組とエピソードをカテゴリで整理',
+		newCategoryPlaceholder: '新しいカテゴリ名',
+		empty: 'お気に入りはまだありません',
+		emptyCategory: 'このカテゴリにお気に入りはありません',
+		categories: 'カテゴリ'
 	},
 	inbox: {
 		title: '受信トレイ',

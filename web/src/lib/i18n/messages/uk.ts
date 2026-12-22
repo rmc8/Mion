@@ -10,7 +10,9 @@ export const uk: Messages = {
 		stats: 'Статистика',
 		settings: 'Налаштування',
 		menu: 'Меню',
-		search: 'Пошук'
+		search: 'Пошук',
+		history: 'Історія',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: 'Завантаження…',
@@ -191,7 +193,33 @@ export const uk: Messages = {
 		empty: 'Черга порожня. Додайте епізоди для безперервного відтворення',
 		moveUp: 'Перемістити вгору',
 		moveDown: 'Перемістити вниз',
+		dragToReorder: 'Перетягніть, щоб змінити порядок',
 		remove: 'Видалити'
+	},
+	share: {
+		button: 'Поділитися',
+		title: 'Поділитися випуском',
+		description: 'Створіть тимчасове публічне посилання на цей випуск.',
+		create: 'Створити посилання',
+		copy: 'Копіювати посилання',
+		copied: 'Посилання скопійовано',
+		revoke: 'Відкликати',
+		empty: 'Немає активних посилань',
+		expires: 'Термін дії',
+		notFound: 'Це посилання недійсне або термін його дії минув',
+		openInMion: 'Відкрити в Mion'
+	},
+	smart: {
+		title: 'Розумні плейлисти',
+		empty: 'Розумних плейлистів ще немає',
+		create: 'Новий розумний плейлист',
+		edit: 'Редагувати розумний плейлист',
+		namePlaceholder: 'Назва розумного плейлиста',
+		queryPlaceholder: 'Назва або опис містить…',
+		status: 'Статус відтворення',
+		publishedAfter: 'Опубліковано після',
+		publishedBefore: 'Опубліковано до',
+		sort: 'Сортування'
 	},
 	playlists: {
 		title: 'Плейлисти',
@@ -206,6 +234,11 @@ export const uk: Messages = {
 		saveSearch: 'Зберегти пошук',
 		searchNamePlaceholder: 'Назвіть цей пошук…',
 		savedSearchSaved: 'Збережено'
+	},
+	history: {
+		subtitle: 'Усі сеанси прослуховування у вашій бібліотеці',
+		empty: 'Історії прослуховування ще немає',
+		loadMore: 'Завантажити ще'
 	},
 	stats: {
 		title: 'Статистика',
@@ -356,6 +389,7 @@ export const uk: Messages = {
 		keepLatest: 'Макс. файлів на шоу (0 = без обмежень)',
 		deleteAfterPlayed: 'Автовидалення прослуханих файлів',
 		excludeKeywords: 'Виключені ключові слова (через кому)',
+		downloadFilenameTemplate: 'Шаблон назви завантажуваного файлу',
 		webhookEnabled: 'Увімкнути webhook-сповіщення',
 		webhookUrl: 'URL Webhook (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'Надіслати тест',
@@ -490,6 +524,64 @@ export const uk: Messages = {
 		libraryEmpty: 'Подкастів або епізодів не знайдено',
 		podcasts: 'Подкасти',
 		episodes: 'Епізоди'
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
+	},
+	local: {
+		tab: 'Local audio',
+		hint: 'Upload audio files or a whole folder. Titles come from file names (Artist - Title) when left empty.',
+		addTo: 'Add to',
+		newPodcast: 'New local podcast',
+		title: 'Podcast title',
+		author: 'Author',
+		description: 'Description',
+		chooseFiles: 'Choose audio files',
+		chooseFolder: 'Choose folder',
+		upload: 'Upload',
+		uploading: 'Uploading…',
+		uploaded: 'Audio uploaded',
+		empty: 'Select audio files to upload',
+		rescan: 'Rescan files',
+		rescanDone: 'Rescan complete',
+		localBadge: 'Local',
+		hosts: 'Hosts',
+		funding: 'Support this podcast',
+		live: 'Live',
+		soundbites: 'Soundbites'
+	},
+	metadata: {
+		editPodcast: 'Редагувати метадані подкасту',
+		editEpisode: 'Редагувати метадані випуску',
+		editChapters: 'Редагувати розділи',
+		title: 'Назва',
+		author: 'Автор',
+		description: 'Опис',
+		imageUrl: 'URL обкладинки',
+		saved: 'Метадані збережено',
+		resetToFeed: 'Скинути до даних стрічки',
+		resetDone: 'Скинуто до даних стрічки',
+		startSeconds: 'Початок (с)',
+		chapterTitle: 'Назва розділу',
+		chaptersSaved: 'Розділи збережено'
+	},
+	favorites: {
+		subtitle: 'Улюблені шоу та випуски, згруповані за категоріями',
+		newCategoryPlaceholder: 'Назва нової категорії',
+		empty: 'Улюблених ще немає',
+		emptyCategory: 'У цій категорії немає улюблених',
+		categories: 'Категорії'
 	},
 	inbox: {
 		title: 'Вхідні',

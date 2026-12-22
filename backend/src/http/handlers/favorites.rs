@@ -38,6 +38,7 @@ pub async fn unfavorite_podcast(
     {
         fav.delete().await?;
     }
+    crate::http::handlers::favorite_categories::purge_item(user.id, "podcast", id).await?;
 
     Ok(Json(json!({ "favorited": false })).into_response())
 }
@@ -79,6 +80,7 @@ pub async fn unfavorite_episode(
     {
         fav.delete().await?;
     }
+    crate::http::handlers::favorite_categories::purge_item(user.id, "episode", id).await?;
 
     Ok(Json(json!({ "favorited": false })).into_response())
 }

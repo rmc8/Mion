@@ -31,24 +31,28 @@ Mionは購読・再生・ダウンロード・同期をひとつにまとめた�
 - 任意のPodcast Indexディレクトリ検索と、YouTubeのチャンネル・プレイリスト・動画URLからの購読
 - HTTP Range / If-Range / HEADに対応したストリーミング再生とローカルダウンロード
 - 動画ポッドキャストの再生（動画エピソードは小窓プレイヤーで再生、YouTubeエピソードは外部で開く）
-- 再生位置の保存・復元、再生キュー、連続再生、プレイリスト、お気に入り、タグ
+- 再生位置の保存・復元、再生キュー、連続再生、プレイリスト、カテゴリ付きのお気に入り、タグ
 - エピソードの一括操作（再生済み・未再生・キュー追加・ダウンロード削除）
 - Chromium系ブラウザからのChromecastキャスト（短期署名付きメディアURL）
-- 番組ごとの自動ダウンロード・自動クリーンアップ設定
-- 聴取統計ダッシュボード（期間別集計、ヒートマップ、番組ランキング）
+- 番組ごとの自動ダウンロード・自動クリーンアップ設定と、ダウンロードファイル名テンプレート（`{podcast}`・`{episode}`・`{episode_id}`・`{date}`・`{year}`）
+- SQLiteの日次自動バックアップ（`VACUUM INTO`による一貫スナップショット、7世代保存）
+- 聴取統計ダッシュボード（期間別集計、ヒートマップ、番組ランキング）とページング可能な視聴履歴一覧
 - Podcasting 2.0の`podcast:transcript`取り込みと文字起こしの全文検索
 - 購読番組・エピソードのライブラリ横断検索と、Kodi向け`.nfo`出力
 - 文字起こしの意味検索（任意）とハイブリッド検索（キーワード＋ベクトルをRRFで統合）、引用タイムスタンプ付きのライブラリ質問応答（RAG）
 - ライト/ダーク/システムテーマと6色のアクセントカラー、カスタムアクセント、レイアウト密度、フォント、角丸、文字サイズ、テーマプリセットの保存
-- 20言語のUI（英語、日本語、ドイツ語、スペイン語、フランス語、イタリア語、韓国語、ポルトガル語（ブラジル）、ロシア語、簡体字・繁体字中国語、オランダ語、ポーランド語、トルコ語、ベトナム語、インドネシア語、タイ語、ヒンディー語、ウクライナ語、アラビア語（RTLレイアウト））。初期表示言語はブラウザの言語設定に従い、未対応の場合は英語
-- ダウンロード済みエピソードの個人RSSフィード出力と、チャプターおよびSponsorBlockによる広告スキップ
-- 保存検索（スマートプレイリスト）から結果をキューへ追加
+- 20言語のUI（英語、日本語、ドイツ語、スペイン語、フランス語、イタリア語、韓国語、ポルトガル語（ブラジル）、ロシア語、簡体字・繁体字中国語、オランダ語、ポーランド語、トルコ語、ベトナム語、インドネシア語、タイ語、ヒンディー語、ウクライナ語、アラビア語（RTLレイアウト））。初期表示言語はブラウザの言語設定に従い、未対応の場合は英語。
+- ダウンロード済みエピソードの個人RSSフィード出力、期間限定のエピソード公開共有リンク、チャプターおよびSponsorBlockによる広告スキップ
+- 保存検索と条件ビルダー型スマートプレイリスト（検索語、再生状態、お気に入り、再生時間、配信日、番組・タグ、並び順）から結果をキューへ追加
+- 番組のメタデータ・カバー画像とエピソードのメタデータ・チャプターの編集（管理権限のみ。フィード再取得後も上書きを保持し、フィードの値へ戻すことも可能）
+- ローカル音声のアップロードとフォルダ取り込み（管理権限のみ）。ファイル名（`アーティスト - タイトル`）からのメタデータ抽出、認証付きストリーミング、欠損ファイルを除去する再スキャンに対応
+- Podcasting 2.0拡張：出演者（person）、支援リンク（funding）、value/受取人、シーク可能なサウンドバイト、ライブアイテム、番組横断の出演者フォローと`/hosts`画面
 - TOTP二段階認証（リカバリコード付き）とhttpOnlyセッションCookie認証
 - 任意の文字起こし（OpenAI、Groq、Google AI、OpenRouter、Bifrost、OpenCodeGo、OpenAI互換API、Ollama、ローカルwhisper.cpp）
 - gPodder API v2によるAntennaPod / Kastsとの購読・再生位置同期
 - PWAとしてインストール可能。オフライン再生と多言語UI（日本語を含む）に対応
 - OpenAPIスキーマ公開、MCP (HTTP JSON-RPC 2.0)による外部エージェント連携（`semantic_search`・`ask_library`ツールを含む）
-- 外部プレイヤー・エコシステム連携: Mopidy / Kodi向けM3U出力、`/abs`配下の最小Audiobookshelf互換API（ブックマーク・コレクションを含む）
+- 外部プレイヤー・外部ツール連携: Mopidy / Kodi向けM3U出力、`/abs`配下の最小Audiobookshelf互換API（ブックマーク・コレクションを含む）
 - Webhook通知（汎用JSON、ntfy、Gotify、Telegram Bot）
 - SQLiteバックアップAPIと管理画面
 
@@ -145,13 +149,13 @@ pnpm dev
 | Mopidyプラグイン | `mopidy-mion/`の拡張をインストールすると、API経由で番組・キュー・プレイリストをブラウズし、再生時に`GET /api/v1/episodes/{id}/stream-url`でストリームURLを取得 |
 | Audiobookshelf互換API | サーバーURLに`https://<host>/abs`を指定。ログイン、ライブラリ、アイテム、検索、カバー、ダウンロード・再生（Range対応）、進捗API、ブックマーク・コレクションAPIを提供 |
 | 文字起こし | 設定画面の「Automation & notifications」でプロバイダー・APIキー・ベースURL・モデル・言語を設定。Podcasting 2.0の文字起こしは必要時に取得し、`/search`または`GET /api/v1/transcripts/search`で全文検索できます |
-| 意味検索 / RAG | 設定画面の「Automation & notifications」で埋め込み・回答プロバイダー（`openai`、`openai_compatible`、`ollama`）を設定。`GET /api/v1/semantic/search?q=&mode=hybrid`、`POST /api/v1/semantic/ask`、`GET /api/v1/semantic/status`、管理画面または`POST /api/v1/semantic/reindex`。埋め込みが使えない場合はキーワード検索へフォールバックします |
+| 意味検索 / RAG | 設定画面の「Automation & notifications」で埋め込み・回答プロバイダー（`openai`、`openai_compatible`、`ollama`）を設定。`GET /api/v1/semantic/search?q=&mode=hybrid`、`POST /api/v1/semantic/ask`、`GET /api/v1/semantic/status`を提供します。再インデックスは管理画面または`POST /api/v1/semantic/reindex`から実行します。埋め込みが使えない場合はキーワード検索へフォールバックします |
 
 WebhookはURLから送信先を判定します。ntfyはプレーンテキスト、Gotifyは`title` / `message` / `priority`、Telegramは`chat_id`クエリ付きのBot API URLに`chat_id`と`text`を送り、それ以外は汎用JSONを送信します。
 
 ロールごとの権限は次のとおりです。`admin`はユーザー・サーバー設定・共有ライブラリを管理し、`manager`は共有ライブラリ設定と共有番組の更新を担当し、`user`は自分の購読・進捗・キュー・ダウンロード・文字起こしを操作し、`guest`は共有ライブラリの閲覧・再生（進捗とキューを含む）のみ可能で購読・ダウンロード・文字起こしはできません。一括操作は`POST /api/v1/library/bulk`です。外部連携の詳細とAudiobookshelf互換の範囲は`mion-docs/guide/integrations.md`を参照してください。
 
-動画エピソードはカバー画像をポスターにした小窓の`<video>`プレイヤーで再生します。YouTubeエピソード（`video/youtube`）はYouTubeのAtomフィードから取り込み、再生時は新しいタブで開きます。YouTubeエピソードのダウンロードと動画エピソードの文字起こしは、分かりやすいエラーで拒否します。
+動画エピソードはカバー画像をポスターにした小窓の`<video>`プレイヤーで再生し、YouTubeエピソード（`video/youtube`）はYouTubeのAtomフィードから取り込み、再生時は新しいタブで開きます。YouTubeエピソードのダウンロードと動画エピソードの文字起こしは拒否し、分かりやすいエラーを返します。
 
 ## 運用
 
@@ -188,20 +192,16 @@ S3_ALLOW_HTTP=true
 
 ### バックアップと復元
 
+メンテナンススケジューラが1日1回、`VACUUM INTO`で一貫したSQLiteスナップショットを作成し、最新7世代を`<DBディレクトリ>/backups/mion-YYYYMMDD.sqlite`へ保存します（Dockerでは`mion-db`ボリューム内）。
+
 ```sh
-# 管理APIから取得（WALの未反映分は含まれない）
+# 管理APIから一貫したスナップショットを取得
 curl -H "Authorization: Bearer <API_KEY>" \
   -o mion-backup.sqlite \
   https://podcast.example.com/api/v1/system/backup
-
-# 一貫性が必要なら、サービス停止中にボリュームからコピー
-docker compose stop mion
-docker run --rm -v mion-db:/data -v "$PWD":/backup alpine \
-  sh -c 'cp /data/mion.sqlite /backup/mion.sqlite'
-docker compose start mion
 ```
 
-WALを考慮したオンラインバックアップが必要な場合は、`sqlite3` CLIの`.backup`を`mion-db`ボリュームへマウントしたホストや別コンテナから実行してください。メディアディレクトリは`tar`やボリュームスナップショットで別途保存します。
+サービス停止中のボリュームコピーも引き続き利用できます。メディアディレクトリは`tar`やボリュームスナップショットで別途保存します。
 
 復元時はサービスを停止し、`mion.sqlite`（と`-wal` / `-shm`）を退避してからバックアップを配置します。DBスキーマは起動時にマイグレーションされるため、より新しいバージョンのDBを古いバイナリへ戻さないでください。
 
@@ -209,7 +209,7 @@ WALを考慮したオンラインバックアップが必要な場合は、`sqli
 
 既定のSQLite（`journal_mode=wal`、`synchronous=normal`、`busy_timeout=5000`）は、個人から小規模チームの運用（数百番組・数万エピソード・数ユーザー）を想定しています。
 
-PostgreSQLは任意の選択肢として`postgres` Cargo featureで維持しています。同時書き込みが多い、複数インスタンスで水平スケールする、DB側でバックアップや監視を行いたいといった場合に選択してください。PostgreSQLの文字起こし全文検索は、日本語のような分かち書きしない言語の部分一致に対応するため、`pg_trgm`拡張のGINインデックスと`ILIKE`部分一致を使用します。
+PostgreSQLは任意の選択肢として`postgres` Cargo featureで維持しています。同時書き込みが多い、複数インスタンスで水平スケールする、DB側でバックアップや監視を行いたいといった場合に選択してください。PostgreSQLの文字起こし全文検索は日本語のような分かち書きしない言語の部分一致に対応するため、`pg_trgm`拡張のGINインデックスと`ILIKE`部分一致を使用します。
 
 ```sh
 cd backend
@@ -246,7 +246,7 @@ BASE_PATH=/podcast pnpm build
 pnpm test:e2e
 ```
 
-`.github/workflows/ci.yml`が同じ検証、PostgreSQLジョブ、Dockerイメージのビルドを実行します。`backend/tests/fuzz.rs`は決定論的に生成した入力をRSS・Range・TOTP・文字起こし・OPML・ファイル名・YouTube URLの各パーサへ投入します。
+`.github/workflows/ci.yml`は同じ検証とPostgreSQLジョブを実行し、Dockerイメージをビルドします。`backend/tests/fuzz.rs`は決定論的に生成した入力をRSS・Range・TOTP・文字起こし・OPML・ファイル名・YouTube URLの各パーサへ投入します。
 
 ## リポジトリ構成
 

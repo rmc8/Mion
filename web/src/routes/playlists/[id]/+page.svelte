@@ -10,6 +10,7 @@
 	import { broadcastSync, onSync } from '$lib/realtime.svelte';
 	import { playEpisode } from '$lib/stores/player.svelte';
 	import { formatDuration } from '$lib/utils/format';
+	import { DragReorder } from '$lib/utils/drag-reorder.svelte';
 	import { withBase } from '$lib/api/base';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
@@ -17,6 +18,7 @@
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
 	import ListStartIcon from '@lucide/svelte/icons/list-start';
+	import GripVerticalIcon from '@lucide/svelte/icons/grip-vertical';
 
 	const t = $derived(messages());
 	const playlistId = $derived(Number(page.params.id));
@@ -27,6 +29,7 @@
 	let loading = $state(true);
 	let error = $state<string | null>(null);
 	let saving = $state(false);
+	const drag = new DragReorder((from, to) => void reorder(from, to));
 
 	async function load() {
 		if (!authStore.token || !Number.isFinite(playlistId)) {
@@ -77,12 +80,11 @@
 		}
 	}
 
-	async function move(index: number, delta: number) {
-		const target = index + delta;
-		if (!playlist || target < 0 || target >= items.length) return;
+	async function reorder(from: number, to: number) {
+		if (!playlist || from === to || from < 0 || to < 0 || from >= items.length || to >= items.length) return;
 		const next = [...items];
-		const [moved] = next.splice(index, 1);
-		next.splice(target, 0, moved);
+		const [moved] = next.splice(from, 1);
+		next.splice(to, 0, moved);
 		items = next;
 		try {
 			await apiRequest(`/api/v1/playlists/${playlist.id}/reorder`, {
@@ -94,6 +96,10 @@
 			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
 			await load();
 		}
+	}
+
+	function move(index: number, delta: number) {
+		void reorder(index, index + delta);
 	}
 
 	async function remove(episodeId: number) {
@@ -159,14 +165,30 @@
 		{:else}
 			<div class="flex flex-col gap-2">
 				{#each items as item, index (item.id)}
-					<Card.Root class="py-3">
+					<Card.Root
+						class="py-3 transition-all {drag.rowClass(index)}"
+						ondragstart={(event) => drag.start(event, index)}
+						ondragover={(event) => drag.over(event, index)}
+						ondrop={(event) => drag.drop(event, index)}
+						ondragend={() => drag.end()}
+					>
 						<Card.Content class="flex items-center justify-between gap-4 px-4">
 							<div class="flex min-w-0 items-center gap-3">
+								{#if items.length > 1}
+									<span
+										class="hidden size-5 shrink-0 cursor-grab items-center justify-center text-muted-foreground/60 active:cursor-grabbing sm:flex"
+										title={t.queue.dragToReorder}
+										draggable="true"
+										aria-hidden="true"
+									>
+										<GripVerticalIcon class="size-4" />
+									</span>
+								{/if}
 								<span class="w-5 shrink-0 font-mono text-xs text-muted-foreground tabular-nums">{index + 1}</span>
 								{#if item.episode}
-									<a href={withBase(`/episodes/${item.episode.id}`)} class="shrink-0 hover:opacity-85">
-										{#if item.episode.image_url}
-											<img src={item.episode.image_url} alt="" loading="lazy" decoding="async" class="size-10 rounded object-cover" />
+								<a href={withBase(`/episodes/${item.episode.id}`)} class="shrink-0 hover:opacity-85">
+								{#if item.episode.image_url}
+								<img src={item.episode.image_url} alt="" loading="lazy" decoding="async" draggable="false" class="size-10 rounded object-cover" />
 										{:else}
 											<div class="size-10 rounded bg-secondary"></div>
 										{/if}

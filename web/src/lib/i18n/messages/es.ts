@@ -10,7 +10,9 @@ export const es: Messages = {
 		stats: 'Estadísticas',
 		settings: 'Ajustes',
 		menu: 'Menú',
-		search: 'Buscar'
+		search: 'Buscar',
+		history: 'Historial',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: 'Cargando…',
@@ -191,7 +193,33 @@ export const es: Messages = {
 		empty: 'La cola está vacía',
 		moveUp: 'Subir',
 		moveDown: 'Bajar',
+		dragToReorder: 'Arrastra para reordenar',
 		remove: 'Quitar'
+	},
+	share: {
+		button: 'Compartir',
+		title: 'Compartir episodio',
+		description: 'Crea un enlace público temporal para este episodio.',
+		create: 'Crear enlace',
+		copy: 'Copiar enlace',
+		copied: 'Enlace copiado',
+		revoke: 'Revocar',
+		empty: 'No hay enlaces activos',
+		expires: 'Caduca',
+		notFound: 'Este enlace de compartir no es válido o ha caducado',
+		openInMion: 'Abrir en Mion'
+	},
+	smart: {
+		title: 'Listas inteligentes',
+		empty: 'Aún no hay listas inteligentes',
+		create: 'Nueva lista inteligente',
+		edit: 'Editar lista inteligente',
+		namePlaceholder: 'Nombre de la lista inteligente',
+		queryPlaceholder: 'Título o descripción contiene…',
+		status: 'Estado de reproducción',
+		publishedAfter: 'Publicado después de',
+		publishedBefore: 'Publicado antes de',
+		sort: 'Orden'
 	},
 	playlists: {
 		title: 'Listas',
@@ -206,6 +234,11 @@ export const es: Messages = {
 		saveSearch: 'Guardar búsqueda',
 		searchNamePlaceholder: 'Nombre de la búsqueda…',
 		savedSearchSaved: 'Guardado',
+	},
+	history: {
+		subtitle: 'Todas las sesiones de escucha de tu biblioteca',
+		empty: 'Aún no hay historial de escucha',
+		loadMore: 'Cargar más'
 	},
 	stats: {
 		title: 'Estadísticas',
@@ -356,6 +389,7 @@ export const es: Messages = {
 		keepLatest: 'Máximo de archivos por programa (0 = ilimitado)',
 		deleteAfterPlayed: 'Eliminar automáticamente los archivos reproducidos',
 		excludeKeywords: 'Palabras clave excluidas (separadas por comas)',
+		downloadFilenameTemplate: 'Plantilla de nombre de archivo descargado',
 		webhookEnabled: 'Activar notificaciones webhook',
 		webhookUrl: 'URL de webhook (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'Enviar prueba',
@@ -490,6 +524,64 @@ export const es: Messages = {
 		libraryEmpty: 'No hay podcasts ni episodios coincidentes',
 		podcasts: 'Podcasts',
 		episodes: 'Episodios',
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
+	},
+	local: {
+		tab: 'Local audio',
+		hint: 'Upload audio files or a whole folder. Titles come from file names (Artist - Title) when left empty.',
+		addTo: 'Add to',
+		newPodcast: 'New local podcast',
+		title: 'Podcast title',
+		author: 'Author',
+		description: 'Description',
+		chooseFiles: 'Choose audio files',
+		chooseFolder: 'Choose folder',
+		upload: 'Upload',
+		uploading: 'Uploading…',
+		uploaded: 'Audio uploaded',
+		empty: 'Select audio files to upload',
+		rescan: 'Rescan files',
+		rescanDone: 'Rescan complete',
+		localBadge: 'Local',
+		hosts: 'Hosts',
+		funding: 'Support this podcast',
+		live: 'Live',
+		soundbites: 'Soundbites'
+	},
+	metadata: {
+		editPodcast: 'Editar metadatos del podcast',
+		editEpisode: 'Editar metadatos del episodio',
+		editChapters: 'Editar capítulos',
+		title: 'Título',
+		author: 'Autor',
+		description: 'Descripción',
+		imageUrl: 'URL de la portada',
+		saved: 'Metadatos guardados',
+		resetToFeed: 'Restablecer desde el feed',
+		resetDone: 'Restablecido desde el feed',
+		startSeconds: 'Inicio (s)',
+		chapterTitle: 'Título del capítulo',
+		chaptersSaved: 'Capítulos guardados'
+	},
+	favorites: {
+		subtitle: 'Programas y episodios favoritos organizados por categorías',
+		newCategoryPlaceholder: 'Nombre de la nueva categoría',
+		empty: 'Aún no hay favoritos',
+		emptyCategory: 'No hay favoritos en esta categoría',
+		categories: 'Categorías'
 	},
 	inbox: {
 		title: 'Bandeja de entrada',

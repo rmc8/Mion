@@ -10,7 +10,9 @@ export const ko: Messages = {
 		stats: '통계',
 		settings: '설정',
 		menu: '메뉴',
-		search: '검색'
+		search: '검색',
+		history: '기록',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: '불러오는 중…',
@@ -191,7 +193,33 @@ export const ko: Messages = {
 		empty: '대기열이 비어 있습니다',
 		moveUp: '위로',
 		moveDown: '아래로',
+		dragToReorder: '드래그하여 순서 변경',
 		remove: '제거'
+	},
+	share: {
+		button: '공유',
+		title: '에피소드 공유',
+		description: '이 에피소드의 기간 한정 공개 링크를 만듭니다.',
+		create: '링크 만들기',
+		copy: '링크 복사',
+		copied: '링크를 복사했습니다',
+		revoke: '취소',
+		empty: '활성 링크 없음',
+		expires: '만료',
+		notFound: '이 공유 링크는 잘못되었거나 만료되었습니다',
+		openInMion: 'Mion에서 열기'
+	},
+	smart: {
+		title: '스마트 재생목록',
+		empty: '아직 스마트 재생목록이 없습니다',
+		create: '새 스마트 재생목록',
+		edit: '스마트 재생목록 편집',
+		namePlaceholder: '스마트 재생목록 이름',
+		queryPlaceholder: '제목 또는 설명에 포함…',
+		status: '재생 상태',
+		publishedAfter: '게시일 이후',
+		publishedBefore: '게시일 이전',
+		sort: '정렬'
 	},
 	playlists: {
 		title: '플레이리스트',
@@ -206,6 +234,11 @@ export const ko: Messages = {
 		saveSearch: '검색 저장',
 		searchNamePlaceholder: '검색 이름…',
 		savedSearchSaved: '저장됨',
+	},
+	history: {
+		subtitle: '라이브러리의 모든 청취 세션',
+		empty: '아직 청취 기록이 없습니다',
+		loadMore: '더 불러오기'
 	},
 	stats: {
 		title: '청취 통계',
@@ -356,6 +389,7 @@ export const ko: Messages = {
 		keepLatest: '프로그램당 최대 보관 수 (0 = 무제한)',
 		deleteAfterPlayed: '재생한 파일 자동 삭제',
 		excludeKeywords: '제외 키워드 (쉼표 구분)',
+		downloadFilenameTemplate: '다운로드 파일 이름 템플릿',
 		webhookEnabled: 'Webhook 알림 활성화',
 		webhookUrl: 'Webhook URL (Discord / Slack / ntfy / Gotify)',
 		testWebhook: '테스트 전송',
@@ -490,6 +524,64 @@ export const ko: Messages = {
 		libraryEmpty: '일치하는 팟캐스트나 에피소드가 없습니다',
 		podcasts: '팟캐스트',
 		episodes: '에피소드',
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
+	},
+	local: {
+		tab: 'Local audio',
+		hint: 'Upload audio files or a whole folder. Titles come from file names (Artist - Title) when left empty.',
+		addTo: 'Add to',
+		newPodcast: 'New local podcast',
+		title: 'Podcast title',
+		author: 'Author',
+		description: 'Description',
+		chooseFiles: 'Choose audio files',
+		chooseFolder: 'Choose folder',
+		upload: 'Upload',
+		uploading: 'Uploading…',
+		uploaded: 'Audio uploaded',
+		empty: 'Select audio files to upload',
+		rescan: 'Rescan files',
+		rescanDone: 'Rescan complete',
+		localBadge: 'Local',
+		hosts: 'Hosts',
+		funding: 'Support this podcast',
+		live: 'Live',
+		soundbites: 'Soundbites'
+	},
+	metadata: {
+		editPodcast: '팟캐스트 메타데이터 편집',
+		editEpisode: '에피소드 메타데이터 편집',
+		editChapters: '챕터 편집',
+		title: '제목',
+		author: '작성자',
+		description: '설명',
+		imageUrl: '커버 이미지 URL',
+		saved: '메타데이터를 저장했습니다',
+		resetToFeed: '피드 값으로 초기화',
+		resetDone: '피드 값으로 되돌렸습니다',
+		startSeconds: '시작(초)',
+		chapterTitle: '챕터 제목',
+		chaptersSaved: '챕터를 저장했습니다'
+	},
+	favorites: {
+		subtitle: '좋아하는 프로그램과 에피소드를 카테고리로 정리',
+		newCategoryPlaceholder: '새 카테고리 이름',
+		empty: '아직 즐겨찾기가 없습니다',
+		emptyCategory: '이 카테고리에 즐겨찾기가 없습니다',
+		categories: '카테고리'
 	},
 	inbox: {
 		title: '받은편지함',

@@ -10,7 +10,9 @@ export const hi: Messages = {
 		stats: 'आँकड़े',
 		settings: 'सेटिंग्स',
 		menu: 'मेनू',
-		search: 'खोजें'
+		search: 'खोजें',
+		history: 'इतिहास',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: 'लोड हो रहा है…',
@@ -191,7 +193,33 @@ export const hi: Messages = {
 		empty: 'कतार खाली है। लगातार चलाने के लिए एपिसोड जोड़ें',
 		moveUp: 'ऊपर ले जाएँ',
 		moveDown: 'नीचे ले जाएँ',
+		dragToReorder: 'पुनः क्रमबद्ध करने के लिए खींचें',
 		remove: 'हटाएँ'
+	},
+	share: {
+		button: 'साझा करें',
+		title: 'एपिसोड साझा करें',
+		description: 'इस एपिसोड के लिए समय-बद्ध सार्वजनिक लिंक बनाएं।',
+		create: 'लिंक बनाएं',
+		copy: 'लिंक कॉपी करें',
+		copied: 'लिंक कॉपी हो गया',
+		revoke: 'रद्द करें',
+		empty: 'कोई सक्रिय लिंक नहीं',
+		expires: 'समाप्ति',
+		notFound: 'यह साझा लिंक अमान्य या समाप्त है',
+		openInMion: 'Mion में खोलें'
+	},
+	smart: {
+		title: 'स्मार्ट प्लेलिस्ट',
+		empty: 'अभी तक कोई स्मार्ट प्लेलिस्ट नहीं',
+		create: 'नई स्मार्ट प्लेलिस्ट',
+		edit: 'स्मार्ट प्लेलिस्ट संपादित करें',
+		namePlaceholder: 'स्मार्ट प्लेलिस्ट का नाम',
+		queryPlaceholder: 'शीर्षक या विवरण में शामिल…',
+		status: 'प्लेबैक स्थिति',
+		publishedAfter: 'इसके बाद प्रकाशित',
+		publishedBefore: 'इससे पहले प्रकाशित',
+		sort: 'क्रमबद्ध करें'
 	},
 	playlists: {
 		title: 'प्लेलिस्ट',
@@ -206,6 +234,11 @@ export const hi: Messages = {
 		saveSearch: 'खोज सहेजें',
 		searchNamePlaceholder: 'इस खोज को नाम दें…',
 		savedSearchSaved: 'सहेजा गया',
+	},
+	history: {
+		subtitle: 'आपकी लाइब्रेरी के सभी सुनने के सत्र',
+		empty: 'अभी तक कोई सुनने का इतिहास नहीं',
+		loadMore: 'और लोड करें'
 	},
 	stats: {
 		title: 'आँकड़े',
@@ -356,6 +389,7 @@ export const hi: Messages = {
 		keepLatest: 'प्रति शो अधिकतम रखी फ़ाइलें (0 = असीमित)',
 		deleteAfterPlayed: 'चलाए गए फ़ाइलें स्वतः हटाएँ',
 		excludeKeywords: 'बाहर रखे जाने वाले कीवर्ड (कॉमा से अलग)',
+		downloadFilenameTemplate: 'डाउनलोड फ़ाइल नाम टेम्पलेट',
 		webhookEnabled: 'वेबहुक सूचनाएँ सक्षम करें',
 		webhookUrl: 'वेबहुक URL (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'परीक्षण भेजें',
@@ -490,6 +524,64 @@ export const hi: Messages = {
 		libraryEmpty: 'कोई मिलता-जुलता पॉडकास्ट या एपिसोड नहीं',
 		podcasts: 'पॉडकास्ट',
 		episodes: 'एपिसोड',
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
+	},
+	local: {
+		tab: 'Local audio',
+		hint: 'Upload audio files or a whole folder. Titles come from file names (Artist - Title) when left empty.',
+		addTo: 'Add to',
+		newPodcast: 'New local podcast',
+		title: 'Podcast title',
+		author: 'Author',
+		description: 'Description',
+		chooseFiles: 'Choose audio files',
+		chooseFolder: 'Choose folder',
+		upload: 'Upload',
+		uploading: 'Uploading…',
+		uploaded: 'Audio uploaded',
+		empty: 'Select audio files to upload',
+		rescan: 'Rescan files',
+		rescanDone: 'Rescan complete',
+		localBadge: 'Local',
+		hosts: 'Hosts',
+		funding: 'Support this podcast',
+		live: 'Live',
+		soundbites: 'Soundbites'
+	},
+	metadata: {
+		editPodcast: 'पॉडकास्ट मेटाडेटा संपादित करें',
+		editEpisode: 'एपिसोड मेटाडेटा संपादित करें',
+		editChapters: 'अध्याय संपादित करें',
+		title: 'शीर्षक',
+		author: 'लेखक',
+		description: 'विवरण',
+		imageUrl: 'कवर छवि URL',
+		saved: 'मेटाडेटा सहेजा गया',
+		resetToFeed: 'फ़ीड पर रीसेट करें',
+		resetDone: 'फ़ीड डेटा पर रीसेट किया गया',
+		startSeconds: 'प्रारंभ (सेकंड)',
+		chapterTitle: 'अध्याय शीर्षक',
+		chaptersSaved: 'अध्याय सहेजे गए'
+	},
+	favorites: {
+		subtitle: 'पसंदीदा शो और एपिसोड श्रेणियों में व्यवस्थित',
+		newCategoryPlaceholder: 'नई श्रेणी का नाम',
+		empty: 'अभी तक कोई पसंदीदा नहीं',
+		emptyCategory: 'इस श्रेणी में कोई पसंदीदा नहीं',
+		categories: 'श्रेणियां'
 	},
 	inbox: {
 		title: 'इनबॉक्स',

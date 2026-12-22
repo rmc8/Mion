@@ -11,6 +11,7 @@ use tokio::fs;
 
 use crate::config::mion::Mion;
 use crate::models::{Episode, EpisodeFile, Podcast, User};
+use crate::services::backup;
 use crate::services::embeddings::{self, EmbeddingConfig};
 use crate::services::transcript::{self, TranscriptionConfig};
 use crate::support::api_error::ApiError;
@@ -27,6 +28,7 @@ pub struct ServerSettings {
     pub keep_latest_per_podcast: u32,
     pub delete_after_played: bool,
     pub exclude_keywords: String,
+    pub download_filename_template: String,
     pub webhook_enabled: bool,
     pub webhook_url: String,
     pub webhook_events: Vec<String>,
@@ -55,6 +57,7 @@ impl Default for ServerSettings {
             keep_latest_per_podcast: 0,
             delete_after_played: false,
             exclude_keywords: String::new(),
+            download_filename_template: crate::support::download_naming::DEFAULT_DOWNLOAD_FILENAME_TEMPLATE.to_string(),
             webhook_enabled: false,
             webhook_url: String::new(),
             webhook_events: vec!["new_episode".to_string(), "feed_error".to_string()],
@@ -85,6 +88,7 @@ pub struct UpdateServerSettingsRequest {
     pub keep_latest_per_podcast: Option<u32>,
     pub delete_after_played: Option<bool>,
     pub exclude_keywords: Option<String>,
+    pub download_filename_template: Option<String>,
     pub webhook_enabled: Option<bool>,
     pub webhook_url: Option<String>,
     pub webhook_events: Option<Vec<String>>,
@@ -385,6 +389,9 @@ pub async fn update(
     if let Some(v) = input.exclude_keywords {
         current.exclude_keywords = v.trim().to_string();
     }
+    if let Some(template) = input.download_filename_template {
+        current.download_filename_template = template.trim().chars().take(160).collect();
+    }
     if let Some(v) = input.webhook_enabled {
         current.webhook_enabled = v;
     }
@@ -596,15 +603,16 @@ pub async fn test_webhook(
     }
 }
 
-pub async fn system_info(Authenticated(user): Authenticated<User>, mion: Section<Mion>) -> laravel::Result<Response> {
+pub async fn system_info(Authenticated(user): Authenticated<User>) -> laravel::Result<Response> {
     if !user.is_admin() {
         return Ok(ApiError::forbidden("Administrator privileges are required.").into_response());
     }
 
-    let base = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-    let data_dir = resolve_path(&base, &mion.data_dir);
-    let db_path = data_dir.join("mion.sqlite");
-    let db_bytes = fs::metadata(&db_path).await.map_or(0, |m| m.len());
+    let db_path = backup::sqlite_database_path().await;
+    let db_bytes = match db_path.as_deref() {
+        Some(path) => fs::metadata(path).await.map_or(0, |m| m.len()),
+        None => 0,
+    };
 
     let podcasts = Podcast::query().get().await?;
     let failed_feeds = podcasts.iter().filter(|p| p.consecutive_failures > 0).count();
@@ -621,7 +629,7 @@ pub async fn system_info(Authenticated(user): Authenticated<User>, mion: Section
         "os": std::env::consts::OS,
         "arch": std::env::consts::ARCH,
         "db_bytes": db_bytes,
-        "db_available": db_path.exists(),
+        "db_available": db_path.is_some(),
         "media_bytes": media_bytes,
         "downloaded_files": files.len(),
         "podcast_count": podcasts.len(),
@@ -632,24 +640,23 @@ pub async fn system_info(Authenticated(user): Authenticated<User>, mion: Section
     .into_response())
 }
 
-pub async fn backup(Authenticated(user): Authenticated<User>, mion: Section<Mion>) -> laravel::Result<Response> {
+pub async fn backup(Authenticated(user): Authenticated<User>) -> laravel::Result<Response> {
     if !user.is_admin() {
         return Ok(ApiError::forbidden("Administrator privileges are required.").into_response());
     }
 
-    let base = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-    let db_path = resolve_path(&base, &mion.data_dir).join("mion.sqlite");
-    if !db_path.exists() {
-        return Ok(ApiError::not_found("SQLite database file not found.").into_response());
-    }
-
-    let Ok(bytes) = fs::read(&db_path).await else {
-        return Ok(ApiError::new(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "INTERNAL_ERROR",
-            "Failed to read database file.",
-        )
-        .into_response());
+    let bytes = match backup::snapshot_bytes().await {
+        Ok(Some(bytes)) => bytes,
+        Ok(None) => return Ok(ApiError::not_found("SQLite database is not in use.").into_response()),
+        Err(err) => {
+            tracing::warn!(error = %err, "failed to create database backup snapshot");
+            return Ok(ApiError::new(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "INTERNAL_ERROR",
+                "Failed to create database backup.",
+            )
+            .into_response());
+        }
     };
 
     Ok((

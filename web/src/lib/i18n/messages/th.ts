@@ -10,7 +10,9 @@ export const th: Messages = {
 		stats: 'สถิติ',
 		settings: 'การตั้งค่า',
 		menu: 'เมนู',
-		search: 'ค้นหา'
+		search: 'ค้นหา',
+		history: 'ประวัติ',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: 'กำลังโหลด…',
@@ -191,7 +193,33 @@ export const th: Messages = {
 		empty: 'คิวว่างอยู่ เพิ่มตอนเพื่อเล่นต่อเนื่อง',
 		moveUp: 'เลื่อนขึ้น',
 		moveDown: 'เลื่อนลง',
+		dragToReorder: 'ลากเพื่อจัดเรียงใหม่',
 		remove: 'นำออก'
+	},
+	share: {
+		button: 'แชร์',
+		title: 'แชร์ตอน',
+		description: 'สร้างลิงก์สาธารณะแบบมีกำหนดเวลาสำหรับตอนนี้',
+		create: 'สร้างลิงก์',
+		copy: 'คัดลอกลิงก์',
+		copied: 'คัดลอกลิงก์แล้ว',
+		revoke: 'เพิกถอน',
+		empty: 'ไม่มีลิงก์ที่ใช้งาน',
+		expires: 'หมดอายุ',
+		notFound: 'ลิงก์แชร์นี้ไม่ถูกต้องหรือหมดอายุแล้ว',
+		openInMion: 'เปิดใน Mion'
+	},
+	smart: {
+		title: 'เพลย์ลิสต์อัจฉริยะ',
+		empty: 'ยังไม่มีเพลย์ลิสต์อัจฉริยะ',
+		create: 'เพลย์ลิสต์อัจฉริยะใหม่',
+		edit: 'แก้ไขเพลย์ลิสต์อัจฉริยะ',
+		namePlaceholder: 'ชื่อเพลย์ลิสต์อัจฉริยะ',
+		queryPlaceholder: 'ชื่อเรื่องหรือคำอธิบายมี…',
+		status: 'สถานะการเล่น',
+		publishedAfter: 'เผยแพร่หลัง',
+		publishedBefore: 'เผยแพร่ก่อน',
+		sort: 'เรียงลำดับ'
 	},
 	playlists: {
 		title: 'เพลย์ลิสต์',
@@ -206,6 +234,11 @@ export const th: Messages = {
 		saveSearch: 'บันทึกการค้นหา',
 		searchNamePlaceholder: 'ตั้งชื่อการค้นหานี้…',
 		savedSearchSaved: 'บันทึกแล้ว',
+	},
+	history: {
+		subtitle: 'ทุกเซสชันการฟังในคลังของคุณ',
+		empty: 'ยังไม่มีประวัติการฟัง',
+		loadMore: 'โหลดเพิ่มเติม'
 	},
 	stats: {
 		title: 'สถิติ',
@@ -356,6 +389,7 @@ export const th: Messages = {
 		keepLatest: 'จำนวนไฟล์สูงสุดที่เก็บต่อรายการ (0 = ไม่จำกัด)',
 		deleteAfterPlayed: 'ลบไฟล์ที่เล่นแล้วอัตโนมัติ',
 		excludeKeywords: 'คำที่ต้องการยกเว้น (คั่นด้วยจุลภาค)',
+		downloadFilenameTemplate: 'เทมเพลตชื่อไฟล์ที่ดาวน์โหลด',
 		webhookEnabled: 'เปิดใช้งานการแจ้งเตือนผ่าน webhook',
 		webhookUrl: 'URL ของ Webhook (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'ส่งข้อความทดสอบ',
@@ -490,6 +524,64 @@ export const th: Messages = {
 		libraryEmpty: 'ไม่พบพอดแคสต์หรือตอนที่ตรงกัน',
 		podcasts: 'พอดแคสต์',
 		episodes: 'ตอน',
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
+	},
+	local: {
+		tab: 'Local audio',
+		hint: 'Upload audio files or a whole folder. Titles come from file names (Artist - Title) when left empty.',
+		addTo: 'Add to',
+		newPodcast: 'New local podcast',
+		title: 'Podcast title',
+		author: 'Author',
+		description: 'Description',
+		chooseFiles: 'Choose audio files',
+		chooseFolder: 'Choose folder',
+		upload: 'Upload',
+		uploading: 'Uploading…',
+		uploaded: 'Audio uploaded',
+		empty: 'Select audio files to upload',
+		rescan: 'Rescan files',
+		rescanDone: 'Rescan complete',
+		localBadge: 'Local',
+		hosts: 'Hosts',
+		funding: 'Support this podcast',
+		live: 'Live',
+		soundbites: 'Soundbites'
+	},
+	metadata: {
+		editPodcast: 'แก้ไขข้อมูลเมตาของพอดแคสต์',
+		editEpisode: 'แก้ไขข้อมูลเมตาของตอน',
+		editChapters: 'แก้ไขบท',
+		title: 'ชื่อเรื่อง',
+		author: 'ผู้แต่ง',
+		description: 'คำอธิบาย',
+		imageUrl: 'URL ภาพปก',
+		saved: 'บันทึกข้อมูลเมตาแล้ว',
+		resetToFeed: 'รีเซ็ตเป็นค่าจากฟีด',
+		resetDone: 'รีเซ็ตเป็นข้อมูลฟีดแล้ว',
+		startSeconds: 'เริ่ม (วินาที)',
+		chapterTitle: 'ชื่อบท',
+		chaptersSaved: 'บันทึกบทแล้ว'
+	},
+	favorites: {
+		subtitle: 'รายการและตอนที่ชื่นชอบจัดกลุ่มตามหมวดหมู่',
+		newCategoryPlaceholder: 'ชื่อหมวดหมู่ใหม่',
+		empty: 'ยังไม่มีรายการโปรด',
+		emptyCategory: 'ไม่มีรายการโปรดในหมวดหมู่นี้',
+		categories: 'หมวดหมู่'
 	},
 	inbox: {
 		title: 'กล่องขาเข้า',

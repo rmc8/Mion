@@ -26,6 +26,9 @@
 	import { withBase } from '$lib/api/base';
 	import { tokenizeShowNotes } from '$lib/utils/show-notes';
 	import PlaylistPicker from '$lib/components/PlaylistPicker.svelte';
+	import ShareDialog from '$lib/components/ShareDialog.svelte';
+	import EpisodeMetadataDialog from '$lib/components/EpisodeMetadataDialog.svelte';
+	import EpisodeChaptersDialog from '$lib/components/EpisodeChaptersDialog.svelte';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import PauseIcon from '@lucide/svelte/icons/pause';
@@ -47,6 +50,9 @@
 	let transcribing = $state(false);
 
 	const isCurrent = $derived(episode !== null && player.current?.id === episode.id);
+	const canManageLibrary = $derived(
+		authStore.user?.role === 'admin' || authStore.user?.role === 'manager'
+	);
 	const noteSegments = $derived(tokenizeShowNotes(episode?.description_plain ?? ''));
 
 	async function load() {
@@ -298,6 +304,7 @@
 					{#if episode.file_size_bytes}
 						<span class="font-mono tabular-nums">{formatBytes(episode.file_size_bytes)}</span>
 					{/if}
+
 					{#if episode.completed}
 						<Badge variant="secondary">{t.episode.statusCompleted}</Badge>
 					{:else if episode.duration_seconds && (episode.position_seconds ?? 0) > 0}
@@ -308,6 +315,31 @@
 						</span>
 					{/if}
 				</div>
+
+				{#if (episode.persons?.length ?? 0) > 0}
+					<div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+						<span>{t.local.hosts}:</span>
+						{#each episode.persons ?? [] as person (person.name + (person.href ?? ''))}
+							<span class="inline-flex items-center gap-1">
+								{#if person.href}
+									<a
+										href={person.href}
+										target="_blank"
+										rel="noopener noreferrer"
+										class="text-foreground hover:underline"
+									>
+										{person.name}
+									</a>
+								{:else}
+									<span class="text-foreground">{person.name}</span>
+								{/if}
+								{#if person.role}
+									<span class="font-mono text-xs">{person.role}</span>
+								{/if}
+							</span>
+						{/each}
+					</div>
+				{/if}
 
 				<div class="flex flex-wrap items-center gap-2 pt-1">
 					<Button size="sm" onclick={handlePrimaryPlay}>
@@ -344,6 +376,11 @@
 						{episode.is_favorited ? t.podcasts.unfavorite : t.podcasts.favorite}
 					</Button>
 					<PlaylistPicker episodeId={episode.id} />
+					<ShareDialog episodeId={episode.id} />
+					{#if canManageLibrary}
+						<EpisodeMetadataDialog episode={episode} onSaved={load} />
+						<EpisodeChaptersDialog episodeId={episode.id} />
+					{/if}
 					<Button
 						size="sm"
 						variant={isEpisodeOffline(episode.id) ? 'secondary' : 'outline'}
@@ -368,6 +405,29 @@
 
 		{#if error}
 			<p class="text-sm text-destructive">{error}</p>
+		{/if}
+
+		{#if (episode.soundbites?.length ?? 0) > 0}
+			<section class="flex max-w-3xl flex-col gap-2">
+				<h2 class="text-sm font-medium text-muted-foreground">{t.local.soundbites}</h2>
+				<div class="flex flex-wrap gap-1.5">
+					{#each episode.soundbites ?? [] as bite, index (index)}
+						<button
+							type="button"
+							onclick={() => episode && seekEpisodeTo(episode, bite.start_time)}
+							title={t.episode.jumpToTimestamp}
+							class="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs transition-colors hover:bg-muted"
+						>
+							<span class="font-mono text-primary tabular-nums">
+								{formatDuration(bite.start_time)}
+							</span>
+							{#if bite.title}
+								<span>{bite.title}</span>
+							{/if}
+						</button>
+					{/each}
+				</div>
+			</section>
 		{/if}
 
 		<section class="flex max-w-3xl flex-col gap-3">

@@ -3,8 +3,10 @@ use std::time::Duration;
 
 use axum::http::HeaderValue;
 use laravel::config::Section;
+use laravel::http::StatusCode;
+use laravel::model::update;
 use laravel::prelude::*;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use crate::config::mion::Mion;
@@ -15,6 +17,36 @@ use crate::support::ssrf;
 
 const DEFAULT_LIMIT: u64 = 50;
 const MAX_LIMIT: u64 = 100;
+const MAX_CUSTOM_CHAPTERS: usize = 500;
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct UpdateEpisodeMetadataRequest {
+    pub title: Option<String>,
+    pub description_plain: Option<String>,
+    pub image_url: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, laravel::validation::Validate)]
+pub struct CustomChapter {
+    pub start_time: f64,
+    #[serde(default)]
+    pub title: String,
+    #[serde(default)]
+    pub img: Option<String>,
+    #[serde(default)]
+    pub url: Option<String>,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct UpdateChaptersRequest {
+    pub chapters: Vec<CustomChapter>,
+}
+
+fn valid_http_url(raw: &str) -> bool {
+    matches!(url::Url::parse(raw), Ok(url) if matches!(url.scheme(), "http" | "https"))
+}
 
 #[laravel::query]
 pub struct EpisodeQuery {
@@ -254,6 +286,14 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<u
             json!(podcast.as_ref().map(|p| p.title.as_str())),
         );
         obj.insert("image_url".to_string(), json!(artwork));
+        obj.insert(
+            "soundbites".to_string(),
+            crate::http::handlers::podcasts::decode_json_list(episode.soundbites.as_deref()),
+        );
+        obj.insert(
+            "persons".to_string(),
+            crate::http::handlers::podcasts::decode_json_list(episode.persons.as_deref()),
+        );
         if let Some(raw_desc) = episode.description.as_deref() {
             obj.insert("description_plain".to_string(), json!(rss::strip_html_tags(raw_desc)));
         }
@@ -282,6 +322,30 @@ struct ChapterPoint {
     title: String,
     img: Option<String>,
     url: Option<String>,
+}
+
+fn custom_chapters(episode: &Episode) -> Option<Vec<ChapterPoint>> {
+    let raw = episode.custom_chapters.as_deref()?;
+    let mut chapters: Vec<ChapterPoint> = serde_json::from_str::<Vec<CustomChapter>>(raw)
+        .ok()?
+        .into_iter()
+        .filter(|chapter| chapter.start_time.is_finite() && chapter.start_time >= 0.0)
+        .map(|chapter| ChapterPoint {
+            start_time: chapter.start_time,
+            title: chapter.title,
+            img: chapter.img,
+            url: chapter.url,
+        })
+        .collect();
+    chapters.sort_by(|a, b| a.start_time.total_cmp(&b.start_time));
+    Some(chapters)
+}
+
+async fn episode_chapters(episode: &Episode, allow_private_urls: bool) -> Vec<ChapterPoint> {
+    if let Some(chapters) = custom_chapters(episode) {
+        return chapters;
+    }
+    fetch_chapters(episode, allow_private_urls).await
 }
 
 async fn fetch_chapters(episode: &Episode, allow_private_urls: bool) -> Vec<ChapterPoint> {
@@ -374,7 +438,7 @@ pub async fn skip_segments(
         return Ok(ApiError::not_found("Episode not found.").into_response());
     }
 
-    let chapters = visible_chapters(&episode, fetch_chapters(&episode, mion.allow_private_urls).await);
+    let chapters = visible_chapters(&episode, episode_chapters(&episode, mion.allow_private_urls).await);
     let episode_end = episode
         .duration_seconds
         .filter(|seconds| *seconds > 0)
@@ -432,7 +496,7 @@ pub async fn chapters(
     }
 
     let chapters: Vec<serde_json::Value> =
-        visible_chapters(&episode, fetch_chapters(&episode, mion.allow_private_urls).await)
+        visible_chapters(&episode, episode_chapters(&episode, mion.allow_private_urls).await)
             .into_iter()
             .map(|ch| {
                 json!({
@@ -444,5 +508,111 @@ pub async fn chapters(
             })
             .collect();
 
-    Ok(Json(json!({ "chapters": chapters })).into_response())
+    Ok(Json(json!({ "chapters": chapters, "custom": episode.custom_chapters.is_some() })).into_response())
+}
+
+pub async fn update_metadata(
+    Authenticated(user): Authenticated<User>,
+    Params(id): Params<u64>,
+    Valid(input): Valid<UpdateEpisodeMetadataRequest>,
+) -> laravel::Result<Response> {
+    if !user.can_manage_library() {
+        return Ok(ApiError::forbidden("Library manager privileges are required.").into_response());
+    }
+    let Some(mut episode) = Episode::find(id).await? else {
+        return Ok(ApiError::not_found("Episode not found.").into_response());
+    };
+    if let Some(raw) = input.title {
+        let value = raw.trim();
+        if value.is_empty() {
+            return Ok(ApiError::bad_request("Title must not be empty.").into_response());
+        }
+        update!(episode { title: value }).await?;
+    }
+    if let Some(raw) = input.description_plain {
+        let value = raw.trim();
+        let description = if value.is_empty() {
+            None
+        } else {
+            Some(value.to_string())
+        };
+        update!(episode {
+            description: None::<String>,
+            description_plain: description.as_deref(),
+        })
+        .await?;
+    }
+    if let Some(raw) = input.image_url {
+        let value = raw.trim();
+        let image_url = if value.is_empty() {
+            None
+        } else {
+            if !valid_http_url(value) {
+                return Ok(ApiError::bad_request("image_url must be an http or https URL.").into_response());
+            }
+            Some(value.to_string())
+        };
+        update!(episode {
+            image_url: image_url.as_deref(),
+        })
+        .await?;
+    }
+    Ok(Json(json!({ "status": "updated" })).into_response())
+}
+
+pub async fn update_chapters(
+    Authenticated(user): Authenticated<User>,
+    Params(id): Params<u64>,
+    Valid(input): Valid<UpdateChaptersRequest>,
+) -> laravel::Result<Response> {
+    if !user.can_manage_library() {
+        return Ok(ApiError::forbidden("Library manager privileges are required.").into_response());
+    }
+    let Some(mut episode) = Episode::find(id).await? else {
+        return Ok(ApiError::not_found("Episode not found.").into_response());
+    };
+    if input.chapters.len() > MAX_CUSTOM_CHAPTERS {
+        return Ok(ApiError::bad_request("Too many chapters.").into_response());
+    }
+    let mut chapters: Vec<CustomChapter> = input
+        .chapters
+        .into_iter()
+        .filter(|chapter| chapter.start_time.is_finite() && chapter.start_time >= 0.0)
+        .map(|chapter| CustomChapter {
+            start_time: chapter.start_time,
+            title: chapter.title.trim().to_string(),
+            img: chapter
+                .img
+                .map(|value| value.trim().to_string())
+                .filter(|value| !value.is_empty()),
+            url: chapter
+                .url
+                .map(|value| value.trim().to_string())
+                .filter(|value| !value.is_empty()),
+        })
+        .collect();
+    chapters.sort_by(|a, b| a.start_time.total_cmp(&b.start_time));
+    let encoded = serde_json::to_string(&chapters).unwrap_or_else(|_| "[]".to_string());
+    update!(episode {
+        custom_chapters: Some(encoded),
+    })
+    .await?;
+    Ok(Json(json!({ "chapters": chapters, "custom": true })).into_response())
+}
+
+pub async fn reset_chapters(
+    Authenticated(user): Authenticated<User>,
+    Params(id): Params<u64>,
+) -> laravel::Result<Response> {
+    if !user.can_manage_library() {
+        return Ok(ApiError::forbidden("Library manager privileges are required.").into_response());
+    }
+    let Some(mut episode) = Episode::find(id).await? else {
+        return Ok(ApiError::not_found("Episode not found.").into_response());
+    };
+    update!(episode {
+        custom_chapters: None::<String>,
+    })
+    .await?;
+    Ok(StatusCode::NO_CONTENT.into_response())
 }

@@ -10,7 +10,9 @@ export const pl: Messages = {
 		stats: 'Statystyki',
 		settings: 'Ustawienia',
 		menu: 'Menu',
-		search: 'Szukaj'
+		search: 'Szukaj',
+		history: 'Historia',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: 'Ładowanie…',
@@ -191,7 +193,33 @@ export const pl: Messages = {
 		empty: 'Kolejka jest pusta. Dodaj odcinki do ciągłego odtwarzania',
 		moveUp: 'Przenieś w górę',
 		moveDown: 'Przenieś w dół',
+		dragToReorder: 'Przeciągnij, aby zmienić kolejność',
 		remove: 'Usuń'
+	},
+	share: {
+		button: 'Udostępnij',
+		title: 'Udostępnij odcinek',
+		description: 'Utwórz tymczasowy publiczny link do tego odcinka.',
+		create: 'Utwórz link',
+		copy: 'Kopiuj link',
+		copied: 'Link skopiowany',
+		revoke: 'Unieważnij',
+		empty: 'Brak aktywnych linków',
+		expires: 'Wygasa',
+		notFound: 'Ten link jest nieprawidłowy lub wygasł',
+		openInMion: 'Otwórz w Mion'
+	},
+	smart: {
+		title: 'Inteligentne playlisty',
+		empty: 'Brak inteligentnych playlist',
+		create: 'Nowa inteligentna playlista',
+		edit: 'Edytuj inteligentną playlistę',
+		namePlaceholder: 'Nazwa inteligentnej playlisty',
+		queryPlaceholder: 'Tytuł lub opis zawiera…',
+		status: 'Stan odtwarzania',
+		publishedAfter: 'Opublikowano po',
+		publishedBefore: 'Opublikowano przed',
+		sort: 'Sortowanie'
 	},
 	playlists: {
 		title: 'Playlisty',
@@ -206,6 +234,11 @@ export const pl: Messages = {
 		saveSearch: 'Zapisz wyszukiwanie',
 		searchNamePlaceholder: 'Nazwij to wyszukiwanie…',
 		savedSearchSaved: 'Zapisano',
+	},
+	history: {
+		subtitle: 'Wszystkie sesje słuchania w twojej bibliotece',
+		empty: 'Brak historii słuchania',
+		loadMore: 'Załaduj więcej'
 	},
 	stats: {
 		title: 'Statystyki',
@@ -356,6 +389,7 @@ export const pl: Messages = {
 		keepLatest: 'Maksymalna liczba plików na program (0 = bez limitu)',
 		deleteAfterPlayed: 'Automatycznie usuwaj odtworzone pliki',
 		excludeKeywords: 'Wyklucz słowa kluczowe (oddzielone przecinkami)',
+		downloadFilenameTemplate: 'Szablon nazwy pobieranego pliku',
 		webhookEnabled: 'Włącz powiadomienia webhook',
 		webhookUrl: 'Adres URL webhooka (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'Wyślij test',
@@ -490,6 +524,64 @@ export const pl: Messages = {
 		libraryEmpty: 'Brak pasujących podcastów lub odcinków',
 		podcasts: 'Podcasty',
 		episodes: 'Odcinki',
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
+	},
+	local: {
+		tab: 'Local audio',
+		hint: 'Upload audio files or a whole folder. Titles come from file names (Artist - Title) when left empty.',
+		addTo: 'Add to',
+		newPodcast: 'New local podcast',
+		title: 'Podcast title',
+		author: 'Author',
+		description: 'Description',
+		chooseFiles: 'Choose audio files',
+		chooseFolder: 'Choose folder',
+		upload: 'Upload',
+		uploading: 'Uploading…',
+		uploaded: 'Audio uploaded',
+		empty: 'Select audio files to upload',
+		rescan: 'Rescan files',
+		rescanDone: 'Rescan complete',
+		localBadge: 'Local',
+		hosts: 'Hosts',
+		funding: 'Support this podcast',
+		live: 'Live',
+		soundbites: 'Soundbites'
+	},
+	metadata: {
+		editPodcast: 'Edytuj metadane podcastu',
+		editEpisode: 'Edytuj metadane odcinka',
+		editChapters: 'Edytuj rozdziały',
+		title: 'Tytuł',
+		author: 'Autor',
+		description: 'Opis',
+		imageUrl: 'URL okładki',
+		saved: 'Zapisano metadane',
+		resetToFeed: 'Przywróć z kanału',
+		resetDone: 'Przywrócono dane kanału',
+		startSeconds: 'Początek (s)',
+		chapterTitle: 'Tytuł rozdziału',
+		chaptersSaved: 'Zapisano rozdziały'
+	},
+	favorites: {
+		subtitle: 'Ulubione programy i odcinki pogrupowane w kategoriach',
+		newCategoryPlaceholder: 'Nazwa nowej kategorii',
+		empty: 'Brak ulubionych',
+		emptyCategory: 'Brak ulubionych w tej kategorii',
+		categories: 'Kategorie'
 	},
 	inbox: {
 		title: 'Skrzynka odbiorcza',

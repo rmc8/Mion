@@ -21,8 +21,16 @@
 		type Episode,
 		type Podcast,
 		type PodcastDetailResponse,
+		type PodcastPerson,
 		type PodcastSetting
 	} from '$lib/api/client.svelte';
+	import {
+		followPerson,
+		isPersonFollowed,
+		loadPersonFollows,
+		unfollowPersonKey
+	} from '$lib/stores/personFollows.svelte';
+	import { personKey } from '$lib/utils/persons';
 	import { player, playEpisode } from '$lib/stores/player.svelte';
 	import {
 		canUseOfflineStorage,
@@ -46,6 +54,7 @@
 	import InfoIcon from '@lucide/svelte/icons/info';
 	import HardDriveDownloadIcon from '@lucide/svelte/icons/hard-drive-download';
 	import CheckIcon from '@lucide/svelte/icons/check';
+	import PodcastMetadataDialog from '$lib/components/PodcastMetadataDialog.svelte';
 
 	const PAGE_SIZE = 20;
 
@@ -80,6 +89,7 @@
 	let loading = $state(true);
 	let refreshing = $state(false);
 	let sharingBusy = $state(false);
+	let rescanning = $state(false);
 	let savedNotice = $state(false);
 	let error = $state<string | null>(null);
 	let descriptionExpanded = $state(false);
@@ -181,6 +191,21 @@
 			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
 		} finally {
 			if (!silent) loading = false;
+		}
+	}
+
+	async function rescanLocal() {
+		if (rescanning) return;
+		rescanning = true;
+		error = null;
+		try {
+			await apiRequest(`/api/v1/podcasts/${podcastId}/local/rescan`, { method: 'POST' });
+			await load(true);
+			toast(t.local.rescanDone);
+		} catch (err) {
+			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		} finally {
+			rescanning = false;
 		}
 	}
 
@@ -415,8 +440,23 @@
 		}
 	}
 
+	async function togglePersonFollow(person: PodcastPerson) {
+		try {
+			if (isPersonFollowed(person)) {
+				await unfollowPersonKey(personKey(person.name, person.href));
+				toast(t.hosts.unfollowed);
+			} else {
+				await followPerson(person);
+				toast(t.hosts.followed);
+			}
+		} catch (err) {
+			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
+		}
+	}
+
 	onMount(() => {
 		void load();
+		void loadPersonFollows();
 	});
 </script>
 
@@ -502,10 +542,14 @@
 						{/if}
 					</div>
 					<div class="flex flex-wrap items-center gap-1 sm:gap-1.5">
+						{#if podcast.is_local}
+							<Badge variant="secondary">{t.local.localBadge}</Badge>
+						{/if}
 						{#if podcast.is_shared}
 							<Badge variant="secondary">{t.podcasts.shared}</Badge>
 						{/if}
 						{#if canManageLibrary}
+							<PodcastMetadataDialog podcast={podcast} onSaved={() => load(true)} />
 							<Button
 								size="sm"
 								variant={podcast.is_shared ? 'secondary' : 'outline'}
@@ -525,7 +569,14 @@
 							<HeartIcon data-icon="inline-start" class={podcastFavorited ? 'fill-current' : ''} />
 							{podcastFavorited ? t.podcasts.unfavorite : t.podcasts.favorite}
 						</Button>
-						{#if isSubscribed || canManageLibrary}
+						{#if podcast.is_local}
+							{#if canManageLibrary}
+								<Button size="sm" variant="outline" disabled={rescanning} onclick={() => void rescanLocal()}>
+									<RefreshCwIcon data-icon="inline-start" class={rescanning ? 'animate-spin' : ''} />
+									{t.local.rescan}
+								</Button>
+							{/if}
+						{:else if isSubscribed || canManageLibrary}
 							<Button size="sm" variant="outline" disabled={refreshing} onclick={refreshFeed}>
 								<RefreshCwIcon data-icon="inline-start" class={refreshing ? 'animate-spin' : ''} />
 								{t.podcasts.refreshAll}
@@ -558,6 +609,85 @@
 							>
 								{descriptionExpanded ? t.podcasts.showLess : t.podcasts.showMore}
 							</Button>
+						{/if}
+					</div>
+				{/if}
+				{#if (podcast.live_items?.length ?? 0) > 0 || (podcast.persons?.length ?? 0) > 0 || (podcast.funding?.length ?? 0) > 0 || (podcast.value?.recipients.length ?? 0) > 0}
+					<div class="flex max-w-2xl flex-col gap-3 text-xs text-muted-foreground">
+						{#each podcast.live_items ?? [] as live (live.guid + (live.start ?? ''))}
+							{#if live.status === 'live'}
+								<div class="flex flex-wrap items-center gap-2 text-sm">
+									<span class="size-2 shrink-0 rounded-full bg-destructive" aria-hidden="true"></span>
+									<span class="font-medium text-foreground">{live.title ?? live.guid}</span>
+									{#if live.content_link}
+										<a
+											href={live.content_link}
+											target="_blank"
+											rel="noopener noreferrer"
+											class="text-xs underline decoration-primary/40 underline-offset-2 hover:text-foreground"
+										>
+											{t.common.play}
+										</a>
+									{/if}
+								</div>
+							{/if}
+						{/each}
+						{#if (podcast.persons?.length ?? 0) > 0}
+							<div class="flex flex-col gap-1.5">
+								<span>{t.local.hosts}</span>
+								<ul class="flex max-w-sm flex-col gap-1">
+									{#each podcast.persons ?? [] as person (person.name + (person.href ?? ''))}
+										<li class="flex items-center gap-2">
+											{#if person.href}
+												<a
+													href={person.href}
+													target="_blank"
+													rel="noopener noreferrer"
+													class="truncate text-sm font-medium text-foreground hover:underline"
+												>
+													{person.name}
+												</a>
+											{:else}
+												<span class="truncate text-sm font-medium text-foreground">{person.name}</span>
+											{/if}
+											{#if person.role}
+												<span class="font-mono text-xs">{person.role}</span>
+											{/if}
+											<Button
+												size="xs"
+												variant={isPersonFollowed(person) ? 'ghost' : 'outline'}
+												class="ms-auto"
+												aria-pressed={isPersonFollowed(person)}
+												onclick={() => void togglePersonFollow(person)}
+											>
+												{isPersonFollowed(person) ? t.hosts.following : t.hosts.follow}
+											</Button>
+										</li>
+									{/each}
+								</ul>
+							</div>
+						{/if}
+						{#if (podcast.funding?.length ?? 0) > 0 || (podcast.value?.recipients.length ?? 0) > 0}
+							<div class="flex flex-col gap-1.5">
+								<span>{t.local.funding}</span>
+								<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+									{#each podcast.funding ?? [] as item}
+										<a
+											href={item.url}
+											target="_blank"
+											rel="noopener noreferrer"
+											class="underline decoration-primary/40 underline-offset-2 hover:text-foreground"
+										>
+											{item.message || item.url}
+										</a>
+									{/each}
+									{#each podcast.value?.recipients ?? [] as recipient}
+										<span class="text-muted-foreground" title={recipient.address ?? undefined}>
+											{recipient.name ?? recipient.address ?? ''}
+										</span>
+									{/each}
+								</div>
+							</div>
 						{/if}
 					</div>
 				{/if}

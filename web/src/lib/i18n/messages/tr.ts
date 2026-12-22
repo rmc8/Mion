@@ -10,7 +10,9 @@ export const tr: Messages = {
 		stats: 'İstatistikler',
 		settings: 'Ayarlar',
 		menu: 'Menü',
-		search: 'Ara'
+		search: 'Ara',
+		history: 'Geçmiş',
+		hosts: 'Hosts'
 	},
 	common: {
 		loading: 'Yükleniyor…',
@@ -180,7 +182,33 @@ export const tr: Messages = {
 		empty: 'Kuyruk boş. Kesintisiz oynatmak için bölüm ekleyin',
 		moveUp: 'Yukarı taşı',
 		moveDown: 'Aşağı taşı',
+		dragToReorder: 'Yeniden sıralamak için sürükleyin',
 		remove: 'Kaldır'
+	},
+	share: {
+		button: 'Paylaş',
+		title: 'Bölümü paylaş',
+		description: 'Bu bölüm için süreli bir genel bağlantı oluşturun.',
+		create: 'Bağlantı oluştur',
+		copy: 'Bağlantıyı kopyala',
+		copied: 'Bağlantı kopyalandı',
+		revoke: 'İptal et',
+		empty: 'Etkin bağlantı yok',
+		expires: 'Sona erer',
+		notFound: 'Bu paylaşım bağlantısı geçersiz veya süresi dolmuş',
+		openInMion: 'Mion’da aç'
+	},
+	smart: {
+		title: 'Akıllı çalma listeleri',
+		empty: 'Henüz akıllı çalma listesi yok',
+		create: 'Yeni akıllı çalma listesi',
+		edit: 'Akıllı çalma listesini düzenle',
+		namePlaceholder: 'Akıllı çalma listesi adı',
+		queryPlaceholder: 'Başlık veya açıklama içerir…',
+		status: 'Oynatma durumu',
+		publishedAfter: 'Sonrasında yayınlandı',
+		publishedBefore: 'Öncesinde yayınlandı',
+		sort: 'Sırala'
 	},
 	playlists: {
 		title: 'Çalma listeleri',
@@ -195,6 +223,11 @@ export const tr: Messages = {
 		saveSearch: 'Aramayı kaydet',
 		searchNamePlaceholder: 'Bu aramaya bir ad verin…',
 		savedSearchSaved: 'Kaydedildi',
+	},
+	history: {
+		subtitle: 'Kitaplığındaki tüm dinleme oturumları',
+		empty: 'Henüz dinleme geçmişi yok',
+		loadMore: 'Daha fazla yükle'
 	},
 	stats: {
 		title: 'İstatistikler',
@@ -334,6 +367,7 @@ export const tr: Messages = {
 		keepLatest: 'Program başına tutulacak en fazla dosya (0 = sınırsız)',
 		deleteAfterPlayed: 'Dinlenen dosyaları otomatik sil',
 		excludeKeywords: 'Hariç tutulacak anahtar kelimeler (virgülle ayrılmış)',
+		downloadFilenameTemplate: 'İndirilen dosya adı şablonu',
 		webhookEnabled: 'Webhook bildirimlerini etkinleştir',
 		webhookUrl: 'Webhook URL (Discord / Slack / ntfy / Gotify)',
 		testWebhook: 'Test gönder',
@@ -464,6 +498,64 @@ export const tr: Messages = {
 		libraryEmpty: 'Eşleşen podcast veya bölüm yok',
 		podcasts: 'Podcast\'ler',
 		episodes: 'Bölümler',
+	},
+	hosts: {
+		title: 'Followed hosts',
+		subtitle: 'Hosts and guests followed across your podcasts',
+		follow: 'Follow',
+		following: 'Following',
+		unfollow: 'Unfollow',
+		empty: 'You are not following any hosts yet',
+		appearsIn: 'Appears in',
+		showEpisodes: 'Show episodes',
+		hideEpisodes: 'Hide episodes',
+		noEpisodes: 'No episodes featuring this host',
+		followed: 'Host followed',
+		unfollowed: 'Host unfollowed'
+	},
+	local: {
+		tab: 'Local audio',
+		hint: 'Upload audio files or a whole folder. Titles come from file names (Artist - Title) when left empty.',
+		addTo: 'Add to',
+		newPodcast: 'New local podcast',
+		title: 'Podcast title',
+		author: 'Author',
+		description: 'Description',
+		chooseFiles: 'Choose audio files',
+		chooseFolder: 'Choose folder',
+		upload: 'Upload',
+		uploading: 'Uploading…',
+		uploaded: 'Audio uploaded',
+		empty: 'Select audio files to upload',
+		rescan: 'Rescan files',
+		rescanDone: 'Rescan complete',
+		localBadge: 'Local',
+		hosts: 'Hosts',
+		funding: 'Support this podcast',
+		live: 'Live',
+		soundbites: 'Soundbites'
+	},
+	metadata: {
+		editPodcast: 'Podcast üst verilerini düzenle',
+		editEpisode: 'Bölüm üst verilerini düzenle',
+		editChapters: 'Bölümleri düzenle',
+		title: 'Başlık',
+		author: 'Yazar',
+		description: 'Açıklama',
+		imageUrl: 'Kapak resmi URL’si',
+		saved: 'Üst veriler kaydedildi',
+		resetToFeed: 'Feed değerlerine sıfırla',
+		resetDone: 'Feed verilerine sıfırlandı',
+		startSeconds: 'Başlangıç (sn)',
+		chapterTitle: 'Bölüm başlığı',
+		chaptersSaved: 'Bölümler kaydedildi'
+	},
+	favorites: {
+		subtitle: 'Favori programlar ve bölümler kategorilere göre düzenlenir',
+		newCategoryPlaceholder: 'Yeni kategori adı',
+		empty: 'Henüz favori yok',
+		emptyCategory: 'Bu kategoride favori yok',
+		categories: 'Kategoriler'
 	},
 	inbox: {
 		title: 'Gelen kutusu',
