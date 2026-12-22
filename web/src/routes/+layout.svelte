@@ -49,12 +49,9 @@
 	const t = $derived(messages());
 
 	const navItems = $derived([
-		{ href: '/', label: t.nav.home },
 		{ href: '/podcasts', label: t.nav.podcasts },
 		{ href: '/discover', label: t.nav.discover },
-		{ href: '/inbox', label: t.inbox.title },
 		{ href: '/history', label: t.nav.history },
-		{ href: '/favorites', label: t.podcasts.favorites },
 		{ href: '/hosts', label: t.nav.hosts },
 		{ href: '/queue', label: t.nav.queue },
 		{ href: '/playlists', label: t.nav.playlists },
