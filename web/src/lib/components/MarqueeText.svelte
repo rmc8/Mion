@@ -30,7 +30,7 @@
 		return () => observer.disconnect();
 	});
 
-	const durationSec = $derived(Math.max(8, Math.min(24, overflowPx / 28 + 6)));
+	const durationSec = $derived(Math.max(12, Math.min(48, overflowPx / 16 + 8)));
 </script>
 
 <div
