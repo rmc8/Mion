@@ -90,6 +90,43 @@
 		}).format(new Date(seconds * 1000));
 	}
 
+	function localDateKey(date: Date): string {
+		return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+	}
+
+	function formatDayLabel(date: Date): string {
+		const now = new Date();
+		const todayKey = localDateKey(now);
+		const yesterday = new Date(now);
+		yesterday.setDate(now.getDate() - 1);
+		const key = localDateKey(date);
+		if (key === todayKey || key === localDateKey(yesterday)) {
+			const rtf = new Intl.RelativeTimeFormat(intlLocale, { numeric: 'auto' });
+			return rtf.format(key === todayKey ? 0 : -1, 'day');
+		}
+		return new Intl.DateTimeFormat(intlLocale, {
+			year: 'numeric',
+			month: 'long',
+			day: 'numeric',
+			weekday: 'short'
+		}).format(date);
+	}
+
+	const groupedItems = $derived.by(() => {
+		const groups: { key: string; label: string; items: HistoryItem[] }[] = [];
+		for (const item of items) {
+			const date = new Date(item.listened_at * 1000);
+			const key = localDateKey(date);
+			let group = groups.at(-1);
+			if (!group || group.key !== key) {
+				group = { key, label: formatDayLabel(date), items: [] };
+				groups.push(group);
+			}
+			group.items.push(item);
+		}
+		return groups;
+	});
+
 	onMount(() => {
 		void load();
 	});
@@ -107,45 +144,52 @@
 		<p class="text-sm text-muted-foreground">{t.history.empty}</p>
 	{:else}
 		<p class="text-sm text-muted-foreground">{total} {t.common.episodes}</p>
-		<div class="flex flex-col divide-y divide-border border-y border-border">
-			{#each items as item (item.id)}
-				<div class="flex items-center justify-between gap-4 py-3">
-					<div class="flex min-w-0 items-center gap-3">
-						<a href={withBase(`/episodes/${item.episode_id}`)} class="shrink-0 hover:opacity-85">
-							{#if item.image_url}
-								<img
-									src={item.image_url}
-									alt=""
-									loading="lazy"
-									decoding="async"
-									class="size-12 rounded-md object-cover"
-								/>
-							{:else}
-								<div class="size-12 rounded-md bg-secondary"></div>
-							{/if}
-						</a>
-						<div class="flex min-w-0 flex-col gap-0.5">
-							<a
-								href={withBase(`/episodes/${item.episode_id}`)}
-								class="truncate text-sm font-medium hover:underline"
-							>
-								{item.episode_title ?? `#${item.episode_id}`}
-							</a>
-							<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-								{#if item.podcast_title}
-									<span class="truncate">{item.podcast_title}</span>
-								{/if}
-								<span class="tabular-nums">{formatListened(item.listened_at)}</span>
-								<Badge variant="secondary" class="font-mono tabular-nums">
-									{formatHumanDuration(item.delta_seconds)}
-								</Badge>
-								{#if item.client}
-									<span class="truncate">{item.client}</span>
-								{/if}
+		<div class="flex flex-col gap-6">
+			{#each groupedItems as group (group.key)}
+				<section class="flex flex-col gap-2">
+					<h2 class="text-xs font-medium tracking-wide text-muted-foreground">{group.label}</h2>
+					<div class="flex flex-col divide-y divide-border border-y border-border">
+						{#each group.items as item (item.id)}
+							<div class="flex items-center justify-between gap-4 py-3">
+								<div class="flex min-w-0 items-center gap-3">
+									<a href={withBase(`/episodes/${item.episode_id}`)} class="shrink-0 hover:opacity-85">
+										{#if item.image_url}
+											<img
+												src={item.image_url}
+												alt=""
+												loading="lazy"
+												decoding="async"
+												class="size-12 rounded-md object-cover"
+											/>
+										{:else}
+											<div class="size-12 rounded-md bg-secondary"></div>
+										{/if}
+									</a>
+									<div class="flex min-w-0 flex-col gap-0.5">
+										<a
+											href={withBase(`/episodes/${item.episode_id}`)}
+											class="truncate text-sm font-medium hover:underline"
+										>
+											{item.episode_title ?? `#${item.episode_id}`}
+										</a>
+										<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+											{#if item.podcast_title}
+												<span class="truncate">{item.podcast_title}</span>
+											{/if}
+											<span class="tabular-nums">{formatListened(item.listened_at)}</span>
+											<Badge variant="secondary" class="font-mono tabular-nums">
+												{formatHumanDuration(item.delta_seconds)}
+											</Badge>
+											{#if item.client}
+												<span class="truncate">{item.client}</span>
+											{/if}
+										</div>
+									</div>
+								</div>
 							</div>
-						</div>
+						{/each}
 					</div>
-				</div>
+				</section>
 			{/each}
 		</div>
 

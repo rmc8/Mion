@@ -38,6 +38,21 @@ export function normalizeSpeed(rate: number): number {
 	return clamp(Math.round(rate * 100) / 100, 0.5, 3.0);
 }
 
+/** Uses a podcast-specific speed when set; the 1.0 default defers to the app-wide speed. */
+export function resolvePlaybackSpeed(
+	podcastSpeed: number | null | undefined,
+	defaultSpeed: number
+): number {
+	if (
+		typeof podcastSpeed === 'number' &&
+		Number.isFinite(podcastSpeed) &&
+		Math.abs(podcastSpeed - 1) > 0.001
+	) {
+		return normalizeSpeed(podcastSpeed);
+	}
+	return normalizeSpeed(defaultSpeed);
+}
+
 export function stepSpeedValue(current: number, direction: -1 | 1): number {
 	if (direction > 0) {
 		return (

@@ -430,6 +430,7 @@ pub async fn episodes(
     let page: Vec<Episode> = all.into_iter().skip(offset).take(limit).collect();
 
     let podcast_ids: Vec<u64> = page.iter().map(|episode| episode.podcast_id).collect();
+    let podcast_speeds = crate::http::handlers::podcasts::podcast_speeds_for_user(user.id, &podcast_ids).await?;
     let podcasts: HashMap<u64, Podcast> = if podcast_ids.is_empty() {
         HashMap::new()
     } else {
@@ -468,7 +469,11 @@ pub async fn episodes(
     let items: Vec<Value> = page
         .iter()
         .map(|episode| {
-            let mut value = episode_value(episode, podcasts.get(&episode.podcast_id));
+            let mut value = episode_value(
+                episode,
+                podcasts.get(&episode.podcast_id),
+                podcast_speeds.get(&episode.podcast_id).copied().unwrap_or(1.0),
+            );
             if let Some(object) = value.as_object_mut() {
                 object.insert("is_favorited".to_string(), json!(favorite_ids.contains(&episode.id)));
                 let position = positions.get(&episode.id);

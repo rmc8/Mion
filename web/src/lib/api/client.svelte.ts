@@ -185,6 +185,7 @@ export interface Episode {
 	id: number;
 	podcast_id: number;
 	podcast_title?: string | null;
+	podcast_speed?: number | null;
 	guid: string;
 	title: string;
 	description?: string | null;

@@ -61,6 +61,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     let mut podcast_ids: Vec<u64> = episodes.values().map(|episode| episode.podcast_id).collect();
     podcast_ids.sort_unstable();
     podcast_ids.dedup();
+    let podcast_speeds = crate::http::handlers::podcasts::podcast_speeds_for_user(user.id, &podcast_ids).await?;
     let podcasts: HashMap<u64, Podcast> = if podcast_ids.is_empty() {
         HashMap::new()
     } else {
@@ -85,7 +86,8 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
                 .map_or(0, |dur| dur.saturating_sub(current_pos));
             total_remaining = total_remaining.saturating_add(remaining);
 
-            let episode_json = episode_value(episode, podcasts.get(&episode.podcast_id));
+            let podcast_speed = podcast_speeds.get(&episode.podcast_id).copied().unwrap_or(1.0);
+            let episode_json = episode_value(episode, podcasts.get(&episode.podcast_id), podcast_speed);
 
             Some(json!({
                 "id": item.id,

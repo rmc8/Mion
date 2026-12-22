@@ -22,6 +22,7 @@ import {
 	calculateSpeedSaved,
 	listenedIncrement,
 	normalizeSpeed,
+	resolvePlaybackSpeed,
 	normalizeVolume,
 	parsePlayerPrefs,
 	resumePosition,
@@ -85,7 +86,7 @@ function savePrefs() {
 	if (typeof window === 'undefined') return;
 	try {
 		const prefs: PlayerPrefs = {
-			speed: player.speed,
+			speed: defaultSpeed,
 			volume: player.volume,
 			muted: player.muted,
 			autoPlay: player.autoPlay,
@@ -125,6 +126,7 @@ export type SleepTimerMode = 'off' | 'duration' | 'end_of_episode';
 
 const initialPrefs = loadPrefs();
 const initialLastPlayed = loadLastPlayed();
+let defaultSpeed = initialPrefs.speed;
 
 // PLAYBACK_SPEEDS is re-exported from ./player-logic above.
 
@@ -339,6 +341,7 @@ export function playEpisode(episode: Episode, startAt?: number) {
 	const resumeAt = resumePosition(episode, startAt);
 	broadcastSync('playback', { episode_id: episode.id, playing: true });
 	player.current = episode;
+	player.speed = resolvePlaybackSpeed(episode.podcast_speed, defaultSpeed);
 	player.position = resumeAt;
 	player.duration = episode.duration_seconds ?? 0;
 	player.chapters = [];
@@ -446,6 +449,7 @@ export function skipBy(deltaSeconds: number) {
 
 export function setSpeed(rate: number) {
 	const clamped = normalizeSpeed(rate);
+	defaultSpeed = clamped;
 	player.speed = clamped;
 	if (audioEl) audioEl.playbackRate = clamped;
 	savePrefs();

@@ -9,10 +9,12 @@ export function formatDuration(seconds: number): string {
 }
 
 export function formatHumanDuration(seconds: number): string {
-	if (!Number.isFinite(seconds) || seconds <= 0) return '0m';
-	const d = Math.floor(seconds / 86400);
-	const h = Math.floor((seconds % 86400) / 3600);
-	const m = Math.floor((seconds % 3600) / 60);
+	if (!Number.isFinite(seconds) || seconds <= 0) return '0s';
+	const total = Math.round(seconds);
+	if (total < 60) return `${total}s`;
+	const d = Math.floor(total / 86400);
+	const h = Math.floor((total % 86400) / 3600);
+	const m = Math.floor((total % 3600) / 60);
 	if (d > 0) return `${d}d ${h}h ${m}m`;
 	if (h > 0) return `${h}h ${m}m`;
 	return `${m}m`;

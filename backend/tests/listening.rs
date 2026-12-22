@@ -366,6 +366,14 @@ async fn progress_flushes_should_merge_into_history_sessions(app: Application) {
         .expect("ep-1")["id"]
         .as_u64()
         .expect("ep1 id");
+    let ep2 = ep_list
+        .as_array()
+        .expect("episodes array")
+        .iter()
+        .find(|e| e["guid"].as_str() == Some("ep-2"))
+        .expect("ep-2")["id"]
+        .as_u64()
+        .expect("ep2 id");
 
     let sent_at = 1_700_003_600_000_i64;
     // Four 15-second flushes in one contiguous session (total 60s).
@@ -449,4 +457,31 @@ async fn progress_flushes_should_merge_into_history_sessions(app: Application) {
     stats_after.assert_ok();
     assert_eq!(stats_after.json()["total_seconds"].as_i64(), Some(120));
     assert_eq!(stats_after.json()["session_count"].as_u64(), Some(2));
+
+    // Short sessions under 60 seconds are still recorded and returned by history.
+    app.post("/api/v1/progress")
+        .header("X-API-Key", &key)
+        .json(json!({
+            "sent_at": sent_at,
+            "client": "web",
+            "updates": [{
+                "episode_id": ep2,
+                "position": 30,
+                "at": sent_at,
+                "listened": 30,
+                "duration": 600
+            }]
+        }))
+        .await
+        .assert_ok();
+    let history_short = app.get("/api/v1/history").header("X-API-Key", &key).await;
+    history_short.assert_ok();
+    assert_eq!(history_short.json()["total"].as_u64(), Some(3));
+    assert!(
+        history_short.json()["items"]
+            .as_array()
+            .expect("history items")
+            .iter()
+            .any(|item| item["episode_id"].as_u64() == Some(ep2) && item["delta_seconds"].as_i64() == Some(30))
+    );
 }

@@ -15,11 +15,13 @@
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
 	import GripVerticalIcon from '@lucide/svelte/icons/grip-vertical';
+	import ShuffleIcon from '@lucide/svelte/icons/shuffle';
 
 	const t = $derived(messages());
 
 	let items = $state<QueueItemView[]>([]);
 	let totalRemaining = $state(0);
+	let shuffling = $state(false);
 	const drag = new DragReorder((from, to) => void reorder(from, to));
 
 	async function load() {
@@ -50,6 +52,39 @@
 		void reorder(index, index + delta);
 	}
 
+	async function saveOrder(next: QueueItemView[]) {
+		const previous = items;
+		items = next;
+		try {
+			await apiRequest('/api/v1/queue/reorder', {
+				method: 'PUT',
+				body: JSON.stringify({ episode_ids: next.map((item) => item.episode.id) })
+			});
+		} catch (error) {
+			items = previous;
+			toast.error(error instanceof ApiClientError ? translateError(error.code) : t.errors.NETWORK_ERROR);
+			await load();
+		}
+	}
+
+	async function shuffleQueue() {
+		if (items.length < 2 || shuffling) return;
+		shuffling = true;
+		const next = [...items];
+		for (let i = next.length - 1; i > 0; i--) {
+			const j = Math.floor(Math.random() * (i + 1));
+			[next[i], next[j]] = [next[j], next[i]];
+		}
+		if (next.every((item, index) => item.episode.id === items[index].episode.id)) {
+			const first = next.shift();
+			if (first) next.push(first);
+		}
+		try {
+			await saveOrder(next);
+		} finally {
+			shuffling = false;
+		}
+	}
 
 	async function remove(episodeId: number) {
 		await apiRequest(`/api/v1/queue/${episodeId}`, { method: 'DELETE' });
@@ -80,6 +115,15 @@
 			<Badge variant="secondary" class="font-mono tabular-nums">
 				{t.queue.remaining}: {formatHumanDuration(totalRemaining / Math.max(player.speed, 0.5))}
 			</Badge>
+			<Button
+				size="sm"
+				variant="outline"
+				disabled={items.length < 2 || shuffling}
+				onclick={() => void shuffleQueue()}
+			>
+				<ShuffleIcon class="size-4" />
+				{t.queue.shuffle}
+			</Button>
 			<Button
 				size="sm"
 				variant={player.autoPlay ? 'default' : 'outline'}

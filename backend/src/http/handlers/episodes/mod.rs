@@ -135,6 +135,7 @@ pub async fn index(
         ));
     }
 
+    let podcast_speeds = crate::http::handlers::podcasts::podcast_speeds_for_user(user.id, &allowed_ids).await?;
     let limit = filters.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT);
     let offset = filters.offset.unwrap_or(0);
     let search = filters.q.as_deref().map(str::trim).filter(|s| !s.is_empty());
@@ -220,6 +221,7 @@ pub async fn index(
                 "id": episode.id,
                 "podcast_id": episode.podcast_id,
                 "podcast_title": podcast.map(|p| p.title.as_str()),
+                "podcast_speed": podcast_speeds.get(&episode.podcast_id).copied().unwrap_or(1.0),
                 "guid": episode.guid,
                 "title": episode.title,
                 "audio_url": episode.audio_url,
@@ -274,9 +276,16 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<u
         .as_deref()
         .or_else(|| podcast.as_ref().and_then(|p| p.image_url.as_deref()));
 
+    let podcast_speed = crate::http::handlers::podcasts::podcast_speeds_for_user(user.id, &[episode.podcast_id])
+        .await?
+        .get(&episode.podcast_id)
+        .copied()
+        .unwrap_or(1.0);
+
     let mut value = serde_json::to_value(&episode).unwrap_or_else(|_| json!({}));
     if let Some(obj) = value.as_object_mut() {
         obj.insert("is_favorited".to_string(), json!(is_favorited));
+        obj.insert("podcast_speed".to_string(), json!(podcast_speed));
         obj.insert("position_seconds".to_string(), json!(position_seconds));
         obj.insert("completed".to_string(), json!(completed));
         obj.insert(

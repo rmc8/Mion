@@ -33,11 +33,15 @@ describe('formatHumanDuration', () => {
 		expect(formatHumanDuration(90)).toBe('1m');
 	});
 
-	it('returns 0m for zero, negative, or non-finite input', () => {
-		expect(formatHumanDuration(0)).toBe('0m');
-		expect(formatHumanDuration(-10)).toBe('0m');
-		expect(formatHumanDuration(Number.NaN)).toBe('0m');
-		expect(formatHumanDuration(59)).toBe('0m');
+	it('formats short sessions in seconds', () => {
+		expect(formatHumanDuration(15)).toBe('15s');
+		expect(formatHumanDuration(59)).toBe('59s');
+	});
+
+	it('returns 0s for zero, negative, or non-finite input', () => {
+		expect(formatHumanDuration(0)).toBe('0s');
+		expect(formatHumanDuration(-10)).toBe('0s');
+		expect(formatHumanDuration(Number.NaN)).toBe('0s');
 	});
 });
 

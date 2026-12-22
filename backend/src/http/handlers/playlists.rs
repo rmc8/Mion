@@ -93,6 +93,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<u
     let mut podcast_ids: Vec<u64> = episodes.values().map(|episode| episode.podcast_id).collect();
     podcast_ids.sort_unstable();
     podcast_ids.dedup();
+    let podcast_speeds = crate::http::handlers::podcasts::podcast_speeds_for_user(user.id, &podcast_ids).await?;
     let podcasts: HashMap<u64, Podcast> = if podcast_ids.is_empty() {
         HashMap::new()
     } else {
@@ -113,7 +114,11 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<u
             {
                 object.insert(
                     "episode".to_string(),
-                    episode_value(episode, podcasts.get(&episode.podcast_id)),
+                    episode_value(
+                        episode,
+                        podcasts.get(&episode.podcast_id),
+                        podcast_speeds.get(&episode.podcast_id).copied().unwrap_or(1.0),
+                    ),
                 );
             }
             value

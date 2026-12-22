@@ -84,6 +84,7 @@ pub async fn index(
     let mut podcast_ids: Vec<u64> = page.iter().map(|episode| episode.podcast_id).collect();
     podcast_ids.sort_unstable();
     podcast_ids.dedup();
+    let podcast_speeds = crate::http::handlers::podcasts::podcast_speeds_for_user(user.id, &podcast_ids).await?;
     let podcasts: HashMap<u64, Podcast> = if podcast_ids.is_empty() {
         HashMap::new()
     } else {
@@ -102,7 +103,8 @@ pub async fn index(
             let podcast = podcasts.get(&episode.podcast_id);
             let position = positions.get(&episode.id);
             let entry = triage.get(&episode.id);
-            let mut value = crate::support::artwork::episode_value(&episode, podcast);
+            let podcast_speed = podcast_speeds.get(&episode.podcast_id).copied().unwrap_or(1.0);
+            let mut value = crate::support::artwork::episode_value(&episode, podcast, podcast_speed);
             if let Some(object) = value.as_object_mut() {
                 object.insert(
                     "completed".to_string(),

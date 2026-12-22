@@ -12,7 +12,7 @@
 		type SmartPlaylistFilters,
 		type Tag
 	} from '$lib/api/client.svelte';
-	import { messages, i18n } from '$lib/i18n/index.svelte';
+	import { messages } from '$lib/i18n/index.svelte';
 
 	let {
 		open = $bindable(false),
@@ -29,7 +29,6 @@
 	} = $props();
 
 	const t = $derived(messages());
-	const isJa = $derived(i18n.locale === 'ja');
 
 	let name = $state('');
 	let query = $state('');
@@ -83,12 +82,8 @@
 			} catch (err) {
 				toast.error(
 					err instanceof Error
-						? isJa
-							? `正規表現が無効です: ${err.message}`
-							: `Invalid regular expression: ${err.message}`
-						: isJa
-							? '正規表現が無効です'
-							: 'Invalid regular expression'
+						? `${t.smart.invalidRegex}: ${err.message}`
+						: t.smart.invalidRegex
 				);
 				return;
 			}
@@ -140,15 +135,11 @@
 			<div class="flex flex-col gap-2">
 				<Input
 					bind:value={query}
-					placeholder={queryIsRegex
-						? isJa
-							? '正規表現（タイトルまたは説明）…'
-							: 'Regex for title or description…'
-						: t.smart.queryPlaceholder}
+					placeholder={queryIsRegex ? t.smart.regexPlaceholder : t.smart.queryPlaceholder}
 					class={queryIsRegex ? 'font-mono text-sm' : ''}
 				/>
 				<label class="flex items-center justify-between gap-4 text-xs text-muted-foreground">
-					<span>{isJa ? '正規表現を使用（大文字・小文字を区別しない）' : 'Use regular expression (case-insensitive)'}</span>
+					<span>{t.smart.regexToggle}</span>
 					<Switch bind:checked={queryIsRegex} />
 				</label>
 			</div>
@@ -233,24 +224,24 @@
 						<span class="text-xs text-muted-foreground">
 							{t.search.podcasts}
 							{#if podcastIds.length > 0}
-								<span class="ml-1 font-medium text-foreground">
-									({isJa ? `${podcastIds.length}件選択中` : `${podcastIds.length} selected`})
-								</span>
+							<span class="ml-1 font-medium text-foreground">
+							({podcastIds.length} {t.smart.selected})
+							</span>
 							{/if}
 						</span>
 						{#if podcastIds.length > 0}
 							<button
-								type="button"
-								class="text-xs text-muted-foreground hover:text-foreground"
-								onclick={() => (podcastIds = [])}
+							type="button"
+							class="text-xs text-muted-foreground hover:text-foreground"
+							onclick={() => (podcastIds = [])}
 							>
-								{isJa ? '選択を解除' : 'Clear'}
+							{t.smart.clearSelection}
 							</button>
 						{/if}
 					</div>
 					<Input
 						bind:value={podcastSearch}
-						placeholder={isJa ? '番組名で絞り込み…' : 'Filter podcasts…'}
+						placeholder={t.smart.filterPodcastsPlaceholder}
 						class="h-8 text-sm"
 					/>
 					<div class="grid max-h-48 grid-cols-1 gap-1.5 overflow-y-auto rounded-md border border-border p-2 sm:grid-cols-2">
@@ -270,7 +261,7 @@
 							</label>
 						{:else}
 							<p class="col-span-full py-2 text-center text-xs text-muted-foreground">
-								{isJa ? '一致する番組がありません' : 'No matching podcasts'}
+							{t.smart.noMatchingPodcasts}
 							</p>
 						{/each}
 					</div>

@@ -5,8 +5,8 @@ pub use handlers::{
     index, refresh, reset_metadata, show, store, unsubscribe, update_metadata, update_settings, update_sharing,
 };
 pub(crate) use sync::{
-    RefreshResult, decode_json_list, ensure_podcast_setting, ensure_subscription, refresh_podcast_record,
-    subscribe_url_for_user,
+    RefreshResult, decode_json_list, ensure_podcast_setting, ensure_subscription, podcast_speeds_for_user,
+    refresh_podcast_record, subscribe_url_for_user,
 };
 
 #[laravel::input]
