@@ -179,6 +179,7 @@ pub fn routes(route: &mut Router) {
         route.post("/settings/webhook/test", server_settings::test_webhook);
         route.post("/settings/transcription/test", server_settings::test_transcription);
         route.post("/settings/embedding/test", server_settings::test_embedding);
+        route.get("/settings/models", server_settings::list_models);
         route.get("/system/info", server_settings::system_info);
         route.get("/system/backup", server_settings::backup);
 

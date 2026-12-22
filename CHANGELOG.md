@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.6] - 2026-12-22
+
+### Added
+
+- Optional reverse-proxy header authentication (`PROXY_AUTH_ENABLED`, `PROXY_AUTH_HEADER`) behind trusted reverse proxies
+- TOTP MFA support (with `totp_last_used_step` replay protection) on `POST /abs/api/login`
+- Audiobookshelf-compatible series listing (`GET /abs/api/libraries/{id}/series`) and `POST /abs/api/upload` (reusing the local episode upload handler)
+- Mopidy plugin (`mopidy-mion`): playlist create/update/delete/reorder write-back and `report_progress` client method
+- `[lints]` table in `backend/Cargo.toml` forbidding `unsafe_code` and enabling key Clippy lints (`manual_clamp`, `uninlined_format_args`, `needless_collect`, `large_enum_variant`)
+
+### Changed
+
+- Split large Rust modules into focused submodules (`services/semantic/`, `services/rss/`, `services/transcript/`, `http/handlers/audiobookshelf/`, `http/handlers/mcp/`, `http/handlers/podcasts/`, `http/handlers/server_settings/`, `http/handlers/gpodder/`, `http/handlers/episodes/`)
+- Extracted 5 components from `web/src/routes/settings/+page.svelte` (`About`, `JobsCard`, `Playback`, `General`, `Storage`)
+- Scaled semantic search candidate pool dynamically with `offset + limit` up to `1000` for accurate paging
+- Batched episode counts in ABS `library_series` to avoid N+1 queries
+- Trimmed top header navigation from 11 to 7 core items (keeping all routes accessible)
+- Formatted `/stats` KPI numbers with locale commas and showed `last7Days` when `timeSaved` is zero
+- Softened marquee edge fade (`12px` → `24px`), slowed marquee scroll speed, added bottom padding on `/discover`, and boosted text contrast in the expanded player
+
+### Fixed
+
+- Fixed `[ / ]` shortcut key badge parsing in `PlayerBar.svelte` so both `[` and `]` render as `<kbd>` elements
+- Removed duplicate `"metadata"` key in Audiobookshelf item serializer
+- Fixed `needless_collect` in local whisper stderr excerpt handling
+
 ## [0.1.5] - 2026-12-22
 
 ### Added

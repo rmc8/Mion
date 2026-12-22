@@ -605,6 +605,8 @@ mod tests {
             s3_prefix: String::new(),
             s3_allow_http: false,
             s3_virtual_hosted_style: false,
+            proxy_auth_enabled: false,
+            proxy_auth_header: "x-forwarded-user".to_string(),
         };
         let error = MediaStorage::from_config(&config, Path::new("/tmp")).err().unwrap();
         assert!(error.to_string().contains("S3_BUCKET"));

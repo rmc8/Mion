@@ -39,7 +39,7 @@
 		return Array.from({ length: 12 }, (_, i) => fmt.format(new Date(2024, i, 1)));
 	});
 
-	let stats = $state<StatsOverview | null>(null);
+	let stats = $state.raw<StatsOverview | null>(null);
 	let selectedScope = $state<string>('all');
 	let loading = $state(true);
 
@@ -306,20 +306,27 @@
 			<div class="flex flex-col gap-1">
 				<span class="text-xs text-muted-foreground">{t.stats.sessions}</span>
 				<span class="font-mono text-3xl font-medium tracking-tight tabular-nums">
-					{stats.session_count}
+					{stats.session_count.toLocaleString()}
 				</span>
 			</div>
 			<div class="flex flex-col gap-1">
 				<span class="text-xs text-muted-foreground">{t.stats.completedEpisodes}</span>
 				<span class="font-mono text-3xl font-medium tracking-tight tabular-nums">
-					{stats.year_review.completed_episodes}
+					{stats.year_review.completed_episodes.toLocaleString()}
 				</span>
 			</div>
 			<div class="flex flex-col gap-1">
-				<span class="text-xs text-muted-foreground">{t.stats.timeSaved}</span>
-				<span class="font-mono text-3xl font-medium tracking-tight tabular-nums">
-					{formatHumanDuration(stats.speed_saved_seconds + stats.skip_saved_seconds)}
-				</span>
+				{#if stats.speed_saved_seconds + stats.skip_saved_seconds > 0}
+					<span class="text-xs text-muted-foreground">{t.stats.timeSaved}</span>
+					<span class="font-mono text-3xl font-medium tracking-tight tabular-nums">
+						{formatHumanDuration(stats.speed_saved_seconds + stats.skip_saved_seconds)}
+					</span>
+				{:else}
+					<span class="text-xs text-muted-foreground">{t.stats.last7Days}</span>
+					<span class="font-mono text-3xl font-medium tracking-tight tabular-nums">
+						{formatHumanDuration(stats.current_week_seconds)}
+					</span>
+				{/if}
 			</div>
 		</div>
 

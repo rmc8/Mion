@@ -122,6 +122,7 @@ pub fn configure() -> ApplicationBuilder {
                     route.delete("/abs/api/collections/{id}", audiobookshelf::delete_collection);
                     route.post("/abs/api/collections/{id}/book", audiobookshelf::collection_add_book);
                     route.delete("/abs/api/collections/{id}/book", audiobookshelf::collection_remove_book);
+                    route.post("/abs/api/upload", crate::http::handlers::local::upload);
                     route.get("/up", health::show);
                     route.middleware(Authenticate::via::<ApiKeyGuard>()).group(|route| {
                         route.get("/media/episodes/{id}", media::stream_episode);

@@ -47,6 +47,32 @@ async fn user_for_key(raw_key: &str) -> laravel::Result<Option<User>> {
     Ok(Some(user))
 }
 
+/// Resolves a user from a reverse-proxy auth header when `PROXY_AUTH_ENABLED=true`.
+///
+/// Only enable this behind a trusted reverse proxy that strips client-supplied identity headers.
+async fn user_for_proxy_header(request: &Request) -> laravel::Result<Option<User>> {
+    let enabled = std::env::var("PROXY_AUTH_ENABLED")
+        .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
+        .unwrap_or(false);
+    if !enabled {
+        return Ok(None);
+    }
+    let header_name = std::env::var("PROXY_AUTH_HEADER")
+        .ok()
+        .map(|v| v.trim().to_ascii_lowercase())
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| "x-forwarded-user".to_string());
+    let Some(raw) = request.header(&header_name).map(str::trim).filter(|v| !v.is_empty()) else {
+        return Ok(None);
+    };
+    let lower = raw.to_ascii_lowercase();
+    let mut user = User::first_where(User::email.eq(&lower)).await?;
+    if user.is_none() {
+        user = User::first_where(User::name.eq(raw)).await?;
+    }
+    Ok(user.filter(|u| !u.is_disabled()))
+}
+
 impl RequestGuard for ApiKeyGuard {
     type User = User;
 
@@ -58,7 +84,7 @@ impl RequestGuard for ApiKeyGuard {
                 return Ok(Some(user));
             }
         }
-        Ok(None)
+        user_for_proxy_header(request).await
     }
 }
 

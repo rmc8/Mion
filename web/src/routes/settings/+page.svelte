@@ -66,6 +66,11 @@
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
+	import ModelPicker from './components/ModelPicker.svelte';
+	import SettingsAboutSection from './components/SettingsAboutSection.svelte';
+	import SettingsGeneralSection from './components/SettingsGeneralSection.svelte';
+	import SettingsPlaybackSection from './components/SettingsPlaybackSection.svelte';
+	import SettingsStorageSection from './components/SettingsStorageSection.svelte';
 
 	type SectionId = 'general' | 'playback' | 'account' | 'automation' | 'data' | 'about';
 
@@ -135,20 +140,28 @@
 	]);
 	const accentLabels: Record<ThemeAccent, string> = $derived({
 		neutral: t.settings.accentNeutral,
-		blue: t.settings.accentBlue,
-		green: t.settings.accentGreen,
-		purple: t.settings.accentPurple,
-		orange: t.settings.accentOrange,
 		rose: t.settings.accentRose,
+		orange: t.settings.accentOrange,
+		yellow: i18n.locale === 'ja' ? 'イエロー' : 'Yellow',
+		lime: i18n.locale === 'ja' ? 'ライム' : 'Lime',
+		green: t.settings.accentGreen,
+		teal: i18n.locale === 'ja' ? 'ティール' : 'Teal',
+		blue: t.settings.accentBlue,
+		indigo: i18n.locale === 'ja' ? 'インディゴ' : 'Indigo',
+		purple: t.settings.accentPurple,
 		custom: t.settings.accentCustom
 	});
 	const accentSwatchColors: Record<Exclude<ThemeAccent, 'custom'>, string> = {
 		neutral: '#525252',
-		blue: '#3b82f6',
-		green: '#16a34a',
-		purple: '#9333ea',
+		rose: '#e11d48',
 		orange: '#ea580c',
-		rose: '#e11d48'
+		yellow: '#ca8a04',
+		lime: '#65a30d',
+		green: '#16a34a',
+		teal: '#0d9488',
+		blue: '#3b82f6',
+		indigo: '#4f46e5',
+		purple: '#9333ea'
 	};
 	const accents = $derived(
 		THEME_ACCENTS.map((accent) => ({
@@ -208,7 +221,7 @@
 	);
 	let apiKeys = $state<ApiKeyInfo[]>([]);
 	let storage = $state<StorageUsage | null>(null);
-	let downloadJobs = $state<DownloadJob[]>([]);
+	let downloadJobs = $state.raw<DownloadJob[]>([]);
 	let keyName = $state('');
 	let newPlaintextKey = $state<string | null>(null);
 	let keyError = $state<string | null>(null);
@@ -278,7 +291,19 @@
 	let embeddingClearKey = $state(false);
 	let ragClearKey = $state(false);
 
-	const embeddingProviders = ['openai', 'openai_compatible', 'ollama'];
+	const embeddingProviders = [
+		'openai',
+		'openrouter',
+		'mistral',
+		'together',
+		'fireworks',
+		'voyage',
+		'jina',
+		'openai_compatible',
+		'opencodego',
+		'bifrost',
+		'ollama'
+	];
 	let systemInfo = $state<SystemInfo | null>(null);
 
 	const transcriptionProviders = [
@@ -844,389 +869,9 @@
 
 		<div class="min-w-0">
 			{#if activeSection === 'general'}
-				<section class="flex flex-col gap-4">
-					<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]">
-						<div class="divide-y divide-border rounded-xl border border-border bg-card">
-							<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-								<span class="text-sm font-medium">{t.settings.appearance}</span>
-								<ToggleGroup.Root
-									type="single"
-									variant="outline"
-									size="sm"
-									value={themeState.mode}
-									onValueChange={(value) => {
-										if (value) applyTheme(value as ThemeMode);
-									}}
-									aria-label={t.settings.appearance}
-								>
-									{#each themes as item (item.mode)}
-										<ToggleGroup.Item value={item.mode}>{item.label}</ToggleGroup.Item>
-									{/each}
-								</ToggleGroup.Root>
-							</div>
-
-							<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-								<span class="text-sm font-medium">{t.settings.accent}</span>
-								<div class="flex flex-wrap items-center gap-2">
-									<div class="flex items-center gap-2" role="group" aria-label={t.settings.accent}>
-										{#each accents as item (item.accent)}
-											<button
-												type="button"
-												class="relative flex size-8 items-center justify-center rounded-full border border-border transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background {themeState.accent ===
-												item.accent
-													? 'ring-2 ring-foreground ring-offset-2 ring-offset-background'
-													: 'hover:ring-2 hover:ring-ring/40 hover:ring-offset-2 hover:ring-offset-background'}"
-												style={`background-color: ${item.color}`}
-												aria-label={item.label}
-												title={item.label}
-												aria-pressed={themeState.accent === item.accent}
-												onclick={() => applyAccent(item.accent)}
-											>
-												{#if themeState.accent === item.accent}
-													<CheckIcon class="size-4 text-white drop-shadow" />
-												{:else if item.accent === 'custom'}
-													<PlusIcon class="size-3.5 text-white drop-shadow" />
-												{/if}
-											</button>
-										{/each}
-									</div>
-									{#if themeState.accent === 'custom'}
-										<Input
-											type="color"
-											class="h-8 w-14 cursor-pointer p-1"
-											value={themeState.customColor}
-											oninput={(event) => applyCustomAccent(event.currentTarget.value)}
-											aria-label={t.settings.accentCustom}
-										/>
-									{/if}
-								</div>
-							</div>
-
-							<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-								<span class="text-sm font-medium">{t.settings.density}</span>
-								<ToggleGroup.Root
-									type="single"
-									variant="outline"
-									size="sm"
-									value={themeState.density}
-									onValueChange={(value) => {
-										if (value) applyDensity(value as ThemeDensity);
-									}}
-									aria-label={t.settings.density}
-								>
-									{#each densities as item (item.density)}
-										<ToggleGroup.Item value={item.density}>{item.label}</ToggleGroup.Item>
-									{/each}
-								</ToggleGroup.Root>
-							</div>
-
-							<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-								<span class="text-sm font-medium">{t.settings.fontFamily}</span>
-								<ToggleGroup.Root
-									type="single"
-									variant="outline"
-									size="sm"
-									value={themeState.font}
-									onValueChange={(value) => {
-										if (value) applyFont(value as ThemeFont);
-									}}
-									aria-label={t.settings.fontFamily}
-								>
-									{#each fonts as item (item.font)}
-										<ToggleGroup.Item value={item.font}>{item.label}</ToggleGroup.Item>
-									{/each}
-								</ToggleGroup.Root>
-							</div>
-
-							<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-								<span class="text-sm font-medium">{t.settings.cornerRadius}</span>
-								<ToggleGroup.Root
-									type="single"
-									variant="outline"
-									size="sm"
-									value={themeState.radius}
-									onValueChange={(value) => {
-										if (value) applyRadius(value as ThemeRadius);
-									}}
-									aria-label={t.settings.cornerRadius}
-								>
-									{#each radii as item (item.radius)}
-										<ToggleGroup.Item value={item.radius}>{item.label}</ToggleGroup.Item>
-									{/each}
-								</ToggleGroup.Root>
-							</div>
-
-							<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-								<span class="text-sm font-medium">{t.settings.fontScale}</span>
-								<ToggleGroup.Root
-									type="single"
-									variant="outline"
-									size="sm"
-									value={themeState.scale}
-									onValueChange={(value) => {
-										if (value) applyScale(value as ThemeScale);
-									}}
-									aria-label={t.settings.fontScale}
-								>
-									{#each scales as item (item.scale)}
-										<ToggleGroup.Item value={item.scale}>{item.label}</ToggleGroup.Item>
-									{/each}
-								</ToggleGroup.Root>
-							</div>
-						</div>
-
-						<aside
-							class="flex flex-col gap-3 self-start rounded-xl border border-border bg-card p-4 lg:sticky lg:top-20"
-							aria-hidden="true"
-						>
-							<span class="text-xs text-muted-foreground">{t.player.preview}</span>
-							<div class="flex items-center gap-3">
-								<div class="flex size-12 shrink-0 items-center justify-center rounded-md bg-secondary text-secondary-foreground">
-									<PlayIcon class="size-4" />
-								</div>
-								<div class="min-w-0">
-									<p class="truncate text-sm font-medium">
-										{t.episode.episodeNumber} 42
-									</p>
-									<p class="truncate text-xs text-muted-foreground">Mion</p>
-								</div>
-							</div>
-							<div class="flex h-6 items-center gap-1">
-								{#each [8, 12, 16, 24, 16, 12, 8, 12, 8] as height, index (index)}
-									<span
-										class="w-1 rounded-full {index === 3 ? 'bg-primary' : 'bg-muted-foreground/25'}"
-										style={`height: ${height}px`}
-									></span>
-								{/each}
-							</div>
-							<div class="h-1 rounded-full bg-muted">
-								<div class="h-1 w-1/3 rounded-full bg-primary"></div>
-							</div>
-							<div class="flex items-center justify-between gap-3">
-								<span class="font-mono text-xs tabular-nums text-muted-foreground">
-									12:34 / 48:20
-								</span>
-								<div class="flex items-center gap-1.5">
-									<span class="rounded border border-border px-1.5 py-0.5 font-mono text-xs tabular-nums">
-										1x
-									</span>
-									<span class="flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground">
-										<PlayIcon class="size-3" />
-									</span>
-								</div>
-							</div>
-						</aside>
-					</div>
-
-					<div class="rounded-xl border border-border bg-card">
-						<div class="border-b border-border px-4 py-3">
-							<h3 class="text-sm font-medium">{t.settings.themePresets}</h3>
-						</div>
-						<div class="flex flex-col gap-3 p-4">
-							<form
-								class="flex flex-wrap items-center gap-2"
-								onsubmit={(event) => {
-									event.preventDefault();
-									if (!saveThemePreset(presetName)) return;
-									presetName = '';
-									toast(t.settings.presetSaved);
-								}}
-							>
-								<Input
-									value={presetName}
-									oninput={(event) => (presetName = event.currentTarget.value)}
-									placeholder={t.settings.presetNamePlaceholder}
-									class="w-52"
-									maxlength={40}
-								/>
-								<Button type="submit" size="sm" variant="outline">{t.settings.savePreset}</Button>
-							</form>
-							{#if themePresets.length === 0}
-								<p class="text-xs text-muted-foreground">{t.settings.presetEmpty}</p>
-							{:else}
-								<ul class="divide-y divide-border rounded-md border border-border">
-									{#each themePresets as preset (preset.id)}
-										<li class="flex items-center justify-between gap-3 px-3 py-2">
-											<span class="truncate text-sm">{preset.name}</span>
-											<div class="flex shrink-0 items-center gap-1">
-												<Button size="sm" variant="ghost" onclick={() => applyThemePreset(preset.id)}>
-													{t.settings.applyPreset}
-												</Button>
-												<Button size="sm" variant="ghost" onclick={() => deleteThemePreset(preset.id)}>
-													{t.settings.deletePreset}
-												</Button>
-											</div>
-										</li>
-									{/each}
-								</ul>
-							{/if}
-						</div>
-					</div>
-
-					<div class="flex items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-3">
-						<span class="text-sm font-medium">{t.settings.language}</span>
-						<Select.Root
-							type="single"
-							value={i18n.locale}
-							onValueChange={(value) => void setLocale(value as Locale)}
-						>
-							<Select.Trigger class="w-52" aria-label={t.settings.language}>
-								{currentLocaleLabel}
-							</Select.Trigger>
-							<Select.Content>
-								<Select.Group>
-									{#each LOCALES as locale (locale.code)}
-										<Select.Item value={locale.code} label={locale.label} />
-									{/each}
-								</Select.Group>
-							</Select.Content>
-						</Select.Root>
-					</div>
-				</section>
+				<SettingsGeneralSection />
 			{:else if activeSection === 'playback'}
-				<section class="flex flex-col gap-4">
-					<h2 class="text-base font-medium">{t.settings.sectionPlayback}</h2>
-					<div class="divide-y divide-border rounded-xl border border-border bg-card">
-						<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-							<span class="text-sm font-medium">{t.settings.playbackSpeed}</span>
-							<div class="flex w-full flex-col gap-1.5 sm:w-80">
-								<div class="flex items-center gap-3">
-									<Slider
-										type="single"
-										min={0.5}
-										max={3}
-										step={0.05}
-										value={player.speed}
-										onValueChange={(value) => {
-											if (typeof value === 'number') setSpeed(value);
-										}}
-										aria-label={t.settings.playbackSpeed}
-										class="flex-1"
-									/>
-									<span class="w-12 shrink-0 text-end font-mono text-sm tabular-nums">
-										{player.speed.toFixed(2).replace(/\.?0+$/, '')}x
-									</span>
-								</div>
-								<div class="flex items-center justify-between font-mono text-xs text-muted-foreground">
-									<span>0.5x</span>
-									<span>3x</span>
-								</div>
-							</div>
-						</div>
-
-						<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-							<span class="text-sm font-medium">{t.settings.skipBackForward}</span>
-							<div class="flex items-center gap-2 sm:justify-end">
-								<Select.Root
-									type="single"
-									value={String(player.skipBackSeconds)}
-									onValueChange={(v) => setSkipSeconds(Number(v), player.skipForwardSeconds)}
-								>
-									<Select.Trigger class="w-24 font-mono tabular-nums">-{player.skipBackSeconds}s</Select.Trigger>
-									<Select.Content>
-										<Select.Group>
-											{#each skipChoices as sec (sec)}
-												<Select.Item value={String(sec)} label={`-${sec}s`} />
-											{/each}
-										</Select.Group>
-									</Select.Content>
-								</Select.Root>
-								<Select.Root
-									type="single"
-									value={String(player.skipForwardSeconds)}
-									onValueChange={(v) => setSkipSeconds(player.skipBackSeconds, Number(v))}
-								>
-									<Select.Trigger class="w-24 font-mono tabular-nums">+{player.skipForwardSeconds}s</Select.Trigger>
-									<Select.Content>
-										<Select.Group>
-											{#each skipChoices as sec (sec)}
-												<Select.Item value={String(sec)} label={`+${sec}s`} />
-											{/each}
-										</Select.Group>
-									</Select.Content>
-								</Select.Root>
-							</div>
-						</div>
-
-						<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-							<span class="text-sm font-medium">{t.settings.autoCompleteRemaining}</span>
-							<ToggleGroup.Root
-								type="single"
-								variant="outline"
-								size="sm"
-								value={String(player.autoCompleteRemainingSeconds)}
-								onValueChange={(v) => {
-									if (v) setAutoCompleteRemaining(Number(v));
-								}}
-							>
-								{#each completeChoices as sec (sec)}
-									<ToggleGroup.Item value={String(sec)} class="font-mono tabular-nums">
-										{sec}s
-									</ToggleGroup.Item>
-								{/each}
-							</ToggleGroup.Root>
-						</div>
-
-						<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-							<span class="text-sm font-medium">{t.settings.defaultSkipIntroOutro}</span>
-							<div class="flex items-center gap-2 sm:justify-end">
-								<Input
-									type="number"
-									min="0"
-									max="600"
-									class="w-24 font-mono tabular-nums"
-									value={player.defaultSkipIntroSeconds}
-									onchange={(e) =>
-										setDefaultSkipIntroOutro(
-											Number((e.currentTarget as HTMLInputElement).value) || 0,
-											player.defaultSkipOutroSeconds
-										)}
-									aria-label={t.podcasts.skipIntro}
-								/>
-								<Input
-									type="number"
-									min="0"
-									max="600"
-									class="w-24 font-mono tabular-nums"
-									value={player.defaultSkipOutroSeconds}
-									onchange={(e) =>
-										setDefaultSkipIntroOutro(
-											player.defaultSkipIntroSeconds,
-											Number((e.currentTarget as HTMLInputElement).value) || 0
-										)}
-									aria-label={t.podcasts.skipOutro}
-								/>
-							</div>
-						</div>
-
-						<div class="flex items-center justify-between gap-4 px-4 py-3">
-							<span class="text-sm font-medium">{t.settings.skipAds}</span>
-							<Switch checked={player.skipAds} onCheckedChange={toggleSkipAds} />
-						</div>
-
-						<div class="flex items-center justify-between gap-4 px-4 py-3">
-							<span class="text-sm font-medium">{t.settings.autoPlayNext}</span>
-							<Switch checked={player.autoPlay} onCheckedChange={toggleAutoPlay} />
-						</div>
-
-						<div class="flex items-center justify-between gap-4 px-4 py-3">
-							<span class="text-sm font-medium">{t.player.voiceBoost}</span>
-							<Switch
-								checked={player.voiceBoost}
-								onCheckedChange={() => {
-									if (!toggleVoiceBoost()) {
-										toast(t.player.voiceBoostRequiresLocal);
-									}
-								}}
-							/>
-						</div>
-
-						<div class="flex items-center justify-between gap-4 px-4 py-3">
-							<span class="text-sm font-medium">{t.queue.remaining}</span>
-							<Switch checked={player.showRemaining} onCheckedChange={toggleShowRemaining} />
-						</div>
-					</div>
-				</section>
+				<SettingsPlaybackSection />
 			{:else if activeSection === 'account' && authStore.token}
 				<div class="flex flex-col gap-4">
 					<h2 class="text-base font-medium">{t.settings.sectionAccount}</h2>
@@ -1332,12 +977,14 @@
 							<form class="grid max-w-xl gap-2 sm:grid-cols-[1fr_1fr_auto]" onsubmit={changePassword}>
 								<Input
 									type="password"
+									autocomplete="current-password"
 									bind:value={currentPassword}
 									placeholder={t.settings.currentPassword}
 									required
 								/>
 								<Input
 									type="password"
+									autocomplete="new-password"
 									bind:value={newPassword}
 									placeholder={t.settings.newPassword}
 									required
@@ -1368,6 +1015,7 @@
 								<form class="flex max-w-md flex-col gap-2 sm:flex-row" onsubmit={disableMfa}>
 									<Input
 										type="password"
+										autocomplete="current-password"
 										bind:value={mfaDisablePassword}
 										placeholder={t.settings.mfaDisablePassword}
 										required
@@ -1879,8 +1527,8 @@
 								</div>
 								<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
 									<span class="text-sm font-medium">{t.settings.ragModel}</span>
-									<Input
-										class="w-full sm:w-64"
+									<ModelPicker
+										kind="rag"
 										bind:value={serverSettings.rag_model}
 										placeholder="gpt-4o-mini"
 									/>
@@ -1894,188 +1542,24 @@
 					</form>
 				</section>
 			{:else if activeSection === 'data' && authStore.token}
-				<div class="flex flex-col gap-4">
-					<h2 class="text-base font-medium">{t.settings.sectionStorage}</h2>
-
-					<div class="divide-y divide-border rounded-xl border border-border bg-card">
-						<div class="flex items-center justify-between gap-4 px-4 py-3">
-							<span class="text-sm font-medium">{t.settings.opml}</span>
-							<div class="flex items-center gap-2">
-								<input
-									bind:this={opmlInputEl}
-									type="file"
-									accept=".opml,.xml,application/xml,text/xml"
-									class="hidden"
-									onchange={(e) => void importOpml(e)}
-								/>
-								<Button
-									variant="outline"
-									size="sm"
-									disabled={opmlBusy}
-									onclick={() => opmlInputEl?.click()}
-								>
-									{t.settings.opmlImport}
-								</Button>
-								<Button
-									variant="outline"
-									size="sm"
-									disabled={opmlBusy}
-									onclick={() => void exportOpml()}
-								>
-									{t.settings.opmlExport}
-								</Button>
-							</div>
-						</div>
-
-						<div class="flex flex-col gap-3 px-4 py-3">
-							<div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-								<div class="flex flex-col gap-0.5">
-									<span class="text-sm font-medium">{t.settings.downloadedFeed}</span>
-									<span class="text-xs text-muted-foreground">{t.settings.downloadedFeedDescription}</span>
-								</div>
-								<Button
-									variant="outline"
-									size="sm"
-									disabled={feedBusy}
-									onclick={() => void generateFeedUrl()}
-								>
-									{t.settings.generateFeedUrl}
-								</Button>
-							</div>
-							{#if feedUrl}
-								<code class="break-all rounded-md border border-border bg-muted/40 px-3 py-2 font-mono text-xs">{feedUrl}</code>
-							{/if}
-							{#if feedError}
-								<p class="text-sm text-destructive">{feedError}</p>
-							{/if}
-						</div>
-
-						{#if isAdmin}
-							<div class="flex items-center justify-between gap-4 px-4 py-3">
-								<span class="text-sm font-medium">{t.settings.maintenance}</span>
-								<Button
-									variant="outline"
-									size="sm"
-									disabled={maintenanceBusy}
-									onclick={() => void runMaintenance()}
-								>
-									{t.settings.maintenanceRun}
-								</Button>
-							</div>
-
-							{#if systemInfo}
-								<div class="grid grid-cols-2 gap-4 px-4 py-4 sm:grid-cols-4">
-									<div class="flex flex-col gap-1">
-										<p class="text-xs text-muted-foreground">{t.settings.version}</p>
-										<p class="font-mono text-sm tabular-nums">{systemInfo.version}</p>
-									</div>
-									<div class="flex flex-col gap-1">
-										<p class="text-xs text-muted-foreground">{t.settings.dbSize}</p>
-										<p class="font-mono text-sm tabular-nums">{formatBytes(systemInfo.db_bytes)}</p>
-									</div>
-									<div class="flex flex-col gap-1">
-										<p class="text-xs text-muted-foreground">{t.settings.podcastsEpisodes}</p>
-										<p class="font-mono text-sm tabular-nums">
-											{systemInfo.podcast_count} / {systemInfo.episode_count}
-										</p>
-									</div>
-									<div class="flex flex-col gap-1">
-										<p class="text-xs text-muted-foreground">{t.settings.failedFeeds}</p>
-										<p class="font-mono text-sm tabular-nums">{systemInfo.failed_feeds}</p>
-									</div>
-								</div>
-
-								{#if systemInfo.db_available}
-									<div class="flex items-center justify-between gap-4 px-4 py-3">
-										<span class="text-sm font-medium">{t.settings.sqliteBackup}</span>
-										<Button variant="outline" size="sm" onclick={() => void downloadBackup()}>
-											{t.settings.download}
-										</Button>
-									</div>
-								{/if}
-							{/if}
-						{/if}
-					</div>
-
-					{#if storage}
-						<section class="rounded-xl border border-border bg-card">
-							<div class="flex items-baseline justify-between border-b border-border px-4 py-3">
-								<h3 class="text-sm font-medium">{t.settings.storage}</h3>
-								<span class="font-mono text-xs text-muted-foreground tabular-nums">
-									{t.settings.totalUsed}: {formatBytes(storage.total_bytes)}
-								</span>
-							</div>
-							{#if storage.podcasts.length === 0}
-								<p class="px-4 py-3 font-mono text-sm text-muted-foreground">0 B</p>
-							{:else}
-								<ul class="divide-y divide-border">
-									{#each storage.podcasts as item (item.podcast_id)}
-										<li class="flex items-center justify-between gap-4 px-4 py-2.5 text-sm">
-											<a href={withBase(`/podcasts/${item.podcast_id}`)} class="truncate font-medium hover:underline">
-												{item.title}
-											</a>
-											<span class="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
-												{item.episode_count} {t.common.episodes} · {formatBytes(item.bytes)}
-											</span>
-										</li>
-									{/each}
-								</ul>
-							{/if}
-						</section>
-					{/if}
-
-					<section class="rounded-xl border border-border bg-card">
-						<div class="border-b border-border px-4 py-3">
-							<h3 class="text-sm font-medium">{t.jobs.title}</h3>
-						</div>
-						{#if downloadJobs.length === 0}
-						<p class="px-4 py-3 text-sm text-muted-foreground">{t.jobs.empty}</p>
-						{:else}
-						<ul class="divide-y divide-border">
-						{#each downloadJobs.slice(0, 8) as job (job.id)}
-						<li class="flex flex-col gap-1.5 px-4 py-2.5 text-sm">
-						<div class="flex items-center justify-between gap-3">
-						<span class="truncate font-medium">{job.title}</span>
-						<Badge variant={job.status === 'failed' ? 'destructive' : 'secondary'}>
-						{job.status === 'running' ? t.jobs.running : job.status === 'completed' ? t.jobs.completed : t.jobs.failed}
-						</Badge>
-						</div>
-						{#if job.status === 'running' && job.total_bytes > 0}
-						<div class="h-1.5 overflow-hidden rounded-full bg-secondary">
-						<div class="h-full rounded-full bg-primary" style={`width: ${Math.min(100, Math.round((job.received_bytes / job.total_bytes) * 100))}%`}></div>
-						</div>
-						<span class="font-mono text-xs text-muted-foreground tabular-nums">
-						{formatBytes(job.received_bytes)} / {formatBytes(job.total_bytes)}
-						</span>
-						{:else if job.error}
-						<span class="text-xs text-destructive">{job.error}</span>
-						{/if}
-						</li>
-						{/each}
-						</ul>
-						{/if}
-					</section>
-				</div>
+				<SettingsStorageSection
+					{isAdmin}
+					{opmlBusy}
+					{feedBusy}
+					{feedUrl}
+					{feedError}
+					{maintenanceBusy}
+					{systemInfo}
+					{storage}
+					{downloadJobs}
+					onImportOpml={importOpml}
+					onExportOpml={exportOpml}
+					onGenerateFeedUrl={generateFeedUrl}
+					onRunMaintenance={runMaintenance}
+					onDownloadBackup={downloadBackup}
+				/>
 			{:else}
-				<section class="flex flex-col gap-4">
-					<h2 class="text-base font-medium">{t.settings.sectionAbout}</h2>
-					<div class="divide-y divide-border rounded-xl border border-border bg-card">
-						{#each projectLinks as link (link.href)}
-							<a
-								href={link.href}
-								target="_blank"
-								rel="noopener noreferrer"
-								class="flex items-center justify-between gap-4 px-4 py-3 text-sm transition-colors hover:bg-muted/40"
-							>
-								<span class="font-medium">{link.label}</span>
-								<span class="flex min-w-0 items-center gap-1.5 font-mono text-xs text-muted-foreground">
-									<span class="truncate">{link.href}</span>
-									<ExternalLinkIcon class="size-3.5 shrink-0" />
-								</span>
-							</a>
-						{/each}
-					</div>
-				</section>
+				<SettingsAboutSection title={t.settings.sectionAbout} links={projectLinks} />
 			{/if}
 		</div>
 	</div>

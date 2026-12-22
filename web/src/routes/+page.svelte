@@ -315,7 +315,7 @@
 				</div>
 				<div class="flex flex-col gap-1.5">
 					<Label for="auth-password">{t.auth.password}</Label>
-					<Input id="auth-password" type="password" bind:value={password} required />
+					<Input id="auth-password" type="password" autocomplete="current-password" bind:value={password} required />
 				</div>
 				{#if mfaRequired}
 					<div class="flex flex-col gap-1.5">

@@ -27,11 +27,15 @@ export { THEME_DENSITIES, THEME_FONTS, THEME_RADII, THEME_SCALES } from './theme
 
 export const THEME_ACCENTS: readonly ThemeAccent[] = [
 	'neutral',
-	'blue',
-	'green',
-	'purple',
-	'orange',
 	'rose',
+	'orange',
+	'yellow',
+	'lime',
+	'green',
+	'teal',
+	'blue',
+	'indigo',
+	'purple',
 	'custom'
 ];
 

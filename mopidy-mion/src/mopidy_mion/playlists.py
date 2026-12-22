@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 
 
 class MionPlaylistsProvider(backend.PlaylistsProvider):
-    """Read-only view of the user's Mion playlists."""
+    """Bidirectional view of the user's Mion playlists."""
 
     def __init__(self, backend):
         self._backend = backend
@@ -57,10 +57,52 @@ class MionPlaylistsProvider(backend.PlaylistsProvider):
         pass
 
     def create(self, name):
-        return None
+        try:
+            payload = self.client.create_playlist(name)
+        except MionApiError as err:
+            logger.warning("Mopidy-Mion: could not create playlist %s: %s", name, err)
+            return None
+        playlist_id = payload.get("id") if isinstance(payload, dict) else None
+        if playlist_id is None:
+            return None
+        return Playlist(uri=uris.playlist_uri(int(playlist_id)), name=payload.get("name") or name, tracks=[])
 
     def save(self, playlist):
-        return None
+        parsed = uris.parse(playlist.uri)
+        if parsed is None or parsed[0] != "playlist" or parsed[1] is None:
+            return None
+        playlist_id = parsed[1]
+        try:
+            self.client.update_playlist(playlist_id, name=playlist.name)
+            existing = self.client.playlist(playlist_id)
+            existing_ids = [int(item["episode_id"]) for item in existing.get("items", [])]
+            desired_ids = []
+            for track in playlist.tracks:
+                tp = uris.parse(track.uri)
+                if tp is not None and tp[0] == "episode" and tp[1] is not None:
+                    desired_ids.append(tp[1])
+            existing_set = set(existing_ids)
+            desired_set = set(desired_ids)
+            for eid in existing_ids:
+                if eid not in desired_set:
+                    self.client.remove_playlist_item(playlist_id, eid)
+            for eid in desired_ids:
+                if eid not in existing_set:
+                    self.client.add_playlist_item(playlist_id, eid)
+            if desired_ids:
+                self.client.reorder_playlist(playlist_id, desired_ids)
+        except MionApiError as err:
+            logger.warning("Mopidy-Mion: could not save playlist %s: %s", playlist.uri, err)
+            return None
+        return playlist
 
     def delete(self, uri):
-        return None
+        parsed = uris.parse(uri)
+        if parsed is None or parsed[0] != "playlist" or parsed[1] is None:
+            return False
+        try:
+            self.client.delete_playlist(parsed[1])
+        except MionApiError as err:
+            logger.warning("Mopidy-Mion: could not delete playlist %s: %s", uri, err)
+            return False
+        return True
