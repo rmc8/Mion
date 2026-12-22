@@ -39,7 +39,7 @@
 		return Array.from({ length: 12 }, (_, i) => fmt.format(new Date(2024, i, 1)));
 	});
 
-	let stats = $state<StatsOverview | null>(null);
+	let stats = $state.raw<StatsOverview | null>(null);
 	let selectedScope = $state<string>('all');
 	let loading = $state(true);
 

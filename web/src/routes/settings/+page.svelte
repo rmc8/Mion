@@ -212,7 +212,7 @@
 	);
 	let apiKeys = $state<ApiKeyInfo[]>([]);
 	let storage = $state<StorageUsage | null>(null);
-	let downloadJobs = $state<DownloadJob[]>([]);
+	let downloadJobs = $state.raw<DownloadJob[]>([]);
 	let keyName = $state('');
 	let newPlaintextKey = $state<string | null>(null);
 	let keyError = $state<string | null>(null);
