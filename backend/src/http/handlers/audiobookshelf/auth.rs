@@ -9,6 +9,7 @@ use crate::http::handlers::feeds;
 use crate::models::{AbsBookmark, User};
 use crate::support::auth::{DUMMY_BCRYPT_HASH, app_secret};
 use crate::support::signed_token;
+use crate::support::totp;
 
 use super::serialize::{abs_user_json, bookmark_json};
 use super::{ABS_PURPOSE, ABS_TOKEN_TTL_SECS};
@@ -17,6 +18,8 @@ use super::{ABS_PURPOSE, ABS_TOKEN_TTL_SECS};
 struct LoginBody {
     username: Option<String>,
     password: Option<String>,
+    #[serde(alias = "totpCode", alias = "otp")]
+    totp_code: Option<String>,
 }
 
 pub(super) fn json_error(status: StatusCode, message: &str) -> Response {
@@ -104,6 +107,24 @@ pub async fn login(request: Request) -> laravel::Result<Response> {
     if user.is_disabled() || !matches {
         rate_limit::hit(&key, limit).await?;
         return Ok(json_error(StatusCode::UNAUTHORIZED, "Invalid username or password"));
+    }
+    if user.totp_enabled_at.is_some() {
+        let Some(secret) = user.totp_secret.as_deref() else {
+            return Ok(json_error(StatusCode::UNAUTHORIZED, "MFA is misconfigured for this account"));
+        };
+        let Some(code) = body
+            .totp_code
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+        else {
+            return Ok(json_error(StatusCode::UNAUTHORIZED, "MFA code required"));
+        };
+        let now = signed_token::now_unix_seconds();
+        if totp::verify_code_with_step(secret, code, now).is_none() {
+            rate_limit::hit(&key, limit).await?;
+            return Ok(json_error(StatusCode::UNAUTHORIZED, "Invalid MFA code"));
+        }
     }
     rate_limit::clear(&key).await?;
     let Some(secret) = app_secret() else {
