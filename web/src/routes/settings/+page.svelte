@@ -299,6 +299,8 @@
 		'voyage',
 		'jina',
 		'openai_compatible',
+		'opencodego',
+		'bifrost',
 		'ollama'
 	];
 	let systemInfo = $state<SystemInfo | null>(null);

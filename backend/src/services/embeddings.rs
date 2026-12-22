@@ -30,6 +30,8 @@ pub enum EmbeddingProvider {
     Voyage,
     Jina,
     OpenAiCompatible,
+    OpenCodeGo,
+    Bifrost,
     Ollama,
 }
 
@@ -45,6 +47,8 @@ impl EmbeddingProvider {
             "voyage" | "voyageai" | "voyage_ai" => Some(Self::Voyage),
             "jina" | "jinaai" | "jina_ai" => Some(Self::Jina),
             "openai_compatible" | "compatible" | "custom" => Some(Self::OpenAiCompatible),
+            "opencodego" | "opencode_go" => Some(Self::OpenCodeGo),
+            "bifrost" => Some(Self::Bifrost),
             "ollama" => Some(Self::Ollama),
             _ => None,
         }
@@ -61,6 +65,8 @@ impl EmbeddingProvider {
             Self::Voyage => "voyage",
             Self::Jina => "jina",
             Self::OpenAiCompatible => "openai_compatible",
+            Self::OpenCodeGo => "opencodego",
+            Self::Bifrost => "bifrost",
             Self::Ollama => "ollama",
         }
     }
@@ -75,6 +81,7 @@ impl EmbeddingProvider {
             Self::Fireworks => "https://api.fireworks.ai/inference/v1",
             Self::Voyage => "https://api.voyageai.com/v1",
             Self::Jina => "https://api.jina.ai/v1",
+            Self::OpenCodeGo | Self::Bifrost => "",
             Self::Ollama => "http://127.0.0.1:11434",
         }
     }
@@ -82,7 +89,7 @@ impl EmbeddingProvider {
     #[must_use]
     pub fn default_model(self) -> &'static str {
         match self {
-            Self::OpenAi | Self::OpenAiCompatible => "text-embedding-3-small",
+            Self::OpenAi | Self::OpenAiCompatible | Self::OpenCodeGo | Self::Bifrost => "text-embedding-3-small",
             Self::OpenRouter => "openai/text-embedding-3-small",
             Self::Mistral => "mistral-embed",
             Self::Together => "togethercomputer/m2-bert-80M-8k-retrieval",
@@ -107,7 +114,10 @@ impl EmbeddingProvider {
 
     #[must_use]
     pub fn requires_api_key(self) -> bool {
-        !matches!(self, Self::Ollama | Self::OpenAiCompatible)
+        !matches!(
+            self,
+            Self::Ollama | Self::OpenAiCompatible | Self::OpenCodeGo | Self::Bifrost
+        )
     }
 }
 
