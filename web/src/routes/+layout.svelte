@@ -7,6 +7,7 @@
 	import { page } from '$app/state';
 	import { Separator } from '$lib/components/ui/separator';
 	import { Button } from '$lib/components/ui/button';
+	import * as Dialog from '$lib/components/ui/dialog';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as Sheet from '$lib/components/ui/sheet';
 	import { Toaster } from '$lib/components/ui/sonner';
@@ -45,6 +46,7 @@
 	let { children } = $props();
 	let mediaEl = $state<HTMLVideoElement>();
 	let mobileNavOpen = $state(false);
+	let signOutOpen = $state(false);
 	const isVideoEpisode = $derived(player.current ? isVideoMediaType(player.current.media_type) : false);
 	const t = $derived(messages());
 
@@ -123,9 +125,7 @@
 	}
 
 	async function signOut() {
-		if (typeof window !== 'undefined' && !window.confirm(`${t.auth.signOut}?`)) {
-			return;
-		}
+		signOutOpen = false;
 		await apiRequest('/api/v1/auth/logout', { method: 'POST' }).catch(() => {});
 		setAuthToken(null, null);
 		await goto(withBase('/'));
@@ -288,7 +288,7 @@
 								{t.nav.settings}
 							</DropdownMenu.Item>
 							<DropdownMenu.Separator class="my-1" />
-							<DropdownMenu.Item variant="destructive" class="min-h-10 gap-2.5 px-3 py-2.5" onSelect={() => void signOut()}>
+							<DropdownMenu.Item variant="destructive" class="min-h-10 gap-2.5 px-3 py-2.5" onSelect={() => (signOutOpen = true)}>
 								<LogOutIcon />
 								{t.auth.signOut}
 							</DropdownMenu.Item>
@@ -341,6 +341,24 @@
 		</nav>
 	</Sheet.Content>
 </Sheet.Root>
+
+<Dialog.Root bind:open={signOutOpen}>
+	<Dialog.Content class="sm:max-w-sm">
+		<Dialog.Header>
+			<Dialog.Title>{t.auth.signOut}</Dialog.Title>
+			<Dialog.Description>{authStore.user?.email ?? t.auth.signedInAs}</Dialog.Description>
+		</Dialog.Header>
+		<Dialog.Footer>
+			<Button variant="outline" onclick={() => (signOutOpen = false)}>
+				{t.common.cancel}
+			</Button>
+			<Button variant="destructive" onclick={() => void signOut()}>
+				<LogOutIcon data-icon="inline-start" />
+				{t.auth.signOut}
+			</Button>
+		</Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>
 
 <Toaster />
 
