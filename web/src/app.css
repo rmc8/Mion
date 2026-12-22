@@ -113,6 +113,30 @@
 	--ring: oklch(0.66 0.15 10);
 }
 
+:root[data-accent='yellow'] {
+	--primary: oklch(0.56 0.15 88);
+	--primary-foreground: oklch(0.985 0 0);
+	--ring: oklch(0.66 0.14 88);
+}
+
+:root[data-accent='yellow'].dark {
+	--primary: oklch(0.78 0.15 92);
+	--primary-foreground: oklch(0.18 0.04 90);
+	--ring: oklch(0.72 0.14 90);
+}
+
+:root[data-accent='teal'] {
+	--primary: oklch(0.50 0.11 195);
+	--primary-foreground: oklch(0.985 0 0);
+	--ring: oklch(0.60 0.10 195);
+}
+
+:root[data-accent='teal'].dark {
+	--primary: oklch(0.72 0.12 195);
+	--primary-foreground: oklch(0.18 0.03 195);
+	--ring: oklch(0.64 0.11 195);
+}
+
 :root[lang='ja'] {
 	--font-sans-stack:
 		'Inter Variable', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo',

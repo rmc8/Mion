@@ -139,20 +139,24 @@
 	]);
 	const accentLabels: Record<ThemeAccent, string> = $derived({
 		neutral: t.settings.accentNeutral,
-		blue: t.settings.accentBlue,
-		green: t.settings.accentGreen,
-		purple: t.settings.accentPurple,
-		orange: t.settings.accentOrange,
 		rose: t.settings.accentRose,
+		orange: t.settings.accentOrange,
+		yellow: i18n.locale === 'ja' ? 'イエロー' : 'Yellow',
+		green: t.settings.accentGreen,
+		teal: i18n.locale === 'ja' ? 'ティール' : 'Teal',
+		blue: t.settings.accentBlue,
+		purple: t.settings.accentPurple,
 		custom: t.settings.accentCustom
 	});
 	const accentSwatchColors: Record<Exclude<ThemeAccent, 'custom'>, string> = {
 		neutral: '#525252',
-		blue: '#3b82f6',
-		green: '#16a34a',
-		purple: '#9333ea',
+		rose: '#e11d48',
 		orange: '#ea580c',
-		rose: '#e11d48'
+		yellow: '#ca8a04',
+		green: '#16a34a',
+		teal: '#0d9488',
+		blue: '#3b82f6',
+		purple: '#9333ea'
 	};
 	const accents = $derived(
 		THEME_ACCENTS.map((accent) => ({
