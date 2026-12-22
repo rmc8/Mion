@@ -492,47 +492,47 @@ export const hi: Messages = {
 		episodes: 'एपिसोड',
 	},
 	inbox: {
-		title: 'Inbox',
-		subtitle: 'Unplayed episodes waiting for you',
-		empty: 'Your inbox is clear',
-		archived: 'Archived',
-		inboxView: 'Inbox',
-		archive: 'Archive',
-		unarchive: 'Restore',
-		archivedEmpty: 'No archived episodes',
-		markPlayed: 'Mark played'
+		title: 'इनबॉक्स',
+		subtitle: 'आपके लिए प्रतीक्षा में अनसुने एपिसोड',
+		empty: 'आपका इनबॉक्स खाली है',
+		archived: 'संग्रहीत',
+		inboxView: 'इनबॉक्स',
+		archive: 'संग्रह करें',
+		unarchive: 'पुनर्स्थापित करें',
+		archivedEmpty: 'कोई संग्रहीत एपिसोड नहीं',
+		markPlayed: 'सुना हुआ मार्क करें'
 	},
 	playlistPage: {
-		back: 'Back to playlists',
-		edit: 'Edit playlist',
-		name: 'Name',
-		description: 'Description',
-		save: 'Save',
-		saved: 'Playlist updated',
-		empty: 'No episodes in this playlist',
-		moveUp: 'Move up',
-		moveDown: 'Move down',
-		remove: 'Remove from playlist',
-		addToPlaylist: 'Add to playlist',
-		added: 'Added to playlist',
-		noPlaylists: 'No playlists yet'
+		back: 'प्लेलिस्ट पर वापस जाएँ',
+		edit: 'प्लेलिस्ट संपादित करें',
+		name: 'नाम',
+		description: 'विवरण',
+		save: 'सहेजें',
+		saved: 'प्लेलिस्ट अपडेट हुई',
+		empty: 'इस प्लेलिस्ट में कोई एपिसोड नहीं',
+		moveUp: 'ऊपर ले जाएँ',
+		moveDown: 'नीचे ले जाएँ',
+		remove: 'प्लेलिस्ट से हटाएँ',
+		addToPlaylist: 'प्लेलिस्ट में जोड़ें',
+		added: 'प्लेलिस्ट में जोड़ा गया',
+		noPlaylists: 'अभी कोई प्लेलिस्ट नहीं'
 	},
 	jobs: {
-		title: 'Download jobs',
-		empty: 'No download jobs yet',
-		running: 'Downloading',
-		completed: 'Completed',
-		failed: 'Failed'
+		title: 'डाउनलोड कार्य',
+		empty: 'अभी कोई डाउनलोड कार्य नहीं',
+		running: 'डाउनलोड हो रहा है',
+		completed: 'पूर्ण',
+		failed: 'विफल'
 	},
 	notesSearch: {
-		tab: 'Show notes',
-		placeholder: 'Search show notes…',
-		prompt: 'Search episode show notes',
-		empty: 'No matching show notes'
+		tab: 'शो नोट्स',
+		placeholder: 'शो नोट्स खोजें…',
+		prompt: 'एपिसोड के शो नोट्स खोजें',
+		empty: 'कोई मेल खाते शो नोट्स नहीं'
 	},
 	searchExtras: {
-		semanticNotReady: 'Semantic search is not ready. Configure embeddings and rebuild the index in Settings.',
-		totalApprox: 'total (approximate)'
+		semanticNotReady: 'सिमैंटिक खोज तैयार नहीं है। सेटिंग्स में एम्बेडिंग कॉन्फ़िगर करें और इंडेक्स फिर से बनाएँ।',
+		totalApprox: 'कुल (अनुमानित)'
 	},
 	errors: {
 		UNAUTHORIZED: 'प्रमाणीकरण आवश्यक है',

@@ -492,47 +492,47 @@ export const zhHant: Messages = {
 		episodes: '單集',
 	},
 	inbox: {
-		title: 'Inbox',
-		subtitle: 'Unplayed episodes waiting for you',
-		empty: 'Your inbox is clear',
-		archived: 'Archived',
-		inboxView: 'Inbox',
-		archive: 'Archive',
-		unarchive: 'Restore',
-		archivedEmpty: 'No archived episodes',
-		markPlayed: 'Mark played'
+		title: '收件匣',
+		subtitle: '等待聆聽的未播放單集',
+		empty: '收件匣已清空',
+		archived: '已封存',
+		inboxView: '收件匣',
+		archive: '封存',
+		unarchive: '還原',
+		archivedEmpty: '沒有已封存的單集',
+		markPlayed: '標記為已播放'
 	},
 	playlistPage: {
-		back: 'Back to playlists',
-		edit: 'Edit playlist',
-		name: 'Name',
-		description: 'Description',
-		save: 'Save',
-		saved: 'Playlist updated',
-		empty: 'No episodes in this playlist',
-		moveUp: 'Move up',
-		moveDown: 'Move down',
-		remove: 'Remove from playlist',
-		addToPlaylist: 'Add to playlist',
-		added: 'Added to playlist',
-		noPlaylists: 'No playlists yet'
+		back: '返回播放清單',
+		edit: '編輯播放清單',
+		name: '名稱',
+		description: '描述',
+		save: '儲存',
+		saved: '播放清單已更新',
+		empty: '此播放清單中沒有單集',
+		moveUp: '上移',
+		moveDown: '下移',
+		remove: '從播放清單移除',
+		addToPlaylist: '加入播放清單',
+		added: '已加入播放清單',
+		noPlaylists: '還沒有播放清單'
 	},
 	jobs: {
-		title: 'Download jobs',
-		empty: 'No download jobs yet',
-		running: 'Downloading',
-		completed: 'Completed',
-		failed: 'Failed'
+		title: '下載工作',
+		empty: '還沒有下載工作',
+		running: '下載中',
+		completed: '已完成',
+		failed: '失敗'
 	},
 	notesSearch: {
-		tab: 'Show notes',
-		placeholder: 'Search show notes…',
-		prompt: 'Search episode show notes',
-		empty: 'No matching show notes'
+		tab: '節目筆記',
+		placeholder: '搜尋節目筆記…',
+		prompt: '搜尋單集節目筆記',
+		empty: '沒有符合的節目筆記'
 	},
 	searchExtras: {
-		semanticNotReady: 'Semantic search is not ready. Configure embeddings and rebuild the index in Settings.',
-		totalApprox: 'total (approximate)'
+		semanticNotReady: '語意搜尋尚未就緒。請在設定中設定嵌入並重建索引。',
+		totalApprox: '總計（約略）'
 	},
 	errors: {
 		UNAUTHORIZED: '需要驗證身分',

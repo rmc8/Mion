@@ -492,47 +492,47 @@ export const ko: Messages = {
 		episodes: '에피소드',
 	},
 	inbox: {
-		title: 'Inbox',
-		subtitle: 'Unplayed episodes waiting for you',
-		empty: 'Your inbox is clear',
-		archived: 'Archived',
-		inboxView: 'Inbox',
-		archive: 'Archive',
-		unarchive: 'Restore',
-		archivedEmpty: 'No archived episodes',
-		markPlayed: 'Mark played'
+		title: '받은편지함',
+		subtitle: '아직 듣지 않은 에피소드',
+		empty: '받은편지함이 비어 있습니다',
+		archived: '보관됨',
+		inboxView: '받은편지함',
+		archive: '보관',
+		unarchive: '복원',
+		archivedEmpty: '보관된 에피소드가 없습니다',
+		markPlayed: '재생 완료로 표시'
 	},
 	playlistPage: {
-		back: 'Back to playlists',
-		edit: 'Edit playlist',
-		name: 'Name',
-		description: 'Description',
-		save: 'Save',
-		saved: 'Playlist updated',
-		empty: 'No episodes in this playlist',
-		moveUp: 'Move up',
-		moveDown: 'Move down',
-		remove: 'Remove from playlist',
-		addToPlaylist: 'Add to playlist',
-		added: 'Added to playlist',
-		noPlaylists: 'No playlists yet'
+		back: '재생목록으로 돌아가기',
+		edit: '재생목록 편집',
+		name: '이름',
+		description: '설명',
+		save: '저장',
+		saved: '재생목록이 업데이트되었습니다',
+		empty: '이 재생목록에 에피소드가 없습니다',
+		moveUp: '위로 이동',
+		moveDown: '아래로 이동',
+		remove: '재생목록에서 제거',
+		addToPlaylist: '재생목록에 추가',
+		added: '재생목록에 추가되었습니다',
+		noPlaylists: '아직 재생목록이 없습니다'
 	},
 	jobs: {
-		title: 'Download jobs',
-		empty: 'No download jobs yet',
-		running: 'Downloading',
-		completed: 'Completed',
-		failed: 'Failed'
+		title: '다운로드 작업',
+		empty: '아직 다운로드 작업이 없습니다',
+		running: '다운로드 중',
+		completed: '완료됨',
+		failed: '실패함'
 	},
 	notesSearch: {
-		tab: 'Show notes',
-		placeholder: 'Search show notes…',
-		prompt: 'Search episode show notes',
-		empty: 'No matching show notes'
+		tab: '쇼 노트',
+		placeholder: '쇼 노트 검색…',
+		prompt: '에피소드 쇼 노트 검색',
+		empty: '일치하는 쇼 노트가 없습니다'
 	},
 	searchExtras: {
-		semanticNotReady: 'Semantic search is not ready. Configure embeddings and rebuild the index in Settings.',
-		totalApprox: 'total (approximate)'
+		semanticNotReady: '시맨틱 검색이 준비되지 않았습니다. 설정에서 임베딩을 구성하고 인덱스를 다시 구축하세요.',
+		totalApprox: '합계 (근사치)'
 	},
 	errors: {
 		UNAUTHORIZED: '인증이 필요합니다',

@@ -492,47 +492,47 @@ export const zhHans: Messages = {
 		episodes: '单集',
 	},
 	inbox: {
-		title: 'Inbox',
-		subtitle: 'Unplayed episodes waiting for you',
-		empty: 'Your inbox is clear',
-		archived: 'Archived',
-		inboxView: 'Inbox',
-		archive: 'Archive',
-		unarchive: 'Restore',
-		archivedEmpty: 'No archived episodes',
-		markPlayed: 'Mark played'
+		title: '收件箱',
+		subtitle: '等待收听的未播放单集',
+		empty: '收件箱已清空',
+		archived: '已归档',
+		inboxView: '收件箱',
+		archive: '归档',
+		unarchive: '恢复',
+		archivedEmpty: '没有已归档的单集',
+		markPlayed: '标记为已播放'
 	},
 	playlistPage: {
-		back: 'Back to playlists',
-		edit: 'Edit playlist',
-		name: 'Name',
-		description: 'Description',
-		save: 'Save',
-		saved: 'Playlist updated',
-		empty: 'No episodes in this playlist',
-		moveUp: 'Move up',
-		moveDown: 'Move down',
-		remove: 'Remove from playlist',
-		addToPlaylist: 'Add to playlist',
-		added: 'Added to playlist',
-		noPlaylists: 'No playlists yet'
+		back: '返回播放列表',
+		edit: '编辑播放列表',
+		name: '名称',
+		description: '描述',
+		save: '保存',
+		saved: '播放列表已更新',
+		empty: '此播放列表中没有单集',
+		moveUp: '上移',
+		moveDown: '下移',
+		remove: '从播放列表移除',
+		addToPlaylist: '添加到播放列表',
+		added: '已添加到播放列表',
+		noPlaylists: '还没有播放列表'
 	},
 	jobs: {
-		title: 'Download jobs',
-		empty: 'No download jobs yet',
-		running: 'Downloading',
-		completed: 'Completed',
-		failed: 'Failed'
+		title: '下载任务',
+		empty: '还没有下载任务',
+		running: '下载中',
+		completed: '已完成',
+		failed: '失败'
 	},
 	notesSearch: {
-		tab: 'Show notes',
-		placeholder: 'Search show notes…',
-		prompt: 'Search episode show notes',
-		empty: 'No matching show notes'
+		tab: '节目笔记',
+		placeholder: '搜索节目笔记…',
+		prompt: '搜索单集节目笔记',
+		empty: '没有匹配的节目笔记'
 	},
 	searchExtras: {
-		semanticNotReady: 'Semantic search is not ready. Configure embeddings and rebuild the index in Settings.',
-		totalApprox: 'total (approximate)'
+		semanticNotReady: '语义搜索尚未就绪。请在设置中配置嵌入并重建索引。',
+		totalApprox: '总计（近似）'
 	},
 	errors: {
 		UNAUTHORIZED: '需要登录认证',

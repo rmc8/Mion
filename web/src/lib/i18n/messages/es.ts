@@ -492,47 +492,47 @@ export const es: Messages = {
 		episodes: 'Episodios',
 	},
 	inbox: {
-		title: 'Inbox',
-		subtitle: 'Unplayed episodes waiting for you',
-		empty: 'Your inbox is clear',
-		archived: 'Archived',
-		inboxView: 'Inbox',
-		archive: 'Archive',
-		unarchive: 'Restore',
-		archivedEmpty: 'No archived episodes',
-		markPlayed: 'Mark played'
+		title: 'Bandeja de entrada',
+		subtitle: 'Episodios sin reproducir que te esperan',
+		empty: 'Tu bandeja de entrada está vacía',
+		archived: 'Archivados',
+		inboxView: 'Bandeja de entrada',
+		archive: 'Archivar',
+		unarchive: 'Restaurar',
+		archivedEmpty: 'No hay episodios archivados',
+		markPlayed: 'Marcar como reproducido'
 	},
 	playlistPage: {
-		back: 'Back to playlists',
-		edit: 'Edit playlist',
-		name: 'Name',
-		description: 'Description',
-		save: 'Save',
-		saved: 'Playlist updated',
-		empty: 'No episodes in this playlist',
-		moveUp: 'Move up',
-		moveDown: 'Move down',
-		remove: 'Remove from playlist',
-		addToPlaylist: 'Add to playlist',
-		added: 'Added to playlist',
-		noPlaylists: 'No playlists yet'
+		back: 'Volver a las listas',
+		edit: 'Editar lista',
+		name: 'Nombre',
+		description: 'Descripción',
+		save: 'Guardar',
+		saved: 'Lista actualizada',
+		empty: 'No hay episodios en esta lista',
+		moveUp: 'Subir',
+		moveDown: 'Bajar',
+		remove: 'Quitar de la lista',
+		addToPlaylist: 'Añadir a lista',
+		added: 'Añadido a la lista',
+		noPlaylists: 'Aún no hay listas'
 	},
 	jobs: {
-		title: 'Download jobs',
-		empty: 'No download jobs yet',
-		running: 'Downloading',
-		completed: 'Completed',
-		failed: 'Failed'
+		title: 'Trabajos de descarga',
+		empty: 'Aún no hay trabajos de descarga',
+		running: 'Descargando',
+		completed: 'Completado',
+		failed: 'Fallido'
 	},
 	notesSearch: {
-		tab: 'Show notes',
-		placeholder: 'Search show notes…',
-		prompt: 'Search episode show notes',
-		empty: 'No matching show notes'
+		tab: 'Notas del programa',
+		placeholder: 'Buscar notas del programa…',
+		prompt: 'Buscar notas de episodios',
+		empty: 'No hay notas coincidentes'
 	},
 	searchExtras: {
-		semanticNotReady: 'Semantic search is not ready. Configure embeddings and rebuild the index in Settings.',
-		totalApprox: 'total (approximate)'
+		semanticNotReady: 'La búsqueda semántica no está lista. Configura los embeddings y reconstruye el índice en Ajustes.',
+		totalApprox: 'total (aproximado)'
 	},
 	errors: {
 		UNAUTHORIZED: 'Autenticación requerida',

@@ -492,47 +492,47 @@ export const de: Messages = {
 		episodes: 'Folgen',
 	},
 	inbox: {
-		title: 'Inbox',
-		subtitle: 'Unplayed episodes waiting for you',
-		empty: 'Your inbox is clear',
-		archived: 'Archived',
-		inboxView: 'Inbox',
-		archive: 'Archive',
-		unarchive: 'Restore',
-		archivedEmpty: 'No archived episodes',
-		markPlayed: 'Mark played'
+		title: 'Posteingang',
+		subtitle: 'Ungespielte Folgen warten auf dich',
+		empty: 'Dein Posteingang ist leer',
+		archived: 'Archiviert',
+		inboxView: 'Posteingang',
+		archive: 'Archivieren',
+		unarchive: 'Wiederherstellen',
+		archivedEmpty: 'Keine archivierten Folgen',
+		markPlayed: 'Als gespielt markieren'
 	},
 	playlistPage: {
-		back: 'Back to playlists',
-		edit: 'Edit playlist',
+		back: 'Zurück zu Playlists',
+		edit: 'Playlist bearbeiten',
 		name: 'Name',
-		description: 'Description',
-		save: 'Save',
-		saved: 'Playlist updated',
-		empty: 'No episodes in this playlist',
-		moveUp: 'Move up',
-		moveDown: 'Move down',
-		remove: 'Remove from playlist',
-		addToPlaylist: 'Add to playlist',
-		added: 'Added to playlist',
-		noPlaylists: 'No playlists yet'
+		description: 'Beschreibung',
+		save: 'Speichern',
+		saved: 'Playlist aktualisiert',
+		empty: 'Keine Folgen in dieser Playlist',
+		moveUp: 'Nach oben',
+		moveDown: 'Nach unten',
+		remove: 'Aus Playlist entfernen',
+		addToPlaylist: 'Zur Playlist hinzufügen',
+		added: 'Zur Playlist hinzugefügt',
+		noPlaylists: 'Noch keine Playlists'
 	},
 	jobs: {
-		title: 'Download jobs',
-		empty: 'No download jobs yet',
-		running: 'Downloading',
-		completed: 'Completed',
-		failed: 'Failed'
+		title: 'Downloadaufträge',
+		empty: 'Noch keine Downloadaufträge',
+		running: 'Wird heruntergeladen',
+		completed: 'Abgeschlossen',
+		failed: 'Fehlgeschlagen'
 	},
 	notesSearch: {
-		tab: 'Show notes',
-		placeholder: 'Search show notes…',
-		prompt: 'Search episode show notes',
-		empty: 'No matching show notes'
+		tab: 'Shownotes',
+		placeholder: 'Shownotes durchsuchen…',
+		prompt: 'Shownotes der Folgen durchsuchen',
+		empty: 'Keine passenden Shownotes'
 	},
 	searchExtras: {
-		semanticNotReady: 'Semantic search is not ready. Configure embeddings and rebuild the index in Settings.',
-		totalApprox: 'total (approximate)'
+		semanticNotReady: 'Die semantische Suche ist nicht bereit. Konfiguriere Embeddings und baue den Index in den Einstellungen neu auf.',
+		totalApprox: 'gesamt (ungefähr)'
 	},
 	errors: {
 		UNAUTHORIZED: 'Anmeldung erforderlich',

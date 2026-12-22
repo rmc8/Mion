@@ -492,47 +492,47 @@ export const th: Messages = {
 		episodes: 'ตอน',
 	},
 	inbox: {
-		title: 'Inbox',
-		subtitle: 'Unplayed episodes waiting for you',
-		empty: 'Your inbox is clear',
-		archived: 'Archived',
-		inboxView: 'Inbox',
-		archive: 'Archive',
-		unarchive: 'Restore',
-		archivedEmpty: 'No archived episodes',
-		markPlayed: 'Mark played'
+		title: 'กล่องขาเข้า',
+		subtitle: 'ตอนที่ยังไม่ได้ฟังรอคุณอยู่',
+		empty: 'กล่องขาเข้าของคุณว่างเปล่า',
+		archived: 'เก็บถาวรแล้ว',
+		inboxView: 'กล่องขาเข้า',
+		archive: 'เก็บถาวร',
+		unarchive: 'คืนค่า',
+		archivedEmpty: 'ไม่มีตอนที่เก็บถาวร',
+		markPlayed: 'ทำเครื่องหมายว่าฟังแล้ว'
 	},
 	playlistPage: {
-		back: 'Back to playlists',
-		edit: 'Edit playlist',
-		name: 'Name',
-		description: 'Description',
-		save: 'Save',
-		saved: 'Playlist updated',
-		empty: 'No episodes in this playlist',
-		moveUp: 'Move up',
-		moveDown: 'Move down',
-		remove: 'Remove from playlist',
-		addToPlaylist: 'Add to playlist',
-		added: 'Added to playlist',
-		noPlaylists: 'No playlists yet'
+		back: 'กลับไปที่เพลย์ลิสต์',
+		edit: 'แก้ไขเพลย์ลิสต์',
+		name: 'ชื่อ',
+		description: 'คำอธิบาย',
+		save: 'บันทึก',
+		saved: 'อัปเดตเพลย์ลิสต์แล้ว',
+		empty: 'ไม่มีตอนในเพลย์ลิสต์นี้',
+		moveUp: 'เลื่อนขึ้น',
+		moveDown: 'เลื่อนลง',
+		remove: 'ลบออกจากเพลย์ลิสต์',
+		addToPlaylist: 'เพิ่มลงเพลย์ลิสต์',
+		added: 'เพิ่มลงเพลย์ลิสต์แล้ว',
+		noPlaylists: 'ยังไม่มีเพลย์ลิสต์'
 	},
 	jobs: {
-		title: 'Download jobs',
-		empty: 'No download jobs yet',
-		running: 'Downloading',
-		completed: 'Completed',
-		failed: 'Failed'
+		title: 'งานดาวน์โหลด',
+		empty: 'ยังไม่มีงานดาวน์โหลด',
+		running: 'กำลังดาวน์โหลด',
+		completed: 'เสร็จสิ้น',
+		failed: 'ล้มเหลว'
 	},
 	notesSearch: {
-		tab: 'Show notes',
-		placeholder: 'Search show notes…',
-		prompt: 'Search episode show notes',
-		empty: 'No matching show notes'
+		tab: 'โน้ตของรายการ',
+		placeholder: 'ค้นหาโน้ตของรายการ…',
+		prompt: 'ค้นหาโน้ตของตอน',
+		empty: 'ไม่มีโน้ตที่ตรงกัน'
 	},
 	searchExtras: {
-		semanticNotReady: 'Semantic search is not ready. Configure embeddings and rebuild the index in Settings.',
-		totalApprox: 'total (approximate)'
+		semanticNotReady: 'การค้นหาเชิงความหมายยังไม่พร้อม กำหนดค่าการฝังเวกเตอร์และสร้างดัชนีใหม่ในการตั้งค่า',
+		totalApprox: 'ทั้งหมด (ประมาณ)'
 	},
 	errors: {
 		UNAUTHORIZED: 'ต้องยืนยันตัวตน',

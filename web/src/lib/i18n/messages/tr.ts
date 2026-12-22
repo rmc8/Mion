@@ -466,47 +466,47 @@ export const tr: Messages = {
 		episodes: 'Bölümler',
 	},
 	inbox: {
-		title: 'Inbox',
-		subtitle: 'Unplayed episodes waiting for you',
-		empty: 'Your inbox is clear',
-		archived: 'Archived',
-		inboxView: 'Inbox',
-		archive: 'Archive',
-		unarchive: 'Restore',
-		archivedEmpty: 'No archived episodes',
-		markPlayed: 'Mark played'
+		title: 'Gelen kutusu',
+		subtitle: 'Dinlenmemiş bölümler sizi bekliyor',
+		empty: 'Gelen kutunuz temiz',
+		archived: 'Arşivlenenler',
+		inboxView: 'Gelen kutusu',
+		archive: 'Arşivle',
+		unarchive: 'Geri yükle',
+		archivedEmpty: 'Arşivlenmiş bölüm yok',
+		markPlayed: 'Dinlendi olarak işaretle'
 	},
 	playlistPage: {
-		back: 'Back to playlists',
-		edit: 'Edit playlist',
-		name: 'Name',
-		description: 'Description',
-		save: 'Save',
-		saved: 'Playlist updated',
-		empty: 'No episodes in this playlist',
-		moveUp: 'Move up',
-		moveDown: 'Move down',
-		remove: 'Remove from playlist',
-		addToPlaylist: 'Add to playlist',
-		added: 'Added to playlist',
-		noPlaylists: 'No playlists yet'
+		back: 'Çalma listelerine dön',
+		edit: 'Çalma listesini düzenle',
+		name: 'Ad',
+		description: 'Açıklama',
+		save: 'Kaydet',
+		saved: 'Çalma listesi güncellendi',
+		empty: 'Bu çalma listesinde bölüm yok',
+		moveUp: 'Yukarı taşı',
+		moveDown: 'Aşağı taşı',
+		remove: 'Çalma listesinden kaldır',
+		addToPlaylist: 'Çalma listesine ekle',
+		added: 'Çalma listesine eklendi',
+		noPlaylists: 'Henüz çalma listesi yok'
 	},
 	jobs: {
-		title: 'Download jobs',
-		empty: 'No download jobs yet',
-		running: 'Downloading',
-		completed: 'Completed',
-		failed: 'Failed'
+		title: 'İndirme görevleri',
+		empty: 'Henüz indirme görevi yok',
+		running: 'İndiriliyor',
+		completed: 'Tamamlandı',
+		failed: 'Başarısız'
 	},
 	notesSearch: {
-		tab: 'Show notes',
-		placeholder: 'Search show notes…',
-		prompt: 'Search episode show notes',
-		empty: 'No matching show notes'
+		tab: 'Program notları',
+		placeholder: 'Program notlarında ara…',
+		prompt: 'Bölüm program notlarında ara',
+		empty: 'Eşleşen program notu yok'
 	},
 	searchExtras: {
-		semanticNotReady: 'Semantic search is not ready. Configure embeddings and rebuild the index in Settings.',
-		totalApprox: 'total (approximate)'
+		semanticNotReady: 'Anlamsal arama hazır değil. Ayarlar\'da gömme ayarlarını yapılandırın ve dizini yeniden oluşturun.',
+		totalApprox: 'toplam (yaklaşık)'
 	},
 	errors: {
 		UNAUTHORIZED: 'Kimlik doğrulama gerekli',

@@ -492,47 +492,47 @@ export const ru: Messages = {
 		episodes: 'Выпуски',
 	},
 	inbox: {
-		title: 'Inbox',
-		subtitle: 'Unplayed episodes waiting for you',
-		empty: 'Your inbox is clear',
-		archived: 'Archived',
-		inboxView: 'Inbox',
-		archive: 'Archive',
-		unarchive: 'Restore',
-		archivedEmpty: 'No archived episodes',
-		markPlayed: 'Mark played'
+		title: 'Входящие',
+		subtitle: 'Непрослушанные эпизоды ждут вас',
+		empty: 'Ваши входящие пусты',
+		archived: 'Архив',
+		inboxView: 'Входящие',
+		archive: 'Архивировать',
+		unarchive: 'Восстановить',
+		archivedEmpty: 'Нет архивных эпизодов',
+		markPlayed: 'Отметить как прослушанное'
 	},
 	playlistPage: {
-		back: 'Back to playlists',
-		edit: 'Edit playlist',
-		name: 'Name',
-		description: 'Description',
-		save: 'Save',
-		saved: 'Playlist updated',
-		empty: 'No episodes in this playlist',
-		moveUp: 'Move up',
-		moveDown: 'Move down',
-		remove: 'Remove from playlist',
-		addToPlaylist: 'Add to playlist',
-		added: 'Added to playlist',
-		noPlaylists: 'No playlists yet'
+		back: 'Назад к плейлистам',
+		edit: 'Редактировать плейлист',
+		name: 'Название',
+		description: 'Описание',
+		save: 'Сохранить',
+		saved: 'Плейлист обновлён',
+		empty: 'В этом плейлисте нет эпизодов',
+		moveUp: 'Переместить вверх',
+		moveDown: 'Переместить вниз',
+		remove: 'Удалить из плейлиста',
+		addToPlaylist: 'Добавить в плейлист',
+		added: 'Добавлено в плейлист',
+		noPlaylists: 'Плейлистов пока нет'
 	},
 	jobs: {
-		title: 'Download jobs',
-		empty: 'No download jobs yet',
-		running: 'Downloading',
-		completed: 'Completed',
-		failed: 'Failed'
+		title: 'Задачи загрузки',
+		empty: 'Задач загрузки пока нет',
+		running: 'Загрузка',
+		completed: 'Завершено',
+		failed: 'Ошибка'
 	},
 	notesSearch: {
-		tab: 'Show notes',
-		placeholder: 'Search show notes…',
-		prompt: 'Search episode show notes',
-		empty: 'No matching show notes'
+		tab: 'Заметки к выпуску',
+		placeholder: 'Поиск по заметкам к выпускам…',
+		prompt: 'Поиск по заметкам к эпизодам',
+		empty: 'Подходящих заметок нет'
 	},
 	searchExtras: {
-		semanticNotReady: 'Semantic search is not ready. Configure embeddings and rebuild the index in Settings.',
-		totalApprox: 'total (approximate)'
+		semanticNotReady: 'Семантический поиск не готов. Настройте эмбеддинги и пересоберите индекс в настройках.',
+		totalApprox: 'всего (приблизительно)'
 	},
 	errors: {
 		UNAUTHORIZED: 'Требуется авторизация',

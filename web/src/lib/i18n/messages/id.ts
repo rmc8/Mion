@@ -492,47 +492,47 @@ export const id: Messages = {
 		episodes: 'Episode',
 	},
 	inbox: {
-		title: 'Inbox',
-		subtitle: 'Unplayed episodes waiting for you',
-		empty: 'Your inbox is clear',
-		archived: 'Archived',
-		inboxView: 'Inbox',
-		archive: 'Archive',
-		unarchive: 'Restore',
-		archivedEmpty: 'No archived episodes',
-		markPlayed: 'Mark played'
+		title: 'Kotak masuk',
+		subtitle: 'Episode belum diputar yang menunggu Anda',
+		empty: 'Kotak masuk Anda kosong',
+		archived: 'Diarsipkan',
+		inboxView: 'Kotak masuk',
+		archive: 'Arsipkan',
+		unarchive: 'Pulihkan',
+		archivedEmpty: 'Tidak ada episode yang diarsipkan',
+		markPlayed: 'Tandai sudah diputar'
 	},
 	playlistPage: {
-		back: 'Back to playlists',
-		edit: 'Edit playlist',
-		name: 'Name',
-		description: 'Description',
-		save: 'Save',
-		saved: 'Playlist updated',
-		empty: 'No episodes in this playlist',
-		moveUp: 'Move up',
-		moveDown: 'Move down',
-		remove: 'Remove from playlist',
-		addToPlaylist: 'Add to playlist',
-		added: 'Added to playlist',
-		noPlaylists: 'No playlists yet'
+		back: 'Kembali ke daftar putar',
+		edit: 'Edit daftar putar',
+		name: 'Nama',
+		description: 'Deskripsi',
+		save: 'Simpan',
+		saved: 'Daftar putar diperbarui',
+		empty: 'Tidak ada episode di daftar putar ini',
+		moveUp: 'Naikkan',
+		moveDown: 'Turunkan',
+		remove: 'Hapus dari daftar putar',
+		addToPlaylist: 'Tambahkan ke daftar putar',
+		added: 'Ditambahkan ke daftar putar',
+		noPlaylists: 'Belum ada daftar putar'
 	},
 	jobs: {
-		title: 'Download jobs',
-		empty: 'No download jobs yet',
-		running: 'Downloading',
-		completed: 'Completed',
-		failed: 'Failed'
+		title: 'Tugas unduhan',
+		empty: 'Belum ada tugas unduhan',
+		running: 'Mengunduh',
+		completed: 'Selesai',
+		failed: 'Gagal'
 	},
 	notesSearch: {
-		tab: 'Show notes',
-		placeholder: 'Search show notes…',
-		prompt: 'Search episode show notes',
-		empty: 'No matching show notes'
+		tab: 'Catatan acara',
+		placeholder: 'Cari catatan acara…',
+		prompt: 'Cari catatan acara episode',
+		empty: 'Tidak ada catatan acara yang cocok'
 	},
 	searchExtras: {
-		semanticNotReady: 'Semantic search is not ready. Configure embeddings and rebuild the index in Settings.',
-		totalApprox: 'total (approximate)'
+		semanticNotReady: 'Pencarian semantik belum siap. Konfigurasikan embedding dan bangun ulang indeks di Pengaturan.',
+		totalApprox: 'total (perkiraan)'
 	},
 	errors: {
 		UNAUTHORIZED: 'Autentikasi diperlukan',

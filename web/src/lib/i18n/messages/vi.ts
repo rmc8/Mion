@@ -492,47 +492,47 @@ export const vi: Messages = {
 		episodes: 'Các tập',
 	},
 	inbox: {
-		title: 'Inbox',
-		subtitle: 'Unplayed episodes waiting for you',
-		empty: 'Your inbox is clear',
-		archived: 'Archived',
-		inboxView: 'Inbox',
-		archive: 'Archive',
-		unarchive: 'Restore',
-		archivedEmpty: 'No archived episodes',
-		markPlayed: 'Mark played'
+		title: 'Hộp thư đến',
+		subtitle: 'Các tập chưa nghe đang chờ bạn',
+		empty: 'Hộp thư đến trống',
+		archived: 'Đã lưu trữ',
+		inboxView: 'Hộp thư đến',
+		archive: 'Lưu trữ',
+		unarchive: 'Khôi phục',
+		archivedEmpty: 'Không có tập đã lưu trữ',
+		markPlayed: 'Đánh dấu đã nghe'
 	},
 	playlistPage: {
-		back: 'Back to playlists',
-		edit: 'Edit playlist',
-		name: 'Name',
-		description: 'Description',
-		save: 'Save',
-		saved: 'Playlist updated',
-		empty: 'No episodes in this playlist',
-		moveUp: 'Move up',
-		moveDown: 'Move down',
-		remove: 'Remove from playlist',
-		addToPlaylist: 'Add to playlist',
-		added: 'Added to playlist',
-		noPlaylists: 'No playlists yet'
+		back: 'Quay lại danh sách phát',
+		edit: 'Chỉnh sửa danh sách phát',
+		name: 'Tên',
+		description: 'Mô tả',
+		save: 'Lưu',
+		saved: 'Đã cập nhật danh sách phát',
+		empty: 'Không có tập nào trong danh sách phát này',
+		moveUp: 'Di chuyển lên',
+		moveDown: 'Di chuyển xuống',
+		remove: 'Xóa khỏi danh sách phát',
+		addToPlaylist: 'Thêm vào danh sách phát',
+		added: 'Đã thêm vào danh sách phát',
+		noPlaylists: 'Chưa có danh sách phát'
 	},
 	jobs: {
-		title: 'Download jobs',
-		empty: 'No download jobs yet',
-		running: 'Downloading',
-		completed: 'Completed',
-		failed: 'Failed'
+		title: 'Tác vụ tải xuống',
+		empty: 'Chưa có tác vụ tải xuống',
+		running: 'Đang tải xuống',
+		completed: 'Hoàn tất',
+		failed: 'Thất bại'
 	},
 	notesSearch: {
-		tab: 'Show notes',
-		placeholder: 'Search show notes…',
-		prompt: 'Search episode show notes',
-		empty: 'No matching show notes'
+		tab: 'Ghi chú chương trình',
+		placeholder: 'Tìm trong ghi chú chương trình…',
+		prompt: 'Tìm ghi chú của tập',
+		empty: 'Không có ghi chú phù hợp'
 	},
 	searchExtras: {
-		semanticNotReady: 'Semantic search is not ready. Configure embeddings and rebuild the index in Settings.',
-		totalApprox: 'total (approximate)'
+		semanticNotReady: 'Tìm kiếm ngữ nghĩa chưa sẵn sàng. Hãy cấu hình embedding và xây dựng lại chỉ mục trong Cài đặt.',
+		totalApprox: 'tổng (ước tính)'
 	},
 	errors: {
 		UNAUTHORIZED: 'Cần xác thực',

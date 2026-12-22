@@ -492,47 +492,47 @@ export const ar: Messages = {
 		episodes: 'الحلقات'
 	},
 	inbox: {
-		title: 'Inbox',
-		subtitle: 'Unplayed episodes waiting for you',
-		empty: 'Your inbox is clear',
-		archived: 'Archived',
-		inboxView: 'Inbox',
-		archive: 'Archive',
-		unarchive: 'Restore',
-		archivedEmpty: 'No archived episodes',
-		markPlayed: 'Mark played'
+		title: 'صندوق الوارد',
+		subtitle: 'حلقات لم تُشغَّل في انتظارك',
+		empty: 'صندوق الوارد فارغ',
+		archived: 'المؤرشفة',
+		inboxView: 'صندوق الوارد',
+		archive: 'أرشفة',
+		unarchive: 'استعادة',
+		archivedEmpty: 'لا توجد حلقات مؤرشفة',
+		markPlayed: 'وضع علامة كمُشغَّل'
 	},
 	playlistPage: {
-		back: 'Back to playlists',
-		edit: 'Edit playlist',
-		name: 'Name',
-		description: 'Description',
-		save: 'Save',
-		saved: 'Playlist updated',
-		empty: 'No episodes in this playlist',
-		moveUp: 'Move up',
-		moveDown: 'Move down',
-		remove: 'Remove from playlist',
-		addToPlaylist: 'Add to playlist',
-		added: 'Added to playlist',
-		noPlaylists: 'No playlists yet'
+		back: 'العودة إلى قوائم التشغيل',
+		edit: 'تعديل قائمة التشغيل',
+		name: 'الاسم',
+		description: 'الوصف',
+		save: 'حفظ',
+		saved: 'تم تحديث قائمة التشغيل',
+		empty: 'لا توجد حلقات في قائمة التشغيل هذه',
+		moveUp: 'تحريك لأعلى',
+		moveDown: 'تحريك لأسفل',
+		remove: 'إزالة من قائمة التشغيل',
+		addToPlaylist: 'إضافة إلى قائمة التشغيل',
+		added: 'تمت الإضافة إلى قائمة التشغيل',
+		noPlaylists: 'لا توجد قوائم تشغيل بعد'
 	},
 	jobs: {
-		title: 'Download jobs',
-		empty: 'No download jobs yet',
-		running: 'Downloading',
-		completed: 'Completed',
-		failed: 'Failed'
+		title: 'مهام التنزيل',
+		empty: 'لا توجد مهام تنزيل بعد',
+		running: 'جارٍ التنزيل',
+		completed: 'مكتمل',
+		failed: 'فشل'
 	},
 	notesSearch: {
-		tab: 'Show notes',
-		placeholder: 'Search show notes…',
-		prompt: 'Search episode show notes',
-		empty: 'No matching show notes'
+		tab: 'ملاحظات البرنامج',
+		placeholder: 'البحث في ملاحظات البرنامج…',
+		prompt: 'البحث في ملاحظات الحلقات',
+		empty: 'لا توجد ملاحظات مطابقة'
 	},
 	searchExtras: {
-		semanticNotReady: 'Semantic search is not ready. Configure embeddings and rebuild the index in Settings.',
-		totalApprox: 'total (approximate)'
+		semanticNotReady: 'البحث الدلالي غير جاهز. قم بإعداد التضمينات وأعد بناء الفهرس في الإعدادات.',
+		totalApprox: 'الإجمالي (تقريبي)'
 	},
 	errors: {
 		UNAUTHORIZED: 'المصادقة مطلوبة',

@@ -492,47 +492,47 @@ export const it: Messages = {
 		episodes: 'Episodi',
 	},
 	inbox: {
-		title: 'Inbox',
-		subtitle: 'Unplayed episodes waiting for you',
-		empty: 'Your inbox is clear',
-		archived: 'Archived',
-		inboxView: 'Inbox',
-		archive: 'Archive',
-		unarchive: 'Restore',
-		archivedEmpty: 'No archived episodes',
-		markPlayed: 'Mark played'
+		title: 'Posta in arrivo',
+		subtitle: 'Episodi non riprodotti in attesa',
+		empty: 'La tua posta in arrivo è vuota',
+		archived: 'Archiviati',
+		inboxView: 'Posta in arrivo',
+		archive: 'Archivia',
+		unarchive: 'Ripristina',
+		archivedEmpty: 'Nessun episodio archiviato',
+		markPlayed: 'Segna come riprodotto'
 	},
 	playlistPage: {
-		back: 'Back to playlists',
-		edit: 'Edit playlist',
-		name: 'Name',
-		description: 'Description',
-		save: 'Save',
-		saved: 'Playlist updated',
-		empty: 'No episodes in this playlist',
-		moveUp: 'Move up',
-		moveDown: 'Move down',
-		remove: 'Remove from playlist',
-		addToPlaylist: 'Add to playlist',
-		added: 'Added to playlist',
-		noPlaylists: 'No playlists yet'
+		back: 'Torna alle playlist',
+		edit: 'Modifica playlist',
+		name: 'Nome',
+		description: 'Descrizione',
+		save: 'Salva',
+		saved: 'Playlist aggiornata',
+		empty: 'Nessun episodio in questa playlist',
+		moveUp: 'Sposta su',
+		moveDown: 'Sposta giù',
+		remove: 'Rimuovi dalla playlist',
+		addToPlaylist: 'Aggiungi alla playlist',
+		added: 'Aggiunto alla playlist',
+		noPlaylists: 'Nessuna playlist per ora'
 	},
 	jobs: {
-		title: 'Download jobs',
-		empty: 'No download jobs yet',
-		running: 'Downloading',
-		completed: 'Completed',
-		failed: 'Failed'
+		title: 'Download in corso',
+		empty: 'Nessun download per ora',
+		running: 'Download',
+		completed: 'Completato',
+		failed: 'Fallito'
 	},
 	notesSearch: {
-		tab: 'Show notes',
-		placeholder: 'Search show notes…',
-		prompt: 'Search episode show notes',
-		empty: 'No matching show notes'
+		tab: 'Note dello show',
+		placeholder: 'Cerca nelle note dello show…',
+		prompt: 'Cerca nelle note degli episodi',
+		empty: 'Nessuna nota corrispondente'
 	},
 	searchExtras: {
-		semanticNotReady: 'Semantic search is not ready. Configure embeddings and rebuild the index in Settings.',
-		totalApprox: 'total (approximate)'
+		semanticNotReady: 'La ricerca semantica non è pronta. Configura gli embedding e ricostruisci l\'indice nelle Impostazioni.',
+		totalApprox: 'totale (approssimativo)'
 	},
 	errors: {
 		UNAUTHORIZED: 'Autenticazione richiesta',

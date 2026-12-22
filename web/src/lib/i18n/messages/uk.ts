@@ -492,47 +492,47 @@ export const uk: Messages = {
 		episodes: 'Епізоди'
 	},
 	inbox: {
-		title: 'Inbox',
-		subtitle: 'Unplayed episodes waiting for you',
-		empty: 'Your inbox is clear',
-		archived: 'Archived',
-		inboxView: 'Inbox',
-		archive: 'Archive',
-		unarchive: 'Restore',
-		archivedEmpty: 'No archived episodes',
-		markPlayed: 'Mark played'
+		title: 'Вхідні',
+		subtitle: 'Непрослухані епізоди чекають на вас',
+		empty: 'Ваші вхідні порожні',
+		archived: 'Архів',
+		inboxView: 'Вхідні',
+		archive: 'Архівувати',
+		unarchive: 'Відновити',
+		archivedEmpty: 'Немає архівних епізодів',
+		markPlayed: 'Позначити як прослухане'
 	},
 	playlistPage: {
-		back: 'Back to playlists',
-		edit: 'Edit playlist',
-		name: 'Name',
-		description: 'Description',
-		save: 'Save',
-		saved: 'Playlist updated',
-		empty: 'No episodes in this playlist',
-		moveUp: 'Move up',
-		moveDown: 'Move down',
-		remove: 'Remove from playlist',
-		addToPlaylist: 'Add to playlist',
-		added: 'Added to playlist',
-		noPlaylists: 'No playlists yet'
+		back: 'Назад до плейлистів',
+		edit: 'Редагувати плейлист',
+		name: 'Назва',
+		description: 'Опис',
+		save: 'Зберегти',
+		saved: 'Плейлист оновлено',
+		empty: 'У цьому плейлисті немає епізодів',
+		moveUp: 'Перемістити вгору',
+		moveDown: 'Перемістити вниз',
+		remove: 'Видалити з плейлиста',
+		addToPlaylist: 'Додати до плейлиста',
+		added: 'Додано до плейлиста',
+		noPlaylists: 'Плейлистів ще немає'
 	},
 	jobs: {
-		title: 'Download jobs',
-		empty: 'No download jobs yet',
-		running: 'Downloading',
-		completed: 'Completed',
-		failed: 'Failed'
+		title: 'Завдання завантаження',
+		empty: 'Завдань завантаження ще немає',
+		running: 'Завантаження',
+		completed: 'Завершено',
+		failed: 'Помилка'
 	},
 	notesSearch: {
-		tab: 'Show notes',
-		placeholder: 'Search show notes…',
-		prompt: 'Search episode show notes',
-		empty: 'No matching show notes'
+		tab: 'Нотатки до випуску',
+		placeholder: 'Пошук у нотатках до випусків…',
+		prompt: 'Пошук у нотатках до епізодів',
+		empty: 'Відповідних нотаток немає'
 	},
 	searchExtras: {
-		semanticNotReady: 'Semantic search is not ready. Configure embeddings and rebuild the index in Settings.',
-		totalApprox: 'total (approximate)'
+		semanticNotReady: 'Семантичний пошук не готовий. Налаштуйте ембедінги та перебудуйте індекс у налаштуваннях.',
+		totalApprox: 'усього (приблизно)'
 	},
 	errors: {
 		UNAUTHORIZED: 'Потрібна автентифікація',

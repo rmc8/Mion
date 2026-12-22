@@ -492,47 +492,47 @@ export const pl: Messages = {
 		episodes: 'Odcinki',
 	},
 	inbox: {
-		title: 'Inbox',
-		subtitle: 'Unplayed episodes waiting for you',
-		empty: 'Your inbox is clear',
-		archived: 'Archived',
-		inboxView: 'Inbox',
-		archive: 'Archive',
-		unarchive: 'Restore',
-		archivedEmpty: 'No archived episodes',
-		markPlayed: 'Mark played'
+		title: 'Skrzynka odbiorcza',
+		subtitle: 'Nieodsłuchane odcinki czekające na Ciebie',
+		empty: 'Twoja skrzynka odbiorcza jest pusta',
+		archived: 'Zarchiwizowane',
+		inboxView: 'Skrzynka odbiorcza',
+		archive: 'Archiwizuj',
+		unarchive: 'Przywróć',
+		archivedEmpty: 'Brak zarchiwizowanych odcinków',
+		markPlayed: 'Oznacz jako odsłuchane'
 	},
 	playlistPage: {
-		back: 'Back to playlists',
-		edit: 'Edit playlist',
-		name: 'Name',
-		description: 'Description',
-		save: 'Save',
-		saved: 'Playlist updated',
-		empty: 'No episodes in this playlist',
-		moveUp: 'Move up',
-		moveDown: 'Move down',
-		remove: 'Remove from playlist',
-		addToPlaylist: 'Add to playlist',
-		added: 'Added to playlist',
-		noPlaylists: 'No playlists yet'
+		back: 'Wróć do playlist',
+		edit: 'Edytuj playlistę',
+		name: 'Nazwa',
+		description: 'Opis',
+		save: 'Zapisz',
+		saved: 'Playlista zaktualizowana',
+		empty: 'Brak odcinków na tej playliście',
+		moveUp: 'Przenieś w górę',
+		moveDown: 'Przenieś w dół',
+		remove: 'Usuń z playlisty',
+		addToPlaylist: 'Dodaj do playlisty',
+		added: 'Dodano do playlisty',
+		noPlaylists: 'Brak playlist'
 	},
 	jobs: {
-		title: 'Download jobs',
-		empty: 'No download jobs yet',
-		running: 'Downloading',
-		completed: 'Completed',
-		failed: 'Failed'
+		title: 'Zadania pobierania',
+		empty: 'Brak zadań pobierania',
+		running: 'Pobieranie',
+		completed: 'Zakończone',
+		failed: 'Niepowodzenie'
 	},
 	notesSearch: {
-		tab: 'Show notes',
-		placeholder: 'Search show notes…',
-		prompt: 'Search episode show notes',
-		empty: 'No matching show notes'
+		tab: 'Notatki programu',
+		placeholder: 'Szukaj w notatkach programu…',
+		prompt: 'Szukaj w notatkach odcinków',
+		empty: 'Brak pasujących notatek'
 	},
 	searchExtras: {
-		semanticNotReady: 'Semantic search is not ready. Configure embeddings and rebuild the index in Settings.',
-		totalApprox: 'total (approximate)'
+		semanticNotReady: 'Wyszukiwanie semantyczne nie jest gotowe. Skonfiguruj osadzenia i przebuduj indeks w Ustawieniach.',
+		totalApprox: 'łącznie (przybliżone)'
 	},
 	errors: {
 		UNAUTHORIZED: 'Wymagane uwierzytelnienie',
