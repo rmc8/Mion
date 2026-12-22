@@ -19,9 +19,7 @@ use super::sync::{
     RefreshResult, active_subscription, decode_json_list, encode_categories, encode_list, encode_optional,
     ensure_podcast_setting, ensure_subscription, refresh_podcast_record, upsert_episodes,
 };
-use super::{
-    CreatePodcastRequest, UpdatePodcastMetadataRequest, UpdatePodcastSettingsRequest, UpdateSharingRequest,
-};
+use super::{CreatePodcastRequest, UpdatePodcastMetadataRequest, UpdatePodcastSettingsRequest, UpdateSharingRequest};
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Vec<serde_json::Value>>> {
     let podcast_ids: Vec<u64> = crate::services::access::accessible_podcast_ids(user.id).await?;

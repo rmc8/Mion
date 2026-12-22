@@ -13,8 +13,7 @@ use crate::support::api_error::ApiError;
 use crate::support::ssrf;
 
 use super::{
-    UpdateServerSettingsRequest, embedding_config, load_settings, save_settings, settings_payload,
-    transcription_config,
+    UpdateServerSettingsRequest, embedding_config, load_settings, save_settings, settings_payload, transcription_config,
 };
 
 pub async fn show(Authenticated(user): Authenticated<User>, mion: Section<Mion>) -> laravel::Result<Response> {

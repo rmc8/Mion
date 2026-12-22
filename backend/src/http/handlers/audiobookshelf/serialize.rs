@@ -142,25 +142,7 @@ pub(super) fn item_json(episode: &Episode, podcast: Option<&Podcast>, position: 
         "bitDepth": Value::Null,
         "mimeType": mime,
         "format": Value::Null,
-        "tags": [],
-        "metadata": {
-            "filename": format!("ep-{}.{}", episode.id, media_extension(&mime)),
-            "ext": media_extension(&mime),
-            "path": format!("/podcasts/{}/ep-{}.{}", episode.podcast_id, episode.id, media_extension(&mime)),
-            "size": episode.file_size_bytes.unwrap_or(0),
-            "mtimeMs": updated_ms,
-            "ctimeMs": updated_ms,
-            "birthtimeMs": added_ms,
-            "title": title,
-            "author": author,
-            "publisher": publisher,
-            "description": episode.description_plain,
-            "language": language,
-            "publishedDate": episode.published_at.map(|ts| ts.as_second()),
-            "genres": [],
-            "tags": [],
-            "explicit": false,
-        }
+        "tags": []
     });
     json!({
         "id": item_id(episode.id),
