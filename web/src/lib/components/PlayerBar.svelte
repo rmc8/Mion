@@ -245,7 +245,7 @@
 					<button
 						type="button"
 						onclick={() => handleSheetOpenChange(true)}
-						class="truncate text-left text-sm font-medium hover:underline"
+						class="truncate text-start text-sm font-medium hover:underline"
 					>
 						{player.current.title}
 					</button>
@@ -302,7 +302,7 @@
 					<SkipForwardIcon />
 				</Button>
 
-				<div class="relative ml-2 hidden w-40 items-center lg:flex">
+				<div class="relative ms-2 hidden w-40 items-center lg:flex">
 					<Slider
 						type="single"
 						value={displayedPosition}
@@ -787,7 +787,7 @@
 								</Tabs.List>
 							</div>
 
-							<div class="quiet-scrollbar min-h-0 flex-1 overflow-y-auto pr-3">
+							<div class="quiet-scrollbar min-h-0 flex-1 overflow-y-auto pe-3">
 								<Tabs.Content value="queue" class="mt-0 flex flex-col gap-2">
 									{#if queueLoading}
 										<p class="text-sm text-muted-foreground">{t.common.loading}</p>
@@ -803,7 +803,7 @@
 															playEpisode(item.episode, item.playback_position_seconds);
 															void loadQueuePreview();
 														}}
-														class="flex min-w-0 flex-1 items-center gap-3 text-left"
+														class="flex min-w-0 flex-1 items-center gap-3 text-start"
 													>
 														{#if item.episode.image_url}
 															<img
@@ -870,7 +870,7 @@
 													<button
 														type="button"
 														onclick={() => seekTo(chapter.start_time)}
-														class="flex w-full items-center justify-between gap-3 py-3 text-left text-sm transition-colors hover:bg-muted/40"
+														class="flex w-full items-center justify-between gap-3 py-3 text-start text-sm transition-colors hover:bg-muted/40"
 													>
 														<span class="flex min-w-0 items-center gap-2.5">
 															<span

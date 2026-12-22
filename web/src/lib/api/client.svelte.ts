@@ -228,6 +228,7 @@ export interface TranscriptSearchResult {
 export interface SemanticSearchResponse {
 	results: TranscriptSearchResult[];
 	total: number;
+	total_is_exact?: boolean;
 	mode_used: string;
 	semantic_available: boolean;
 	warning: string | null;
@@ -302,6 +303,36 @@ export interface Playlist {
 	id: number;
 	name: string;
 	description: string | null;
+}
+
+export interface PlaylistDetailItem {
+	id: number;
+	playlist_id: number;
+	episode_id: number;
+	position: number;
+	episode?: Episode;
+}
+
+export interface PlaylistDetailResponse {
+	playlist: Playlist;
+	items: PlaylistDetailItem[];
+}
+
+export interface DownloadJob {
+	id: number;
+	episode_id: number;
+	title: string;
+	status: 'running' | 'completed' | 'failed';
+	received_bytes: number;
+	total_bytes: number;
+	error: string | null;
+	created_at: number;
+	updated_at: number;
+}
+
+export interface InboxResponse {
+	items: (Episode & { completed?: boolean; position_seconds?: number; archived_at?: number | null })[];
+	total: number;
 }
 
 export interface StatsOverview {

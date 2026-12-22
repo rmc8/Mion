@@ -25,6 +25,7 @@
 	import { formatBytes, formatDate, formatDuration } from '$lib/utils/format';
 	import { withBase } from '$lib/api/base';
 	import { tokenizeShowNotes } from '$lib/utils/show-notes';
+	import PlaylistPicker from '$lib/components/PlaylistPicker.svelte';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import PauseIcon from '@lucide/svelte/icons/pause';
@@ -219,7 +220,7 @@
 			href={withBase(`/podcasts/${episode.podcast_id}`)}
 			class="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
 		>
-			<ArrowLeftIcon class="size-4" />
+			<ArrowLeftIcon class="cn-rtl-flip size-4" />
 			<span>{episode.podcast_title ?? t.episode.backToShow}</span>
 		</a>
 	{:else}
@@ -227,7 +228,7 @@
 			href={withBase('/podcasts')}
 			class="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
 		>
-			<ArrowLeftIcon class="size-4" />
+			<ArrowLeftIcon class="cn-rtl-flip size-4" />
 			<span>{t.podcasts.backToList}</span>
 		</a>
 	{/if}
@@ -342,6 +343,7 @@
 						<HeartIcon data-icon="inline-start" class={episode.is_favorited ? 'fill-current' : ''} />
 						{episode.is_favorited ? t.podcasts.unfavorite : t.podcasts.favorite}
 					</Button>
+					<PlaylistPicker episodeId={episode.id} />
 					<Button
 						size="sm"
 						variant={isEpisodeOffline(episode.id) ? 'secondary' : 'outline'}

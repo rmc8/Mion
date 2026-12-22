@@ -8,6 +8,8 @@
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import ListStartIcon from '@lucide/svelte/icons/list-start';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
+	import { withBase } from '$lib/api/base';
+	import { onSync } from '$lib/realtime.svelte';
 
 	const t = $derived(messages());
 
@@ -56,7 +58,12 @@
 		playlists = playlists.filter((p) => p.id !== id);
 	}
 
-	onMount(load);
+	onMount(() => {
+		void load();
+		return onSync((kind) => {
+			if (kind === 'playlists') void load();
+		});
+	});
 </script>
 
 <div class="flex flex-col gap-6">
@@ -80,7 +87,9 @@
 			{#each playlists as playlist (playlist.id)}
 				<Card.Root>
 					<Card.Header>
-						<Card.Title class="truncate text-base">{playlist.name}</Card.Title>
+						<Card.Title class="truncate text-base">
+							<a href={withBase(`/playlists/${playlist.id}`)} class="hover:underline">{playlist.name}</a>
+						</Card.Title>
 						{#if playlist.description}
 							<Card.Description class="truncate">{playlist.description}</Card.Description>
 						{/if}

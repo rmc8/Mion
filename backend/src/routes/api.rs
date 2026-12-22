@@ -4,9 +4,9 @@ use serde_json::json;
 
 use crate::http::guards::ApiKeyGuard;
 use crate::http::handlers::{
-    api_keys, auth, cast, ecosystem, episodes, favorites, feeds, invites, library, mcp, media, nfo, oidc, opml,
-    playlists, podcast_covers, podcasts, progress, queue, saved_searches, search, semantic, server_settings, setup,
-    stats, tags, transcripts, users,
+    api_keys, auth, cast, ecosystem, episodes, favorites, feeds, inbox, invites, jobs, library, mcp, media, nfo, oidc,
+    opml, playlists, podcast_covers, podcasts, progress, queue, saved_searches, search, semantic, server_settings,
+    setup, stats, sync, tags, transcripts, users,
 };
 use crate::services::scheduler;
 use crate::support::api_error::ApiError;
@@ -38,6 +38,13 @@ pub fn routes(route: &mut Router) {
     route.middleware(Authenticate::via::<ApiKeyGuard>()).group(|route| {
         route.get("/auth/me", auth::me);
         route.patch("/auth/profile", auth::update_profile);
+        route.get("/users/{id}/avatar", auth::user_avatar);
+        route.get("/jobs", jobs::index);
+        route.get("/sync/events", sync::events);
+        route.get("/inbox", inbox::index);
+        route.post("/inbox/archive", inbox::archive);
+        route.post("/inbox/unarchive", inbox::unarchive);
+        route.get("/notes/search", library::search_notes);
         route.patch("/auth/password", auth::update_password);
         route.get("/auth/mfa", auth::mfa_status);
         route.post("/auth/mfa/setup", auth::mfa_setup);
@@ -117,6 +124,7 @@ pub fn routes(route: &mut Router) {
         route.delete("/playlists/{id}", playlists::destroy);
         route.post("/playlists/{id}/items", playlists::add_item);
         route.delete("/playlists/{id}/items/{episode_id}", playlists::remove_item);
+        route.put("/playlists/{id}/reorder", playlists::reorder);
         route.post("/playlists/{id}/queue", playlists::enqueue);
 
         route.get("/storage/usage", media::storage_usage);

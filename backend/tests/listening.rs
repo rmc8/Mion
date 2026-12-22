@@ -17,6 +17,7 @@ async fn spawn_two_episode_feed() -> String {
             <item>
               <guid>ep-1</guid>
               <title>First Episode</title>
+              <description>First notes about coffee brewing</description>
               <itunes:duration>1000</itunes:duration>
               <enclosure url="http://{addr}/ep1.mp3" length="10000" type="audio/mpeg" />
             </item>
@@ -220,4 +221,120 @@ async fn progress_queue_playlists_and_stats_should_work_end_to_end(app: Applicat
         stats.json()["top_podcasts"][0]["title"].as_str(),
         Some("Mion Listening Show")
     );
+}
+
+#[laravel::test(app = app_with_private_urls)]
+async fn playlist_detail_inbox_triage_notes_search_and_jobs_should_work(app: Application) {
+    let feed_url = spawn_two_episode_feed().await;
+    let key = setup_admin(&app).await;
+
+    let podcast = app
+        .post("/api/v1/podcasts")
+        .header("X-API-Key", &key)
+        .json(json!({ "rss_url": feed_url }))
+        .await;
+    podcast.assert_status(201);
+    let podcast_id = podcast.json()["id"].as_u64().expect("podcast id");
+
+    let episodes = app
+        .get(format!("/api/v1/episodes?podcast_id={podcast_id}"))
+        .header("X-API-Key", &key)
+        .await;
+    episodes.assert_ok();
+    let ep_list = episodes.json();
+    let ep_array = ep_list.as_array().expect("episodes array");
+    let ep1 = ep_array
+        .iter()
+        .find(|e| e["guid"].as_str() == Some("ep-1"))
+        .expect("ep-1")["id"]
+        .as_u64()
+        .expect("ep1 id");
+    let ep2 = ep_array
+        .iter()
+        .find(|e| e["guid"].as_str() == Some("ep-2"))
+        .expect("ep-2")["id"]
+        .as_u64()
+        .expect("ep2 id");
+
+    // Playlist detail includes episodes with artwork fallback, and reorder works.
+    let playlist = app
+        .post("/api/v1/playlists")
+        .header("X-API-Key", &key)
+        .json(json!({ "name": "Triage" }))
+        .await;
+    playlist.assert_status(201);
+    let playlist_id = playlist.json()["id"].as_u64().expect("playlist id");
+    for episode_id in [ep1, ep2] {
+        app.post(format!("/api/v1/playlists/{playlist_id}/items"))
+            .header("X-API-Key", &key)
+            .json(json!({ "episode_id": episode_id }))
+            .await
+            .assert_status(201);
+    }
+    let detail = app
+        .get(format!("/api/v1/playlists/{playlist_id}"))
+        .header("X-API-Key", &key)
+        .await;
+    detail.assert_ok();
+    assert_eq!(detail.json()["items"].as_array().expect("items").len(), 2);
+    assert_eq!(
+        detail.json()["items"][0]["episode"]["image_url"].as_str(),
+        Some("https://example.com/cover.jpg")
+    );
+    app.put(format!("/api/v1/playlists/{playlist_id}/reorder"))
+        .header("X-API-Key", &key)
+        .json(json!({ "episode_ids": [ep2, ep1] }))
+        .await
+        .assert_ok();
+    let reordered = app
+        .get(format!("/api/v1/playlists/{playlist_id}"))
+        .header("X-API-Key", &key)
+        .await;
+    reordered.assert_ok();
+    assert_eq!(reordered.json()["items"][0]["episode_id"].as_u64(), Some(ep2));
+    assert_eq!(reordered.json()["items"][1]["episode_id"].as_u64(), Some(ep1));
+
+    // Inbox lists unplayed episodes, archive moves them out, unarchive restores them.
+    let inbox = app.get("/api/v1/inbox").header("X-API-Key", &key).await;
+    inbox.assert_ok();
+    assert_eq!(inbox.json()["total"].as_u64(), Some(2));
+    assert_eq!(
+        inbox.json()["items"][0]["image_url"].as_str(),
+        Some("https://example.com/cover.jpg")
+    );
+    app.post("/api/v1/inbox/archive")
+        .header("X-API-Key", &key)
+        .json(json!({ "episode_ids": [ep1] }))
+        .await
+        .assert_ok();
+    let inbox_after = app.get("/api/v1/inbox").header("X-API-Key", &key).await;
+    inbox_after.assert_ok();
+    assert_eq!(inbox_after.json()["total"].as_u64(), Some(1));
+    let archived = app.get("/api/v1/inbox?view=archived").header("X-API-Key", &key).await;
+    archived.assert_ok();
+    assert_eq!(archived.json()["total"].as_u64(), Some(1));
+    assert_eq!(archived.json()["items"][0]["id"].as_u64(), Some(ep1));
+    app.post("/api/v1/inbox/unarchive")
+        .header("X-API-Key", &key)
+        .json(json!({ "episode_ids": [ep1] }))
+        .await
+        .assert_ok();
+    let inbox_restored = app.get("/api/v1/inbox").header("X-API-Key", &key).await;
+    inbox_restored.assert_ok();
+    assert_eq!(inbox_restored.json()["total"].as_u64(), Some(2));
+
+    // Show notes search matches description text and reports total count.
+    let notes = app.get("/api/v1/notes/search?q=coffee").header("X-API-Key", &key).await;
+    notes.assert_ok();
+    notes.assert_header("x-total-count", "1");
+    assert_eq!(notes.json()[0]["episode_id"].as_u64(), Some(ep1));
+    assert_eq!(
+        notes.json()[0]["image_url"].as_str(),
+        Some("https://example.com/cover.jpg")
+    );
+
+    // Download job listing starts empty.
+    let jobs = app.get("/api/v1/jobs").header("X-API-Key", &key).await;
+    jobs.assert_ok();
+    assert!(jobs.json().as_array().expect("jobs array").is_empty());
 }

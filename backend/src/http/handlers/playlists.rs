@@ -1,12 +1,16 @@
+use std::collections::HashMap;
+
 use laravel::db;
 use laravel::http::StatusCode;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use serde_json::json;
 
+use crate::events::publish_sync;
 use crate::http::handlers::queue;
-use crate::models::{Episode, Playlist, PlaylistItem, User};
+use crate::models::{Episode, Playlist, PlaylistItem, Podcast, User};
 use crate::support::api_error::ApiError;
+use crate::support::artwork::episode_value;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -27,6 +31,12 @@ pub struct AddPlaylistItemRequest {
 #[validate(authenticated)]
 pub struct EnqueuePlaylistRequest {
     pub mode: Option<String>,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct ReorderPlaylistRequest {
+    pub episode_ids: Vec<u64>,
 }
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Vec<Playlist>>> {
@@ -53,7 +63,7 @@ pub async fn store(
         description: input.description.as_deref(),
     })
     .await?;
-
+    publish_sync(user.id, "playlists");
     Ok((StatusCode::CREATED, Json(playlist)).into_response())
 }
 
@@ -68,9 +78,51 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<u
         .get()
         .await?;
 
+    let episode_ids: Vec<u64> = items.iter().map(|item| item.episode_id).collect();
+    let episodes: HashMap<u64, Episode> = if episode_ids.is_empty() {
+        HashMap::new()
+    } else {
+        Episode::query()
+            .filter(Episode::id.is_in(episode_ids))
+            .get()
+            .await?
+            .into_iter()
+            .map(|episode| (episode.id, episode))
+            .collect()
+    };
+    let mut podcast_ids: Vec<u64> = episodes.values().map(|episode| episode.podcast_id).collect();
+    podcast_ids.sort_unstable();
+    podcast_ids.dedup();
+    let podcasts: HashMap<u64, Podcast> = if podcast_ids.is_empty() {
+        HashMap::new()
+    } else {
+        Podcast::query()
+            .filter(Podcast::id.is_in(podcast_ids))
+            .get()
+            .await?
+            .into_iter()
+            .map(|podcast| (podcast.id, podcast))
+            .collect()
+    };
+    let payload: Vec<serde_json::Value> = items
+        .into_iter()
+        .map(|item| {
+            let mut value = serde_json::to_value(&item).unwrap_or_else(|_| json!({}));
+            if let Some(object) = value.as_object_mut()
+                && let Some(episode) = episodes.get(&item.episode_id)
+            {
+                object.insert(
+                    "episode".to_string(),
+                    episode_value(episode, podcasts.get(&episode.podcast_id)),
+                );
+            }
+            value
+        })
+        .collect();
+
     Ok(Json(json!({
         "playlist": playlist,
-        "items": items,
+        "items": payload,
     }))
     .into_response())
 }
@@ -81,6 +133,7 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, Params(id): Param
     };
 
     playlist.delete().await?;
+    publish_sync(user.id, "playlists");
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
@@ -126,7 +179,34 @@ pub async fn add_item(
     })
     .await?;
 
+    publish_sync(user.id, "playlists");
     Ok((StatusCode::CREATED, Json(item)).into_response())
+}
+
+pub async fn reorder(
+    Authenticated(user): Authenticated<User>,
+    Params(id): Params<u64>,
+    Valid(input): Valid<ReorderPlaylistRequest>,
+) -> laravel::Result<Response> {
+    let Some(playlist) = Playlist::first_where(Playlist::id.eq(id) & Playlist::user_id.eq(user.id)).await? else {
+        return Ok(ApiError::not_found("Playlist not found.").into_response());
+    };
+    db::transaction(async |_| {
+        for (index, episode_id) in input.episode_ids.iter().enumerate() {
+            let position = i64::try_from(index).unwrap_or(i64::MAX);
+            if let Some(mut item) = PlaylistItem::first_where(
+                PlaylistItem::playlist_id.eq(playlist.id) & PlaylistItem::episode_id.eq(*episode_id),
+            )
+            .await?
+            {
+                update!(item { position }).await?;
+            }
+        }
+        Ok(())
+    })
+    .await?;
+    publish_sync(user.id, "playlists");
+    Ok(Json(json!({ "status": "reordered" })).into_response())
 }
 
 pub async fn remove_item(
@@ -145,6 +225,7 @@ pub async fn remove_item(
     };
 
     item.delete().await?;
+    publish_sync(user.id, "playlists");
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
@@ -200,6 +281,6 @@ pub async fn update_playlist(
         description: input.description.as_deref(),
     })
     .await?;
-
+    publish_sync(user.id, "playlists");
     Ok(Json(playlist).into_response())
 }

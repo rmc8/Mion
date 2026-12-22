@@ -21,6 +21,7 @@ const MAX_QDRANT_RESPONSE_BYTES: usize = 8 * 1024 * 1024;
 const CHAT_TIMEOUT: Duration = Duration::from_secs(60);
 const MAX_CHAT_RESPONSE_BYTES: usize = 4 * 1024 * 1024;
 const RRF_K: f64 = 60.0;
+const MAX_CANDIDATE_POOL: usize = 200;
 const USER_AGENT: &str = "Mion/0.1 (+https://github.com/rmc8/Mion)";
 
 #[derive(Debug, Clone, PartialEq)]
@@ -721,7 +722,7 @@ fn semantic_result_item(
         "podcast_id": episode.podcast_id,
         "podcast_title": podcast.map(|podcast| podcast.title.clone()),
         "episode_title": episode.title,
-        "image_url": episode.image_url,
+        "image_url": crate::support::artwork::episode_artwork(episode, podcast),
         "published_at": episode.published_at,
         "snippet": approx_snippet(&hit.content, query, 260),
         "start_time": hit.start_time,
@@ -772,7 +773,17 @@ async fn accessible_episode_maps(
 struct SemanticCandidates {
     items: Vec<Value>,
     semantic_available: bool,
+    total_is_exact: bool,
     warning: Option<String>,
+}
+
+fn unavailable_candidates(warning: Option<String>) -> SemanticCandidates {
+    SemanticCandidates {
+        items: Vec::new(),
+        semantic_available: false,
+        total_is_exact: true,
+        warning,
+    }
 }
 
 async fn semantic_candidates(user: &User, mion: &Mion, query: &str, limit: usize) -> SemanticCandidates {
@@ -780,72 +791,38 @@ async fn semantic_candidates(user: &User, mion: &Mion, query: &str, limit: usize
     let config = server_settings::embedding_config(&settings);
     let (provider, model) = match embeddings::validate_config(&config) {
         Ok(value) => value,
-        Err(err) => {
-            return SemanticCandidates {
-                items: Vec::new(),
-                semantic_available: false,
-                warning: Some(err),
-            };
-        }
+        Err(err) => return unavailable_candidates(Some(err)),
     };
     let store = match vector_store_for(mion).await {
         Ok(store) => store,
-        Err(err) => {
-            return SemanticCandidates {
-                items: Vec::new(),
-                semantic_available: false,
-                warning: Some(err),
-            };
-        }
+        Err(err) => return unavailable_candidates(Some(err)),
     };
     let podcast_ids = match crate::services::access::accessible_podcast_ids(user.id).await {
         Ok(ids) => ids,
-        Err(err) => {
-            return SemanticCandidates {
-                items: Vec::new(),
-                semantic_available: false,
-                warning: Some(err.to_string()),
-            };
-        }
+        Err(err) => return unavailable_candidates(Some(err.to_string())),
     };
     if podcast_ids.is_empty() {
         return SemanticCandidates {
             items: Vec::new(),
             semantic_available: true,
+            total_is_exact: true,
             warning: None,
         };
     }
     let vector = match embeddings::embed_texts(&config, &[query.to_string()], mion.allow_private_urls).await {
         Ok(mut vectors) => match vectors.pop() {
             Some(vector) => vector,
-            None => {
-                return SemanticCandidates {
-                    items: Vec::new(),
-                    semantic_available: false,
-                    warning: Some("Embedding provider returned no vector.".to_string()),
-                };
-            }
+            None => return unavailable_candidates(Some("Embedding provider returned no vector.".to_string())),
         },
-        Err(err) => {
-            return SemanticCandidates {
-                items: Vec::new(),
-                semantic_available: false,
-                warning: Some(format!("Embedding request failed: {err}")),
-            };
-        }
+        Err(err) => return unavailable_candidates(Some(format!("Embedding request failed: {err}"))),
     };
     let model_label = embedding_model_label(provider.as_str(), &model);
-    let candidate_limit = limit.max(8).saturating_mul(4);
+    let candidate_limit = limit.clamp(1, MAX_CANDIDATE_POOL);
     let hits = match store.search(vector, &model_label, candidate_limit, podcast_ids).await {
         Ok(hits) => hits,
-        Err(err) => {
-            return SemanticCandidates {
-                items: Vec::new(),
-                semantic_available: false,
-                warning: Some(format!("Vector search failed: {err}")),
-            };
-        }
+        Err(err) => return unavailable_candidates(Some(format!("Vector search failed: {err}"))),
     };
+    let total_is_exact = hits.len() < candidate_limit;
     let episode_ids: Vec<u64> = {
         let mut ids: Vec<u64> = hits.iter().map(|hit| hit.episode_id).collect();
         ids.sort_unstable();
@@ -854,13 +831,7 @@ async fn semantic_candidates(user: &User, mion: &Mion, query: &str, limit: usize
     };
     let (episodes, podcasts) = match accessible_episode_maps(user.id, &episode_ids).await {
         Ok(maps) => maps,
-        Err(err) => {
-            return SemanticCandidates {
-                items: Vec::new(),
-                semantic_available: false,
-                warning: Some(err.to_string()),
-            };
-        }
+        Err(err) => return unavailable_candidates(Some(err.to_string())),
     };
     let mut items = Vec::new();
     let mut seen_episodes = std::collections::HashSet::new();
@@ -882,6 +853,7 @@ async fn semantic_candidates(user: &User, mion: &Mion, query: &str, limit: usize
     SemanticCandidates {
         items,
         semantic_available: true,
+        total_is_exact,
         warning: None,
     }
 }
@@ -913,6 +885,7 @@ pub async fn search_for_user(
         return Ok(json!({
             "results": items,
             "total": total,
+            "total_is_exact": true,
             "mode_used": "keyword",
             "semantic_available": false,
             "warning": Value::Null,
@@ -920,10 +893,9 @@ pub async fn search_for_user(
         }));
     }
 
-    let keyboard_limit =
-        u64::try_from(limit_usize.saturating_mul(2).saturating_add(offset_usize).max(50)).unwrap_or(50);
+    let keyboard_limit = u64::try_from(MAX_CANDIDATE_POOL).unwrap_or(200);
     let (keyword_items, _) = transcripts::run_search(user.id, query, keyboard_limit, 0).await?;
-    let candidates = semantic_candidates(user, mion, query, limit_usize.saturating_add(offset_usize)).await;
+    let candidates = semantic_candidates(user, mion, query, MAX_CANDIDATE_POOL).await;
 
     if normalized_mode == "semantic" {
         if !candidates.semantic_available {
@@ -931,6 +903,7 @@ pub async fn search_for_user(
             return Ok(json!({
                 "results": items,
                 "total": total,
+                "total_is_exact": true,
                 "mode_used": "keyword",
                 "semantic_available": false,
                 "warning": candidates.warning,
@@ -938,6 +911,7 @@ pub async fn search_for_user(
             }));
         }
         let total = u64::try_from(candidates.items.len()).unwrap_or(u64::MAX);
+        let total_is_exact = candidates.total_is_exact;
         let items: Vec<Value> = candidates
             .items
             .into_iter()
@@ -947,6 +921,7 @@ pub async fn search_for_user(
         return Ok(json!({
             "results": items,
             "total": total,
+            "total_is_exact": total_is_exact,
             "mode_used": "semantic",
             "semantic_available": true,
             "warning": candidates.warning,
@@ -973,6 +948,7 @@ pub async fn search_for_user(
     }
     let semantic_available = candidates.semantic_available;
     let semantic_warning = candidates.warning;
+    let semantic_total_is_exact = candidates.total_is_exact;
     for (rank, item) in candidates.items.into_iter().enumerate() {
         let Some(episode_id) = item.get("episode_id").and_then(Value::as_u64) else {
             continue;
@@ -1008,6 +984,11 @@ pub async fn search_for_user(
             })
     });
     let total = u64::try_from(combined.len()).unwrap_or(u64::MAX);
+    let total_is_exact = if semantic_available {
+        semantic_total_is_exact
+    } else {
+        true
+    };
     let items: Vec<Value> = combined
         .into_iter()
         .skip(offset_usize)
@@ -1022,6 +1003,7 @@ pub async fn search_for_user(
     Ok(json!({
         "results": items,
         "total": total,
+        "total_is_exact": total_is_exact,
         "mode_used": if semantic_available { "hybrid" } else { "keyword" },
         "semantic_available": semantic_available,
         "warning": semantic_warning,

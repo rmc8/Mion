@@ -491,6 +491,49 @@ export const ja: Messages = {
 		podcasts: '番組',
 		episodes: 'エピソード',
 	},
+	inbox: {
+		title: '受信トレイ',
+		subtitle: '未再生のエピソードをここで整理できます',
+		empty: '受信トレイは空です',
+		archived: 'アーカイブ',
+		inboxView: '受信トレイ',
+		archive: 'アーカイブ',
+		unarchive: '復元',
+		archivedEmpty: 'アーカイブされたエピソードはありません',
+		markPlayed: '再生済みにする'
+	},
+	playlistPage: {
+		back: 'プレイリストに戻る',
+		edit: 'プレイリストを編集',
+		name: '名前',
+		description: '説明',
+		save: '保存',
+		saved: 'プレイリストを更新しました',
+		empty: 'このプレイリストにエピソードはありません',
+		moveUp: '上へ移動',
+		moveDown: '下へ移動',
+		remove: 'プレイリストから削除',
+		addToPlaylist: 'プレイリストに追加',
+		added: 'プレイリストに追加しました',
+		noPlaylists: 'プレイリストはまだありません'
+	},
+	jobs: {
+		title: 'ダウンロードジョブ',
+		empty: 'ダウンロードジョブはまだありません',
+		running: 'ダウンロード中',
+		completed: '完了',
+		failed: '失敗'
+	},
+	notesSearch: {
+		tab: 'ショーノート',
+		placeholder: 'ショーノートを検索…',
+		prompt: 'エピソードのショーノートを検索',
+		empty: '一致するショーノートはありません'
+	},
+	searchExtras: {
+		semanticNotReady: '意味検索の準備ができていません。設定で埋め込みを設定し、インデックスを再構築してください。',
+		totalApprox: '合計（概算）'
+	},
 	errors: {
 		UNAUTHORIZED: '認証が必要です',
 		FORBIDDEN: 'この操作の権限がありません',

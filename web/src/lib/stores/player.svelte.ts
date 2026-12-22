@@ -8,6 +8,7 @@ import {
 	type SkipSegmentsResponse
 } from '$lib/api/client.svelte';
 import { getOfflineAudioUrl } from '$lib/offline/downloads.svelte';
+import { broadcastSync } from '$lib/realtime.svelte';
 import { isYoutubeMediaType } from '$lib/media';
 import {
 	enqueueProgressUpdate,
@@ -221,6 +222,15 @@ function stopSleepInterval() {
 	}
 }
 
+if (typeof window !== 'undefined') {
+	window.addEventListener('mion-remote-playback', () => {
+		if (player.playing) {
+			audioEl?.pause();
+			player.playing = false;
+		}
+	});
+}
+
 export function attachAudio(element: HTMLMediaElement) {
 	audioEl = element;
 	audioEl.playbackRate = player.speed;
@@ -326,6 +336,7 @@ export function playEpisode(episode: Episode, startAt?: number) {
 		setCasting(false);
 	}
 	const resumeAt = resumePosition(episode, startAt);
+	broadcastSync('playback', { episode_id: episode.id, playing: true });
 	player.current = episode;
 	player.position = resumeAt;
 	player.duration = episode.duration_seconds ?? 0;
@@ -614,6 +625,8 @@ export async function flushProgress(finished: boolean) {
 	const sent = await sendProgressBatch([update]);
 	if (!sent) {
 		await enqueueProgressUpdate(update);
+	} else {
+		broadcastSync('progress');
 	}
 }
 

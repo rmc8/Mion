@@ -491,6 +491,49 @@ export const de: Messages = {
 		podcasts: 'Podcasts',
 		episodes: 'Folgen',
 	},
+	inbox: {
+		title: 'Inbox',
+		subtitle: 'Unplayed episodes waiting for you',
+		empty: 'Your inbox is clear',
+		archived: 'Archived',
+		inboxView: 'Inbox',
+		archive: 'Archive',
+		unarchive: 'Restore',
+		archivedEmpty: 'No archived episodes',
+		markPlayed: 'Mark played'
+	},
+	playlistPage: {
+		back: 'Back to playlists',
+		edit: 'Edit playlist',
+		name: 'Name',
+		description: 'Description',
+		save: 'Save',
+		saved: 'Playlist updated',
+		empty: 'No episodes in this playlist',
+		moveUp: 'Move up',
+		moveDown: 'Move down',
+		remove: 'Remove from playlist',
+		addToPlaylist: 'Add to playlist',
+		added: 'Added to playlist',
+		noPlaylists: 'No playlists yet'
+	},
+	jobs: {
+		title: 'Download jobs',
+		empty: 'No download jobs yet',
+		running: 'Downloading',
+		completed: 'Completed',
+		failed: 'Failed'
+	},
+	notesSearch: {
+		tab: 'Show notes',
+		placeholder: 'Search show notes…',
+		prompt: 'Search episode show notes',
+		empty: 'No matching show notes'
+	},
+	searchExtras: {
+		semanticNotReady: 'Semantic search is not ready. Configure embeddings and rebuild the index in Settings.',
+		totalApprox: 'total (approximate)'
+	},
 	errors: {
 		UNAUTHORIZED: 'Anmeldung erforderlich',
 		FORBIDDEN: 'Keine Berechtigung für diese Aktion',

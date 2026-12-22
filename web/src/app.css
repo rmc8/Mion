@@ -250,3 +250,7 @@
 .quiet-scrollbar::-webkit-scrollbar-thumb:hover {
 	background-color: oklch(from var(--foreground) l c h / 32%);
 }
+
+[dir='rtl'] .cn-rtl-flip {
+	transform: scaleX(-1);
+}

@@ -429,7 +429,7 @@
 				disabled={currentPage <= 1 || episodesLoading}
 				onclick={() => goToPage(currentPage - 1, scrollToTop)}
 			>
-				<ChevronLeftIcon data-icon="inline-start" />
+				<ChevronLeftIcon class="cn-rtl-flip" data-icon="inline-start" />
 				{t.podcasts.prevPage}
 			</Button>
 			<span class="px-1 font-mono tabular-nums">{currentPage} / {totalPages}</span>
@@ -440,7 +440,7 @@
 				onclick={() => goToPage(currentPage + 1, scrollToTop)}
 			>
 				{t.podcasts.nextPage}
-				<ChevronRightIcon data-icon="inline-end" />
+				<ChevronRightIcon class="cn-rtl-flip" data-icon="inline-end" />
 			</Button>
 		{/if}
 		<span class="font-mono tabular-nums">
@@ -454,7 +454,7 @@
 		href={withBase('/podcasts')}
 		class="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
 	>
-		<ArrowLeftIcon class="size-4" />
+		<ArrowLeftIcon class="cn-rtl-flip size-4" />
 		<span>{t.podcasts.backToList}</span>
 	</a>
 
@@ -472,7 +472,7 @@
 				{#each [0, 1, 2, 3, 4] as row (row)}
 					<div class="flex items-center gap-3 py-3">
 						<Skeleton class="h-4 w-3/5" />
-						<Skeleton class="ml-auto h-4 w-16" />
+						<Skeleton class="ms-auto h-4 w-16" />
 					</div>
 				{/each}
 			</div>
@@ -572,7 +572,7 @@
 			<Tabs.List class="w-fit">
 				<Tabs.Trigger value="episodes">
 					{t.podcasts.tabEpisodes}
-					<span class="ml-1.5 font-mono text-xs text-muted-foreground tabular-nums">
+					<span class="ms-1.5 font-mono text-xs text-muted-foreground tabular-nums">
 						{i18n.locale === 'ja' ? `${showEpisodeCount}${t.common.episodes}` : `${showEpisodeCount} ${t.common.episodes}`}
 					</span>
 				</Tabs.Trigger>
@@ -583,18 +583,18 @@
 				<div bind:this={episodesTopEl} class="flex flex-col gap-2 scroll-mt-4 sm:flex-row sm:items-center sm:justify-between">
 					<form class="flex min-w-0 flex-1 items-center gap-2 sm:max-w-sm" onsubmit={handleSearchSubmit}>
 						<div class="relative flex-1">
-							<SearchIcon class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+							<SearchIcon class="pointer-events-none absolute top-1/2 start-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
 							<Input
 								type="search"
 								placeholder={t.podcasts.searchEpisodesPlaceholder}
-								class="pl-8 pr-8"
+								class="ps-8 pe-8"
 								bind:value={searchInput}
 							/>
 							{#if searchInput || appliedQuery}
 								<button
 									type="button"
 									onclick={clearSearch}
-									class="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+									class="absolute top-1/2 end-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
 									aria-label={t.podcasts.clearSearch}
 								>
 									<XIcon class="size-4" />
@@ -699,7 +699,7 @@
 						{#each [0, 1, 2, 3, 4] as row (row)}
 							<div class="flex items-center gap-3 py-3.5">
 								<Skeleton class="h-4 w-3/5" />
-								<Skeleton class="ml-auto h-4 w-16" />
+								<Skeleton class="ms-auto h-4 w-16" />
 							</div>
 						{/each}
 					</div>
@@ -748,7 +748,7 @@
 												<span class="tabular-nums">{formatDate(episode.published_at, i18n.locale)}</span>
 											{/if}
 											{#if episode.completed}
-												<Badge variant="secondary" class="h-5 px-1.5 text-[11px]">
+												<Badge variant="secondary" class="h-5 px-1.5 text-xs">
 													{t.episode.statusCompleted}
 												</Badge>
 											{:else if episode.duration_seconds && (episode.position_seconds ?? 0) > 0}

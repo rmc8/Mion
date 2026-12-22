@@ -405,7 +405,7 @@
 										image_url: item.image_url,
 										rss_url: item.rss_url
 									})}
-								class="flex min-w-0 flex-1 items-center gap-3 text-left hover:opacity-85"
+								class="flex min-w-0 flex-1 items-center gap-3 text-start hover:opacity-85"
 							>
 								{#if item.image_url}
 									<img
@@ -547,7 +547,7 @@
 					{#each charts as item (item.id)}
 						<li class="flex items-center justify-between gap-4 py-3">
 							<div class="flex min-w-0 flex-1 items-center gap-3">
-								<span class="w-6 shrink-0 text-right font-mono text-xs text-muted-foreground tabular-nums">
+								<span class="w-6 shrink-0 text-end font-mono text-xs text-muted-foreground tabular-nums">
 									{item.rank}
 								</span>
 								{#if item.rss_url}
@@ -561,7 +561,7 @@
 												image_url: item.image_url,
 												rss_url: item.rss_url
 											})}
-										class="flex min-w-0 flex-1 items-center gap-3 text-left hover:opacity-85"
+										class="flex min-w-0 flex-1 items-center gap-3 text-start hover:opacity-85"
 									>
 										{#if item.image_url}
 											<img
@@ -666,7 +666,7 @@
 										image_url: item.image_url,
 										rss_url: item.rss_url
 									})}
-								class="flex min-w-0 flex-1 items-center gap-3 text-left hover:opacity-85"
+								class="flex min-w-0 flex-1 items-center gap-3 text-start hover:opacity-85"
 							>
 								{#if item.image_url}
 									<img

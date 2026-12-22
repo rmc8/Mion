@@ -58,6 +58,24 @@ pub async fn download_audio_file(
     filename: &str,
     allow_private: bool,
 ) -> Result<DownloadedFile, DownloadError> {
+    download_audio_file_with_progress(raw_url, dest_dir, tmp_dir, filename, allow_private, None).await
+}
+
+pub type DownloadProgressCallback<'a> = &'a (dyn Fn(u64, Option<u64>) + Send + Sync);
+
+/// Same as `download_audio_file`, optionally reporting received bytes and content length.
+///
+/// # Errors
+///
+/// Returns the same errors as `download_audio_file`.
+pub async fn download_audio_file_with_progress(
+    raw_url: &str,
+    dest_dir: &Path,
+    tmp_dir: &Path,
+    filename: &str,
+    allow_private: bool,
+    on_progress: Option<DownloadProgressCallback<'_>>,
+) -> Result<DownloadedFile, DownloadError> {
     fs::create_dir_all(tmp_dir).await?;
     fs::create_dir_all(dest_dir).await?;
 
@@ -95,7 +113,8 @@ pub async fn download_audio_file(
             return Err(DownloadError::HttpStatus(status.as_u16()));
         }
 
-        if let Some(len) = response.content_length()
+        let total_hint = response.content_length();
+        if let Some(len) = total_hint
             && len > MAX_AUDIO_BYTES
         {
             return Err(DownloadError::FileTooLarge);
@@ -127,6 +146,9 @@ pub async fn download_audio_file(
                 return Err(DownloadError::FileTooLarge);
             }
             file.write_all(&bytes).await?;
+            if let Some(callback) = on_progress {
+                callback(total_bytes, total_hint);
+            }
         }
 
         file.flush().await?;
