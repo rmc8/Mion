@@ -208,6 +208,18 @@ export const hi: Messages = {
 		notFound: 'यह साझा लिंक अमान्य या समाप्त है',
 		openInMion: 'Mion में खोलें'
 	},
+	smart: {
+		title: 'स्मार्ट प्लेलिस्ट',
+		empty: 'अभी तक कोई स्मार्ट प्लेलिस्ट नहीं',
+		create: 'नई स्मार्ट प्लेलिस्ट',
+		edit: 'स्मार्ट प्लेलिस्ट संपादित करें',
+		namePlaceholder: 'स्मार्ट प्लेलिस्ट का नाम',
+		queryPlaceholder: 'शीर्षक या विवरण में शामिल…',
+		status: 'प्लेबैक स्थिति',
+		publishedAfter: 'इसके बाद प्रकाशित',
+		publishedBefore: 'इससे पहले प्रकाशित',
+		sort: 'क्रमबद्ध करें'
+	},
 	playlists: {
 		title: 'प्लेलिस्ट',
 		subtitle: 'सतत प्लेबैक के लिए कतार में डाली जा सकने वाली तैयार सूचियाँ',
@@ -511,6 +523,21 @@ export const hi: Messages = {
 		libraryEmpty: 'कोई मिलता-जुलता पॉडकास्ट या एपिसोड नहीं',
 		podcasts: 'पॉडकास्ट',
 		episodes: 'एपिसोड',
+	},
+	metadata: {
+		editPodcast: 'पॉडकास्ट मेटाडेटा संपादित करें',
+		editEpisode: 'एपिसोड मेटाडेटा संपादित करें',
+		editChapters: 'अध्याय संपादित करें',
+		title: 'शीर्षक',
+		author: 'लेखक',
+		description: 'विवरण',
+		imageUrl: 'कवर छवि URL',
+		saved: 'मेटाडेटा सहेजा गया',
+		resetToFeed: 'फ़ीड पर रीसेट करें',
+		resetDone: 'फ़ीड डेटा पर रीसेट किया गया',
+		startSeconds: 'प्रारंभ (सेकंड)',
+		chapterTitle: 'अध्याय शीर्षक',
+		chaptersSaved: 'अध्याय सहेजे गए'
 	},
 	favorites: {
 		subtitle: 'पसंदीदा शो और एपिसोड श्रेणियों में व्यवस्थित',

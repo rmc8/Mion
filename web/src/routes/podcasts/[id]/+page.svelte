@@ -46,6 +46,7 @@
 	import InfoIcon from '@lucide/svelte/icons/info';
 	import HardDriveDownloadIcon from '@lucide/svelte/icons/hard-drive-download';
 	import CheckIcon from '@lucide/svelte/icons/check';
+	import PodcastMetadataDialog from '$lib/components/PodcastMetadataDialog.svelte';
 
 	const PAGE_SIZE = 20;
 
@@ -506,6 +507,7 @@
 							<Badge variant="secondary">{t.podcasts.shared}</Badge>
 						{/if}
 						{#if canManageLibrary}
+							<PodcastMetadataDialog podcast={podcast} onSaved={() => load(true)} />
 							<Button
 								size="sm"
 								variant={podcast.is_shared ? 'secondary' : 'outline'}

@@ -178,6 +178,7 @@ export interface ChapterItem {
 
 export interface ChaptersResponse {
 	chapters: ChapterItem[];
+	custom?: boolean;
 }
 
 export interface TranscriptSegment {
@@ -279,6 +280,30 @@ export interface SavedSearch {
 	id: number;
 	name: string;
 	term: string;
+}
+
+export interface SmartPlaylistFilters {
+	query?: string | null;
+	podcast_ids?: number[];
+	tag_ids?: number[];
+	status?: 'unplayed' | 'in_progress' | 'completed' | null;
+	favorite?: boolean;
+	min_duration_seconds?: number | null;
+	max_duration_seconds?: number | null;
+	published_after?: string | null;
+	published_before?: string | null;
+	sort?: 'newest' | 'oldest' | 'longest' | 'shortest' | 'title' | null;
+}
+
+export interface SmartPlaylist {
+	id: number;
+	name: string;
+	filters: SmartPlaylistFilters;
+}
+
+export interface SmartPlaylistEpisodesResponse {
+	items: Episode[];
+	total: number;
 }
 
 export interface LibrarySearchResponse {

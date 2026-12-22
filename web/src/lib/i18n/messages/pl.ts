@@ -208,6 +208,18 @@ export const pl: Messages = {
 		notFound: 'Ten link jest nieprawidłowy lub wygasł',
 		openInMion: 'Otwórz w Mion'
 	},
+	smart: {
+		title: 'Inteligentne playlisty',
+		empty: 'Brak inteligentnych playlist',
+		create: 'Nowa inteligentna playlista',
+		edit: 'Edytuj inteligentną playlistę',
+		namePlaceholder: 'Nazwa inteligentnej playlisty',
+		queryPlaceholder: 'Tytuł lub opis zawiera…',
+		status: 'Stan odtwarzania',
+		publishedAfter: 'Opublikowano po',
+		publishedBefore: 'Opublikowano przed',
+		sort: 'Sortowanie'
+	},
 	playlists: {
 		title: 'Playlisty',
 		subtitle: 'Wybrane listy, które możesz dodać do kolejki i odtwarzać bez przerwy',
@@ -511,6 +523,21 @@ export const pl: Messages = {
 		libraryEmpty: 'Brak pasujących podcastów lub odcinków',
 		podcasts: 'Podcasty',
 		episodes: 'Odcinki',
+	},
+	metadata: {
+		editPodcast: 'Edytuj metadane podcastu',
+		editEpisode: 'Edytuj metadane odcinka',
+		editChapters: 'Edytuj rozdziały',
+		title: 'Tytuł',
+		author: 'Autor',
+		description: 'Opis',
+		imageUrl: 'URL okładki',
+		saved: 'Zapisano metadane',
+		resetToFeed: 'Przywróć z kanału',
+		resetDone: 'Przywrócono dane kanału',
+		startSeconds: 'Początek (s)',
+		chapterTitle: 'Tytuł rozdziału',
+		chaptersSaved: 'Zapisano rozdziały'
 	},
 	favorites: {
 		subtitle: 'Ulubione programy i odcinki pogrupowane w kategoriach',

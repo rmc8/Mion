@@ -20,6 +20,7 @@ mod podcast_setting;
 mod podcast_tag;
 mod queue_item;
 mod saved_search;
+mod smart_playlist;
 mod subscription;
 mod tag;
 mod transcript_chunk;
@@ -47,6 +48,7 @@ pub use podcast_setting::{AUTO_QUEUE_APPEND, AUTO_QUEUE_NONE, AUTO_QUEUE_PLAY_NE
 pub use podcast_tag::PodcastTag;
 pub use queue_item::QueueItem;
 pub use saved_search::SavedSearch;
+pub use smart_playlist::SmartPlaylist;
 pub use subscription::Subscription;
 pub use tag::Tag;
 pub use transcript_chunk::TranscriptChunk;

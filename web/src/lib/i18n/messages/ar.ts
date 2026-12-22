@@ -208,6 +208,18 @@ export const ar: Messages = {
 		notFound: 'رابط المشاركة هذا غير صالح أو منتهي الصلاحية',
 		openInMion: 'فتح في Mion'
 	},
+	smart: {
+		title: 'قوائم التشغيل الذكية',
+		empty: 'لا توجد قوائم تشغيل ذكية بعد',
+		create: 'قائمة تشغيل ذكية جديدة',
+		edit: 'تعديل قائمة التشغيل الذكية',
+		namePlaceholder: 'اسم قائمة التشغيل الذكية',
+		queryPlaceholder: 'العنوان أو الوصف يحتوي…',
+		status: 'حالة التشغيل',
+		publishedAfter: 'نُشر بعد',
+		publishedBefore: 'نُشر قبل',
+		sort: 'ترتيب'
+	},
 	playlists: {
 		title: 'قوائم التشغيل',
 		subtitle: 'قوائم مختارة يمكنك إضافتها إلى قائمة الانتظار للتشغيل المتواصل',
@@ -511,6 +523,21 @@ export const ar: Messages = {
 		libraryEmpty: 'لا توجد بودكاست أو حلقات مطابقة',
 		podcasts: 'البودكاست',
 		episodes: 'الحلقات'
+	},
+	metadata: {
+		editPodcast: 'تعديل بيانات البودكاست الوصفية',
+		editEpisode: 'تعديل بيانات الحلقة الوصفية',
+		editChapters: 'تعديل الفصول',
+		title: 'العنوان',
+		author: 'المؤلف',
+		description: 'الوصف',
+		imageUrl: 'رابط صورة الغلاف',
+		saved: 'تم حفظ البيانات الوصفية',
+		resetToFeed: 'إعادة التعيين إلى بيانات التلقيم',
+		resetDone: 'تمت إعادة التعيين إلى بيانات التلقيم',
+		startSeconds: 'البداية (ث)',
+		chapterTitle: 'عنوان الفصل',
+		chaptersSaved: 'تم حفظ الفصول'
 	},
 	favorites: {
 		subtitle: 'البرامج والحلقات المفضلة مرتبة حسب الفئات',

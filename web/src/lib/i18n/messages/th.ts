@@ -208,6 +208,18 @@ export const th: Messages = {
 		notFound: 'ลิงก์แชร์นี้ไม่ถูกต้องหรือหมดอายุแล้ว',
 		openInMion: 'เปิดใน Mion'
 	},
+	smart: {
+		title: 'เพลย์ลิสต์อัจฉริยะ',
+		empty: 'ยังไม่มีเพลย์ลิสต์อัจฉริยะ',
+		create: 'เพลย์ลิสต์อัจฉริยะใหม่',
+		edit: 'แก้ไขเพลย์ลิสต์อัจฉริยะ',
+		namePlaceholder: 'ชื่อเพลย์ลิสต์อัจฉริยะ',
+		queryPlaceholder: 'ชื่อเรื่องหรือคำอธิบายมี…',
+		status: 'สถานะการเล่น',
+		publishedAfter: 'เผยแพร่หลัง',
+		publishedBefore: 'เผยแพร่ก่อน',
+		sort: 'เรียงลำดับ'
+	},
 	playlists: {
 		title: 'เพลย์ลิสต์',
 		subtitle: 'รายการที่คัดสรรแล้วซึ่งคุณเพิ่มเข้าคิวเพื่อเล่นต่อเนื่องได้',
@@ -511,6 +523,21 @@ export const th: Messages = {
 		libraryEmpty: 'ไม่พบพอดแคสต์หรือตอนที่ตรงกัน',
 		podcasts: 'พอดแคสต์',
 		episodes: 'ตอน',
+	},
+	metadata: {
+		editPodcast: 'แก้ไขข้อมูลเมตาของพอดแคสต์',
+		editEpisode: 'แก้ไขข้อมูลเมตาของตอน',
+		editChapters: 'แก้ไขบท',
+		title: 'ชื่อเรื่อง',
+		author: 'ผู้แต่ง',
+		description: 'คำอธิบาย',
+		imageUrl: 'URL ภาพปก',
+		saved: 'บันทึกข้อมูลเมตาแล้ว',
+		resetToFeed: 'รีเซ็ตเป็นค่าจากฟีด',
+		resetDone: 'รีเซ็ตเป็นข้อมูลฟีดแล้ว',
+		startSeconds: 'เริ่ม (วินาที)',
+		chapterTitle: 'ชื่อบท',
+		chaptersSaved: 'บันทึกบทแล้ว'
 	},
 	favorites: {
 		subtitle: 'รายการและตอนที่ชื่นชอบจัดกลุ่มตามหมวดหมู่',

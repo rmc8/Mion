@@ -208,6 +208,18 @@ export const id: Messages = {
 		notFound: 'Tautan berbagi ini tidak valid atau telah kedaluwarsa',
 		openInMion: 'Buka di Mion'
 	},
+	smart: {
+		title: 'Daftar putar pintar',
+		empty: 'Belum ada daftar putar pintar',
+		create: 'Daftar putar pintar baru',
+		edit: 'Edit daftar putar pintar',
+		namePlaceholder: 'Nama daftar putar pintar',
+		queryPlaceholder: 'Judul atau deskripsi berisi…',
+		status: 'Status pemutaran',
+		publishedAfter: 'Diterbitkan setelah',
+		publishedBefore: 'Diterbitkan sebelum',
+		sort: 'Urutkan'
+	},
 	playlists: {
 		title: 'Daftar putar',
 		subtitle: 'Daftar kurasi yang dapat Anda masukkan ke antrean untuk pemutaran berkelanjutan',
@@ -511,6 +523,21 @@ export const id: Messages = {
 		libraryEmpty: 'Tidak ada podcast atau episode yang cocok',
 		podcasts: 'Podcast',
 		episodes: 'Episode',
+	},
+	metadata: {
+		editPodcast: 'Edit metadata podcast',
+		editEpisode: 'Edit metadata episode',
+		editChapters: 'Edit bab',
+		title: 'Judul',
+		author: 'Penulis',
+		description: 'Deskripsi',
+		imageUrl: 'URL gambar sampul',
+		saved: 'Metadata disimpan',
+		resetToFeed: 'Atur ulang ke feed',
+		resetDone: 'Direset ke data feed',
+		startSeconds: 'Mulai (dtk)',
+		chapterTitle: 'Judul bab',
+		chaptersSaved: 'Bab disimpan'
 	},
 	favorites: {
 		subtitle: 'Acara dan episode favorit dikelompokkan berdasarkan kategori',

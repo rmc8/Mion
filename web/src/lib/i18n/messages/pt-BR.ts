@@ -208,6 +208,18 @@ export const ptBR: Messages = {
 		notFound: 'Este link de compartilhamento é inválido ou expirou',
 		openInMion: 'Abrir no Mion'
 	},
+	smart: {
+		title: 'Playlists inteligentes',
+		empty: 'Ainda não há playlists inteligentes',
+		create: 'Nova playlist inteligente',
+		edit: 'Editar playlist inteligente',
+		namePlaceholder: 'Nome da playlist inteligente',
+		queryPlaceholder: 'Título ou descrição contém…',
+		status: 'Status de reprodução',
+		publishedAfter: 'Publicado após',
+		publishedBefore: 'Publicado antes',
+		sort: 'Ordenar'
+	},
 	playlists: {
 		title: 'Playlists',
 		subtitle: 'Listas organizadas para colocar na fila',
@@ -511,6 +523,21 @@ export const ptBR: Messages = {
 		libraryEmpty: 'Nenhum podcast ou episódio correspondente',
 		podcasts: 'Podcasts',
 		episodes: 'Episódios',
+	},
+	metadata: {
+		editPodcast: 'Editar metadados do podcast',
+		editEpisode: 'Editar metadados do episódio',
+		editChapters: 'Editar capítulos',
+		title: 'Título',
+		author: 'Autor',
+		description: 'Descrição',
+		imageUrl: 'URL da imagem de capa',
+		saved: 'Metadados salvos',
+		resetToFeed: 'Redefinir para o feed',
+		resetDone: 'Redefinido para os dados do feed',
+		startSeconds: 'Início (s)',
+		chapterTitle: 'Título do capítulo',
+		chaptersSaved: 'Capítulos salvos'
 	},
 	favorites: {
 		subtitle: 'Programas e episódios favoritos organizados por categorias',

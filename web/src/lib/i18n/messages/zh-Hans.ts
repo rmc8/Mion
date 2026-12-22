@@ -208,6 +208,18 @@ export const zhHans: Messages = {
 		notFound: '此分享链接无效或已过期',
 		openInMion: '在Mion中打开'
 	},
+	smart: {
+		title: '智能播放列表',
+		empty: '还没有智能播放列表',
+		create: '新建智能播放列表',
+		edit: '编辑智能播放列表',
+		namePlaceholder: '智能播放列表名称',
+		queryPlaceholder: '标题或描述包含…',
+		status: '播放状态',
+		publishedAfter: '发布于之后',
+		publishedBefore: '发布于之前',
+		sort: '排序'
+	},
 	playlists: {
 		title: '播放列表',
 		subtitle: '可一键加入队列的精选列表',
@@ -511,6 +523,21 @@ export const zhHans: Messages = {
 		libraryEmpty: '没有匹配的播客或单集',
 		podcasts: '播客',
 		episodes: '单集',
+	},
+	metadata: {
+		editPodcast: '编辑播客元数据',
+		editEpisode: '编辑单集元数据',
+		editChapters: '编辑章节',
+		title: '标题',
+		author: '作者',
+		description: '描述',
+		imageUrl: '封面图片 URL',
+		saved: '元数据已保存',
+		resetToFeed: '重置为订阅源内容',
+		resetDone: '已重置为订阅源内容',
+		startSeconds: '开始（秒）',
+		chapterTitle: '章节标题',
+		chaptersSaved: '章节已保存'
 	},
 	favorites: {
 		subtitle: '按类别整理喜爱的节目和单集',

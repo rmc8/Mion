@@ -206,6 +206,18 @@ export const en = {
 		notFound: 'This share link is invalid or has expired',
 		openInMion: 'Open in Mion'
 	},
+	smart: {
+		title: 'Smart playlists',
+		empty: 'No smart playlists yet',
+		create: 'New smart playlist',
+		edit: 'Edit smart playlist',
+		namePlaceholder: 'Smart playlist name',
+		queryPlaceholder: 'Title or description contains…',
+		status: 'Playback status',
+		publishedAfter: 'Published after',
+		publishedBefore: 'Published before',
+		sort: 'Sort'
+	},
 	playlists: {
 		title: 'Playlists',
 		subtitle: 'Curated lists you can enqueue for continuous playback',
@@ -509,6 +521,21 @@ export const en = {
 		libraryEmpty: 'No matching podcasts or episodes',
 		podcasts: 'Podcasts',
 		episodes: 'Episodes',
+	},
+	metadata: {
+		editPodcast: 'Edit podcast metadata',
+		editEpisode: 'Edit episode metadata',
+		editChapters: 'Edit chapters',
+		title: 'Title',
+		author: 'Author',
+		description: 'Description',
+		imageUrl: 'Cover image URL',
+		saved: 'Metadata saved',
+		resetToFeed: 'Reset to feed',
+		resetDone: 'Reset to feed data',
+		startSeconds: 'Start (sec)',
+		chapterTitle: 'Chapter title',
+		chaptersSaved: 'Chapters saved'
 	},
 	favorites: {
 		subtitle: 'Favorite shows and episodes grouped into categories',

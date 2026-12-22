@@ -208,6 +208,18 @@ export const de: Messages = {
 		notFound: 'Dieser Freigabelink ist ungültig oder abgelaufen',
 		openInMion: 'In Mion öffnen'
 	},
+	smart: {
+		title: 'Intelligente Playlists',
+		empty: 'Noch keine intelligenten Playlists',
+		create: 'Neue intelligente Playlist',
+		edit: 'Intelligente Playlist bearbeiten',
+		namePlaceholder: 'Name der intelligenten Playlist',
+		queryPlaceholder: 'Titel oder Beschreibung enthält…',
+		status: 'Wiedergabestatus',
+		publishedAfter: 'Veröffentlicht nach',
+		publishedBefore: 'Veröffentlicht vor',
+		sort: 'Sortierung'
+	},
 	playlists: {
 		title: 'Playlists',
 		subtitle: 'Kuratierte Listen zum Einreihen',
@@ -511,6 +523,21 @@ export const de: Messages = {
 		libraryEmpty: 'Keine passenden Podcasts oder Folgen',
 		podcasts: 'Podcasts',
 		episodes: 'Folgen',
+	},
+	metadata: {
+		editPodcast: 'Podcast-Metadaten bearbeiten',
+		editEpisode: 'Folgen-Metadaten bearbeiten',
+		editChapters: 'Kapitel bearbeiten',
+		title: 'Titel',
+		author: 'Autor',
+		description: 'Beschreibung',
+		imageUrl: 'Titelbild-URL',
+		saved: 'Metadaten gespeichert',
+		resetToFeed: 'Auf Feed zurücksetzen',
+		resetDone: 'Auf Feed-Daten zurückgesetzt',
+		startSeconds: 'Start (Sek.)',
+		chapterTitle: 'Kapiteltitel',
+		chaptersSaved: 'Kapitel gespeichert'
 	},
 	favorites: {
 		subtitle: 'Lieblingssendungen und -folgen nach Kategorien sortiert',

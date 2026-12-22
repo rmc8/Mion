@@ -208,6 +208,18 @@ export const zhHant: Messages = {
 		notFound: '此分享連結無效或已過期',
 		openInMion: '在Mion中開啟'
 	},
+	smart: {
+		title: '智慧播放清單',
+		empty: '還沒有智慧播放清單',
+		create: '新增智慧播放清單',
+		edit: '編輯智慧播放清單',
+		namePlaceholder: '智慧播放清單名稱',
+		queryPlaceholder: '標題或描述包含…',
+		status: '播放狀態',
+		publishedAfter: '發佈於之後',
+		publishedBefore: '發佈於之前',
+		sort: '排序'
+	},
 	playlists: {
 		title: '播放清單',
 		subtitle: '整理後可一鍵加入佇列連續播放',
@@ -511,6 +523,21 @@ export const zhHant: Messages = {
 		libraryEmpty: '沒有符合的節目或單集',
 		podcasts: '節目',
 		episodes: '單集',
+	},
+	metadata: {
+		editPodcast: '編輯播客中繼資料',
+		editEpisode: '編輯單集中繼資料',
+		editChapters: '編輯章節',
+		title: '標題',
+		author: '作者',
+		description: '描述',
+		imageUrl: '封面圖片 URL',
+		saved: '中繼資料已儲存',
+		resetToFeed: '重設為訂閱來源內容',
+		resetDone: '已重設為訂閱來源內容',
+		startSeconds: '開始（秒）',
+		chapterTitle: '章節標題',
+		chaptersSaved: '章節已儲存'
 	},
 	favorites: {
 		subtitle: '依類別整理喜愛的節目與單集',

@@ -208,6 +208,18 @@ export const fr: Messages = {
 		notFound: 'Ce lien de partage est invalide ou expiré',
 		openInMion: 'Ouvrir dans Mion'
 	},
+	smart: {
+		title: 'Listes de lecture intelligentes',
+		empty: 'Aucune liste intelligente',
+		create: 'Nouvelle liste intelligente',
+		edit: 'Modifier la liste intelligente',
+		namePlaceholder: 'Nom de la liste intelligente',
+		queryPlaceholder: 'Titre ou description contient…',
+		status: 'État de lecture',
+		publishedAfter: 'Publié après',
+		publishedBefore: 'Publié avant',
+		sort: 'Tri'
+	},
 	playlists: {
 		title: 'Playlists',
 		subtitle: 'Listes à ajouter à la file de lecture',
@@ -511,6 +523,21 @@ export const fr: Messages = {
 		libraryEmpty: 'Aucun podcast ni épisode correspondant',
 		podcasts: 'Podcasts',
 		episodes: 'Épisodes',
+	},
+	metadata: {
+		editPodcast: 'Modifier les métadonnées du podcast',
+		editEpisode: 'Modifier les métadonnées de l’épisode',
+		editChapters: 'Modifier les chapitres',
+		title: 'Titre',
+		author: 'Auteur',
+		description: 'Description',
+		imageUrl: 'URL de l’image de couverture',
+		saved: 'Métadonnées enregistrées',
+		resetToFeed: 'Réinitialiser depuis le flux',
+		resetDone: 'Données du flux restaurées',
+		startSeconds: 'Début (s)',
+		chapterTitle: 'Titre du chapitre',
+		chaptersSaved: 'Chapitres enregistrés'
 	},
 	favorites: {
 		subtitle: 'Émissions et épisodes favoris classés par catégorie',

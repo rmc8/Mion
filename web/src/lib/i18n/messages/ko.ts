@@ -208,6 +208,18 @@ export const ko: Messages = {
 		notFound: '이 공유 링크는 잘못되었거나 만료되었습니다',
 		openInMion: 'Mion에서 열기'
 	},
+	smart: {
+		title: '스마트 재생목록',
+		empty: '아직 스마트 재생목록이 없습니다',
+		create: '새 스마트 재생목록',
+		edit: '스마트 재생목록 편집',
+		namePlaceholder: '스마트 재생목록 이름',
+		queryPlaceholder: '제목 또는 설명에 포함…',
+		status: '재생 상태',
+		publishedAfter: '게시일 이후',
+		publishedBefore: '게시일 이전',
+		sort: '정렬'
+	},
 	playlists: {
 		title: '플레이리스트',
 		subtitle: '한 번에 대기열에 추가할 수 있는 목록',
@@ -511,6 +523,21 @@ export const ko: Messages = {
 		libraryEmpty: '일치하는 팟캐스트나 에피소드가 없습니다',
 		podcasts: '팟캐스트',
 		episodes: '에피소드',
+	},
+	metadata: {
+		editPodcast: '팟캐스트 메타데이터 편집',
+		editEpisode: '에피소드 메타데이터 편집',
+		editChapters: '챕터 편집',
+		title: '제목',
+		author: '작성자',
+		description: '설명',
+		imageUrl: '커버 이미지 URL',
+		saved: '메타데이터를 저장했습니다',
+		resetToFeed: '피드 값으로 초기화',
+		resetDone: '피드 값으로 되돌렸습니다',
+		startSeconds: '시작(초)',
+		chapterTitle: '챕터 제목',
+		chaptersSaved: '챕터를 저장했습니다'
 	},
 	favorites: {
 		subtitle: '좋아하는 프로그램과 에피소드를 카테고리로 정리',

@@ -27,6 +27,8 @@
 	import { tokenizeShowNotes } from '$lib/utils/show-notes';
 	import PlaylistPicker from '$lib/components/PlaylistPicker.svelte';
 	import ShareDialog from '$lib/components/ShareDialog.svelte';
+	import EpisodeMetadataDialog from '$lib/components/EpisodeMetadataDialog.svelte';
+	import EpisodeChaptersDialog from '$lib/components/EpisodeChaptersDialog.svelte';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import PauseIcon from '@lucide/svelte/icons/pause';
@@ -48,6 +50,9 @@
 	let transcribing = $state(false);
 
 	const isCurrent = $derived(episode !== null && player.current?.id === episode.id);
+	const canManageLibrary = $derived(
+		authStore.user?.role === 'admin' || authStore.user?.role === 'manager'
+	);
 	const noteSegments = $derived(tokenizeShowNotes(episode?.description_plain ?? ''));
 
 	async function load() {
@@ -346,6 +351,10 @@
 					</Button>
 					<PlaylistPicker episodeId={episode.id} />
 					<ShareDialog episodeId={episode.id} />
+					{#if canManageLibrary}
+						<EpisodeMetadataDialog episode={episode} onSaved={load} />
+						<EpisodeChaptersDialog episodeId={episode.id} />
+					{/if}
 					<Button
 						size="sm"
 						variant={isEpisodeOffline(episode.id) ? 'secondary' : 'outline'}

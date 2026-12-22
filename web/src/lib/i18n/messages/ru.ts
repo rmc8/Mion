@@ -208,6 +208,18 @@ export const ru: Messages = {
 		notFound: 'Эта ссылка недействительна или истекла',
 		openInMion: 'Открыть в Mion'
 	},
+	smart: {
+		title: 'Умные плейлисты',
+		empty: 'Умных плейлистов пока нет',
+		create: 'Новый умный плейлист',
+		edit: 'Изменить умный плейлист',
+		namePlaceholder: 'Название умного плейлиста',
+		queryPlaceholder: 'Название или описание содержит…',
+		status: 'Статус воспроизведения',
+		publishedAfter: 'Опубликовано после',
+		publishedBefore: 'Опубликовано до',
+		sort: 'Сортировка'
+	},
 	playlists: {
 		title: 'Плейлисты',
 		subtitle: 'Подборки для добавления в очередь',
@@ -511,6 +523,21 @@ export const ru: Messages = {
 		libraryEmpty: 'Нет подходящих подкастов или выпусков',
 		podcasts: 'Подкасты',
 		episodes: 'Выпуски',
+	},
+	metadata: {
+		editPodcast: 'Изменить метаданные подкаста',
+		editEpisode: 'Изменить метаданные выпуска',
+		editChapters: 'Изменить главы',
+		title: 'Название',
+		author: 'Автор',
+		description: 'Описание',
+		imageUrl: 'URL обложки',
+		saved: 'Метаданные сохранены',
+		resetToFeed: 'Сбросить к данным ленты',
+		resetDone: 'Данные ленты восстановлены',
+		startSeconds: 'Начало (с)',
+		chapterTitle: 'Название главы',
+		chaptersSaved: 'Главы сохранены'
 	},
 	favorites: {
 		subtitle: 'Любимые шоу и выпуски, разложенные по категориям',

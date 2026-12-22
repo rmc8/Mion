@@ -208,6 +208,18 @@ export const ja: Messages = {
 		notFound: 'この共有リンクは無効か期限切れです',
 		openInMion: 'Mionで開く'
 	},
+	smart: {
+		title: 'スマートプレイリスト',
+		empty: 'スマートプレイリストはまだありません',
+		create: '新しいスマートプレイリスト',
+		edit: 'スマートプレイリストを編集',
+		namePlaceholder: 'スマートプレイリスト名',
+		queryPlaceholder: 'タイトルまたは説明に含む…',
+		status: '再生状態',
+		publishedAfter: '配信日（以降）',
+		publishedBefore: '配信日（以前）',
+		sort: '並び順'
+	},
 	playlists: {
 		title: 'プレイリスト',
 		subtitle: 'まとめてキューに入れて連続再生できるリスト',
@@ -511,6 +523,21 @@ export const ja: Messages = {
 		libraryEmpty: '一致する番組・エピソードがありません',
 		podcasts: '番組',
 		episodes: 'エピソード',
+	},
+	metadata: {
+		editPodcast: '番組のメタデータを編集',
+		editEpisode: 'エピソードのメタデータを編集',
+		editChapters: 'チャプターを編集',
+		title: 'タイトル',
+		author: '作者',
+		description: '説明',
+		imageUrl: 'カバー画像URL',
+		saved: 'メタデータを保存しました',
+		resetToFeed: 'フィードの内容に戻す',
+		resetDone: 'フィードの内容に戻しました',
+		startSeconds: '開始（秒）',
+		chapterTitle: 'チャプター名',
+		chaptersSaved: 'チャプターを保存しました'
 	},
 	favorites: {
 		subtitle: 'お気に入りの番組とエピソードをカテゴリで整理',

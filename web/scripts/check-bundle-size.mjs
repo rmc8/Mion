@@ -9,8 +9,9 @@ const LIMITS = {
 	initialJs: 180 * 1024,
 	initialCss: 32 * 1024,
 	// Lazy locale dictionaries are counted here. Nine additional locales (20 total) add ~35 KiB gzip.
-	// Inbox triage, playlist editing, realtime sync, and translated strings add ~2 KiB over the old 400 KiB cap.
-	totalJs: 420 * 1024
+	// Inbox triage, playlist editing, realtime sync, history, favorites, shares, smart playlists,
+	// and translated strings add ~28 KiB over the old 400 KiB cap.
+	totalJs: 450 * 1024
 };
 
 function gzipSize(buffer) {

@@ -208,6 +208,18 @@ export const vi: Messages = {
 		notFound: 'Liên kết chia sẻ này không hợp lệ hoặc đã hết hạn',
 		openInMion: 'Mở trong Mion'
 	},
+	smart: {
+		title: 'Danh sách phát thông minh',
+		empty: 'Chưa có danh sách phát thông minh',
+		create: 'Danh sách phát thông minh mới',
+		edit: 'Sửa danh sách phát thông minh',
+		namePlaceholder: 'Tên danh sách phát thông minh',
+		queryPlaceholder: 'Tiêu đề hoặc mô tả chứa…',
+		status: 'Trạng thái phát',
+		publishedAfter: 'Xuất bản sau',
+		publishedBefore: 'Xuất bản trước',
+		sort: 'Sắp xếp'
+	},
 	playlists: {
 		title: 'Danh sách phát',
 		subtitle: 'Danh sách tuyển chọn bạn có thể thêm vào hàng đợi để phát liên tục',
@@ -511,6 +523,21 @@ export const vi: Messages = {
 		libraryEmpty: 'Không có podcast hoặc tập phù hợp',
 		podcasts: 'Podcast',
 		episodes: 'Các tập',
+	},
+	metadata: {
+		editPodcast: 'Sửa siêu dữ liệu podcast',
+		editEpisode: 'Sửa siêu dữ liệu tập',
+		editChapters: 'Sửa chương',
+		title: 'Tiêu đề',
+		author: 'Tác giả',
+		description: 'Mô tả',
+		imageUrl: 'URL ảnh bìa',
+		saved: 'Đã lưu siêu dữ liệu',
+		resetToFeed: 'Đặt lại về nguồn cấp',
+		resetDone: 'Đã đặt lại về dữ liệu nguồn cấp',
+		startSeconds: 'Bắt đầu (giây)',
+		chapterTitle: 'Tiêu đề chương',
+		chaptersSaved: 'Đã lưu chương'
 	},
 	favorites: {
 		subtitle: 'Chương trình và tập yêu thích được nhóm theo danh mục',

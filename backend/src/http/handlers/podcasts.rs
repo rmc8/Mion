@@ -30,6 +30,15 @@ pub struct UpdateSharingRequest {
 
 #[laravel::input]
 #[validate(authenticated)]
+pub struct UpdatePodcastMetadataRequest {
+    pub title: Option<String>,
+    pub author: Option<String>,
+    pub description_plain: Option<String>,
+    pub image_url: Option<String>,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
 pub struct UpdatePodcastSettingsRequest {
     pub auto_download: Option<bool>,
     pub auto_queue_mode: Option<String>,
@@ -315,6 +324,104 @@ pub async fn update_sharing(
     .into_response())
 }
 
+fn valid_image_url(raw: &str) -> bool {
+    matches!(url::Url::parse(raw), Ok(url) if matches!(url.scheme(), "http" | "https"))
+}
+
+pub async fn update_metadata(
+    Authenticated(user): Authenticated<User>,
+    Params(id): Params<u64>,
+    Valid(input): Valid<UpdatePodcastMetadataRequest>,
+) -> laravel::Result<Response> {
+    if !user.can_manage_library() {
+        return Ok(ApiError::forbidden("Library manager privileges are required.").into_response());
+    }
+    let Some(mut podcast) = Podcast::find(id).await? else {
+        return Ok(ApiError::not_found("Podcast not found.").into_response());
+    };
+    if let Some(raw) = input.title {
+        let value = raw.trim();
+        if value.is_empty() {
+            return Ok(ApiError::bad_request("Title must not be empty.").into_response());
+        }
+        update!(podcast {
+            title: value,
+            title_overridden: true,
+        })
+        .await?;
+    }
+    if let Some(raw) = input.author {
+        let value = raw.trim();
+        let author = if value.is_empty() {
+            None
+        } else {
+            Some(value.to_string())
+        };
+        update!(podcast {
+            author: author.as_deref(),
+            author_overridden: true,
+        })
+        .await?;
+    }
+    if let Some(raw) = input.description_plain {
+        let value = raw.trim();
+        let description = if value.is_empty() {
+            None
+        } else {
+            Some(value.to_string())
+        };
+        update!(podcast {
+            description: None::<String>,
+            description_plain: description.as_deref(),
+            description_overridden: true,
+        })
+        .await?;
+    }
+    if let Some(raw) = input.image_url {
+        let value = raw.trim();
+        let image_url = if value.is_empty() {
+            None
+        } else {
+            if !valid_image_url(value) {
+                return Ok(ApiError::bad_request("image_url must be an http or https URL.").into_response());
+            }
+            Some(value.to_string())
+        };
+        update!(podcast {
+            image_url: image_url.as_deref(),
+            image_url_overridden: true,
+            cached_image_path: None::<String>,
+        })
+        .await?;
+    }
+    Ok(Json(json!({ "status": "updated" })).into_response())
+}
+
+pub async fn reset_metadata(
+    Authenticated(user): Authenticated<User>,
+    mion: Section<Mion>,
+    Params(id): Params<u64>,
+) -> laravel::Result<Response> {
+    if !user.can_manage_library() {
+        return Ok(ApiError::forbidden("Library manager privileges are required.").into_response());
+    }
+    let Some(mut podcast) = Podcast::find(id).await? else {
+        return Ok(ApiError::not_found("Podcast not found.").into_response());
+    };
+    update!(podcast {
+        title_overridden: false,
+        author_overridden: false,
+        description_overridden: false,
+        image_url_overridden: false,
+    })
+    .await?;
+    let refreshed = match refresh_podcast_record(&mut podcast, mion.allow_private_urls).await? {
+        RefreshResult::NotModified | RefreshResult::Updated { .. } => true,
+        RefreshResult::Failed(_) => false,
+    };
+    Ok(Json(json!({ "status": "reset", "refreshed": refreshed })).into_response())
+}
+
 pub(crate) enum RefreshResult {
     NotModified,
     Updated { added_episodes: usize },
@@ -415,15 +522,40 @@ pub(crate) async fn refresh_podcast_record(
             let added = db::transaction(async |_| {
                 let added = upsert_episodes(podcast.id, &feed).await?;
                 let categories = encode_categories(&feed.categories);
+                let title = if podcast.title_overridden {
+                    podcast.title.clone()
+                } else {
+                    feed.title.clone()
+                };
+                let author = if podcast.author_overridden {
+                    podcast.author.clone()
+                } else {
+                    feed.author.clone()
+                };
+                let description = if podcast.description_overridden {
+                    podcast.description.clone()
+                } else {
+                    feed.description.clone()
+                };
+                let description_plain = if podcast.description_overridden {
+                    podcast.description_plain.clone()
+                } else {
+                    feed.description_plain.clone()
+                };
+                let image_url = if podcast.image_url_overridden {
+                    podcast.image_url.clone()
+                } else {
+                    feed.image_url.clone()
+                };
 
                 update!(podcast {
-                    title: &feed.title,
-                    author: feed.author.as_deref(),
-                    description: feed.description.as_deref(),
-                    description_plain: feed.description_plain.as_deref(),
+                    title: &title,
+                    author: author.as_deref(),
+                    description: description.as_deref(),
+                    description_plain: description_plain.as_deref(),
                     categories: categories.as_deref(),
                     website_url: feed.website_url.as_deref(),
-                    image_url: feed.image_url.as_deref(),
+                    image_url: image_url.as_deref(),
                     language: feed.language.as_deref(),
                     moved_to_url: moved_to_url.as_deref(),
                     etag: etag.as_deref(),

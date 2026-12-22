@@ -197,6 +197,18 @@ export const tr: Messages = {
 		notFound: 'Bu paylaşım bağlantısı geçersiz veya süresi dolmuş',
 		openInMion: 'Mion’da aç'
 	},
+	smart: {
+		title: 'Akıllı çalma listeleri',
+		empty: 'Henüz akıllı çalma listesi yok',
+		create: 'Yeni akıllı çalma listesi',
+		edit: 'Akıllı çalma listesini düzenle',
+		namePlaceholder: 'Akıllı çalma listesi adı',
+		queryPlaceholder: 'Başlık veya açıklama içerir…',
+		status: 'Oynatma durumu',
+		publishedAfter: 'Sonrasında yayınlandı',
+		publishedBefore: 'Öncesinde yayınlandı',
+		sort: 'Sırala'
+	},
 	playlists: {
 		title: 'Çalma listeleri',
 		subtitle: 'Kesintisiz oynatma için kuyruğa ekleyebileceğiniz özel listeler',
@@ -485,6 +497,21 @@ export const tr: Messages = {
 		libraryEmpty: 'Eşleşen podcast veya bölüm yok',
 		podcasts: 'Podcast\'ler',
 		episodes: 'Bölümler',
+	},
+	metadata: {
+		editPodcast: 'Podcast üst verilerini düzenle',
+		editEpisode: 'Bölüm üst verilerini düzenle',
+		editChapters: 'Bölümleri düzenle',
+		title: 'Başlık',
+		author: 'Yazar',
+		description: 'Açıklama',
+		imageUrl: 'Kapak resmi URL’si',
+		saved: 'Üst veriler kaydedildi',
+		resetToFeed: 'Feed değerlerine sıfırla',
+		resetDone: 'Feed verilerine sıfırlandı',
+		startSeconds: 'Başlangıç (sn)',
+		chapterTitle: 'Bölüm başlığı',
+		chaptersSaved: 'Bölümler kaydedildi'
 	},
 	favorites: {
 		subtitle: 'Favori programlar ve bölümler kategorilere göre düzenlenir',

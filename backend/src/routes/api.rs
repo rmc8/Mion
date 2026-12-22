@@ -6,7 +6,7 @@ use crate::http::guards::ApiKeyGuard;
 use crate::http::handlers::{
     api_keys, auth, cast, ecosystem, episodes, favorite_categories, favorites, feeds, history, inbox, invites, jobs,
     library, mcp, media, nfo, oidc, opml, playlists, podcast_covers, podcasts, progress, queue, saved_searches, search,
-    semantic, server_settings, setup, shares, stats, sync, tags, transcripts, users,
+    semantic, server_settings, setup, shares, smart_playlists, stats, sync, tags, transcripts, users,
 };
 use crate::services::scheduler;
 use crate::support::api_error::ApiError;
@@ -74,12 +74,21 @@ pub fn routes(route: &mut Router) {
         route.post("/saved-searches", saved_searches::store);
         route.delete("/saved-searches/{id}", saved_searches::destroy);
         route.post("/saved-searches/{id}/queue", saved_searches::enqueue);
+        route.get("/smart-playlists", smart_playlists::index);
+        route.post("/smart-playlists", smart_playlists::store);
+        route.get("/smart-playlists/{id}", smart_playlists::show);
+        route.patch("/smart-playlists/{id}", smart_playlists::update);
+        route.delete("/smart-playlists/{id}", smart_playlists::destroy);
+        route.get("/smart-playlists/{id}/episodes", smart_playlists::episodes);
+        route.post("/smart-playlists/{id}/queue", smart_playlists::enqueue);
         route.post("/podcasts", podcasts::store);
         route.get("/podcasts/{id}", podcasts::show);
         route.get("/podcasts/{id}/m3u", ecosystem::podcast_m3u);
         route.get("/podcasts/{id}/nfo", nfo::podcast);
         route.patch("/podcasts/{id}/settings", podcasts::update_settings);
         route.patch("/podcasts/{id}/sharing", podcasts::update_sharing);
+        route.patch("/podcasts/{id}/metadata", podcasts::update_metadata);
+        route.delete("/podcasts/{id}/metadata", podcasts::reset_metadata);
         route.post("/podcasts/{id}/refresh", podcasts::refresh);
         route.post("/podcasts/{podcast_id}/tags", tags::attach);
         route.delete("/podcasts/{podcast_id}/tags/{tag_id}", tags::detach);
@@ -104,7 +113,10 @@ pub fn routes(route: &mut Router) {
         route.get("/episodes/{id}", episodes::show);
         route.get("/episodes/{id}/nfo", nfo::episode);
         route.get("/episodes/{id}/stream-url", ecosystem::episode_stream_url);
+        route.patch("/episodes/{id}/metadata", episodes::update_metadata);
         route.get("/episodes/{id}/chapters", episodes::chapters);
+        route.put("/episodes/{id}/chapters", episodes::update_chapters);
+        route.delete("/episodes/{id}/chapters", episodes::reset_chapters);
         route.get("/episodes/{id}/skip-segments", episodes::skip_segments);
         route.get("/episodes/{id}/transcript", transcripts::show);
         route.post("/episodes/{id}/transcribe", transcripts::transcribe);

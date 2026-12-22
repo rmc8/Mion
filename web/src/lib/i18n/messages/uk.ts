@@ -208,6 +208,18 @@ export const uk: Messages = {
 		notFound: 'Це посилання недійсне або термін його дії минув',
 		openInMion: 'Відкрити в Mion'
 	},
+	smart: {
+		title: 'Розумні плейлисти',
+		empty: 'Розумних плейлистів ще немає',
+		create: 'Новий розумний плейлист',
+		edit: 'Редагувати розумний плейлист',
+		namePlaceholder: 'Назва розумного плейлиста',
+		queryPlaceholder: 'Назва або опис містить…',
+		status: 'Статус відтворення',
+		publishedAfter: 'Опубліковано після',
+		publishedBefore: 'Опубліковано до',
+		sort: 'Сортування'
+	},
 	playlists: {
 		title: 'Плейлисти',
 		subtitle: 'Добірки, які можна додати в чергу для безперервного відтворення',
@@ -511,6 +523,21 @@ export const uk: Messages = {
 		libraryEmpty: 'Подкастів або епізодів не знайдено',
 		podcasts: 'Подкасти',
 		episodes: 'Епізоди'
+	},
+	metadata: {
+		editPodcast: 'Редагувати метадані подкасту',
+		editEpisode: 'Редагувати метадані випуску',
+		editChapters: 'Редагувати розділи',
+		title: 'Назва',
+		author: 'Автор',
+		description: 'Опис',
+		imageUrl: 'URL обкладинки',
+		saved: 'Метадані збережено',
+		resetToFeed: 'Скинути до даних стрічки',
+		resetDone: 'Скинуто до даних стрічки',
+		startSeconds: 'Початок (с)',
+		chapterTitle: 'Назва розділу',
+		chaptersSaved: 'Розділи збережено'
 	},
 	favorites: {
 		subtitle: 'Улюблені шоу та випуски, згруповані за категоріями',

@@ -208,6 +208,18 @@ export const nl: Messages = {
 		notFound: 'Deze deellink is ongeldig of verlopen',
 		openInMion: 'Openen in Mion'
 	},
+	smart: {
+		title: 'Slimme afspeellijsten',
+		empty: 'Nog geen slimme afspeellijsten',
+		create: 'Nieuwe slimme afspeellijst',
+		edit: 'Slimme afspeellijst bewerken',
+		namePlaceholder: 'Naam van slimme afspeellijst',
+		queryPlaceholder: 'Titel of beschrijving bevat…',
+		status: 'Afspeelstatus',
+		publishedAfter: 'Gepubliceerd na',
+		publishedBefore: 'Gepubliceerd voor',
+		sort: 'Sorteren'
+	},
 	playlists: {
 		title: 'Afspeellijsten',
 		subtitle: 'Samengestelde lijsten die je in de wachtrij kunt zetten voor continu afspelen',
@@ -511,6 +523,21 @@ export const nl: Messages = {
 		libraryEmpty: 'Geen overeenkomende podcasts of afleveringen',
 		podcasts: 'Podcasts',
 		episodes: 'Afleveringen'
+	},
+	metadata: {
+		editPodcast: 'Podcastmetagegevens bewerken',
+		editEpisode: 'Afleveringsmetagegevens bewerken',
+		editChapters: 'Hoofdstukken bewerken',
+		title: 'Titel',
+		author: 'Auteur',
+		description: 'Beschrijving',
+		imageUrl: 'URL van omslagafbeelding',
+		saved: 'Metagegevens opgeslagen',
+		resetToFeed: 'Terugzetten naar feed',
+		resetDone: 'Teruggezet naar feedgegevens',
+		startSeconds: 'Start (sec)',
+		chapterTitle: 'Hoofdstukttitel',
+		chaptersSaved: 'Hoofdstukken opgeslagen'
 	},
 	favorites: {
 		subtitle: 'Favoriete shows en afleveringen gegroepeerd per categorie',

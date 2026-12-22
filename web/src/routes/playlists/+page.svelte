@@ -4,10 +4,20 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { messages } from '$lib/i18n/index.svelte';
-	import { apiRequest, authStore, type Playlist, type SavedSearch } from '$lib/api/client.svelte';
+	import {
+		apiRequest,
+		authStore,
+		type Playlist,
+		type Podcast,
+		type SavedSearch,
+		type SmartPlaylist,
+		type Tag
+	} from '$lib/api/client.svelte';
+	import SmartPlaylistDialog from '$lib/components/SmartPlaylistDialog.svelte';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import ListStartIcon from '@lucide/svelte/icons/list-start';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
+	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import { withBase } from '$lib/api/base';
 	import { onSync } from '$lib/realtime.svelte';
 
@@ -15,12 +25,49 @@
 
 	let playlists = $state<Playlist[]>([]);
 	let savedSearches = $state<SavedSearch[]>([]);
+	let smartPlaylists = $state<SmartPlaylist[]>([]);
+	let podcasts = $state<Podcast[]>([]);
+	let tags = $state<Tag[]>([]);
 	let name = $state('');
+	let smartOpen = $state(false);
+	let editingSmart = $state<SmartPlaylist | null>(null);
 
 	async function load() {
 		if (!authStore.token) return;
-		playlists = await apiRequest<Playlist[]>('/api/v1/playlists');
-		savedSearches = await apiRequest<SavedSearch[]>('/api/v1/saved-searches');
+		const [nextPlaylists, nextSaved, nextSmart, nextPodcasts, nextTags] = await Promise.all([
+			apiRequest<Playlist[]>('/api/v1/playlists'),
+			apiRequest<SavedSearch[]>('/api/v1/saved-searches'),
+			apiRequest<SmartPlaylist[]>('/api/v1/smart-playlists'),
+			apiRequest<Podcast[]>('/api/v1/podcasts'),
+			apiRequest<Tag[]>('/api/v1/tags')
+		]);
+		playlists = nextPlaylists;
+		savedSearches = nextSaved;
+		smartPlaylists = nextSmart;
+		podcasts = nextPodcasts;
+		tags = nextTags;
+	}
+
+	async function queueSmart(id: number) {
+		await apiRequest(`/api/v1/smart-playlists/${id}/queue`, {
+			method: 'POST',
+			body: JSON.stringify({ mode: 'append' })
+		});
+	}
+
+	async function removeSmart(id: number) {
+		await apiRequest(`/api/v1/smart-playlists/${id}`, { method: 'DELETE' });
+		smartPlaylists = smartPlaylists.filter((item) => item.id !== id);
+	}
+
+	function openSmartCreate() {
+		editingSmart = null;
+		smartOpen = true;
+	}
+
+	function openSmartEdit(playlist: SmartPlaylist) {
+		editingSmart = playlist;
+		smartOpen = true;
 	}
 
 	async function queueSavedSearch(id: number) {
@@ -107,6 +154,64 @@
 			{/each}
 		</div>
 	{/if}
+
+	<section class="flex flex-col gap-3">
+		<div class="flex items-center justify-between gap-4">
+			<h2 class="text-lg font-medium">{t.smart.title}</h2>
+			<Button size="sm" variant="outline" onclick={openSmartCreate}>
+				<PlusIcon data-icon="inline-start" />
+				{t.smart.create}
+			</Button>
+		</div>
+		{#if smartPlaylists.length === 0}
+			<p class="text-sm text-muted-foreground">{t.smart.empty}</p>
+		{:else}
+			<div class="flex flex-col divide-y divide-border border-y border-border">
+				{#each smartPlaylists as smart (smart.id)}
+					<div class="flex items-center justify-between gap-4 py-3">
+						<div class="flex min-w-0 flex-col">
+							<a href={withBase(`/smart-playlists/${smart.id}`)} class="truncate text-sm font-medium hover:underline">
+								{smart.name}
+							</a>
+							{#if smart.filters.query}
+								<span class="truncate text-xs text-muted-foreground">{smart.filters.query}</span>
+							{/if}
+						</div>
+						<div class="flex shrink-0 items-center gap-2">
+							<Button size="sm" variant="secondary" onclick={() => void queueSmart(smart.id)}>
+								<ListStartIcon data-icon="inline-start" />
+								{t.playlists.enqueueAll}
+							</Button>
+							<Button
+								size="icon-sm"
+								variant="ghost"
+								onclick={() => openSmartEdit(smart)}
+								aria-label={t.smart.edit}
+							>
+								<PencilIcon />
+							</Button>
+							<Button
+								size="icon-sm"
+								variant="ghost"
+								onclick={() => void removeSmart(smart.id)}
+								aria-label={t.common.delete}
+							>
+								<Trash2Icon />
+							</Button>
+						</div>
+					</div>
+				{/each}
+			</div>
+		{/if}
+	</section>
+
+	<SmartPlaylistDialog
+		bind:open={smartOpen}
+		playlist={editingSmart}
+		{podcasts}
+		{tags}
+		onSaved={load}
+	/>
 
 	<section class="flex flex-col gap-3">
 		<h2 class="text-lg font-medium">{t.playlists.savedTitle}</h2>
