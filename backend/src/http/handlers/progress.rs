@@ -5,7 +5,7 @@ use laravel::time::Timestamp;
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::models::{Episode, ListeningEvent, PlaybackPosition, QueueItem, User};
+use crate::models::{Episode, ListeningEvent, PlaybackPosition, QueueItem, SESSION_GAP_SECS, User};
 use crate::support::api_error::ApiError;
 
 const MAX_UPDATES: usize = 500;
@@ -146,21 +146,50 @@ async fn process_update(
             }
         };
 
-        if listened_delta > 0 || speed_saved != 0 || skip_saved > 0 {
-            create!(ListeningEvent {
-                user_id,
-                episode_id: episode.id,
-                podcast_id: episode.podcast_id,
-                media_kind: "podcast",
-                client,
-                delta_seconds: listened_delta,
-                speed_saved_seconds: speed_saved,
-                skip_saved_seconds: skip_saved,
-                start_position: prev_position,
-                end_position: new_position,
-                listened_at: observed_at,
-            })
-            .await?;
+        if applied && (listened_delta > 0 || speed_saved != 0 || skip_saved > 0) {
+            let latest = ListeningEvent::query()
+                .filter(ListeningEvent::user_id.eq(user_id) & ListeningEvent::episode_id.eq(episode.id))
+                .order_by(ListeningEvent::listened_at.desc())
+                .order_by(ListeningEvent::id.desc())
+                .limit(1)
+                .get()
+                .await?
+                .into_iter()
+                .next();
+            let merge_into = latest.filter(|event| {
+                let gap = observed_at.as_second() - event.listened_at.as_second();
+                (0..=SESSION_GAP_SECS).contains(&gap)
+            });
+
+            if let Some(mut event) = merge_into {
+                let next_delta = event.delta_seconds.saturating_add(listened_delta);
+                let next_speed = event.speed_saved_seconds.saturating_add(speed_saved);
+                let next_skip = event.skip_saved_seconds.saturating_add(skip_saved);
+                update!(event {
+                    client: client.to_string(),
+                    delta_seconds: next_delta,
+                    speed_saved_seconds: next_speed,
+                    skip_saved_seconds: next_skip,
+                    end_position: new_position,
+                    listened_at: observed_at,
+                })
+                .await?;
+            } else {
+                create!(ListeningEvent {
+                    user_id,
+                    episode_id: episode.id,
+                    podcast_id: episode.podcast_id,
+                    media_kind: "podcast",
+                    client,
+                    delta_seconds: listened_delta,
+                    speed_saved_seconds: speed_saved,
+                    skip_saved_seconds: skip_saved,
+                    start_position: prev_position,
+                    end_position: new_position,
+                    listened_at: observed_at,
+                })
+                .await?;
+            }
         }
 
         if applied

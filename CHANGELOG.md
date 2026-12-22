@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Merged contiguous progress updates into one listening session (30-minute gap) so played episodes appear in `/history` and stats with accurate durations; existing split events are merged by migration
+- Ignored stale progress retries when recording listening events
 - Filtered out listening history entries shorter than 60 seconds (`0m`) in both `GET /api/v1/history` and `/history`
 - Fixed `[ / ]` shortcut key badge parsing in `PlayerBar.svelte` so both `[` and `]` render as `<kbd>` elements
 - Removed duplicate `"metadata"` key in Audiobookshelf item serializer

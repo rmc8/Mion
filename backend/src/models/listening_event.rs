@@ -1,6 +1,9 @@
 use laravel::model::model;
 use laravel::time::Timestamp;
 
+/// Progress updates within this gap for the same episode belong to one listening session.
+pub const SESSION_GAP_SECS: i64 = 30 * 60;
+
 #[model]
 pub struct ListeningEvent {
     pub id: u64,
