@@ -70,8 +70,9 @@ async fn run_local_whisper(
 
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
-        let lines: Vec<&str> = stderr.lines().rev().take(5).collect();
-        let excerpt = lines.into_iter().rev().collect::<Vec<_>>().join("\n");
+        let mut lines: Vec<&str> = stderr.lines().rev().take(5).collect();
+        lines.reverse();
+        let excerpt = lines.join("\n");
         return Err(TranscriptError::Local(format!(
             "whisper-cli exited with {}: {excerpt}",
             output.status

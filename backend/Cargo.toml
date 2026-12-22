@@ -49,3 +49,12 @@ harness = false
 
 [profile.dev.package."*"]
 debug = false
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+manual_clamp = "warn"
+uninlined_format_args = "warn"
+needless_collect = "warn"
+large_enum_variant = "warn"
