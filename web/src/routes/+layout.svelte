@@ -280,11 +280,12 @@
 								</DropdownMenu.Label>
 								<DropdownMenu.Separator />
 							{/if}
-							<DropdownMenu.Item onSelect={() => goto(withBase('/settings'))}>
+							<DropdownMenu.Item class="min-h-10 gap-2.5 px-3 py-2.5" onSelect={() => goto(withBase('/settings'))}>
 								<SettingsIcon />
 								{t.nav.settings}
 							</DropdownMenu.Item>
-							<DropdownMenu.Item variant="destructive" onSelect={() => void signOut()}>
+							<DropdownMenu.Separator class="my-1" />
+							<DropdownMenu.Item variant="destructive" class="min-h-10 gap-2.5 px-3 py-2.5" onSelect={() => void signOut()}>
 								<LogOutIcon />
 								{t.auth.signOut}
 							</DropdownMenu.Item>
