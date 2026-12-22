@@ -179,17 +179,42 @@ pub async fn library_authors(Params(id): Params<String>, request: Request) -> la
 
 /// `GET /abs/api/libraries/{id}/series`
 ///
+/// Maps accessible Mion podcasts to Audiobookshelf series objects.
+///
 /// # Errors
 ///
 /// Returns a database error if lookups fail.
 pub async fn library_series(Params(id): Params<String>, request: Request) -> laravel::Result<Response> {
-    let Some(_user) = request_user(&request).await? else {
+    let Some(user) = request_user(&request).await? else {
         return Ok(unauthorized());
     };
     if id != LIBRARY_ID && id != "podcasts" {
         return Ok(json_error(StatusCode::NOT_FOUND, "Library not found"));
     }
-    Ok(Json(json!({ "results": [], "total": 0 })).into_response())
+    let (podcast_ids, podcasts) = accessible_podcasts(user.id).await?;
+    let mut results = Vec::with_capacity(podcast_ids.len());
+    for podcast_id in podcast_ids {
+        let Some(podcast) = podcasts.get(&podcast_id) else {
+            continue;
+        };
+        let episode_count = Episode::query()
+            .filter(Episode::podcast_id.eq(podcast.id))
+            .count()
+            .await?;
+        let added_ms = podcast.created_at.as_second() * 1000;
+        let updated_ms = podcast.updated_at.as_second() * 1000;
+        results.push(json!({
+            "id": format!("series-{}", podcast.id),
+            "name": podcast.title,
+            "description": podcast.description_plain,
+            "addedAt": added_ms,
+            "updatedAt": updated_ms,
+            "numBooks": episode_count,
+            "books": [],
+        }));
+    }
+    let total = results.len();
+    Ok(Json(json!({ "results": results, "total": total })).into_response())
 }
 
 /// `GET /abs/api/libraries/{id}/search`
