@@ -49,6 +49,7 @@
 		green: t.settings.accentGreen,
 		teal: i18n.locale === 'ja' ? 'ティール' : 'Teal',
 		blue: t.settings.accentBlue,
+		indigo: i18n.locale === 'ja' ? 'インディゴ' : 'Indigo',
 		purple: t.settings.accentPurple,
 		custom: t.settings.accentCustom
 	});
@@ -60,6 +61,7 @@
 		green: '#16a34a',
 		teal: '#0d9488',
 		blue: '#3b82f6',
+		indigo: '#4f46e5',
 		purple: '#9333ea'
 	};
 	const accents = $derived(

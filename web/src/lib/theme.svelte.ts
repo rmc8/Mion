@@ -33,6 +33,7 @@ export const THEME_ACCENTS: readonly ThemeAccent[] = [
 	'green',
 	'teal',
 	'blue',
+	'indigo',
 	'purple',
 	'custom'
 ];

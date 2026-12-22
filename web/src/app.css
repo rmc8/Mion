@@ -137,6 +137,18 @@
 	--ring: oklch(0.64 0.11 195);
 }
 
+:root[data-accent='indigo'] {
+	--primary: oklch(0.51 0.19 275);
+	--primary-foreground: oklch(0.985 0 0);
+	--ring: oklch(0.60 0.16 275);
+}
+
+:root[data-accent='indigo'].dark {
+	--primary: oklch(0.72 0.15 275);
+	--primary-foreground: oklch(0.18 0.04 275);
+	--ring: oklch(0.65 0.14 275);
+}
+
 :root[lang='ja'] {
 	--font-sans-stack:
 		'Inter Variable', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo',
