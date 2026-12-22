@@ -12,7 +12,7 @@
 		type SmartPlaylistFilters,
 		type Tag
 	} from '$lib/api/client.svelte';
-	import { messages } from '$lib/i18n/index.svelte';
+	import { messages, i18n } from '$lib/i18n/index.svelte';
 
 	let {
 		open = $bindable(false),
@@ -29,10 +29,13 @@
 	} = $props();
 
 	const t = $derived(messages());
+	const isJa = $derived(i18n.locale === 'ja');
 
 	let name = $state('');
 	let query = $state('');
+	let queryIsRegex = $state(false);
 	let podcastIds = $state<number[]>([]);
+	let podcastSearch = $state('');
 	let tagIds = $state<number[]>([]);
 	let status = $state<'any' | 'unplayed' | 'in_progress' | 'completed'>('any');
 	let favorite = $state(false);
@@ -43,12 +46,20 @@
 	let sort = $state<'newest' | 'oldest' | 'longest' | 'shortest' | 'title'>('newest');
 	let saving = $state(false);
 
+	const filteredPodcasts = $derived.by(() => {
+		const q = podcastSearch.trim().toLowerCase();
+		if (!q) return podcasts;
+		return podcasts.filter((podcast) => podcast.title.toLowerCase().includes(q));
+	});
+
 	$effect(() => {
 		if (!open) return;
 		const filters = playlist?.filters;
 		name = playlist?.name ?? '';
 		query = filters?.query ?? '';
+		queryIsRegex = Boolean(filters?.query_is_regex);
 		podcastIds = [...(filters?.podcast_ids ?? [])];
+		podcastSearch = '';
 		tagIds = [...(filters?.tag_ids ?? [])];
 		status = filters?.status ?? 'any';
 		favorite = Boolean(filters?.favorite);
@@ -66,9 +77,26 @@
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		if (!name.trim() || saving) return;
+		if (queryIsRegex && query.trim()) {
+			try {
+				new RegExp(query.trim());
+			} catch (err) {
+				toast.error(
+					err instanceof Error
+						? isJa
+							? `正規表現が無効です: ${err.message}`
+							: `Invalid regular expression: ${err.message}`
+						: isJa
+							? '正規表現が無効です'
+							: 'Invalid regular expression'
+				);
+				return;
+			}
+		}
 		saving = true;
 		const filters: SmartPlaylistFilters = {
 			query: query.trim() || null,
+			query_is_regex: queryIsRegex,
 			podcast_ids: podcastIds,
 			tag_ids: tagIds,
 			status: status === 'any' ? null : status,
@@ -102,14 +130,28 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+	<Dialog.Content class="max-h-[90vh] w-[95vw] overflow-y-auto sm:max-w-3xl">
 		<Dialog.Header>
 			<Dialog.Title>{playlist ? t.smart.edit : t.smart.create}</Dialog.Title>
 		</Dialog.Header>
 
 		<form class="flex flex-col gap-4" onsubmit={submit}>
 			<Input bind:value={name} placeholder={t.smart.namePlaceholder} required />
-			<Input bind:value={query} placeholder={t.smart.queryPlaceholder} />
+			<div class="flex flex-col gap-2">
+				<Input
+					bind:value={query}
+					placeholder={queryIsRegex
+						? isJa
+							? '正規表現（タイトルまたは説明）…'
+							: 'Regex for title or description…'
+						: t.smart.queryPlaceholder}
+					class={queryIsRegex ? 'font-mono text-sm' : ''}
+				/>
+				<label class="flex items-center justify-between gap-4 text-xs text-muted-foreground">
+					<span>{isJa ? '正規表現を使用（大文字・小文字を区別しない）' : 'Use regular expression (case-insensitive)'}</span>
+					<Switch bind:checked={queryIsRegex} />
+				</label>
+			</div>
 
 			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<div class="flex flex-col gap-1 text-xs text-muted-foreground">
@@ -186,11 +228,34 @@
 			</div>
 
 			{#if podcasts.length > 0}
-				<div class="flex flex-col gap-1">
-					<span class="text-xs text-muted-foreground">{t.search.podcasts}</span>
-					<div class="flex max-h-28 flex-col gap-1 overflow-y-auto rounded-md border border-border p-2">
-						{#each podcasts as podcast (podcast.id)}
-							<label class="flex items-center gap-2 text-sm">
+				<div class="flex flex-col gap-1.5">
+					<div class="flex items-center justify-between gap-2">
+						<span class="text-xs text-muted-foreground">
+							{t.search.podcasts}
+							{#if podcastIds.length > 0}
+								<span class="ml-1 font-medium text-foreground">
+									({isJa ? `${podcastIds.length}件選択中` : `${podcastIds.length} selected`})
+								</span>
+							{/if}
+						</span>
+						{#if podcastIds.length > 0}
+							<button
+								type="button"
+								class="text-xs text-muted-foreground hover:text-foreground"
+								onclick={() => (podcastIds = [])}
+							>
+								{isJa ? '選択を解除' : 'Clear'}
+							</button>
+						{/if}
+					</div>
+					<Input
+						bind:value={podcastSearch}
+						placeholder={isJa ? '番組名で絞り込み…' : 'Filter podcasts…'}
+						class="h-8 text-sm"
+					/>
+					<div class="grid max-h-48 grid-cols-1 gap-1.5 overflow-y-auto rounded-md border border-border p-2 sm:grid-cols-2">
+						{#each filteredPodcasts as podcast (podcast.id)}
+							<label class="flex items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-muted/50">
 								<input
 									type="checkbox"
 									checked={podcastIds.includes(podcast.id)}
@@ -203,6 +268,10 @@
 								/>
 								<span class="truncate">{podcast.title}</span>
 							</label>
+						{:else}
+							<p class="col-span-full py-2 text-center text-xs text-muted-foreground">
+								{isJa ? '一致する番組がありません' : 'No matching podcasts'}
+							</p>
 						{/each}
 					</div>
 				</div>

@@ -4,6 +4,7 @@ use chrono::NaiveDate;
 use laravel::http::StatusCode;
 use laravel::model::create;
 use laravel::prelude::*;
+use regex::{Regex, RegexBuilder};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -20,6 +21,7 @@ const MAX_QUEUE_ITEMS: usize = 200;
 #[serde(default)]
 pub struct SmartPlaylistFilters {
     pub query: Option<String>,
+    pub query_is_regex: bool,
     pub podcast_ids: Vec<u64>,
     pub tag_ids: Vec<u64>,
     pub status: Option<String>,
@@ -71,11 +73,25 @@ fn normalize_date(value: Option<String>, field: &str) -> Result<Option<String>, 
         .map_err(|_| format!("{field} must be YYYY-MM-DD."))
 }
 
+fn compile_query_regex(pattern: &str) -> Result<Regex, String> {
+    RegexBuilder::new(pattern)
+        .case_insensitive(true)
+        .size_limit(1 << 20)
+        .build()
+        .map_err(|err| format!("query is not a valid regular expression: {err}"))
+}
+
 fn normalize_filters(mut filters: SmartPlaylistFilters) -> Result<SmartPlaylistFilters, String> {
     filters.query = filters
         .query
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty());
+
+    if filters.query_is_regex
+        && let Some(pattern) = filters.query.as_deref()
+    {
+        let _ = compile_query_regex(pattern)?;
+    }
 
     filters.podcast_ids.sort_unstable();
     filters.podcast_ids.dedup();
@@ -177,7 +193,17 @@ pub(crate) async fn evaluate(user_id: u64, filters: &SmartPlaylistFilters) -> la
     }
 
     let mut query = Episode::query().filter(Episode::podcast_id.is_in(allowed));
-    if let Some(term) = filters.query.as_deref() {
+    let query_regex = if filters.query_is_regex {
+        filters
+            .query
+            .as_deref()
+            .and_then(|pattern| compile_query_regex(pattern).ok())
+    } else {
+        None
+    };
+    if !filters.query_is_regex
+        && let Some(term) = filters.query.as_deref()
+    {
         query = query.filter(Episode::title.contains(term) | Episode::description_plain.contains(term));
     }
     query = match filters.sort.as_deref().unwrap_or("newest") {
@@ -225,6 +251,16 @@ pub(crate) async fn evaluate(user_id: u64, filters: &SmartPlaylistFilters) -> la
     let filtered = episodes
         .into_iter()
         .filter(|episode| {
+            if let Some(regex) = query_regex.as_ref() {
+                let in_title = regex.is_match(&episode.title);
+                let in_description = episode
+                    .description_plain
+                    .as_deref()
+                    .is_some_and(|desc| regex.is_match(desc));
+                if !in_title && !in_description {
+                    return false;
+                }
+            }
             if filters.favorite && !favorite_ids.contains(&episode.id) {
                 return false;
             }
@@ -521,5 +557,23 @@ mod tests {
             ..SmartPlaylistFilters::default()
         };
         assert!(normalize_filters(invalid_range).is_err());
+
+        let invalid_regex = SmartPlaylistFilters {
+            query: Some("[unclosed".to_string()),
+            query_is_regex: true,
+            ..SmartPlaylistFilters::default()
+        };
+        assert!(normalize_filters(invalid_regex).is_err());
+    }
+
+    #[test]
+    fn normalize_filters_accepts_valid_regex() {
+        let valid_regex = SmartPlaylistFilters {
+            query: Some("^(ep|第)\\s*\\d+".to_string()),
+            query_is_regex: true,
+            ..SmartPlaylistFilters::default()
+        };
+        let normalized = normalize_filters(valid_regex).expect("valid regex");
+        assert!(normalized.query_is_regex);
     }
 }

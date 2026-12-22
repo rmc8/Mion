@@ -282,6 +282,7 @@ dependencies = [
  "object_store",
  "quick-xml 0.37.5",
  "rand",
+ "regex",
  "reqwest",
  "serde",
  "serde_json",

@@ -376,6 +376,7 @@ export interface SavedSearch {
 
 export interface SmartPlaylistFilters {
 	query?: string | null;
+	query_is_regex?: boolean;
 	podcast_ids?: number[];
 	tag_ids?: number[];
 	status?: 'unplayed' | 'in_progress' | 'completed' | null;
