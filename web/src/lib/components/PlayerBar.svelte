@@ -513,7 +513,7 @@
 				>
 					<ChevronDownIcon />
 				</Button>
-				<Sheet.Title class="text-xs font-medium text-muted-foreground">
+				<Sheet.Title class="text-xs font-medium text-foreground/75">
 					{t.player.nowPlaying}
 				</Sheet.Title>
 				<Sheet.Description class="sr-only">{t.player.nowPlaying}</Sheet.Description>
@@ -558,7 +558,7 @@
 									<a
 										href={withBase(`/podcasts/${player.current.podcast_id}`)}
 										onclick={() => (sheetOpen = false)}
-										class="text-sm text-muted-foreground hover:text-foreground"
+										class="text-sm text-foreground/75 hover:text-foreground"
 									>
 										{player.current.podcast_title}
 									</a>
