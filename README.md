@@ -20,7 +20,7 @@
 
 Website: <https://mion.rmc-8.com/>
 
-Mion brings subscriptions, playback, downloads, and sync together in a self-hosted podcast server. The backend is Laravel for Rust (axum) and the frontend is a SvelteKit SPA; the web UI, API, and media streaming all share one origin. Data lives in SQLite by default, so one binary and its volumes are enough to run it.
+Mion is a self-hosted podcast server for subscriptions, playback, downloads, and sync. The backend is Laravel for Rust (axum) and the frontend is a SvelteKit SPA, with the web UI, API, and media streaming on one origin. Data is stored in SQLite by default, so you can run it with one binary and its volumes.
 
 ## Features
 
@@ -51,9 +51,9 @@ Mion brings subscriptions, playback, downloads, and sync together in a self-host
 - TOTP two-factor authentication with recovery codes and httpOnly session cookie auth
 - Optional transcription via OpenAI, Groq, Google AI, OpenRouter, Bifrost, OpenCodeGo, OpenAI-compatible endpoints, Ollama, or local whisper.cpp
 - Subscription and playback-position sync with AntennaPod / Kasts via the gPodder API v2
-- Installable as a PWA, with offline playback and a multilingual UI (Japanese among them)
+- Installable as a PWA with offline playback
 - OpenAPI schema and MCP (HTTP JSON-RPC 2.0) for external agents (including `semantic_search` and `ask_library`)
-- External player and ecosystem exports: M3U playlists for Mopidy/Kodi and a minimal Audiobookshelf-compatible API under `/abs`
+
 - Webhook notifications (generic JSON, ntfy, Gotify, Telegram Bot)
 - SQLite backup API and admin screen
 
@@ -156,7 +156,7 @@ Webhooks pick the sender from the URL. ntfy receives plain text, Gotify receives
 
 Roles control what each account can do: `admin` manages users, server settings, and library sharing; `manager` manages shared library flags and can refresh shared shows; `user` manages their own subscriptions, progress, queues, downloads, and transcription; `guest` can browse and listen to the shared library (including progress and queue) but cannot subscribe, download, or transcribe. Bulk actions live at `POST /api/v1/library/bulk`. See `mion-docs/guide/integrations.md` for the external integration details and Audiobookshelf compatibility scope.
 
-Video episodes play in a small overlay `<video>` player using the episode artwork as poster. YouTube episodes (`video/youtube`) resolve through the YouTube Atom feed and open in a new tab when played. Downloading YouTube episodes and transcribing video episodes are rejected with a clear error message.
+Video episodes play in a small overlay `<video>` player using the episode artwork as poster. YouTube episodes (`video/youtube`) resolve through the YouTube Atom feed and open in a new tab when played. Mion rejects download requests for YouTube episodes and transcription of video episodes.
 
 ## Operations
 
@@ -247,7 +247,7 @@ BASE_PATH=/podcast pnpm build
 pnpm test:e2e
 ```
 
-`.github/workflows/ci.yml` runs the same checks, a PostgreSQL job, and builds the Docker image. `backend/tests/fuzz.rs` feeds deterministically generated inputs to the RSS, range, TOTP, transcript, OPML, filename, and YouTube URL parsers.
+`.github/workflows/ci.yml` runs the same checks and a PostgreSQL job, and builds the Docker image. `backend/tests/fuzz.rs` feeds deterministically generated inputs to the RSS, range, TOTP, transcript, OPML, filename, and YouTube URL parsers.
 
 ## Repository layout
 
