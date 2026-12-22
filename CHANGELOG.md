@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.8] - 2026-12-22
+
+### Fixed
+
+- Kept the player seek bar in the fullscreen sheet and the bottom bar updating during playback by starting scrubbing only on pointer interaction, since bits-ui snaps fractional positions and fires `onValueChange`
+- Loaded the Cast Web Sender SDK with `?loadCastFramework=1` so `cast.framework` is available and Cast sessions can start
+
 ## [0.1.7] - 2026-12-22
 
 ### Added
