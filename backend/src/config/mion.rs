@@ -103,4 +103,10 @@ pub struct Mion {
 
     #[env("QDRANT_COLLECTION", default = "mion_transcripts")]
     pub qdrant_collection: String,
+
+    #[env("PROXY_AUTH_ENABLED", default = false)]
+    pub proxy_auth_enabled: bool,
+
+    #[env("PROXY_AUTH_HEADER", default = "x-forwarded-user")]
+    pub proxy_auth_header: String,
 }
