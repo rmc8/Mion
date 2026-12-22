@@ -491,6 +491,49 @@ export const ar: Messages = {
 		podcasts: 'البودكاست',
 		episodes: 'الحلقات'
 	},
+	inbox: {
+		title: 'صندوق الوارد',
+		subtitle: 'حلقات لم تُشغَّل في انتظارك',
+		empty: 'صندوق الوارد فارغ',
+		archived: 'المؤرشفة',
+		inboxView: 'صندوق الوارد',
+		archive: 'أرشفة',
+		unarchive: 'استعادة',
+		archivedEmpty: 'لا توجد حلقات مؤرشفة',
+		markPlayed: 'وضع علامة كمُشغَّل'
+	},
+	playlistPage: {
+		back: 'العودة إلى قوائم التشغيل',
+		edit: 'تعديل قائمة التشغيل',
+		name: 'الاسم',
+		description: 'الوصف',
+		save: 'حفظ',
+		saved: 'تم تحديث قائمة التشغيل',
+		empty: 'لا توجد حلقات في قائمة التشغيل هذه',
+		moveUp: 'تحريك لأعلى',
+		moveDown: 'تحريك لأسفل',
+		remove: 'إزالة من قائمة التشغيل',
+		addToPlaylist: 'إضافة إلى قائمة التشغيل',
+		added: 'تمت الإضافة إلى قائمة التشغيل',
+		noPlaylists: 'لا توجد قوائم تشغيل بعد'
+	},
+	jobs: {
+		title: 'مهام التنزيل',
+		empty: 'لا توجد مهام تنزيل بعد',
+		running: 'جارٍ التنزيل',
+		completed: 'مكتمل',
+		failed: 'فشل'
+	},
+	notesSearch: {
+		tab: 'ملاحظات البرنامج',
+		placeholder: 'البحث في ملاحظات البرنامج…',
+		prompt: 'البحث في ملاحظات الحلقات',
+		empty: 'لا توجد ملاحظات مطابقة'
+	},
+	searchExtras: {
+		semanticNotReady: 'البحث الدلالي غير جاهز. قم بإعداد التضمينات وأعد بناء الفهرس في الإعدادات.',
+		totalApprox: 'الإجمالي (تقريبي)'
+	},
 	errors: {
 		UNAUTHORIZED: 'المصادقة مطلوبة',
 		FORBIDDEN: 'ليس لديك صلاحية لهذا الإجراء',

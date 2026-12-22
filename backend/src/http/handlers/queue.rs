@@ -6,8 +6,10 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use serde_json::json;
 
+use crate::events::publish_sync;
 use crate::models::{Episode, PlaybackPosition, Podcast, QueueItem, User};
 use crate::support::api_error::ApiError;
+use crate::support::artwork::episode_value;
 
 const MODE_PLAY_NEXT: &str = "play_next";
 const MODE_APPEND: &str = "append";
@@ -83,16 +85,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
                 .map_or(0, |dur| dur.saturating_sub(current_pos));
             total_remaining = total_remaining.saturating_add(remaining);
 
-            let podcast = podcasts.get(&episode.podcast_id);
-            let artwork = episode
-                .image_url
-                .as_deref()
-                .or_else(|| podcast.and_then(|p| p.image_url.as_deref()));
-            let mut episode_json = serde_json::to_value(episode).unwrap_or_else(|_| json!({}));
-            if let Some(obj) = episode_json.as_object_mut() {
-                obj.insert("image_url".to_string(), json!(artwork));
-                obj.insert("podcast_title".to_string(), json!(podcast.map(|p| p.title.as_str())));
-            }
+            let episode_json = episode_value(episode, podcasts.get(&episode.podcast_id));
 
             Some(json!({
                 "id": item.id,
@@ -129,6 +122,7 @@ pub async fn store(
     }
 
     let item = add_episode_to_queue(user.id, episode.id, mode).await?;
+    publish_sync(user.id, "queue");
     Ok((StatusCode::CREATED, Json(item)).into_response())
 }
 
@@ -149,6 +143,7 @@ pub async fn reorder(
     })
     .await?;
 
+    publish_sync(user.id, "queue");
     Ok(Json(json!({ "status": "reordered" })).into_response())
 }
 
@@ -163,6 +158,7 @@ pub async fn destroy(
     };
 
     item.delete().await?;
+    publish_sync(user.id, "queue");
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
@@ -171,6 +167,7 @@ pub async fn clear(Authenticated(user): Authenticated<User>) -> laravel::Result<
     db::query!("DELETE FROM queue_items WHERE user_id = {user_id}")
         .delete()
         .await?;
+    publish_sync(user_id, "queue");
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
@@ -206,4 +203,5 @@ pub async fn add_episode_to_queue(user_id: u64, episode_id: u64, mode: &str) -> 
         .await
     })
     .await
+    .inspect(|_| publish_sync(user_id, "queue"))
 }

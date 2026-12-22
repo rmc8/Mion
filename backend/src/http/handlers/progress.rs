@@ -63,6 +63,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
         results.push(result);
     }
 
+    crate::events::publish_sync(user.id, "progress");
     Ok(Json(json!({ "results": results })).into_response())
 }
 

@@ -189,7 +189,7 @@
 		<div class="flex flex-col gap-2">
 			{#if allCategories.length > 0}
 				<div class="flex flex-wrap items-center gap-1.5">
-					<span class="mr-1 text-xs text-muted-foreground">{t.podcasts.categories}:</span>
+					<span class="me-1 text-xs text-muted-foreground">{t.podcasts.categories}:</span>
 					<Button
 						size="sm"
 						variant={selectedCategory === null ? 'secondary' : 'ghost'}
@@ -211,7 +211,7 @@
 
 			{#if allTags.length > 0}
 				<div class="flex flex-wrap items-center gap-1.5">
-					<span class="mr-1 text-xs text-muted-foreground">{t.podcasts.tags}:</span>
+					<span class="me-1 text-xs text-muted-foreground">{t.podcasts.tags}:</span>
 					<Button
 						size="sm"
 						variant={selectedTag === null ? 'secondary' : 'ghost'}

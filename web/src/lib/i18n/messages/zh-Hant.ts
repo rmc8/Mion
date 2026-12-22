@@ -491,6 +491,49 @@ export const zhHant: Messages = {
 		podcasts: '節目',
 		episodes: '單集',
 	},
+	inbox: {
+		title: '收件匣',
+		subtitle: '等待聆聽的未播放單集',
+		empty: '收件匣已清空',
+		archived: '已封存',
+		inboxView: '收件匣',
+		archive: '封存',
+		unarchive: '還原',
+		archivedEmpty: '沒有已封存的單集',
+		markPlayed: '標記為已播放'
+	},
+	playlistPage: {
+		back: '返回播放清單',
+		edit: '編輯播放清單',
+		name: '名稱',
+		description: '描述',
+		save: '儲存',
+		saved: '播放清單已更新',
+		empty: '此播放清單中沒有單集',
+		moveUp: '上移',
+		moveDown: '下移',
+		remove: '從播放清單移除',
+		addToPlaylist: '加入播放清單',
+		added: '已加入播放清單',
+		noPlaylists: '還沒有播放清單'
+	},
+	jobs: {
+		title: '下載工作',
+		empty: '還沒有下載工作',
+		running: '下載中',
+		completed: '已完成',
+		failed: '失敗'
+	},
+	notesSearch: {
+		tab: '節目筆記',
+		placeholder: '搜尋節目筆記…',
+		prompt: '搜尋單集節目筆記',
+		empty: '沒有符合的節目筆記'
+	},
+	searchExtras: {
+		semanticNotReady: '語意搜尋尚未就緒。請在設定中設定嵌入並重建索引。',
+		totalApprox: '總計（約略）'
+	},
 	errors: {
 		UNAUTHORIZED: '需要驗證身分',
 		FORBIDDEN: '沒有權限執行此操作',

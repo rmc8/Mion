@@ -491,6 +491,49 @@ export const fr: Messages = {
 		podcasts: 'Podcasts',
 		episodes: 'Épisodes',
 	},
+	inbox: {
+		title: 'Boîte de réception',
+		subtitle: 'Épisodes non écoutés en attente',
+		empty: 'Votre boîte de réception est vide',
+		archived: 'Archivés',
+		inboxView: 'Boîte de réception',
+		archive: 'Archiver',
+		unarchive: 'Restaurer',
+		archivedEmpty: 'Aucun épisode archivé',
+		markPlayed: 'Marquer comme écouté'
+	},
+	playlistPage: {
+		back: 'Retour aux playlists',
+		edit: 'Modifier la playlist',
+		name: 'Nom',
+		description: 'Description',
+		save: 'Enregistrer',
+		saved: 'Playlist mise à jour',
+		empty: 'Aucun épisode dans cette playlist',
+		moveUp: 'Monter',
+		moveDown: 'Descendre',
+		remove: 'Retirer de la playlist',
+		addToPlaylist: 'Ajouter à la playlist',
+		added: 'Ajouté à la playlist',
+		noPlaylists: 'Aucune playlist pour le moment'
+	},
+	jobs: {
+		title: 'Téléchargements',
+		empty: 'Aucun téléchargement pour le moment',
+		running: 'Téléchargement',
+		completed: 'Terminé',
+		failed: 'Échoué'
+	},
+	notesSearch: {
+		tab: 'Notes d\'émission',
+		placeholder: 'Rechercher dans les notes d\'émission…',
+		prompt: 'Rechercher dans les notes des épisodes',
+		empty: 'Aucune note correspondante'
+	},
+	searchExtras: {
+		semanticNotReady: 'La recherche sémantique n\'est pas prête. Configurez les embeddings et reconstruisez l\'index dans les paramètres.',
+		totalApprox: 'total (approximatif)'
+	},
 	errors: {
 		UNAUTHORIZED: 'Authentification requise',
 		FORBIDDEN: 'Action non autorisée',

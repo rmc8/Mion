@@ -7,6 +7,7 @@
 	import { apiRequest, authStore, type QueueItemView, type QueueResponse } from '$lib/api/client.svelte';
 	import { player, playEpisode } from '$lib/stores/player.svelte';
 	import { formatDuration, formatHumanDuration } from '$lib/utils/format';
+	import { onSync } from '$lib/realtime.svelte';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
@@ -47,7 +48,12 @@
 		await load();
 	}
 
-	onMount(load);
+	onMount(() => {
+		void load();
+		return onSync((kind) => {
+			if (kind === 'queue' || kind === 'progress') void load();
+		});
+	});
 </script>
 
 <div class="flex flex-col gap-6">
@@ -83,6 +89,17 @@
 					<Card.Content class="flex items-center justify-between gap-4 px-4">
 						<div class="flex min-w-0 items-center gap-3">
 							<span class="w-5 font-mono text-xs text-muted-foreground tabular-nums">{idx + 1}</span>
+							{#if item.episode.image_url}
+								<img
+									src={item.episode.image_url}
+									alt=""
+									loading="lazy"
+									decoding="async"
+									class="size-10 shrink-0 rounded object-cover"
+								/>
+							{:else}
+								<div class="size-10 shrink-0 rounded bg-secondary"></div>
+							{/if}
 							<div class="flex min-w-0 flex-col">
 								<span class="truncate text-sm font-medium">{item.episode.title}</span>
 								<span class="font-mono text-xs text-muted-foreground tabular-nums">

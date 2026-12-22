@@ -40,6 +40,7 @@
 	import MenuIcon from '@lucide/svelte/icons/menu';
 	import { withBase } from '$lib/api/base';
 	import { isVideoMediaType } from '$lib/media';
+	import { startRealtime } from '$lib/realtime.svelte';
 
 	let { children } = $props();
 	let mediaEl = $state<HTMLVideoElement>();
@@ -52,6 +53,7 @@
 		{ href: '/podcasts', label: t.nav.podcasts },
 		{ href: '/discover', label: t.nav.discover },
 		{ href: '/search', label: t.nav.search },
+		{ href: '/inbox', label: t.inbox.title },
 		{ href: '/queue', label: t.nav.queue },
 		{ href: '/playlists', label: t.nav.playlists },
 		{ href: '/stats', label: t.nav.stats }
@@ -108,6 +110,10 @@
 		}
 	}
 
+	function avatarSrc(value?: string | null): string | null {
+		return value ? (value.startsWith('/') ? withBase(value) : value) : null;
+	}
+
 	function toggleTheme() {
 		const currentlyDark =
 			themeState.mode === 'dark' ||
@@ -122,6 +128,17 @@
 		setAuthToken(null, null);
 		await goto(withBase('/'));
 	}
+
+	let stopRealtime: (() => void) | null = null;
+
+	$effect(() => {
+		if (authStore.token) {
+			stopRealtime ??= startRealtime();
+		} else if (stopRealtime) {
+			stopRealtime();
+			stopRealtime = null;
+		}
+	});
 
 	onMount(() => {
 		document.documentElement.lang = i18n.locale;
@@ -168,7 +185,7 @@
 
 <div
 	class={isVideoEpisode
-		? 'fixed right-4 bottom-24 z-20 w-56 overflow-hidden rounded-lg border border-border bg-black shadow-lg sm:w-72'
+		? 'fixed end-4 bottom-24 z-20 w-56 overflow-hidden rounded-lg border border-border bg-black shadow-lg sm:w-72'
 		: 'hidden'}
 >
 	<video
@@ -226,7 +243,7 @@
 							>
 								{#if authStore.user?.avatar}
 									<img
-										src={authStore.user.avatar}
+										src={avatarSrc(authStore.user.avatar)}
 										alt=""
 										class="size-full rounded-full object-cover"
 									/>
@@ -244,7 +261,7 @@
 										>
 											{#if authStore.user.avatar}
 												<img
-													src={authStore.user.avatar}
+													src={avatarSrc(authStore.user.avatar)}
 													alt=""
 													class="size-full object-cover"
 												/>
@@ -298,7 +315,7 @@
 </div>
 
 <Sheet.Root bind:open={mobileNavOpen}>
-	<Sheet.Content side="left" class="w-64">
+	<Sheet.Content side={i18n.locale === 'ar' ? 'right' : 'left'} class="w-64">
 		<Sheet.Header>
 			<Sheet.Title class="flex items-center gap-2 font-semibold tracking-tight">
 				<img class="brand-logo size-6" src={withBase('/mion.svg')} alt="" width="24" height="24" />

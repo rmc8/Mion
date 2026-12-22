@@ -140,17 +140,32 @@ pub async fn download(
     let ext = extension_from_media_type_or_url(episode.media_type.as_deref(), &episode.audio_url);
     let filename = sanitize_filename_component(&format!("ep-{}.{ext}", episode.id));
 
-    let downloaded = match downloader::download_audio_file(
+    let job_id = crate::support::download_jobs::start_job(
+        user.id,
+        episode.id,
+        episode.title.clone(),
+        episode
+            .file_size_bytes
+            .and_then(|value| u64::try_from(value).ok())
+            .unwrap_or(0),
+    );
+    let on_progress = move |received: u64, total: Option<u64>| {
+        crate::support::download_jobs::update_progress(job_id, received, total);
+    };
+
+    let downloaded = match downloader::download_audio_file_with_progress(
         &episode.audio_url,
         &scratch_dir,
         &tmp_dir,
         &filename,
         mion.allow_private_urls,
+        Some(&on_progress),
     )
     .await
     {
         Ok(file) => file,
         Err(err) => {
+            crate::support::download_jobs::finish_job(job_id, "failed", Some(err.to_string()));
             let _ = fs::remove_dir_all(&scratch_dir).await;
             return Ok(map_download_error(err).into_response());
         }
@@ -160,10 +175,12 @@ pub async fn download(
     let stored_size = match storage.put_file(&object_key, &downloaded.path).await {
         Ok(size) => size,
         Err(err) => {
+            crate::support::download_jobs::finish_job(job_id, "failed", Some(err.to_string()));
             let _ = fs::remove_dir_all(&scratch_dir).await;
             return Ok(map_storage_error(err).into_response());
         }
     };
+    crate::support::download_jobs::finish_job(job_id, "completed", None);
     let _ = fs::remove_dir_all(&scratch_dir).await;
     let size_i64 = i64::try_from(stored_size).unwrap_or(i64::MAX);
 

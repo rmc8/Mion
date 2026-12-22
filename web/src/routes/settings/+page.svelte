@@ -53,6 +53,7 @@
 		setAuthToken,
 		usesApiKeyHeader,
 		type ApiKeyInfo,
+		type DownloadJob,
 		type SemanticStatus,
 		type StorageUsage,
 		type User
@@ -120,6 +121,9 @@
 	}
 
 	const t = $derived(messages());
+	function avatarSrc(value?: string | null): string | null {
+		return value ? (value.startsWith('/') ? withBase(value) : value) : null;
+	}
 	const isAdmin = $derived(authStore.user?.role === 'admin');
 	const skipChoices = [10, 15, 30, 45, 60];
 	const completeChoices = [0, 15, 30, 60];
@@ -203,6 +207,7 @@
 	);
 	let apiKeys = $state<ApiKeyInfo[]>([]);
 	let storage = $state<StorageUsage | null>(null);
+	let downloadJobs = $state<DownloadJob[]>([]);
 	let keyName = $state('');
 	let newPlaintextKey = $state<string | null>(null);
 	let keyError = $state<string | null>(null);
@@ -338,6 +343,15 @@
 			} catch {
 				// ignore when not authorized or offline
 			}
+		}
+	}
+
+	async function loadJobs() {
+		if (!authStore.token) return;
+		try {
+			downloadJobs = await apiRequest<DownloadJob[]>('/api/v1/jobs');
+		} catch {
+			// ignore transient errors
 		}
 	}
 
@@ -765,7 +779,12 @@
 				}
 			}
 			await loadAccountData();
+			await loadJobs();
 		})();
+		const timer = setInterval(() => {
+			if (downloadJobs.some((job) => job.status === 'running')) void loadJobs();
+		}, 2000);
+		return () => clearInterval(timer);
 	});
 </script>
 
@@ -804,7 +823,7 @@
 					type="button"
 					onclick={() => (activeSection = section.id)}
 					aria-current={activeSection === section.id ? 'page' : undefined}
-					class="flex h-9 items-center gap-2 rounded-md px-3 text-left text-sm transition-colors {activeSection ===
+					class="flex h-9 items-center gap-2 rounded-md px-3 text-start text-sm transition-colors {activeSection ===
 					section.id
 						? 'bg-secondary text-foreground'
 						: 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'}"
@@ -982,11 +1001,11 @@
 								<div class="h-1 w-1/3 rounded-full bg-primary"></div>
 							</div>
 							<div class="flex items-center justify-between gap-3">
-								<span class="font-mono text-[11px] tabular-nums text-muted-foreground">
+								<span class="font-mono text-xs tabular-nums text-muted-foreground">
 									12:34 / 48:20
 								</span>
 								<div class="flex items-center gap-1.5">
-									<span class="rounded border border-border px-1.5 py-0.5 font-mono text-[11px] tabular-nums">
+									<span class="rounded border border-border px-1.5 py-0.5 font-mono text-xs tabular-nums">
 										1x
 									</span>
 									<span class="flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground">
@@ -1086,7 +1105,7 @@
 										{player.speed.toFixed(2).replace(/\.?0+$/, '')}x
 									</span>
 								</div>
-								<div class="flex items-center justify-between font-mono text-[11px] text-muted-foreground">
+								<div class="flex items-center justify-between font-mono text-xs text-muted-foreground">
 									<span>0.5x</span>
 									<span>3x</span>
 								</div>
@@ -1216,7 +1235,7 @@
 								class="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary text-lg font-medium text-secondary-foreground"
 							>
 								{#if authStore.user?.avatar}
-									<img src={authStore.user.avatar} alt="" class="size-full object-cover" />
+									<img src={avatarSrc(authStore.user.avatar)} alt="" class="size-full object-cover" />
 								{:else}
 									{(authStore.user?.name || authStore.user?.email || '?')
 										.slice(0, 1)
@@ -1271,7 +1290,7 @@
 							</form>
 
 							{#if newPlaintextKey}
-								<div class="border-l-2 border-primary bg-muted/40 px-3 py-2">
+								<div class="border-s-2 border-primary bg-muted/40 px-3 py-2">
 									<p class="mb-1 text-xs text-muted-foreground">{t.settings.copyOnceNotice}</p>
 									<code class="break-all font-mono text-xs">{newPlaintextKey}</code>
 								</div>
@@ -1991,6 +2010,38 @@
 							{/if}
 						</section>
 					{/if}
+
+					<section class="rounded-xl border border-border bg-card">
+						<div class="border-b border-border px-4 py-3">
+							<h3 class="text-sm font-medium">{t.jobs.title}</h3>
+						</div>
+						{#if downloadJobs.length === 0}
+						<p class="px-4 py-3 text-sm text-muted-foreground">{t.jobs.empty}</p>
+						{:else}
+						<ul class="divide-y divide-border">
+						{#each downloadJobs.slice(0, 8) as job (job.id)}
+						<li class="flex flex-col gap-1.5 px-4 py-2.5 text-sm">
+						<div class="flex items-center justify-between gap-3">
+						<span class="truncate font-medium">{job.title}</span>
+						<Badge variant={job.status === 'failed' ? 'destructive' : 'secondary'}>
+						{job.status === 'running' ? t.jobs.running : job.status === 'completed' ? t.jobs.completed : t.jobs.failed}
+						</Badge>
+						</div>
+						{#if job.status === 'running' && job.total_bytes > 0}
+						<div class="h-1.5 overflow-hidden rounded-full bg-secondary">
+						<div class="h-full rounded-full bg-primary" style={`width: ${Math.min(100, Math.round((job.received_bytes / job.total_bytes) * 100))}%`}></div>
+						</div>
+						<span class="font-mono text-xs text-muted-foreground tabular-nums">
+						{formatBytes(job.received_bytes)} / {formatBytes(job.total_bytes)}
+						</span>
+						{:else if job.error}
+						<span class="text-xs text-destructive">{job.error}</span>
+						{/if}
+						</li>
+						{/each}
+						</ul>
+						{/if}
+					</section>
 				</div>
 			{:else}
 				<section class="flex flex-col gap-4">

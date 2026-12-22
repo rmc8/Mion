@@ -491,6 +491,49 @@ export const nl: Messages = {
 		podcasts: 'Podcasts',
 		episodes: 'Afleveringen'
 	},
+	inbox: {
+		title: 'Postvak in',
+		subtitle: 'Onbeluisterde afleveringen die op je wachten',
+		empty: 'Je postvak in is leeg',
+		archived: 'Gearchiveerd',
+		inboxView: 'Postvak in',
+		archive: 'Archiveren',
+		unarchive: 'Herstellen',
+		archivedEmpty: 'Geen gearchiveerde afleveringen',
+		markPlayed: 'Als beluisterd markeren'
+	},
+	playlistPage: {
+		back: 'Terug naar playlists',
+		edit: 'Playlist bewerken',
+		name: 'Naam',
+		description: 'Beschrijving',
+		save: 'Opslaan',
+		saved: 'Playlist bijgewerkt',
+		empty: 'Geen afleveringen in deze playlist',
+		moveUp: 'Omhoog',
+		moveDown: 'Omlaag',
+		remove: 'Verwijderen uit playlist',
+		addToPlaylist: 'Toevoegen aan playlist',
+		added: 'Toegevoegd aan playlist',
+		noPlaylists: 'Nog geen playlists'
+	},
+	jobs: {
+		title: 'Downloadtaken',
+		empty: 'Nog geen downloadtaken',
+		running: 'Downloaden',
+		completed: 'Voltooid',
+		failed: 'Mislukt'
+	},
+	notesSearch: {
+		tab: 'Shownotes',
+		placeholder: 'Shownotes doorzoeken…',
+		prompt: 'Shownotes van afleveringen doorzoeken',
+		empty: 'Geen overeenkomende shownotes'
+	},
+	searchExtras: {
+		semanticNotReady: 'Semantisch zoeken is nog niet gereed. Configureer embeddings en bouw de index opnieuw op in Instellingen.',
+		totalApprox: 'totaal (bij benadering)'
+	},
 	errors: {
 		UNAUTHORIZED: 'Authenticatie vereist',
 		FORBIDDEN: 'Je hebt geen toestemming voor deze actie',

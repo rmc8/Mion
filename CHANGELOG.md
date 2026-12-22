@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.4] - 2026-12-22
+
+### Added
+
+- Inbox triage: `GET /api/v1/inbox`, `POST /api/v1/inbox/archive`, `POST /api/v1/inbox/unarchive`, and a new Inbox screen with Inbox/Archived views, mark-played, archive, and restore actions
+- Playlist management UI: playlist detail page with name/description editing, episode list, playback, reordering, removal, and queue-all
+- Playlist picker on episode detail and search results for adding episodes to existing playlists
+- `PUT /api/v1/playlists/{id}/reorder` and episode data (with artwork fallback) in playlist detail responses
+- Download jobs API (`GET /api/v1/jobs`) with progress updates, plus a download job list with progress bars in Settings
+- Realtime sync between browser tabs via `BroadcastChannel` and cross-device invalidation via SSE (`GET /api/v1/sync/events`)
+- Remote playback coordination that stops playback in other tabs/players when a new episode starts
+- Show notes search (`GET /api/v1/notes/search`) and a Show notes tab in the search screen
+- Semantic search result metadata (`total_is_exact`) with an approximate-total indicator in the UI
+- Profile avatars stored in local/S3 media storage and served through `GET /api/v1/users/{id}/avatar`, with legacy data URL fallback
+- RTL layout support using logical Tailwind properties, plus right-side sheet placement for Arabic
+- Translations for the new inbox, playlist, jobs, notes search, and search UI strings in all supported languages
+- Queue screen artwork thumbnails
+
+### Changed
+
+- Unified artwork fallback (episode image, then podcast image) across queue, library, transcripts, semantic results, playlists, inbox, and show notes search
+- Semantic search candidate pool is capped at 200 and reports whether totals are exact
+- Media downloads emit progress callbacks for job tracking
+
 ## [0.1.3] - 2026-12-22
 
 ### Added

@@ -491,6 +491,49 @@ export const es: Messages = {
 		podcasts: 'Podcasts',
 		episodes: 'Episodios',
 	},
+	inbox: {
+		title: 'Bandeja de entrada',
+		subtitle: 'Episodios sin reproducir que te esperan',
+		empty: 'Tu bandeja de entrada está vacía',
+		archived: 'Archivados',
+		inboxView: 'Bandeja de entrada',
+		archive: 'Archivar',
+		unarchive: 'Restaurar',
+		archivedEmpty: 'No hay episodios archivados',
+		markPlayed: 'Marcar como reproducido'
+	},
+	playlistPage: {
+		back: 'Volver a las listas',
+		edit: 'Editar lista',
+		name: 'Nombre',
+		description: 'Descripción',
+		save: 'Guardar',
+		saved: 'Lista actualizada',
+		empty: 'No hay episodios en esta lista',
+		moveUp: 'Subir',
+		moveDown: 'Bajar',
+		remove: 'Quitar de la lista',
+		addToPlaylist: 'Añadir a lista',
+		added: 'Añadido a la lista',
+		noPlaylists: 'Aún no hay listas'
+	},
+	jobs: {
+		title: 'Trabajos de descarga',
+		empty: 'Aún no hay trabajos de descarga',
+		running: 'Descargando',
+		completed: 'Completado',
+		failed: 'Fallido'
+	},
+	notesSearch: {
+		tab: 'Notas del programa',
+		placeholder: 'Buscar notas del programa…',
+		prompt: 'Buscar notas de episodios',
+		empty: 'No hay notas coincidentes'
+	},
+	searchExtras: {
+		semanticNotReady: 'La búsqueda semántica no está lista. Configura los embeddings y reconstruye el índice en Ajustes.',
+		totalApprox: 'total (aproximado)'
+	},
 	errors: {
 		UNAUTHORIZED: 'Autenticación requerida',
 		FORBIDDEN: 'Sin permiso para esta acción',

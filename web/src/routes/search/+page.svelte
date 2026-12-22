@@ -20,11 +20,13 @@
 	import { withBase } from '$lib/api/base';
 	import { formatDate, formatDuration } from '$lib/utils/format';
 	import SearchIcon from '@lucide/svelte/icons/search';
+	import PlaylistPicker from '$lib/components/PlaylistPicker.svelte';
 
 	const t = $derived(messages());
 
 	let query = $state('');
-	let mode = $state<'transcripts' | 'semantic' | 'library'>('transcripts');
+	let mode = $state<'transcripts' | 'semantic' | 'library' | 'notes'>('transcripts');
+	let totalIsExact = $state(true);
 	let semanticMode = $state<'hybrid' | 'semantic' | 'keyword'>('hybrid');
 	let savedName = $state('');
 	let savingSearch = $state(false);
@@ -54,14 +56,16 @@
 		loading = true;
 		searched = true;
 		try {
-			if (mode === 'transcripts') {
+			if (mode === 'transcripts' || mode === 'notes') {
+				const endpoint = mode === 'notes' ? '/api/v1/notes/search' : '/api/v1/transcripts/search';
 				const res = await apiRequestWithTotal<TranscriptSearchResult[]>(
-					`/api/v1/transcripts/search?q=${encodeURIComponent(trimmed)}&limit=50`
+					`${endpoint}?q=${encodeURIComponent(trimmed)}&limit=50`
 				);
 				results = res.data;
 				library = null;
 				searchMeta = null;
 				total = res.total;
+				totalIsExact = true;
 			} else if (mode === 'semantic') {
 				const res = await apiRequest<SemanticSearchResponse>(
 					`/api/v1/semantic/search?q=${encodeURIComponent(trimmed)}&mode=${semanticMode}&limit=50`
@@ -74,6 +78,7 @@
 				};
 				library = null;
 				total = res.total;
+				totalIsExact = res.total_is_exact ?? true;
 			} else {
 				const res = await apiRequest<LibrarySearchResponse>(
 					`/api/v1/library/search?q=${encodeURIComponent(trimmed)}`
@@ -82,6 +87,7 @@
 				results = [];
 				searchMeta = null;
 				total = res.podcasts.length + res.episodes.length;
+				totalIsExact = true;
 			}
 		} catch (err) {
 			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
@@ -119,7 +125,7 @@
 	}
 
 	function handleModeChange(next: string) {
-		if (next !== 'transcripts' && next !== 'semantic' && next !== 'library') return;
+		if (next !== 'transcripts' && next !== 'semantic' && next !== 'library' && next !== 'notes') return;
 		mode = next;
 		if (searched && query.trim()) {
 			void runSearch();
@@ -182,13 +188,14 @@
 		<ToggleGroup.Item value="transcripts">{t.search.tabTranscripts}</ToggleGroup.Item>
 		<ToggleGroup.Item value="semantic">{t.search.tabSemantic}</ToggleGroup.Item>
 		<ToggleGroup.Item value="library">{t.search.tabLibrary}</ToggleGroup.Item>
+		<ToggleGroup.Item value="notes">{t.notesSearch.tab}</ToggleGroup.Item>
 	</ToggleGroup.Root>
 
 	<form class="flex flex-col gap-2 sm:flex-row" onsubmit={submit}>
 		<Input
 			bind:value={query}
-			placeholder={mode === 'transcripts' ? t.search.placeholder : t.search.libraryPlaceholder}
-			aria-label={mode === 'transcripts' ? t.search.placeholder : t.search.libraryPlaceholder}
+			placeholder={mode === 'notes' ? t.notesSearch.placeholder : mode === 'library' ? t.search.libraryPlaceholder : t.search.placeholder}
+			aria-label={mode === 'notes' ? t.notesSearch.placeholder : mode === 'library' ? t.search.libraryPlaceholder : t.search.placeholder}
 			class="flex-1"
 		/>
 		<Button type="submit" disabled={loading}>
@@ -279,21 +286,28 @@
 			{/each}
 		</div>
 	{:else if searched}
-		{#if mode === 'transcripts' || mode === 'semantic'}
+		{#if mode === 'transcripts' || mode === 'semantic' || mode === 'notes'}
 			{#if searchMeta?.warning}
 				<p class="text-xs text-muted-foreground" title={searchMeta.warning}>
 					{t.search.semanticFallback}
 				</p>
 			{/if}
-			<p class="text-sm text-muted-foreground">{total} {t.search.resultsCount}</p>
+			{#if mode === 'semantic' && searchMeta && !searchMeta.semanticAvailable}
+				<p class="text-xs text-muted-foreground">
+					{t.searchExtras.semanticNotReady}
+					<a href={withBase('/settings')} class="underline">{t.nav.settings}</a>
+				</p>
+			{/if}
+			<p class="text-sm text-muted-foreground">{total}{totalIsExact ? '' : '+'} {t.search.resultsCount}</p>
 			{#if results.length === 0}
 				<p class="text-sm text-muted-foreground">{t.search.empty}</p>
 			{:else}
 				<div class="flex flex-col divide-y divide-border border-y border-border">
 					{#each results as result, index (`${result.episode_id}-${index}`)}
-						<a
+							<div class="flex items-start gap-2 py-4">
+							<a
 							href={withBase(`/episodes/${result.episode_id}`)}
-							class="flex gap-4 py-4 transition-colors hover:bg-muted/40"
+							class="flex min-w-0 flex-1 gap-4 py-4 transition-colors hover:bg-muted/40"
 						>
 							{#if result.image_url}
 								<img
@@ -327,6 +341,8 @@
 								</p>
 							</div>
 						</a>
+							<PlaylistPicker episodeId={result.episode_id} compact />
+							</div>
 					{/each}
 				</div>
 			{/if}
@@ -375,9 +391,10 @@
 						<h2 class="text-sm font-medium text-muted-foreground">{t.search.episodes}</h2>
 						<div class="flex flex-col divide-y divide-border border-y border-border">
 							{#each library.episodes as episode (episode.id)}
-								<a
+									<div class="flex items-start gap-2 py-3">
+									<a
 									href={withBase(`/episodes/${episode.id}`)}
-									class="flex gap-4 py-3 transition-colors hover:bg-muted/40"
+									class="flex min-w-0 flex-1 gap-4 py-3 transition-colors hover:bg-muted/40"
 								>
 									{#if episode.image_url}
 										<img
@@ -410,6 +427,8 @@
 										{/if}
 									</div>
 								</a>
+									<PlaylistPicker episodeId={episode.id} compact />
+									</div>
 							{/each}
 						</div>
 					</section>
@@ -418,7 +437,7 @@
 		{/if}
 	{:else}
 		<p class="text-sm text-muted-foreground">
-			{mode === 'transcripts' ? t.search.prompt : t.search.libraryPrompt}
+			{mode === 'notes' ? t.notesSearch.prompt : mode === 'library' ? t.search.libraryPrompt : t.search.prompt}
 		</p>
 	{/if}
 </div>

@@ -1,5 +1,7 @@
 pub mod api_error;
+pub mod artwork;
 pub mod auth;
+pub mod download_jobs;
 pub mod http;
 pub mod media_storage;
 pub mod signed_token;

@@ -1,3 +1,5 @@
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD as BASE64;
 use laravel::config::Section;
 use laravel::db;
 use laravel::hash::{self, Password, PasswordHash};
@@ -12,16 +14,17 @@ use crate::config::mion::Mion;
 use crate::models::{ApiKey, User};
 use crate::support::api_error::ApiError;
 use crate::support::auth::{API_KEY_PREFIX, DUMMY_BCRYPT_HASH, generate_token};
+use crate::support::media_storage::MediaStorage;
 use crate::support::totp;
 
 const DEFAULT_DEVICE_NAME: &str = "API Client";
 const PASSWORD_ROTATION_KEY_NAME: &str = "Password Change Session";
 const MAX_AVATAR_LENGTH: usize = 400_000;
-const AVATAR_PREFIXES: [&str; 4] = [
-    "data:image/png;base64,",
-    "data:image/jpeg;base64,",
-    "data:image/webp;base64,",
-    "data:image/gif;base64,",
+const AVATAR_VARIANTS: [(&str, &str, &str); 4] = [
+    ("webp", "image/webp", "data:image/webp;base64,"),
+    ("png", "image/png", "data:image/png;base64,"),
+    ("jpg", "image/jpeg", "data:image/jpeg;base64,"),
+    ("gif", "image/gif", "data:image/gif;base64,"),
 ];
 
 #[laravel::input]
@@ -199,38 +202,127 @@ pub async fn me(Authenticated(user): Authenticated<User>) -> Json<User> {
     Json(user)
 }
 
-fn is_valid_avatar(value: &str) -> bool {
-    let Some(payload) = AVATAR_PREFIXES.iter().find_map(|prefix| value.strip_prefix(prefix)) else {
-        return false;
-    };
-    !payload.is_empty()
-        && value.len() <= MAX_AVATAR_LENGTH
-        && payload
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'/' | b'='))
+fn decode_avatar(value: &str) -> Option<(&'static str, &'static str, Vec<u8>)> {
+    for (extension, mime, prefix) in AVATAR_VARIANTS {
+        let Some(payload) = value.strip_prefix(prefix) else {
+            continue;
+        };
+        if payload.is_empty()
+            || value.len() > MAX_AVATAR_LENGTH
+            || !payload
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'/' | b'='))
+        {
+            return None;
+        }
+        let bytes = BASE64.decode(payload).ok()?;
+        return Some((extension, mime, bytes));
+    }
+    None
+}
+
+fn avatar_storage(mion: &Mion) -> Result<MediaStorage, ApiError> {
+    let base_path = laravel::config().app.base_path.clone();
+    MediaStorage::from_config(mion, &base_path)
+        .map_err(|err| ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "STORAGE_ERROR", err.to_string()))
+}
+
+async fn remove_avatar_files(storage: &MediaStorage, user_id: u64) {
+    for (extension, _, _) in AVATAR_VARIANTS {
+        let _ = storage.delete(&format!("avatars/{user_id}.{extension}")).await;
+    }
 }
 
 /// Updates the current user's profile icon (`PATCH /api/v1/auth/profile`).
 ///
 /// # Errors
 ///
-/// Returns a database error if persisting the profile fails.
+/// Returns a database or storage error if persisting the profile fails.
 pub async fn update_profile(
     Authenticated(mut user): Authenticated<User>,
+    mion: Section<Mion>,
     Valid(input): Valid<UpdateProfileRequest>,
 ) -> laravel::Result<Response> {
+    let storage = match avatar_storage(&mion) {
+        Ok(storage) => storage,
+        Err(err) => return Ok(err.into_response()),
+    };
     let avatar = match input.avatar.as_deref().map(str::trim) {
         None | Some("") => None,
-        Some(value) if is_valid_avatar(value) => Some(value.to_string()),
-        Some(_) => {
-            return Ok(
-                ApiError::bad_request("Avatar must be a PNG, JPEG, WebP, or GIF image data URL under 400 KB.")
-                    .into_response(),
-            );
-        }
+        Some(value) => match decode_avatar(value) {
+            Some((extension, _, bytes)) => {
+                let key = format!("avatars/{}.{extension}", user.id);
+                remove_avatar_files(&storage, user.id).await;
+                if let Err(err) = storage.put_bytes(&key, &bytes).await {
+                    return Ok(
+                        ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "STORAGE_ERROR", err.to_string())
+                            .into_response(),
+                    );
+                }
+                Some(format!(
+                    "/api/v1/users/{}/avatar?v={}",
+                    user.id,
+                    laravel::now().timestamp()
+                ))
+            }
+            None => {
+                return Ok(ApiError::bad_request(
+                    "Avatar must be a PNG, JPEG, WebP, or GIF image data URL under 400 KB.",
+                )
+                .into_response());
+            }
+        },
     };
+    if avatar.is_none() {
+        remove_avatar_files(&storage, user.id).await;
+    }
     update!(user { avatar: avatar.clone() }).await?;
     Ok(Json(user).into_response())
+}
+
+/// `GET /api/v1/users/{id}/avatar` — serves a stored profile icon.
+///
+/// # Errors
+///
+/// Returns a database or storage error if loading the icon fails.
+pub async fn user_avatar(
+    Authenticated(_user): Authenticated<User>,
+    mion: Section<Mion>,
+    Params(id): Params<u64>,
+) -> laravel::Result<Response> {
+    let Some(user) = User::find(id).await? else {
+        return Ok(ApiError::not_found("User not found.").into_response());
+    };
+    let storage = match avatar_storage(&mion) {
+        Ok(storage) => storage,
+        Err(err) => return Ok(err.into_response()),
+    };
+    for (extension, mime, _) in AVATAR_VARIANTS {
+        match storage.read_bytes(&format!("avatars/{id}.{extension}")).await {
+            Ok(Some(bytes)) => {
+                return Ok((
+                    [
+                        (header::CONTENT_TYPE, mime.to_string()),
+                        (header::CACHE_CONTROL, "private, max-age=3600".to_string()),
+                    ],
+                    bytes,
+                )
+                    .into_response());
+            }
+            Ok(None) => {}
+            Err(err) => {
+                return Ok(
+                    ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "STORAGE_ERROR", err.to_string()).into_response(),
+                );
+            }
+        }
+    }
+    if let Some(avatar) = user.avatar.as_deref().filter(|value| value.starts_with("data:"))
+        && let Some((_, mime, bytes)) = decode_avatar(avatar)
+    {
+        return Ok(([(header::CONTENT_TYPE, mime.to_string())], bytes).into_response());
+    }
+    Ok(ApiError::not_found("Avatar not found.").into_response())
 }
 
 fn current_unix_seconds() -> u64 {

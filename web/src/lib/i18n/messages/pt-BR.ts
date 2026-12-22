@@ -491,6 +491,49 @@ export const ptBR: Messages = {
 		podcasts: 'Podcasts',
 		episodes: 'Episódios',
 	},
+	inbox: {
+		title: 'Caixa de entrada',
+		subtitle: 'Episódios não reproduzidos aguardando',
+		empty: 'Sua caixa de entrada está vazia',
+		archived: 'Arquivados',
+		inboxView: 'Caixa de entrada',
+		archive: 'Arquivar',
+		unarchive: 'Restaurar',
+		archivedEmpty: 'Nenhum episódio arquivado',
+		markPlayed: 'Marcar como reproduzido'
+	},
+	playlistPage: {
+		back: 'Voltar para playlists',
+		edit: 'Editar playlist',
+		name: 'Nome',
+		description: 'Descrição',
+		save: 'Salvar',
+		saved: 'Playlist atualizada',
+		empty: 'Nenhum episódio nesta playlist',
+		moveUp: 'Mover para cima',
+		moveDown: 'Mover para baixo',
+		remove: 'Remover da playlist',
+		addToPlaylist: 'Adicionar à playlist',
+		added: 'Adicionado à playlist',
+		noPlaylists: 'Nenhuma playlist ainda'
+	},
+	jobs: {
+		title: 'Tarefas de download',
+		empty: 'Nenhuma tarefa de download ainda',
+		running: 'Baixando',
+		completed: 'Concluído',
+		failed: 'Falhou'
+	},
+	notesSearch: {
+		tab: 'Notas do programa',
+		placeholder: 'Buscar nas notas do programa…',
+		prompt: 'Buscar nas notas dos episódios',
+		empty: 'Nenhuma nota correspondente'
+	},
+	searchExtras: {
+		semanticNotReady: 'A busca semântica não está pronta. Configure os embeddings e reconstrua o índice nas Configurações.',
+		totalApprox: 'total (aproximado)'
+	},
 	errors: {
 		UNAUTHORIZED: 'Autenticação necessária',
 		FORBIDDEN: 'Você não tem permissão para esta ação',

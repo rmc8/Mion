@@ -491,6 +491,49 @@ export const zhHans: Messages = {
 		podcasts: '播客',
 		episodes: '单集',
 	},
+	inbox: {
+		title: '收件箱',
+		subtitle: '等待收听的未播放单集',
+		empty: '收件箱已清空',
+		archived: '已归档',
+		inboxView: '收件箱',
+		archive: '归档',
+		unarchive: '恢复',
+		archivedEmpty: '没有已归档的单集',
+		markPlayed: '标记为已播放'
+	},
+	playlistPage: {
+		back: '返回播放列表',
+		edit: '编辑播放列表',
+		name: '名称',
+		description: '描述',
+		save: '保存',
+		saved: '播放列表已更新',
+		empty: '此播放列表中没有单集',
+		moveUp: '上移',
+		moveDown: '下移',
+		remove: '从播放列表移除',
+		addToPlaylist: '添加到播放列表',
+		added: '已添加到播放列表',
+		noPlaylists: '还没有播放列表'
+	},
+	jobs: {
+		title: '下载任务',
+		empty: '还没有下载任务',
+		running: '下载中',
+		completed: '已完成',
+		failed: '失败'
+	},
+	notesSearch: {
+		tab: '节目笔记',
+		placeholder: '搜索节目笔记…',
+		prompt: '搜索单集节目笔记',
+		empty: '没有匹配的节目笔记'
+	},
+	searchExtras: {
+		semanticNotReady: '语义搜索尚未就绪。请在设置中配置嵌入并重建索引。',
+		totalApprox: '总计（近似）'
+	},
 	errors: {
 		UNAUTHORIZED: '需要登录认证',
 		FORBIDDEN: '无权限执行此操作',

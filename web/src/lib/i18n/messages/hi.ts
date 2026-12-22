@@ -491,6 +491,49 @@ export const hi: Messages = {
 		podcasts: 'पॉडकास्ट',
 		episodes: 'एपिसोड',
 	},
+	inbox: {
+		title: 'इनबॉक्स',
+		subtitle: 'आपके लिए प्रतीक्षा में अनसुने एपिसोड',
+		empty: 'आपका इनबॉक्स खाली है',
+		archived: 'संग्रहीत',
+		inboxView: 'इनबॉक्स',
+		archive: 'संग्रह करें',
+		unarchive: 'पुनर्स्थापित करें',
+		archivedEmpty: 'कोई संग्रहीत एपिसोड नहीं',
+		markPlayed: 'सुना हुआ मार्क करें'
+	},
+	playlistPage: {
+		back: 'प्लेलिस्ट पर वापस जाएँ',
+		edit: 'प्लेलिस्ट संपादित करें',
+		name: 'नाम',
+		description: 'विवरण',
+		save: 'सहेजें',
+		saved: 'प्लेलिस्ट अपडेट हुई',
+		empty: 'इस प्लेलिस्ट में कोई एपिसोड नहीं',
+		moveUp: 'ऊपर ले जाएँ',
+		moveDown: 'नीचे ले जाएँ',
+		remove: 'प्लेलिस्ट से हटाएँ',
+		addToPlaylist: 'प्लेलिस्ट में जोड़ें',
+		added: 'प्लेलिस्ट में जोड़ा गया',
+		noPlaylists: 'अभी कोई प्लेलिस्ट नहीं'
+	},
+	jobs: {
+		title: 'डाउनलोड कार्य',
+		empty: 'अभी कोई डाउनलोड कार्य नहीं',
+		running: 'डाउनलोड हो रहा है',
+		completed: 'पूर्ण',
+		failed: 'विफल'
+	},
+	notesSearch: {
+		tab: 'शो नोट्स',
+		placeholder: 'शो नोट्स खोजें…',
+		prompt: 'एपिसोड के शो नोट्स खोजें',
+		empty: 'कोई मेल खाते शो नोट्स नहीं'
+	},
+	searchExtras: {
+		semanticNotReady: 'सिमैंटिक खोज तैयार नहीं है। सेटिंग्स में एम्बेडिंग कॉन्फ़िगर करें और इंडेक्स फिर से बनाएँ।',
+		totalApprox: 'कुल (अनुमानित)'
+	},
 	errors: {
 		UNAUTHORIZED: 'प्रमाणीकरण आवश्यक है',
 		FORBIDDEN: 'आपके पास इस क्रिया की अनुमति नहीं है',

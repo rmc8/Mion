@@ -349,7 +349,7 @@
 				<div class="inline-flex flex-col gap-1">
 					<div class="flex gap-1">
 						{#each heatmapWeeks as week, wi (wi)}
-							<span class="h-3.5 w-3 overflow-visible whitespace-nowrap text-[10px] leading-none text-muted-foreground">
+							<span class="h-3.5 w-3 overflow-visible whitespace-nowrap text-xs leading-none text-muted-foreground">
 								{heatmapMonthLabel(week)}
 							</span>
 						{/each}
@@ -361,7 +361,7 @@
 								<button
 									type="button"
 									disabled={!cell.inYear}
-									class="size-3 rounded-[2px] transition-transform hover:scale-125 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none {levelClass(cell.level, cell.inYear)}"
+									class="size-3 rounded-[2px] transition-colors hover:ring-1 hover:ring-foreground/30 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none {levelClass(cell.level, cell.inYear)}"
 									onmouseenter={() => (hoveredCell = cell)}
 									onfocus={() => (hoveredCell = cell)}
 									onmouseleave={() => (hoveredCell = null)}
@@ -460,7 +460,7 @@
 									title={`${monthLabels[idx]}: ${formatHumanDuration(secs)}`}
 								></div>
 							</div>
-							<span class="mt-1.5 font-mono text-[11px] text-muted-foreground tabular-nums">
+							<span class="mt-1.5 font-mono text-xs text-muted-foreground tabular-nums">
 								{idx + 1}
 							</span>
 						</div>
@@ -480,7 +480,7 @@
 									title={`${hour}:00 — ${formatHumanDuration(secs)}`}
 								></div>
 							</div>
-							<span class="mt-1.5 h-4 font-mono text-[11px] leading-4 text-muted-foreground tabular-nums">
+							<span class="mt-1.5 h-4 font-mono text-xs leading-4 text-muted-foreground tabular-nums">
 								{hour % 6 === 0 ? hour : ''}
 							</span>
 						</div>
@@ -520,7 +520,7 @@
 									{formatHumanDuration(show.seconds)} · {show.share_pct}%
 								</span>
 							</div>
-							<div class="ml-7 h-1 overflow-hidden rounded-full bg-secondary">
+							<div class="ms-7 h-1 overflow-hidden rounded-full bg-secondary">
 								<div
 									class="h-full rounded-full bg-primary/70"
 									style:width={`${(show.seconds / maxTopPodcast) * 100}%`}
@@ -544,7 +544,7 @@
 										style:width={`${(secs / maxWeekday) * 100}%`}
 									></div>
 								</div>
-								<span class="w-12 text-right font-mono text-xs text-muted-foreground tabular-nums">
+								<span class="w-12 text-end font-mono text-xs text-muted-foreground tabular-nums">
 									{formatHumanDuration(secs)}
 								</span>
 							</div>
@@ -565,7 +565,7 @@
 											style:width={`${(secs / maxClient) * 100}%`}
 										></div>
 									</div>
-									<span class="w-12 text-right font-mono text-xs text-muted-foreground tabular-nums">
+									<span class="w-12 text-end font-mono text-xs text-muted-foreground tabular-nums">
 										{formatHumanDuration(secs)}
 									</span>
 								</div>
@@ -585,7 +585,7 @@
 							<Table.Head>{t.stats.tableShow}</Table.Head>
 							<Table.Head>{t.stats.tableEpisode}</Table.Head>
 							<Table.Head>{t.stats.tableClient}</Table.Head>
-							<Table.Head class="text-right">{t.stats.tableDuration}</Table.Head>
+							<Table.Head class="text-end">{t.stats.tableDuration}</Table.Head>
 						</Table.Row>
 					</Table.Header>
 					<Table.Body>
@@ -600,7 +600,7 @@
 								<Table.Cell class="font-mono text-xs text-muted-foreground">
 									{session.client}
 								</Table.Cell>
-								<Table.Cell class="text-right font-mono text-xs tabular-nums">
+								<Table.Cell class="text-end font-mono text-xs tabular-nums">
 									{formatHumanDuration(session.delta_seconds)}
 								</Table.Cell>
 							</Table.Row>
@@ -823,7 +823,7 @@
 					disabled={reviewSlide === 0}
 					onclick={() => (reviewSlide = Math.max(0, reviewSlide - 1))}
 				>
-					<ChevronLeft data-icon="inline-start" />
+					<ChevronLeft class="cn-rtl-flip" data-icon="inline-start" />
 					{t.stats.reviewPrev}
 				</Button>
 				{#if reviewSlide < REVIEW_SLIDE_COUNT - 1}
@@ -832,7 +832,7 @@
 						onclick={() => (reviewSlide = Math.min(REVIEW_SLIDE_COUNT - 1, reviewSlide + 1))}
 					>
 						{t.stats.reviewNext}
-						<ChevronRight data-icon="inline-end" />
+						<ChevronRight class="cn-rtl-flip" data-icon="inline-end" />
 					</Button>
 				{:else}
 					<Button size="sm" onclick={() => (reviewOpen = false)}>

@@ -1,3 +1,4 @@
+use axum::http::HeaderValue;
 use laravel::config::Section;
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -6,6 +7,7 @@ use serde_json::json;
 use crate::config::mion::Mion;
 use crate::models::{Episode, PlaybackPosition, Podcast, User};
 use crate::support::api_error::ApiError;
+use crate::support::artwork::episode_artwork;
 
 const DEFAULT_LIMIT: u64 = 10;
 const MAX_LIMIT: u64 = 50;
@@ -187,7 +189,7 @@ pub async fn search(
                 "podcast_id": episode.podcast_id,
                 "podcast_title": podcast.map(|value| value.title.clone()),
                 "title": episode.title,
-                "image_url": episode.image_url,
+                "image_url": episode_artwork(&episode, podcast),
                 "published_at": episode.published_at,
                 "duration_seconds": episode.duration_seconds,
                 "description_plain": episode.description_plain,
@@ -196,6 +198,95 @@ pub async fn search(
         .collect::<Vec<_>>();
 
     Ok(Json(json!({ "podcasts": podcasts, "episodes": episodes })).into_response())
+}
+
+#[laravel::query]
+pub struct NotesSearchQuery {
+    pub q: Option<String>,
+    pub limit: Option<u64>,
+}
+
+/// `GET /api/v1/notes/search?q=...` — searches episode show notes (description).
+///
+/// # Errors
+///
+/// Returns a database error if a query fails.
+pub async fn search_notes(
+    Authenticated(user): Authenticated<User>,
+    Query(filters): Query<NotesSearchQuery>,
+) -> laravel::Result<Response> {
+    let Some(term) = filters.q.as_deref().map(str::trim).filter(|value| !value.is_empty()) else {
+        return Ok(ApiError::bad_request("Query parameter 'q' must not be empty.").into_response());
+    };
+    let limit = filters.limit.unwrap_or(50).clamp(1, MAX_LIMIT);
+    let podcast_ids = crate::services::access::accessible_podcast_ids(user.id).await?;
+    if podcast_ids.is_empty() {
+        let mut response = Json(Vec::<serde_json::Value>::new()).into_response();
+        response
+            .headers_mut()
+            .insert("x-total-count", HeaderValue::from_static("0"));
+        return Ok(response);
+    }
+
+    let candidates = Episode::query()
+        .filter(Episode::podcast_id.is_in(podcast_ids) & Episode::description_plain.contains(term))
+        .order_by(Episode::published_at.desc())
+        .order_by(Episode::id.desc())
+        .get()
+        .await?;
+    let total = u64::try_from(candidates.len()).unwrap_or(u64::MAX);
+    let page: Vec<Episode> = candidates
+        .into_iter()
+        .take(usize::try_from(limit).unwrap_or(usize::MAX))
+        .collect();
+
+    let mut podcast_ids: Vec<u64> = page.iter().map(|episode| episode.podcast_id).collect();
+    podcast_ids.sort_unstable();
+    podcast_ids.dedup();
+    let podcasts: std::collections::HashMap<u64, Podcast> = if podcast_ids.is_empty() {
+        std::collections::HashMap::new()
+    } else {
+        Podcast::query()
+            .filter(Podcast::id.is_in(podcast_ids))
+            .get()
+            .await?
+            .into_iter()
+            .map(|podcast| (podcast.id, podcast))
+            .collect()
+    };
+
+    let items: Vec<serde_json::Value> = page
+        .into_iter()
+        .map(|episode| {
+            let podcast = podcasts.get(&episode.podcast_id);
+            let notes = episode.description_plain.as_deref().unwrap_or_default();
+            let snippet = crate::support::text::char_match_window(notes, term).map_or_else(
+                || notes.chars().take(260).collect::<String>(),
+                |(start, matched)| {
+                    let chars: Vec<char> = notes.chars().collect();
+                    let from = start.saturating_sub(80);
+                    let to = (start + matched + 180).min(chars.len());
+                    chars[from..to].iter().collect::<String>()
+                },
+            );
+            json!({
+                "episode_id": episode.id,
+                "podcast_id": episode.podcast_id,
+                "podcast_title": podcast.map(|value| value.title.clone()),
+                "episode_title": episode.title,
+                "image_url": episode_artwork(&episode, podcast),
+                "published_at": episode.published_at,
+                "snippet": snippet,
+                "start_time": 0,
+            })
+        })
+        .collect();
+
+    let mut response = Json(items).into_response();
+    if let Ok(value) = HeaderValue::from_str(&total.to_string()) {
+        response.headers_mut().insert("x-total-count", value);
+    }
+    Ok(response)
 }
 
 pub(crate) async fn matching_podcasts(user_id: u64, term: &str, limit: u64) -> laravel::Result<Vec<Podcast>> {

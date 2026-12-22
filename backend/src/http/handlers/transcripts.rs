@@ -520,7 +520,7 @@ pub async fn run_search(user_id: u64, query: &str, limit: u64, offset: u64) -> l
                 "podcast_id": episode.podcast_id,
                 "podcast_title": podcast.map(|value| value.title.clone()),
                 "episode_title": episode.title,
-                "image_url": episode.image_url,
+                "image_url": crate::support::artwork::episode_artwork(&episode, podcast),
                 "published_at": episode.published_at,
                 "snippet": snippet,
                 "start_time": start_time,

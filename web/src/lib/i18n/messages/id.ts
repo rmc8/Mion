@@ -491,6 +491,49 @@ export const id: Messages = {
 		podcasts: 'Podcast',
 		episodes: 'Episode',
 	},
+	inbox: {
+		title: 'Kotak masuk',
+		subtitle: 'Episode belum diputar yang menunggu Anda',
+		empty: 'Kotak masuk Anda kosong',
+		archived: 'Diarsipkan',
+		inboxView: 'Kotak masuk',
+		archive: 'Arsipkan',
+		unarchive: 'Pulihkan',
+		archivedEmpty: 'Tidak ada episode yang diarsipkan',
+		markPlayed: 'Tandai sudah diputar'
+	},
+	playlistPage: {
+		back: 'Kembali ke daftar putar',
+		edit: 'Edit daftar putar',
+		name: 'Nama',
+		description: 'Deskripsi',
+		save: 'Simpan',
+		saved: 'Daftar putar diperbarui',
+		empty: 'Tidak ada episode di daftar putar ini',
+		moveUp: 'Naikkan',
+		moveDown: 'Turunkan',
+		remove: 'Hapus dari daftar putar',
+		addToPlaylist: 'Tambahkan ke daftar putar',
+		added: 'Ditambahkan ke daftar putar',
+		noPlaylists: 'Belum ada daftar putar'
+	},
+	jobs: {
+		title: 'Tugas unduhan',
+		empty: 'Belum ada tugas unduhan',
+		running: 'Mengunduh',
+		completed: 'Selesai',
+		failed: 'Gagal'
+	},
+	notesSearch: {
+		tab: 'Catatan acara',
+		placeholder: 'Cari catatan acara…',
+		prompt: 'Cari catatan acara episode',
+		empty: 'Tidak ada catatan acara yang cocok'
+	},
+	searchExtras: {
+		semanticNotReady: 'Pencarian semantik belum siap. Konfigurasikan embedding dan bangun ulang indeks di Pengaturan.',
+		totalApprox: 'total (perkiraan)'
+	},
 	errors: {
 		UNAUTHORIZED: 'Autentikasi diperlukan',
 		FORBIDDEN: 'Anda tidak memiliki izin untuk tindakan ini',

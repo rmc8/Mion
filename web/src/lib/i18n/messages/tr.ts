@@ -465,6 +465,49 @@ export const tr: Messages = {
 		podcasts: 'Podcast\'ler',
 		episodes: 'Bölümler',
 	},
+	inbox: {
+		title: 'Gelen kutusu',
+		subtitle: 'Dinlenmemiş bölümler sizi bekliyor',
+		empty: 'Gelen kutunuz temiz',
+		archived: 'Arşivlenenler',
+		inboxView: 'Gelen kutusu',
+		archive: 'Arşivle',
+		unarchive: 'Geri yükle',
+		archivedEmpty: 'Arşivlenmiş bölüm yok',
+		markPlayed: 'Dinlendi olarak işaretle'
+	},
+	playlistPage: {
+		back: 'Çalma listelerine dön',
+		edit: 'Çalma listesini düzenle',
+		name: 'Ad',
+		description: 'Açıklama',
+		save: 'Kaydet',
+		saved: 'Çalma listesi güncellendi',
+		empty: 'Bu çalma listesinde bölüm yok',
+		moveUp: 'Yukarı taşı',
+		moveDown: 'Aşağı taşı',
+		remove: 'Çalma listesinden kaldır',
+		addToPlaylist: 'Çalma listesine ekle',
+		added: 'Çalma listesine eklendi',
+		noPlaylists: 'Henüz çalma listesi yok'
+	},
+	jobs: {
+		title: 'İndirme görevleri',
+		empty: 'Henüz indirme görevi yok',
+		running: 'İndiriliyor',
+		completed: 'Tamamlandı',
+		failed: 'Başarısız'
+	},
+	notesSearch: {
+		tab: 'Program notları',
+		placeholder: 'Program notlarında ara…',
+		prompt: 'Bölüm program notlarında ara',
+		empty: 'Eşleşen program notu yok'
+	},
+	searchExtras: {
+		semanticNotReady: 'Anlamsal arama hazır değil. Ayarlar\'da gömme ayarlarını yapılandırın ve dizini yeniden oluşturun.',
+		totalApprox: 'toplam (yaklaşık)'
+	},
 	errors: {
 		UNAUTHORIZED: 'Kimlik doğrulama gerekli',
 		FORBIDDEN: 'Bu işlem için yetkiniz yok',

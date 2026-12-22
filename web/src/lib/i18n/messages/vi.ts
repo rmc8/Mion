@@ -491,6 +491,49 @@ export const vi: Messages = {
 		podcasts: 'Podcast',
 		episodes: 'Các tập',
 	},
+	inbox: {
+		title: 'Hộp thư đến',
+		subtitle: 'Các tập chưa nghe đang chờ bạn',
+		empty: 'Hộp thư đến trống',
+		archived: 'Đã lưu trữ',
+		inboxView: 'Hộp thư đến',
+		archive: 'Lưu trữ',
+		unarchive: 'Khôi phục',
+		archivedEmpty: 'Không có tập đã lưu trữ',
+		markPlayed: 'Đánh dấu đã nghe'
+	},
+	playlistPage: {
+		back: 'Quay lại danh sách phát',
+		edit: 'Chỉnh sửa danh sách phát',
+		name: 'Tên',
+		description: 'Mô tả',
+		save: 'Lưu',
+		saved: 'Đã cập nhật danh sách phát',
+		empty: 'Không có tập nào trong danh sách phát này',
+		moveUp: 'Di chuyển lên',
+		moveDown: 'Di chuyển xuống',
+		remove: 'Xóa khỏi danh sách phát',
+		addToPlaylist: 'Thêm vào danh sách phát',
+		added: 'Đã thêm vào danh sách phát',
+		noPlaylists: 'Chưa có danh sách phát'
+	},
+	jobs: {
+		title: 'Tác vụ tải xuống',
+		empty: 'Chưa có tác vụ tải xuống',
+		running: 'Đang tải xuống',
+		completed: 'Hoàn tất',
+		failed: 'Thất bại'
+	},
+	notesSearch: {
+		tab: 'Ghi chú chương trình',
+		placeholder: 'Tìm trong ghi chú chương trình…',
+		prompt: 'Tìm ghi chú của tập',
+		empty: 'Không có ghi chú phù hợp'
+	},
+	searchExtras: {
+		semanticNotReady: 'Tìm kiếm ngữ nghĩa chưa sẵn sàng. Hãy cấu hình embedding và xây dựng lại chỉ mục trong Cài đặt.',
+		totalApprox: 'tổng (ước tính)'
+	},
 	errors: {
 		UNAUTHORIZED: 'Cần xác thực',
 		FORBIDDEN: 'Bạn không có quyền thực hiện hành động này',

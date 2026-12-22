@@ -491,6 +491,49 @@ export const pl: Messages = {
 		podcasts: 'Podcasty',
 		episodes: 'Odcinki',
 	},
+	inbox: {
+		title: 'Skrzynka odbiorcza',
+		subtitle: 'Nieodsłuchane odcinki czekające na Ciebie',
+		empty: 'Twoja skrzynka odbiorcza jest pusta',
+		archived: 'Zarchiwizowane',
+		inboxView: 'Skrzynka odbiorcza',
+		archive: 'Archiwizuj',
+		unarchive: 'Przywróć',
+		archivedEmpty: 'Brak zarchiwizowanych odcinków',
+		markPlayed: 'Oznacz jako odsłuchane'
+	},
+	playlistPage: {
+		back: 'Wróć do playlist',
+		edit: 'Edytuj playlistę',
+		name: 'Nazwa',
+		description: 'Opis',
+		save: 'Zapisz',
+		saved: 'Playlista zaktualizowana',
+		empty: 'Brak odcinków na tej playliście',
+		moveUp: 'Przenieś w górę',
+		moveDown: 'Przenieś w dół',
+		remove: 'Usuń z playlisty',
+		addToPlaylist: 'Dodaj do playlisty',
+		added: 'Dodano do playlisty',
+		noPlaylists: 'Brak playlist'
+	},
+	jobs: {
+		title: 'Zadania pobierania',
+		empty: 'Brak zadań pobierania',
+		running: 'Pobieranie',
+		completed: 'Zakończone',
+		failed: 'Niepowodzenie'
+	},
+	notesSearch: {
+		tab: 'Notatki programu',
+		placeholder: 'Szukaj w notatkach programu…',
+		prompt: 'Szukaj w notatkach odcinków',
+		empty: 'Brak pasujących notatek'
+	},
+	searchExtras: {
+		semanticNotReady: 'Wyszukiwanie semantyczne nie jest gotowe. Skonfiguruj osadzenia i przebuduj indeks w Ustawieniach.',
+		totalApprox: 'łącznie (przybliżone)'
+	},
 	errors: {
 		UNAUTHORIZED: 'Wymagane uwierzytelnienie',
 		FORBIDDEN: 'Nie masz uprawnień do tego działania',

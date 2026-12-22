@@ -335,11 +335,22 @@ async fn profile_avatar_should_update_and_clear_with_validation(app: Application
         .json(json!({ "avatar": avatar }))
         .await;
     updated.assert_ok();
-    assert_eq!(updated.json()["avatar"].as_str(), Some(avatar));
+    let avatar_url = updated.json()["avatar"].as_str().expect("avatar url").to_string();
+    assert!(
+        avatar_url.starts_with("/api/v1/users/"),
+        "unexpected avatar url: {avatar_url}"
+    );
+    assert!(avatar_url.contains("/avatar?v="), "unexpected avatar url: {avatar_url}");
 
     let me = app.get("/api/v1/auth/me").header("X-API-Key", &key).await;
     me.assert_ok();
-    assert_eq!(me.json()["avatar"].as_str(), Some(avatar));
+    assert_eq!(me.json()["avatar"].as_str(), Some(avatar_url.as_str()));
+
+    let served = app.get(&avatar_url).header("X-API-Key", &key).await;
+    served.assert_ok();
+    served.assert_header_contains("content-type", "image/png");
+    let png_magic = [0x89, b'P', b'N', b'G'];
+    assert!(served.bytes().starts_with(&png_magic));
 
     for invalid in [
         "data:image/svg+xml;base64,PHN2Zz4=",
@@ -361,4 +372,5 @@ async fn profile_avatar_should_update_and_clear_with_validation(app: Application
         .await;
     cleared.assert_ok();
     assert!(cleared.json()["avatar"].is_null());
+    app.get(&avatar_url).header("X-API-Key", &key).await.assert_status(404);
 }

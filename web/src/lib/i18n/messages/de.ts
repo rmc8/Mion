@@ -491,6 +491,49 @@ export const de: Messages = {
 		podcasts: 'Podcasts',
 		episodes: 'Folgen',
 	},
+	inbox: {
+		title: 'Posteingang',
+		subtitle: 'Ungespielte Folgen warten auf dich',
+		empty: 'Dein Posteingang ist leer',
+		archived: 'Archiviert',
+		inboxView: 'Posteingang',
+		archive: 'Archivieren',
+		unarchive: 'Wiederherstellen',
+		archivedEmpty: 'Keine archivierten Folgen',
+		markPlayed: 'Als gespielt markieren'
+	},
+	playlistPage: {
+		back: 'Zurück zu Playlists',
+		edit: 'Playlist bearbeiten',
+		name: 'Name',
+		description: 'Beschreibung',
+		save: 'Speichern',
+		saved: 'Playlist aktualisiert',
+		empty: 'Keine Folgen in dieser Playlist',
+		moveUp: 'Nach oben',
+		moveDown: 'Nach unten',
+		remove: 'Aus Playlist entfernen',
+		addToPlaylist: 'Zur Playlist hinzufügen',
+		added: 'Zur Playlist hinzugefügt',
+		noPlaylists: 'Noch keine Playlists'
+	},
+	jobs: {
+		title: 'Downloadaufträge',
+		empty: 'Noch keine Downloadaufträge',
+		running: 'Wird heruntergeladen',
+		completed: 'Abgeschlossen',
+		failed: 'Fehlgeschlagen'
+	},
+	notesSearch: {
+		tab: 'Shownotes',
+		placeholder: 'Shownotes durchsuchen…',
+		prompt: 'Shownotes der Folgen durchsuchen',
+		empty: 'Keine passenden Shownotes'
+	},
+	searchExtras: {
+		semanticNotReady: 'Die semantische Suche ist nicht bereit. Konfiguriere Embeddings und baue den Index in den Einstellungen neu auf.',
+		totalApprox: 'gesamt (ungefähr)'
+	},
 	errors: {
 		UNAUTHORIZED: 'Anmeldung erforderlich',
 		FORBIDDEN: 'Keine Berechtigung für diese Aktion',
