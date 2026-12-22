@@ -18,7 +18,7 @@ COPY web/ ./
 RUN pnpm build
 
 # Stage 2: Build Rust backend (Laravel for Rust)
-FROM rust:slim AS rust-builder
+FROM rust:slim-bookworm AS rust-builder
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     apt-get update && apt-get install -y --no-install-recommends \
