@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..', '..');
 const backendDir = join(root, 'backend');
-const bin = process.env.MION_BACKEND_BIN ?? join(backendDir, 'target', 'debug', 'backend');
+const bin = process.env.MION_BACKEND_BIN ?? join(backendDir, 'target', 'debug', 'mion');
 
 if (!existsSync(bin)) {
 	const built = spawnSync('cargo', ['build', '--manifest-path', join(backendDir, 'Cargo.toml')], {
