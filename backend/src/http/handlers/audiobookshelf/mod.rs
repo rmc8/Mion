@@ -13,7 +13,8 @@ pub use collections::{
 };
 pub use items::{get_progress, item, item_cover, item_stream, update_progress};
 pub use libraries::{
-    LibraryQuery, SearchQuery, libraries, library, library_authors, library_items, library_search, library_series,
+    LibraryQuery, SearchQuery, libraries, library, library_authors, library_items, library_personalized,
+    library_search, library_series, series_detail,
 };
 
 pub(super) const ABS_PURPOSE: &str = "abs";

@@ -298,3 +298,88 @@ pub async fn library_search(
     }))
     .into_response())
 }
+
+fn parse_series_id(raw: &str) -> Option<u64> {
+    raw.strip_prefix("series-").unwrap_or(raw).parse::<u64>().ok()
+}
+
+/// `GET /abs/api/series/{id}`
+///
+/// # Errors
+///
+/// Returns a database error if lookups fail.
+pub async fn series_detail(Params(id): Params<String>, request: Request) -> laravel::Result<Response> {
+    let Some(user) = request_user(&request).await? else {
+        return Ok(unauthorized());
+    };
+    let Some(podcast_id) = parse_series_id(&id) else {
+        return Ok(json_error(StatusCode::BAD_REQUEST, "Invalid series id"));
+    };
+    let (podcast_ids, podcasts) = accessible_podcasts(user.id).await?;
+    if !podcast_ids.contains(&podcast_id) {
+        return Ok(json_error(StatusCode::NOT_FOUND, "Series not found"));
+    }
+    let Some(podcast) = podcasts.get(&podcast_id) else {
+        return Ok(json_error(StatusCode::NOT_FOUND, "Series not found"));
+    };
+    let episodes = Episode::query()
+        .filter(Episode::podcast_id.eq(podcast_id))
+        .order_by(Episode::published_at.desc())
+        .order_by(Episode::id.desc())
+        .limit(50)
+        .get()
+        .await?;
+    let books: Vec<Value> = episodes.iter().map(|ep| item_json(ep, Some(podcast), None)).collect();
+    let added_ms = podcast.created_at.as_second() * 1000;
+    let updated_ms = podcast.updated_at.as_second() * 1000;
+    Ok(Json(json!({
+        "id": format!("series-{}", podcast.id),
+        "name": podcast.title,
+        "description": podcast.description_plain,
+        "addedAt": added_ms,
+        "updatedAt": updated_ms,
+        "numBooks": books.len(),
+        "books": books,
+    }))
+    .into_response())
+}
+
+/// `GET /abs/api/libraries/{id}/personalized`
+///
+/// # Errors
+///
+/// Returns a database error if lookups fail.
+pub async fn library_personalized(Params(id): Params<String>, request: Request) -> laravel::Result<Response> {
+    let Some(user) = request_user(&request).await? else {
+        return Ok(unauthorized());
+    };
+    if id != LIBRARY_ID && id != "podcasts" {
+        return Ok(json_error(StatusCode::NOT_FOUND, "Library not found"));
+    }
+    let (podcast_ids, podcasts) = accessible_podcasts(user.id).await?;
+    if podcast_ids.is_empty() {
+        return Ok(Json(json!([])).into_response());
+    }
+    let recent_episodes = Episode::query()
+        .filter(Episode::podcast_id.is_in(podcast_ids))
+        .order_by(Episode::published_at.desc())
+        .order_by(Episode::id.desc())
+        .limit(20)
+        .get()
+        .await?;
+    let recently_added: Vec<Value> = recent_episodes
+        .iter()
+        .map(|ep| item_json(ep, podcasts.get(&ep.podcast_id), None))
+        .collect();
+    Ok(Json(json!([
+        {
+            "id": "recently-added",
+            "label": "Recently Added",
+            "labelStringKey": "LabelRecentlyAdded",
+            "type": "podcast",
+            "entities": recently_added,
+            "total": recently_added.len()
+        }
+    ]))
+    .into_response())
+}
