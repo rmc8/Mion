@@ -34,7 +34,7 @@ Mion is a self-hosted podcast server for subscriptions, playback, downloads, and
 - Playback position save and restore, play queue, continuous playback, playlists, favorites with custom categories, tags
 - Bulk episode actions (mark played/unplayed, queue, delete downloads) from show pages
 - Chromecast casting from Chromium browsers with a short-lived signed media URL
-- Per-show auto-download and auto-cleanup settings, plus a configurable download filename template (`{podcast}`, `{episode}`, `{episode_id}`, `{date}`, `{year}`)
+- Per-show auto-download, auto-queue of new episodes, and auto-cleanup settings, plus a configurable download filename template (`{podcast}`, `{episode}`, `{episode_id}`, `{date}`, `{year}`)
 - Automatic daily SQLite backups (consistent `VACUUM INTO` snapshots, 7-day retention)
 - Listening stats dashboard (period totals, heatmap, show rankings) and a paged listening history page
 - Podcasting 2.0 `podcast:transcript` import and full-text transcript search
@@ -43,7 +43,7 @@ Mion is a self-hosted podcast server for subscriptions, playback, downloads, and
 - Light/dark/system themes with six accent colors, a custom accent, layout density, font family, corner radius, font size, and saved theme presets
 - 20 UI languages (English, Japanese, German, Spanish, French, Italian, Korean, Portuguese (BR), Russian, Simplified/Traditional Chinese, Dutch, Polish, Turkish, Vietnamese, Indonesian, Thai, Hindi, Ukrainian, and Arabic with RTL layout). The initial language follows the browser language preferences and falls back to English
 - External player and ecosystem exports: M3U playlists for Mopidy/Kodi and a minimal Audiobookshelf-compatible API under `/abs` (including bookmarks and collections)
-- Personal RSS feed of downloaded episodes, time-limited public episode share links, and ad skipping from chapters and SponsorBlock
+- Personal RSS feed of downloaded episodes, public episode share links (no expiry by default, optional 60-second to 30-day expiry), and ad skipping from chapters and SponsorBlock
 - Saved searches and condition-based smart playlists (query, status, favorite, duration, date, podcast/tag, sort) that can queue matching episodes
 - Podcast metadata, cover image, and episode metadata/chapter editing with reset to feed values (admin/manager only; edits survive feed refreshes)
 - Local audio upload and folder import (admin/manager) with filename metadata extraction (`Artist - Title`), authenticated streaming, and rescan that removes missing files
@@ -120,7 +120,7 @@ The main environment variables are listed below. See `.env.example` for every va
 | `STATIC_DIR` | `../web/build` | Directory served as the built SPA |
 | `DB_CONNECTION` / `DATABASE_URL` | SQLite (WAL) | Set `pgsql` and a connection string to use PostgreSQL |
 | `POLL_INTERVAL_SECONDS` | `3600` | Scheduler interval (feed refresh, auto-download, cleanup) |
-| `MAX_PARALLEL_DOWNLOADS` | `2` | Number of concurrent downloads |
+| `MAX_PARALLEL_DOWNLOADS` | `2` | Maximum concurrent downloads. Extra downloads wait; rejected with `507 INSUFFICIENT_STORAGE` when free disk space is insufficient |
 | `COOKIE_SECURE` | `false` | Set `true` on HTTPS to add `Secure` to cookies |
 | `ALLOW_PRIVATE_URLS` | `false` | Allow fetching and subscribing to private and loopback URLs |
 | `OIDC_ENABLED` and other `OIDC_*` | disabled | SSO through an external IdP |
@@ -242,12 +242,13 @@ cd web
 pnpm check
 pnpm test
 pnpm build
+pnpm openapi:check
 pnpm perf:budget
 BASE_PATH=/podcast pnpm build
 pnpm test:e2e
 ```
 
-`.github/workflows/ci.yml` runs the same checks and a PostgreSQL job, and builds the Docker image. `backend/tests/fuzz.rs` feeds deterministically generated inputs to the RSS, range, TOTP, transcript, OPML, filename, and YouTube URL parsers.
+`.github/workflows/ci.yml` runs the same checks and a PostgreSQL job, checks the migration upgrade path with `scripts/test-migration-upgrade.sh`, and builds the Docker image. `backend/tests/fuzz.rs` feeds deterministically generated inputs to the RSS, range, TOTP, transcript, OPML, filename, and YouTube URL parsers.
 
 ## Repository layout
 
@@ -264,3 +265,11 @@ Mion/
 ├── docker-compose.yml    # Self-hosting compose config
 └── .env.example          # Environment variable defaults
 ```
+
+## License
+
+Copyright (C) 2026 k.rmc-8.com
+
+Mion is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+See [LICENSE](./LICENSE) for the full text.

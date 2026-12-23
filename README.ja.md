@@ -34,7 +34,7 @@ Mionは購読・再生・ダウンロード・同期をひとつにまとめた�
 - 再生位置の保存・復元、再生キュー、連続再生、プレイリスト、カテゴリ付きのお気に入り、タグ
 - エピソードの一括操作（再生済み・未再生・キュー追加・ダウンロード削除）
 - Chromium系ブラウザからのChromecastキャスト（短期署名付きメディアURL）
-- 番組ごとの自動ダウンロード・自動クリーンアップ設定と、ダウンロードファイル名テンプレート（`{podcast}`・`{episode}`・`{episode_id}`・`{date}`・`{year}`）
+- 番組ごとの自動ダウンロード・新着エピソードの自動キュー投入・自動クリーンアップ設定と、ダウンロードファイル名テンプレート（`{podcast}`・`{episode}`・`{episode_id}`・`{date}`・`{year}`）
 - SQLiteの日次自動バックアップ（`VACUUM INTO`による一貫スナップショット、7世代保存）
 - 聴取統計ダッシュボード（期間別集計、ヒートマップ、番組ランキング）とページング可能な視聴履歴一覧
 - Podcasting 2.0の`podcast:transcript`取り込みと文字起こしの全文検索
@@ -42,7 +42,7 @@ Mionは購読・再生・ダウンロード・同期をひとつにまとめた�
 - 文字起こしの意味検索（任意）とハイブリッド検索（キーワード＋ベクトルをRRFで統合）、引用タイムスタンプ付きのライブラリ質問応答（RAG）
 - ライト/ダーク/システムテーマと6色のアクセントカラー、カスタムアクセント、レイアウト密度、フォント、角丸、文字サイズ、テーマプリセットの保存
 - 20言語のUI（英語、日本語、ドイツ語、スペイン語、フランス語、イタリア語、韓国語、ポルトガル語（ブラジル）、ロシア語、簡体字・繁体字中国語、オランダ語、ポーランド語、トルコ語、ベトナム語、インドネシア語、タイ語、ヒンディー語、ウクライナ語、アラビア語（RTLレイアウト））。初期表示言語はブラウザの言語設定に従い、未対応の場合は英語。
-- ダウンロード済みエピソードの個人RSSフィード出力、期間限定のエピソード公開共有リンク、チャプターおよびSponsorBlockによる広告スキップ
+- ダウンロード済みエピソードの個人RSSフィード出力、エピソード公開共有リンク（既定は無期限、60秒〜30日の期限指定も可能）、チャプターおよびSponsorBlockによる広告スキップ
 - 保存検索と条件ビルダー型スマートプレイリスト（検索語、再生状態、お気に入り、再生時間、配信日、番組・タグ、並び順）から結果をキューへ追加
 - 番組のメタデータ・カバー画像とエピソードのメタデータ・チャプターの編集（管理権限のみ。フィード再取得後も上書きを保持し、フィードの値へ戻すことも可能）
 - ローカル音声のアップロードとフォルダ取り込み（管理権限のみ）。ファイル名（`アーティスト - タイトル`）からのメタデータ抽出、認証付きストリーミング、欠損ファイルを除去する再スキャンに対応
@@ -119,7 +119,7 @@ pnpm dev
 | `STATIC_DIR` | `../web/build` | ビルド済みSPAの配信元 |
 | `DB_CONNECTION` / `DATABASE_URL` | SQLite (WAL) | PostgreSQLを使う場合は`pgsql`と接続文字列を指定 |
 | `POLL_INTERVAL_SECONDS` | `3600` | スケジューラ（フィード更新・自動DL・クリーンアップ）の実行間隔 |
-| `MAX_PARALLEL_DOWNLOADS` | `2` | 同時ダウンロード数 |
+| `MAX_PARALLEL_DOWNLOADS` | `2` | 同時ダウンロードの上限。超過分は待機し、空き容量不足時は`507 INSUFFICIENT_STORAGE`で拒否 |
 | `COOKIE_SECURE` | `false` | HTTPS配備で`true`にしてCookieに`Secure`を付与 |
 | `ALLOW_PRIVATE_URLS` | `false` | プライベート / ループバックURLの取得と購読を許可 |
 | `OIDC_ENABLED`ほか`OIDC_*` | 無効 | 外部IdPによるSSO設定 |
@@ -241,12 +241,13 @@ cd web
 pnpm check
 pnpm test
 pnpm build
+pnpm openapi:check
 pnpm perf:budget
 BASE_PATH=/podcast pnpm build
 pnpm test:e2e
 ```
 
-`.github/workflows/ci.yml`は同じ検証とPostgreSQLジョブを実行し、Dockerイメージをビルドします。`backend/tests/fuzz.rs`は決定論的に生成した入力をRSS・Range・TOTP・文字起こし・OPML・ファイル名・YouTube URLの各パーサへ投入します。
+`.github/workflows/ci.yml`は同じ検証とPostgreSQLジョブを実行し、`scripts/test-migration-upgrade.sh`でマイグレーションのアップグレード経路を確認したうえでDockerイメージをビルドします。`backend/tests/fuzz.rs`は決定論的に生成した入力をRSS・Range・TOTP・文字起こし・OPML・ファイル名・YouTube URLの各パーサへ投入します。
 
 ## リポジトリ構成
 
@@ -263,3 +264,11 @@ Mion/
 ├── docker-compose.yml    # セルフホスト用compose設定
 └── .env.example          # 環境変数の既定値
 ```
+
+## ライセンス
+
+Copyright (C) 2026 k.rmc-8.com
+
+Mionは、フリーソフトウェア財団が公表するGNU General Public License（バージョン3、またはそれ以降）の下で自由に再配布・改変できます。
+
+全文は[LICENSE](./LICENSE)を参照してください。
