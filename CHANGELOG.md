@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.8] - 2026-12-23
+
+### Added
+
+- Audiobookshelf-compatible `GET /abs/api/series/{id}`, `GET /abs/api/libraries/{id}/personalized`, and `/abs/api/playlists` CRUD aliases reusing the collection handlers
+- Mopidy plugin (`mopidy-mion`): wired `report_progress` into `MionPlaybackProvider` so playback progress is reported back to Mion on track change, pause, and stop
+- Unit test for `maintenance_interval_secs` clamping and fallback behavior
+
+### Changed
+
+- Extracted `SettingsAutomationSection.svelte` from `settings/+page.svelte`, `PodcastSettingsTab.svelte` from `podcasts/[id]/+page.svelte`, and `DiscoverPreviewDialog.svelte` from `discover/+page.svelte`
+- Extracted `maintenance_interval_secs` helper in `backend/src/app.rs` and added scheduler interval update logs
+
+### Fixed
+
+- Kept the player seek bar in the fullscreen sheet and the bottom bar updating during playback by starting scrubbing only on pointer interaction, since bits-ui snaps fractional positions and fires `onValueChange`
+- Loaded the Cast Web Sender SDK with `?loadCastFramework=1` so `cast.framework` is available and Cast sessions can start
+- Read `server_settings.refresh_interval_minutes` dynamically in the background maintenance scheduler (falling back to `POLL_INTERVAL_SECONDS` when `0`) and run an initial refresh shortly after startup
+- Used the `window.chrome.cast` namespace for Cast Web Sender SDK media constants and requests, and logged errors when starting a Cast session fails
+
 ## [0.1.7] - 2026-12-22
 
 ### Added

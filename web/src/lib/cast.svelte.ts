@@ -50,7 +50,7 @@ function loadCastSdk(): Promise<void> {
 			else reject(new Error('unavailable'));
 		};
 		const script = document.createElement('script');
-		script.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js';
+		script.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
 		script.async = true;
 		script.onerror = () => {
 			clearTimeout(timeout);
@@ -103,12 +103,17 @@ function finishCastLocally() {
 	void flushProgress(false);
 }
 
-function setupCastContext(cast: AnyCast) {
+function getChromeCast(): AnyCast | null {
+	const w = window as unknown as { chrome?: { cast?: AnyCast } };
+	return w.chrome?.cast ?? null;
+}
+
+function setupCastContext(cast: AnyCast, chromeCast: AnyCast) {
 	if (castContext) return;
 	castContext = cast.framework.CastContext.getInstance();
 	castContext?.setOptions({
-		receiverApplicationId: cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,
-		autoJoinPolicy: cast.AutoJoinPolicy.ORIGIN_SCOPED
+		receiverApplicationId: chromeCast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,
+		autoJoinPolicy: chromeCast.AutoJoinPolicy.ORIGIN_SCOPED
 	});
 }
 
@@ -199,7 +204,12 @@ export async function startCast(episode: Episode): Promise<boolean> {
 		await loadCastSdk();
 		const w = window as unknown as { cast: AnyCast };
 		const cast = w.cast;
-		setupCastContext(cast);
+		const chromeCast = getChromeCast();
+		if (!chromeCast) {
+			console.error('Chromecast SDK loaded without chrome.cast namespace');
+			return false;
+		}
+		setupCastContext(cast, chromeCast);
 		if (!castContext) return false;
 		attachContextListeners(cast);
 		setupRemotePlayer(cast);
@@ -218,16 +228,16 @@ export async function startCast(episode: Episode): Promise<boolean> {
 			artwork_url: sessionRes.artwork_url,
 			position_seconds: sessionRes.position_seconds
 		});
-		const mediaInfo = new cast.media.MediaInfo(payload.contentId, payload.contentType);
-		mediaInfo.streamType = cast.media.StreamType.BUFFERED;
-		const metadata = new cast.media.GenericMediaMetadata();
+		const mediaInfo = new chromeCast.media.MediaInfo(payload.contentId, payload.contentType);
+		mediaInfo.streamType = chromeCast.media.StreamType.BUFFERED;
+		const metadata = new chromeCast.media.GenericMediaMetadata();
 		metadata.title = payload.title;
 		if (payload.subtitle) metadata.subtitle = payload.subtitle;
 		if (payload.images.length > 0) {
-			metadata.images = payload.images.map((url) => new cast.media.Image(url, undefined));
+			metadata.images = payload.images.map((url) => new chromeCast.media.Image(url, undefined));
 		}
 		mediaInfo.metadata = metadata;
-		const request = new cast.media.LoadRequest(mediaInfo);
+		const request = new chromeCast.media.LoadRequest(mediaInfo);
 		request.autoplay = true;
 		request.currentTime = payload.startTime;
 
@@ -245,7 +255,8 @@ export async function startCast(episode: Episode): Promise<boolean> {
 		castState.deviceName = castSession.getCastDevice()?.friendlyName ?? null;
 		startFlushTimer();
 		return true;
-	} catch {
+	} catch (error) {
+		console.error('Failed to start Chromecast session', error);
 		if (player.casting) {
 			stopCast();
 		}

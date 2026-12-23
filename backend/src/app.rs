@@ -8,7 +8,7 @@ use laravel::{Application, model};
 
 use crate::config::mion::Mion;
 use crate::http::guards::ApiKeyGuard;
-use crate::http::handlers::{audiobookshelf, gpodder, health, media};
+use crate::http::handlers::{audiobookshelf, gpodder, health, media, server_settings};
 use crate::http::middleware::example_middleware;
 use crate::models::User;
 use crate::routes;
@@ -28,6 +28,14 @@ fn should_start_background_scheduler() -> bool {
     matches!(first_arg.as_deref(), None | Some("serve"))
 }
 
+fn maintenance_interval_secs(poll_interval_seconds: u64, refresh_interval_minutes: u32) -> u64 {
+    if refresh_interval_minutes > 0 {
+        u64::from(refresh_interval_minutes.clamp(15, 1440)) * 60
+    } else {
+        poll_interval_seconds.max(60)
+    }
+}
+
 struct RuntimeDirsProvider;
 
 impl ServiceProvider for RuntimeDirsProvider {
@@ -38,22 +46,24 @@ impl ServiceProvider for RuntimeDirsProvider {
         storage::ensure_runtime_dirs(mion, &base_path)?;
         MediaStorage::from_config(mion, &base_path)?;
 
-        if std::env::var("APP_KEY").map(|v| v.trim().is_empty()).unwrap_or(true) {
+        if std::env::var("APP_KEY").map_or(true, |v| v.trim().is_empty()) {
             tracing::warn!(
                 "APP_KEY is not set; encrypted cookies and sessions will fail with 500. Set APP_KEY=base64:<32 random bytes>."
             );
         }
 
         if should_start_background_scheduler() && !SCHEDULER_STARTED.swap(true, Ordering::SeqCst) {
-            let interval_secs = mion.poll_interval_seconds.max(60);
             let mion_clone = mion.clone();
             tokio::spawn(async move {
-                let mut ticker = tokio::time::interval(Duration::from_secs(interval_secs));
-                // Skip the immediate first tick so HTTP startup stays instant.
-                ticker.tick().await;
+                let initial_settings = server_settings::load_settings(&mion_clone).await;
+                let mut interval_secs = maintenance_interval_secs(
+                    mion_clone.poll_interval_seconds,
+                    initial_settings.refresh_interval_minutes,
+                );
                 tracing::info!(interval_secs, "built-in maintenance scheduler started");
+                // Delay briefly so HTTP startup stays instant, then run an initial pass.
+                tokio::time::sleep(Duration::from_secs(10)).await;
                 loop {
-                    ticker.tick().await;
                     match scheduler::run_maintenance_cycle(&mion_clone).await {
                         Ok(report) => {
                             tracing::info!(
@@ -70,6 +80,19 @@ impl ServiceProvider for RuntimeDirsProvider {
                             tracing::warn!(error = %err, "scheduled maintenance failed");
                         }
                     }
+                    let settings = server_settings::load_settings(&mion_clone).await;
+                    let next_interval_secs =
+                        maintenance_interval_secs(mion_clone.poll_interval_seconds, settings.refresh_interval_minutes);
+                    if next_interval_secs != interval_secs {
+                        tracing::info!(
+                            previous_interval_secs = interval_secs,
+                            interval_secs = next_interval_secs,
+                            "scheduled maintenance interval updated"
+                        );
+                    }
+                    interval_secs = next_interval_secs;
+                    tracing::debug!(interval_secs, "next scheduled maintenance cycle queued");
+                    tokio::time::sleep(Duration::from_secs(interval_secs)).await;
                 }
             });
         }
@@ -104,7 +127,12 @@ pub fn configure() -> ApplicationBuilder {
                     route.get("/abs/api/libraries/{id}/items", audiobookshelf::library_items);
                     route.get("/abs/api/libraries/{id}/authors", audiobookshelf::library_authors);
                     route.get("/abs/api/libraries/{id}/series", audiobookshelf::library_series);
+                    route.get(
+                        "/abs/api/libraries/{id}/personalized",
+                        audiobookshelf::library_personalized,
+                    );
                     route.get("/abs/api/libraries/{id}/search", audiobookshelf::library_search);
+                    route.get("/abs/api/series/{id}", audiobookshelf::series_detail);
                     route.get("/abs/api/items/{id}", audiobookshelf::item);
                     route.get("/abs/api/items/{id}/cover", audiobookshelf::item_cover);
                     route.get("/abs/api/items/{id}/download", audiobookshelf::item_stream);
@@ -122,6 +150,13 @@ pub fn configure() -> ApplicationBuilder {
                     route.delete("/abs/api/collections/{id}", audiobookshelf::delete_collection);
                     route.post("/abs/api/collections/{id}/book", audiobookshelf::collection_add_book);
                     route.delete("/abs/api/collections/{id}/book", audiobookshelf::collection_remove_book);
+                    route.get("/abs/api/playlists", audiobookshelf::collections);
+                    route.post("/abs/api/playlists", audiobookshelf::create_collection);
+                    route.get("/abs/api/playlists/{id}", audiobookshelf::collection);
+                    route.patch("/abs/api/playlists/{id}", audiobookshelf::update_collection);
+                    route.delete("/abs/api/playlists/{id}", audiobookshelf::delete_collection);
+                    route.post("/abs/api/playlists/{id}/item", audiobookshelf::collection_add_book);
+                    route.delete("/abs/api/playlists/{id}/item", audiobookshelf::collection_remove_book);
                     route.post("/abs/api/upload", crate::http::handlers::local::upload);
                     route.get("/up", health::show);
                     route.middleware(Authenticate::via::<ApiKeyGuard>()).group(|route| {
@@ -146,6 +181,21 @@ pub fn configure() -> ApplicationBuilder {
         })
 }
 
+#[must_use]
 pub fn create() -> Application {
     configure().create()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::maintenance_interval_secs;
+
+    #[test]
+    fn maintenance_interval_clamps_and_falls_back() {
+        assert_eq!(maintenance_interval_secs(30, 0), 60);
+        assert_eq!(maintenance_interval_secs(120, 0), 120);
+        assert_eq!(maintenance_interval_secs(3600, 5), 15 * 60);
+        assert_eq!(maintenance_interval_secs(3600, 60), 60 * 60);
+        assert_eq!(maintenance_interval_secs(3600, 2000), 1440 * 60);
+    }
 }
