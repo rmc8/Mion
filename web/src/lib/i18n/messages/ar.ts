@@ -207,6 +207,7 @@ export const ar: Messages = {
 		revoke: 'إلغاء',
 		empty: 'لا توجد روابط نشطة',
 		expires: 'ينتهي',
+		neverExpires: 'بلا انتهاء',
 		notFound: 'رابط المشاركة هذا غير صالح أو منتهي الصلاحية',
 		openInMion: 'فتح في Mion'
 	},

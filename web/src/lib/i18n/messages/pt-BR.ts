@@ -207,6 +207,7 @@ export const ptBR: Messages = {
 		revoke: 'Revogar',
 		empty: 'Nenhum link ativo',
 		expires: 'Expira',
+		neverExpires: 'Sem expiração',
 		notFound: 'Este link de compartilhamento é inválido ou expirou',
 		openInMion: 'Abrir no Mion'
 	},

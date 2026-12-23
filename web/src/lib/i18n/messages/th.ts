@@ -207,6 +207,7 @@ export const th: Messages = {
 		revoke: 'เพิกถอน',
 		empty: 'ไม่มีลิงก์ที่ใช้งาน',
 		expires: 'หมดอายุ',
+		neverExpires: 'ไม่หมดอายุ',
 		notFound: 'ลิงก์แชร์นี้ไม่ถูกต้องหรือหมดอายุแล้ว',
 		openInMion: 'เปิดใน Mion'
 	},

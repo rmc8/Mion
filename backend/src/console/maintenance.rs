@@ -9,8 +9,8 @@ use crate::services::scheduler;
 async fn maintenance(console: &mut Console, mion: Section<Mion>) -> laravel::Result<()> {
     let report = scheduler::run_maintenance_cycle(&mion).await?;
     console.line(format!(
-        "Maintenance finished: refreshed={} added_episodes={} downloaded={} cleaned_up={} backed_up={} errors={}",
-        report.refreshed, report.added_episodes, report.downloaded, report.cleaned_up, report.backed_up, report.errors
+        "Maintenance finished: refreshed={} added_episodes={} queued={} downloaded={} cleaned_up={} backed_up={} errors={}",
+        report.refreshed, report.added_episodes, report.queued, report.downloaded, report.cleaned_up, report.backed_up, report.errors
     ));
     Ok(())
 }

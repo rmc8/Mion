@@ -107,6 +107,45 @@ async fn progress_queue_playlists_and_stats_should_work_end_to_end(app: Applicat
         .as_u64()
         .expect("ep2 id");
 
+    // Share links have no expiry by default, honor an explicit TTL, and can be revoked.
+    let share = app
+        .post(format!("/api/v1/episodes/{ep1}/shares"))
+        .header("X-API-Key", &key)
+        .json(json!({}))
+        .await;
+    share.assert_status(201);
+    assert_eq!(share.json()["expires_at"], serde_json::Value::Null);
+    let share_id = share.json()["id"].as_u64().expect("share id");
+    let share_token = share.json()["token"].as_str().expect("share token").to_string();
+
+    let public_share = app.get(format!("/api/v1/shares/{share_token}")).await;
+    public_share.assert_ok();
+    assert_eq!(public_share.json()["expires_at"], serde_json::Value::Null);
+
+    let zero_ttl_share = app
+        .post(format!("/api/v1/episodes/{ep1}/shares"))
+        .header("X-API-Key", &key)
+        .json(json!({ "expires_in_seconds": 0 }))
+        .await;
+    zero_ttl_share.assert_status(201);
+    assert_eq!(zero_ttl_share.json()["expires_at"], serde_json::Value::Null);
+
+    let timed_share = app
+        .post(format!("/api/v1/episodes/{ep1}/shares"))
+        .header("X-API-Key", &key)
+        .json(json!({ "expires_in_seconds": 120 }))
+        .await;
+    timed_share.assert_status(201);
+    assert!(timed_share.json()["expires_at"].as_i64().is_some());
+
+    app.delete(format!("/api/v1/episodes/{ep1}/shares/{share_id}"))
+        .header("X-API-Key", &key)
+        .await
+        .assert_status(204);
+    app.get(format!("/api/v1/shares/{share_token}"))
+        .await
+        .assert_status(404);
+
     // Playlist creation & bulk enqueue for continuous playback.
     let playlist = app
         .post("/api/v1/playlists")
@@ -133,6 +172,26 @@ async fn progress_queue_playlists_and_stats_should_work_end_to_end(app: Applicat
         .await
         .assert_ok()
         .assert_json(json!({ "enqueued": 2 }));
+
+    // Bulk enqueue preserves playlist order (ep1 first).
+    let queue_playlist = app.get("/api/v1/queue").header("X-API-Key", &key).await;
+    queue_playlist.assert_ok();
+    let playlist_items = queue_playlist.json();
+    assert_eq!(playlist_items["items"][0]["episode"]["id"].as_u64(), Some(ep1));
+    assert_eq!(playlist_items["items"][1]["episode"]["id"].as_u64(), Some(ep2));
+
+    // Appending pushes onto the top of the stack.
+    app.post("/api/v1/queue")
+        .header("X-API-Key", &key)
+        .json(json!({ "episode_id": ep2, "mode": "append" }))
+        .await
+        .assert_status(201);
+
+    let stack = app.get("/api/v1/queue").header("X-API-Key", &key).await;
+    stack.assert_ok();
+    let stack_items = stack.json();
+    assert_eq!(stack_items["items"][0]["episode"]["id"].as_u64(), Some(ep2));
+    assert_eq!(stack_items["items"][1]["episode"]["id"].as_u64(), Some(ep1));
 
     // play_next moves ep2 ahead of ep1.
     app.post("/api/v1/queue")

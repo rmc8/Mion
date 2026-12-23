@@ -37,7 +37,7 @@ FROM debian:bookworm-slim AS runtime
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates libssl3 tzdata \
+    ca-certificates curl libssl3 tzdata \
     && useradd --system --create-home --home-dir /app --uid 1000 mion
 
 WORKDIR /app
@@ -49,6 +49,8 @@ COPY --from=web-builder --chown=mion:mion /web/build /app/static
 
 USER mion
 EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD curl -fsS "http://127.0.0.1:${PORT:-8000}/up" >/dev/null || exit 1
 
 ENV HOST=0.0.0.0
 ENV PORT=8000

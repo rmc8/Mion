@@ -203,7 +203,7 @@
 </div>
 
 <div class="flex min-h-screen flex-col">
-	<header class="sticky top-0 z-10 bg-background/95 backdrop-blur">
+	<header class="sticky top-0 z-10 bg-background">
 		<div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
 			<a class="inline-flex shrink-0 items-center gap-2 font-semibold tracking-tight" href={withBase('/')}>
 				<img class="brand-logo size-6" src={withBase('/mion.svg')} alt="" width="24" height="24" />

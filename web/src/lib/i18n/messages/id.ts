@@ -207,6 +207,7 @@ export const id: Messages = {
 		revoke: 'Cabut',
 		empty: 'Tidak ada tautan aktif',
 		expires: 'Kedaluwarsa',
+		neverExpires: 'Tanpa kedaluwarsa',
 		notFound: 'Tautan berbagi ini tidak valid atau telah kedaluwarsa',
 		openInMion: 'Buka di Mion'
 	},

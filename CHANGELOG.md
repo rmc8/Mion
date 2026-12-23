@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.9] - 2026-12-23
+
+### Added
+
+- Episode share links now default to no expiry (`expires_in_seconds` omitted or `0`), with optional `expires_in_seconds` between 60 seconds and 30 days (`0001_01_01_000031_make_episode_share_expiry_nullable`)
+- "No expiry" label for share links in all 20 locales; public share metadata and lists return `expires_at: null` for links without expiry
+- Automatic queueing of newly detected episodes according to `podcast_settings.auto_queue_mode`, on both scheduled and manual feed refreshes
+- Enforced `MAX_PARALLEL_DOWNLOADS` concurrency with a semaphore and free-space checks before downloads (`507 INSUFFICIENT_STORAGE` when space is insufficient)
+- `openapi-fetch` typed API client and `pnpm openapi:check` route coverage check; added missing OpenAPI paths for shares, history, person follows, smart playlists, favorite categories, and more
+- Podcast links from listening history and performer follow/unfollow buttons on episode detail
+- Regenerated `web/src/lib/api/schema.d.ts` from `backend/openapi.json`
+- `scripts/test-migration-upgrade.sh` and a CI step that migrates a simulated older SQLite schema forward
+- Docker `HEALTHCHECK` for both runtime images
+- Roadmap status and release documentation updates
+
+### Changed
+
+- Queue is now LIFO: both `play_next` and `append` push new episodes onto the top; batch enqueue preserves playlist/search/smart-playlist order and "Play today" enqueues in reverse
+- Split large Rust modules without behavior changes: `smart_playlists`, `transcripts`, `media`, `media_storage`, and transcript remote providers
+- UI cleanup: removed artwork tint radial gradients and backdrop blur from the player/header, narrowed hover transitions, made skeletons static, removed unused artwork color code, and aligned CJK small-label spacing
+
+### Fixed
+
+- Share dialog long URLs wrapping inside the dialog instead of overflowing horizontally
+- Scheduler startup now uses `laravel::task::spawn`, fixing a runtime panic when the background maintenance task accessed `laravel::config()`
+- Transcript and media handler splits keep route and test behavior intact
+
 ## [0.1.8] - 2026-12-23
 
 ### Added

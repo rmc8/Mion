@@ -265,7 +265,7 @@ dependencies = [
 
 [[package]]
 name = "backend"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "axum",
  "base64",
@@ -279,6 +279,7 @@ dependencies = [
  "ipnet",
  "laravel-rust",
  "mimalloc",
+ "nix",
  "object_store",
  "quick-xml 0.37.5",
  "rand",

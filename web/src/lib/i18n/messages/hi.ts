@@ -207,6 +207,7 @@ export const hi: Messages = {
 		revoke: 'रद्द करें',
 		empty: 'कोई सक्रिय लिंक नहीं',
 		expires: 'समाप्ति',
+		neverExpires: 'समाप्ति नहीं',
 		notFound: 'यह साझा लिंक अमान्य या समाप्त है',
 		openInMion: 'Mion में खोलें'
 	},

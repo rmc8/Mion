@@ -54,7 +54,7 @@ impl ServiceProvider for RuntimeDirsProvider {
 
         if should_start_background_scheduler() && !SCHEDULER_STARTED.swap(true, Ordering::SeqCst) {
             let mion_clone = mion.clone();
-            tokio::spawn(async move {
+            laravel::task::spawn(async move {
                 let initial_settings = server_settings::load_settings(&mion_clone).await;
                 let mut interval_secs = maintenance_interval_secs(
                     mion_clone.poll_interval_seconds,

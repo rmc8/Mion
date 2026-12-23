@@ -31,7 +31,8 @@
 		return `${window.location.origin}${withBase(share.share_path)}`;
 	}
 
-	function formatExpires(seconds: number): string {
+	function formatExpires(seconds: number | null): string {
+		if (seconds === null) return t.share.neverExpires;
 		return new Intl.DateTimeFormat(intlLocale, {
 			dateStyle: 'medium',
 			timeStyle: 'short'
@@ -101,7 +102,7 @@
 			<Dialog.Description>{t.share.description}</Dialog.Description>
 		</Dialog.Header>
 
-		<div class="flex flex-col gap-3">
+		<div class="flex min-w-0 flex-col gap-3">
 			<Button size="sm" class="w-fit" disabled={creating} onclick={() => void create()}>
 				<LinkIcon data-icon="inline-start" />
 				{creating ? t.common.loading : t.share.create}
@@ -112,27 +113,29 @@
 			{:else if shares.length === 0}
 				<p class="text-sm text-muted-foreground">{t.share.empty}</p>
 			{:else}
-				<div class="flex flex-col gap-2">
+				<div class="flex min-w-0 flex-col gap-2">
 					{#each shares as share (share.id)}
-						<div class="flex flex-col gap-1 rounded-lg border border-border p-3">
-							<div class="flex items-center gap-2">
-								<span class="min-w-0 flex-1 truncate font-mono text-xs">{shareUrl(share)}</span>
-								<Button
-									size="icon-sm"
-									variant="ghost"
-									aria-label={t.share.copy}
-									onclick={() => void copy(share)}
-								>
-									<CopyIcon />
-								</Button>
-								<Button
-									size="icon-sm"
-									variant="ghost"
-									aria-label={t.share.revoke}
-									onclick={() => void revoke(share)}
-								>
-									<Trash2Icon />
-								</Button>
+						<div class="flex min-w-0 flex-col gap-1 rounded-lg border border-border p-3">
+							<div class="flex items-start gap-2">
+								<span class="min-w-0 flex-1 break-all font-mono text-xs leading-5">{shareUrl(share)}</span>
+								<div class="flex shrink-0 items-center">
+									<Button
+										size="icon-sm"
+										variant="ghost"
+										aria-label={t.share.copy}
+										onclick={() => void copy(share)}
+									>
+										<CopyIcon />
+									</Button>
+									<Button
+										size="icon-sm"
+										variant="ghost"
+										aria-label={t.share.revoke}
+										onclick={() => void revoke(share)}
+									>
+										<Trash2Icon />
+									</Button>
+								</div>
 							</div>
 							<span class="text-xs text-muted-foreground">
 								{t.share.expires}: {formatExpires(share.expires_at)}

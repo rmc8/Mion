@@ -2,6 +2,7 @@ use laravel::config::Section;
 use laravel::http::StatusCode;
 use laravel::model::create;
 use laravel::prelude::*;
+use laravel::time::Timestamp;
 use rand::Rng;
 use serde_json::json;
 
@@ -11,7 +12,6 @@ use crate::models::{Episode, EpisodeShare, Podcast, User};
 use crate::support::api_error::ApiError;
 use crate::support::artwork::episode_artwork;
 
-const DEFAULT_TTL_SECS: u64 = 7 * 24 * 3600;
 const MIN_TTL_SECS: u64 = 60;
 const MAX_TTL_SECS: u64 = 30 * 24 * 3600;
 
@@ -27,12 +27,15 @@ fn share_payload(share: &EpisodeShare) -> serde_json::Value {
         "episode_id": share.episode_id,
         "token": share.token,
         "share_path": format!("/share/{}", share.token),
-        "expires_at": share.expires_at.as_second(),
+        "expires_at": share.expires_at.map(|expires| expires.as_second()),
     })
 }
 
 fn is_active(share: &EpisodeShare, now_secs: i64) -> bool {
-    share.revoked_at.is_none() && share.expires_at.as_second() > now_secs
+    share.revoked_at.is_none()
+        && share
+            .expires_at
+            .is_none_or(|expires_at| expires_at.as_second() > now_secs)
 }
 
 fn new_token() -> String {
@@ -61,15 +64,18 @@ pub async fn create(
     {
         return Ok(ApiError::bad_request("YouTube episodes cannot be shared.").into_response());
     }
-    let ttl = input
-        .expires_in_seconds
-        .unwrap_or(DEFAULT_TTL_SECS)
-        .clamp(MIN_TTL_SECS, MAX_TTL_SECS);
-    let now: laravel::time::Timestamp = laravel::now().into();
-    let now_secs = now.as_second();
-    let expires_at =
-        laravel::time::Timestamp::from_second(now_secs.saturating_add(i64::try_from(ttl).unwrap_or(i64::MAX)))
-            .map_err(|err| laravel::Error::from(std::io::Error::new(std::io::ErrorKind::InvalidData, err)))?;
+    let expires_at = match input.expires_in_seconds {
+        None | Some(0) => None,
+        Some(requested) => {
+            let ttl = requested.clamp(MIN_TTL_SECS, MAX_TTL_SECS);
+            let now: Timestamp = laravel::now().into();
+            let seconds = now.as_second().saturating_add(i64::try_from(ttl).unwrap_or(i64::MAX));
+            Some(
+                Timestamp::from_second(seconds)
+                    .map_err(|err| laravel::Error::from(std::io::Error::new(std::io::ErrorKind::InvalidData, err)))?,
+            )
+        }
+    };
     let share = create!(EpisodeShare {
         user_id: user.id,
         episode_id: episode.id,
@@ -156,7 +162,7 @@ pub async fn public_show(Params(token): Params<String>) -> laravel::Result<Respo
         "duration_seconds": episode.duration_seconds,
         "published_at": episode.published_at.map(laravel::time::Timestamp::as_second),
         "media_path": format!("/api/v1/shares/{}/media", share.token),
-        "expires_at": share.expires_at.as_second(),
+        "expires_at": share.expires_at.map(|expires| expires.as_second()),
     }))
     .into_response())
 }

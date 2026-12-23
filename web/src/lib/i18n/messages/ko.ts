@@ -207,6 +207,7 @@ export const ko: Messages = {
 		revoke: '취소',
 		empty: '활성 링크 없음',
 		expires: '만료',
+		neverExpires: '만료 없음',
 		notFound: '이 공유 링크는 잘못되었거나 만료되었습니다',
 		openInMion: 'Mion에서 열기'
 	},

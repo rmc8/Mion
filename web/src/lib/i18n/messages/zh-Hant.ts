@@ -207,6 +207,7 @@ export const zhHant: Messages = {
 		revoke: '撤銷',
 		empty: '沒有有效連結',
 		expires: '到期時間',
+		neverExpires: '永不到期',
 		notFound: '此分享連結無效或已過期',
 		openInMion: '在Mion中開啟'
 	},

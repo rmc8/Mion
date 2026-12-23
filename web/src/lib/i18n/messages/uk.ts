@@ -207,6 +207,7 @@ export const uk: Messages = {
 		revoke: 'Відкликати',
 		empty: 'Немає активних посилань',
 		expires: 'Термін дії',
+		neverExpires: 'Без терміну',
 		notFound: 'Це посилання недійсне або термін його дії минув',
 		openInMion: 'Відкрити в Mion'
 	},

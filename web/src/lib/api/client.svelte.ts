@@ -486,7 +486,7 @@ export interface EpisodeShare {
 	episode_id: number;
 	token: string;
 	share_path: string;
-	expires_at: number;
+	expires_at: number | null;
 }
 
 export interface SharedEpisode {
@@ -498,7 +498,7 @@ export interface SharedEpisode {
 	duration_seconds: number | null;
 	published_at: number | null;
 	media_path: string;
-	expires_at: number;
+	expires_at: number | null;
 }
 
 export interface StatsOverview {

@@ -718,6 +718,16 @@
         "summary": "Fetch Podcasting 2.0 JSON chapters for an episode",
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
         "responses": { "200": { "description": "Chapters list" } }
+      },
+      "put": {
+        "summary": "Replace custom chapters for an episode (admin or manager)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Saved chapters" } }
+      },
+      "delete": {
+        "summary": "Clear custom chapters for an episode (admin or manager)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "204": { "description": "Chapters cleared" } }
       }
     },
     "/episodes/{id}/transcript": {
@@ -1347,6 +1357,323 @@
           "200": { "description": "JSON-RPC 2.0 response" },
           "202": { "description": "Notification accepted" }
         }
+      }
+    },
+    "/auth/oidc/config": {
+      "get": {
+        "summary": "Get OIDC provider configuration",
+        "security": [],
+        "responses": { "200": { "description": "OIDC enabled state and login URL" } }
+      }
+    },
+    "/auth/oidc/login": {
+      "get": {
+        "summary": "Start OIDC authorization flow",
+        "security": [],
+        "responses": { "302": { "description": "Redirect to identity provider" } }
+      }
+    },
+    "/auth/oidc/callback": {
+      "get": {
+        "summary": "Complete OIDC authorization flow",
+        "security": [],
+        "parameters": [
+          { "name": "code", "in": "query", "schema": { "type": "string" } },
+          { "name": "state", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": { "302": { "description": "Redirect to application" } }
+      }
+    },
+    "/podcasts/{id}/cover": {
+      "get": {
+        "summary": "Fetch and cache podcast cover image",
+        "security": [],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "Cover image bytes", "content": { "image/*": {} } },
+          "404": { "description": "Cover not available" }
+        }
+      }
+    },
+    "/shares/{token}": {
+      "get": {
+        "summary": "Public metadata for a shared episode",
+        "security": [],
+        "parameters": [{ "name": "token", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "Shared episode metadata including expires_at (null when no expiry)" },
+          "404": { "description": "Share link invalid or expired" }
+        }
+      }
+    },
+    "/shares/{token}/media": {
+      "get": {
+        "summary": "Stream audio for a shared episode",
+        "security": [],
+        "parameters": [{ "name": "token", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "Audio bytes (supports Range)" },
+          "206": { "description": "Partial content" },
+          "404": { "description": "Share link invalid or expired" }
+        }
+      }
+    },
+    "/history": {
+      "get": {
+        "summary": "List paged listening history",
+        "parameters": [
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 50 } },
+          { "name": "offset", "in": "query", "schema": { "type": "integer", "default": 0 } }
+        ],
+        "responses": { "200": { "description": "History items and total count" } }
+      }
+    },
+    "/jobs": {
+      "get": {
+        "summary": "List recent download jobs for the current user",
+        "responses": { "200": { "description": "Download jobs" } }
+      }
+    },
+    "/sync/events": {
+      "get": {
+        "summary": "Server-sent event stream for realtime sync notifications",
+        "responses": { "200": { "description": "text/event-stream" } }
+      }
+    },
+    "/inbox": {
+      "get": {
+        "summary": "List episodes in the triage inbox",
+        "responses": { "200": { "description": "Inbox episodes" } }
+      }
+    },
+    "/inbox/archive": {
+      "post": {
+        "summary": "Archive inbox episodes",
+        "responses": { "200": { "description": "Archive result" } }
+      }
+    },
+    "/inbox/unarchive": {
+      "post": {
+        "summary": "Restore archived episodes to the inbox",
+        "responses": { "200": { "description": "Unarchive result" } }
+      }
+    },
+    "/notes/search": {
+      "get": {
+        "summary": "Search episode show notes",
+        "parameters": [{ "name": "q", "in": "query", "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Matching show notes" } }
+      }
+    },
+    "/podcasts/{id}/metadata": {
+      "patch": {
+        "summary": "Override podcast metadata (admin or manager)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Updated podcast" } }
+      },
+      "delete": {
+        "summary": "Reset podcast metadata overrides to feed values (admin or manager)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Reset result" } }
+      }
+    },
+    "/podcasts/{id}/local/rescan": {
+      "post": {
+        "summary": "Rescan files for a local podcast",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Rescan result" } }
+      }
+    },
+    "/local/episodes": {
+      "post": {
+        "summary": "Upload audio files or folders as local podcast episodes",
+        "requestBody": {
+          "required": true,
+          "content": { "multipart/form-data": { "schema": { "type": "object" } } }
+        },
+        "responses": { "201": { "description": "Created episodes" } }
+      }
+    },
+    "/episodes/{id}/metadata": {
+      "patch": {
+        "summary": "Override episode metadata (admin or manager)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Updated episode" } }
+      }
+    },
+    "/episodes/{id}/shares": {
+      "get": {
+        "summary": "List active share links for an episode",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Active shares" } }
+      },
+      "post": {
+        "summary": "Create a public share link (no expiry by default, or optional expires_in_seconds 60..2592000)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "expires_in_seconds": { "type": "integer", "minimum": 0 } }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Created share link" } }
+      }
+    },
+    "/episodes/{id}/shares/{share_id}": {
+      "delete": {
+        "summary": "Revoke a share link",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "share_id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": { "204": { "description": "Revoked" } }
+      }
+    },
+    "/person-follows": {
+      "get": {
+        "summary": "List followed Podcasting 2.0 persons",
+        "responses": { "200": { "description": "Followed persons" } }
+      },
+      "post": {
+        "summary": "Follow a person",
+        "responses": { "201": { "description": "Created follow" } }
+      }
+    },
+    "/person-follows/{id}": {
+      "delete": {
+        "summary": "Unfollow a person",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "204": { "description": "Unfollowed" } }
+      }
+    },
+    "/person-follows/{id}/episodes": {
+      "get": {
+        "summary": "List podcasts and episodes featuring a followed person",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Follow detail with podcasts and episodes" } }
+      }
+    },
+    "/favorite-categories": {
+      "get": {
+        "summary": "List favorite categories",
+        "responses": { "200": { "description": "Favorite categories" } }
+      },
+      "post": {
+        "summary": "Create a favorite category",
+        "responses": { "201": { "description": "Created category" } }
+      }
+    },
+    "/favorite-categories/{id}": {
+      "patch": {
+        "summary": "Rename a favorite category",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Updated category" } }
+      },
+      "delete": {
+        "summary": "Delete a favorite category",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "204": { "description": "Deleted" } }
+      }
+    },
+    "/favorite-categories/{id}/items": {
+      "post": {
+        "summary": "Add a podcast or episode to a favorite category",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Updated category" } }
+      }
+    },
+    "/favorite-categories/{id}/items/{item_type}/{item_id}": {
+      "delete": {
+        "summary": "Remove an item from a favorite category",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "item_type", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "item_id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": { "204": { "description": "Removed" } }
+      }
+    },
+    "/smart-playlists": {
+      "get": {
+        "summary": "List smart playlists",
+        "responses": { "200": { "description": "Smart playlists" } }
+      },
+      "post": {
+        "summary": "Create a smart playlist",
+        "responses": { "201": { "description": "Created smart playlist" } }
+      }
+    },
+    "/smart-playlists/{id}": {
+      "get": {
+        "summary": "Get a smart playlist",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Smart playlist detail" } }
+      },
+      "patch": {
+        "summary": "Update a smart playlist",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Updated smart playlist" } }
+      },
+      "delete": {
+        "summary": "Delete a smart playlist",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "204": { "description": "Deleted" } }
+      }
+    },
+    "/smart-playlists/{id}/episodes": {
+      "get": {
+        "summary": "Evaluate matching episodes for a smart playlist",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Matching episodes" } }
+      }
+    },
+    "/smart-playlists/{id}/queue": {
+      "post": {
+        "summary": "Queue matching episodes from a smart playlist",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Enqueue result" } }
+      }
+    },
+    "/playlists/{id}/reorder": {
+      "put": {
+        "summary": "Reorder items in a playlist",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Playlist reordered" } }
+      }
+    },
+    "/users": {
+      "get": {
+        "summary": "List users (admin only)",
+        "responses": { "200": { "description": "Users" } }
+      }
+    },
+    "/users/{id}/avatar": {
+      "get": {
+        "summary": "Download user avatar",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Avatar image" }, "404": { "description": "No avatar" } }
+      }
+    },
+    "/settings/models": {
+      "get": {
+        "summary": "List available models for the configured provider (admin only)",
+        "responses": { "200": { "description": "Models" } }
+      }
+    },
+    "/system/info": {
+      "get": {
+        "summary": "Get server system information (admin only)",
+        "responses": { "200": { "description": "System info" } }
+      }
+    },
+    "/system/backup": {
+      "get": {
+        "summary": "Download a consistent SQLite backup snapshot (admin only)",
+        "responses": { "200": { "description": "SQLite database snapshot" } }
       }
     }
   }

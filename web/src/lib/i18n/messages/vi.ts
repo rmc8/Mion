@@ -207,6 +207,7 @@ export const vi: Messages = {
 		revoke: 'Thu hồi',
 		empty: 'Không có liên kết đang hoạt động',
 		expires: 'Hết hạn',
+		neverExpires: 'Không hết hạn',
 		notFound: 'Liên kết chia sẻ này không hợp lệ hoặc đã hết hạn',
 		openInMion: 'Mở trong Mion'
 	},

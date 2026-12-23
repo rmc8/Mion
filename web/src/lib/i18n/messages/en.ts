@@ -205,6 +205,7 @@ export const en = {
 		revoke: 'Revoke',
 		empty: 'No active links',
 		expires: 'Expires',
+		neverExpires: 'No expiry',
 		notFound: 'This share link is invalid or has expired',
 		openInMion: 'Open in Mion'
 	},

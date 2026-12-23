@@ -64,11 +64,8 @@ pub async fn bulk(
         match action {
             "mark_played" => set_completion(user.id, &episode, true).await?,
             "mark_unplayed" => set_completion(user.id, &episode, false).await?,
-            "queue_append" => {
-                crate::http::handlers::queue::add_episode_to_queue(user.id, episode.id, "append").await?;
-            }
-            "queue_play_next" => {
-                crate::http::handlers::queue::add_episode_to_queue(user.id, episode.id, "play_next").await?;
+            "queue_append" | "queue_play_next" => {
+                crate::http::handlers::queue::add_episode_to_queue(user.id, episode.id).await?;
             }
             "delete_downloads" => {
                 if let Err(err) = crate::http::handlers::media::remove_episode_download(&mion, episode.id).await? {

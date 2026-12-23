@@ -207,6 +207,7 @@ export const nl: Messages = {
 		revoke: 'Intrekken',
 		empty: 'Geen actieve links',
 		expires: 'Verloopt',
+		neverExpires: 'Geen vervaldatum',
 		notFound: 'Deze deellink is ongeldig of verlopen',
 		openInMion: 'Openen in Mion'
 	},
