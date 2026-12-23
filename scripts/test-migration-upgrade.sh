@@ -4,9 +4,9 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-BIN=${1:-"$ROOT/backend/target/debug/backend"}
+BIN=${1:-"$ROOT/backend/target/debug/mion"}
 if [[ ! -x "$BIN" ]]; then
-  echo "backend binary not found: $BIN" >&2
+  echo "mion binary not found: $BIN" >&2
   exit 1
 fi
 

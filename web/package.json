@@ -2,6 +2,15 @@
   "name": "mion-web",
   "private": true,
   "version": "0.1.9",
+  "description": "Mion web UI - SvelteKit SPA for the self-hosted podcast server",
+  "license": "GPL-3.0-or-later",
+  "author": "k.rmc-8.com",
+  "homepage": "https://mion.rmc-8.com/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rmc8/Mion.git",
+    "directory": "web"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite dev",

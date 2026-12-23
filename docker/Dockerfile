@@ -30,7 +30,7 @@ RUN --mount=type=cache,id=mion-cargo-registry,target=/usr/local/cargo/registry \
     --mount=type=cache,id=mion-cargo-git,target=/usr/local/cargo/git \
     --mount=type=cache,id=mion-cargo-target,target=/backend/target \
     cargo build --release --locked \
-    && cp /backend/target/release/backend /usr/local/bin/mion-server
+    && cp /backend/target/release/mion /usr/local/bin/mion-server
 
 # Stage 3: Runtime image (amd64 / arm64)
 FROM debian:bookworm-slim AS runtime

@@ -1,9 +1,14 @@
 [package]
-name = "backend"
+name = "mion"
 version = "0.1.9"
 edition = "2024"
 rust-version = "1.99"
 publish = false
+authors = ["k.rmc-8.com"]
+description = "Mion - self-hosted podcast server"
+homepage = "https://mion.rmc-8.com/"
+repository = "https://github.com/rmc8/Mion"
+license = "GPL-3.0-or-later"
 
 # Keep `app` as the library name when renaming the package.
 [lib]
