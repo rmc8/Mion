@@ -58,6 +58,7 @@ fn add_auto_rule(rules: &mut HashMap<u64, AutoDownloadRule>, setting: &PodcastSe
 pub struct MaintenanceReport {
     pub refreshed: usize,
     pub added_episodes: usize,
+    pub queued: usize,
     pub downloaded: usize,
     pub cleaned_up: usize,
     pub backed_up: usize,
@@ -103,9 +104,15 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
                 RefreshResult::NotModified => {
                     report.refreshed += 1;
                 }
-                RefreshResult::Updated { added_episodes } => {
+                RefreshResult::Updated {
+                    added_episodes,
+                    added_episode_ids,
+                } => {
                     report.refreshed += 1;
                     report.added_episodes += added_episodes;
+                    if !added_episode_ids.is_empty() {
+                        report.queued += podcasts::auto_queue_new_episodes(podcast.id, &added_episode_ids).await?;
+                    }
                     if added_episodes > 0 {
                         let msg = format!("{}: +{added_episodes} new episode(s)", podcast.title);
                         server_settings::notify_webhook(mion, &settings, "new_episode", &msg).await;

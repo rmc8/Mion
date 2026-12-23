@@ -207,6 +207,7 @@ export const ja: Messages = {
 		revoke: '失効',
 		empty: '有効なリンクはありません',
 		expires: '有効期限',
+		neverExpires: '無期限',
 		notFound: 'この共有リンクは無効か期限切れです',
 		openInMion: 'Mionで開く'
 	},

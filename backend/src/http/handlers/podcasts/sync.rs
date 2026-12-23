@@ -4,12 +4,15 @@ use laravel::db;
 use laravel::model::{create, update};
 use serde_json::json;
 
-use crate::models::{Episode, Podcast, PodcastSetting, Subscription};
+use crate::models::{AUTO_QUEUE_NONE, Episode, Podcast, PodcastSetting, Subscription};
 use crate::services::rss::{self, FeedError, FetchOutcome, ParsedEpisode, ParsedFeed};
 
 pub(crate) enum RefreshResult {
     NotModified,
-    Updated { added_episodes: usize },
+    Updated {
+        added_episodes: usize,
+        added_episode_ids: Vec<u64>,
+    },
     Failed(FeedError),
 }
 
@@ -68,7 +71,7 @@ pub(crate) async fn subscribe_url_for_user(
             })
             .await?;
 
-            upsert_episodes(podcast.id, &feed).await?;
+            let _ = upsert_episodes(podcast.id, &feed).await?;
             Ok(podcast)
         })
         .await?;
@@ -171,7 +174,10 @@ pub(crate) async fn refresh_podcast_record(
             })
             .await?;
 
-            Ok(RefreshResult::Updated { added_episodes: added })
+            Ok(RefreshResult::Updated {
+                added_episodes: added.len(),
+                added_episode_ids: added,
+            })
         }
         Err(err) => {
             let message = err.to_string();
@@ -240,19 +246,51 @@ pub(crate) async fn ensure_podcast_setting(user_id: u64, podcast_id: u64) -> lar
     create!(PodcastSetting { user_id, podcast_id }).await
 }
 
-pub(super) async fn upsert_episodes(podcast_id: u64, feed: &ParsedFeed) -> laravel::Result<usize> {
-    let mut added = 0;
+pub(super) async fn upsert_episodes(podcast_id: u64, feed: &ParsedFeed) -> laravel::Result<Vec<u64>> {
+    let mut added = Vec::new();
 
     for ep in &feed.episodes {
-        if insert_episode_if_missing(podcast_id, ep).await? {
-            added += 1;
+        if let Some(episode_id) = insert_episode_if_missing(podcast_id, ep).await? {
+            added.push(episode_id);
         }
     }
 
     Ok(added)
 }
 
-async fn insert_episode_if_missing(podcast_id: u64, ep: &ParsedEpisode) -> laravel::Result<bool> {
+pub(crate) async fn auto_queue_new_episodes(podcast_id: u64, episode_ids: &[u64]) -> laravel::Result<usize> {
+    if episode_ids.is_empty() {
+        return Ok(0);
+    }
+    let subscriber_ids: Vec<u64> = Subscription::query()
+        .filter(Subscription::podcast_id.eq(podcast_id) & Subscription::deleted_at.is_null())
+        .get()
+        .await?
+        .into_iter()
+        .map(|subscription| subscription.user_id)
+        .collect();
+    if subscriber_ids.is_empty() {
+        return Ok(0);
+    }
+    let settings = PodcastSetting::query()
+        .filter(PodcastSetting::podcast_id.eq(podcast_id) & PodcastSetting::user_id.is_in(subscriber_ids))
+        .get()
+        .await?;
+    let mut queued = 0;
+    for setting in settings {
+        if setting.auto_queue_mode.is_empty() || setting.auto_queue_mode == AUTO_QUEUE_NONE {
+            continue;
+        }
+        // The queue is a LIFO stack: push oldest first so the newest episode ends on top.
+        for episode_id in episode_ids.iter().rev() {
+            crate::http::handlers::queue::add_episode_to_queue(setting.user_id, *episode_id).await?;
+            queued += 1;
+        }
+    }
+    Ok(queued)
+}
+
+async fn insert_episode_if_missing(podcast_id: u64, ep: &ParsedEpisode) -> laravel::Result<Option<u64>> {
     if let Some(mut existing) =
         Episode::first_where(Episode::podcast_id.eq(podcast_id) & Episode::guid.eq(&ep.guid)).await?
     {
@@ -277,10 +315,10 @@ async fn insert_episode_if_missing(podcast_id: u64, ep: &ParsedEpisode) -> larav
             })
             .await?;
         }
-        return Ok(false);
+        return Ok(None);
     }
 
-    create!(Episode {
+    let created = create!(Episode {
         podcast_id,
         guid: &ep.guid,
         title: &ep.title,
@@ -302,7 +340,7 @@ async fn insert_episode_if_missing(podcast_id: u64, ep: &ParsedEpisode) -> larav
     })
     .await?;
 
-    Ok(true)
+    Ok(Some(created.id))
 }
 
 pub(super) fn encode_categories(categories: &[String]) -> Option<String> {

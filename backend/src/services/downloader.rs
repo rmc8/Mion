@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
 use futures_util::StreamExt;
@@ -7,7 +8,9 @@ use reqwest::{Client, redirect};
 use thiserror::Error;
 use tokio::fs::{self, File};
 use tokio::io::AsyncWriteExt;
+use tokio::sync::Semaphore;
 
+use crate::config::mion::Mion;
 use crate::support::auth::{API_KEY_PREFIX, generate_token};
 use crate::support::ssrf::{SsrfError, validate_outbound_url};
 use crate::support::storage::TempFileGuard;
@@ -15,7 +18,24 @@ use crate::support::storage::TempFileGuard;
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(300);
 const MAX_REDIRECTS: usize = 5;
 const MAX_AUDIO_BYTES: u64 = 1024 * 1024 * 1024; // 1 GiB
+const MIN_FREE_SPACE_BYTES: u64 = 16 * 1024 * 1024;
 const USER_AGENT: &str = "Mion/0.1 (+https://github.com/mion)";
+
+static DOWNLOAD_SEMAPHORE: LazyLock<Arc<Semaphore>> = LazyLock::new(|| {
+    let configured = laravel::config().section::<Mion>().max_parallel_downloads.max(1);
+    Arc::new(Semaphore::new(configured))
+});
+
+fn download_semaphore() -> &'static Arc<Semaphore> {
+    &DOWNLOAD_SEMAPHORE
+}
+
+fn available_space(path: &Path) -> Result<u64, DownloadError> {
+    let stats =
+        nix::sys::statvfs::statvfs(path).map_err(|err| DownloadError::Io(std::io::Error::other(err.to_string())))?;
+    let bytes = u128::from(stats.blocks_available()).saturating_mul(u128::from(stats.fragment_size()));
+    Ok(u64::try_from(bytes).unwrap_or(u64::MAX))
+}
 
 #[derive(Debug, Error)]
 pub enum DownloadError {
@@ -33,6 +53,8 @@ pub enum DownloadError {
     MissingRedirectLocation,
     #[error("media file exceeds maximum allowed size of {MAX_AUDIO_BYTES} bytes")]
     FileTooLarge,
+    #[error("not enough free space to download media")]
+    InsufficientSpace,
     #[error("filesystem error while saving media: {0}")]
     Io(#[from] std::io::Error),
 }
@@ -76,8 +98,16 @@ pub async fn download_audio_file_with_progress(
     allow_private: bool,
     on_progress: Option<DownloadProgressCallback<'_>>,
 ) -> Result<DownloadedFile, DownloadError> {
+    let _permit = download_semaphore()
+        .acquire()
+        .await
+        .expect("download semaphore is never closed");
     fs::create_dir_all(tmp_dir).await?;
     fs::create_dir_all(dest_dir).await?;
+    let free_bytes = available_space(tmp_dir)?;
+    if free_bytes < MIN_FREE_SPACE_BYTES {
+        return Err(DownloadError::InsufficientSpace);
+    }
 
     let client = Client::builder()
         .timeout(DOWNLOAD_TIMEOUT)
@@ -118,6 +148,11 @@ pub async fn download_audio_file_with_progress(
             && len > MAX_AUDIO_BYTES
         {
             return Err(DownloadError::FileTooLarge);
+        }
+        if let Some(len) = total_hint
+            && available_space(tmp_dir)? < len.saturating_add(MIN_FREE_SPACE_BYTES)
+        {
+            return Err(DownloadError::InsufficientSpace);
         }
 
         let mime_type = response
@@ -167,4 +202,15 @@ pub async fn download_audio_file_with_progress(
     }
 
     Err(DownloadError::TooManyRedirects)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn available_space_is_positive_for_temp_dir() {
+        let free = available_space(&std::env::temp_dir()).expect("statvfs temp dir");
+        assert!(free > 0);
+    }
 }

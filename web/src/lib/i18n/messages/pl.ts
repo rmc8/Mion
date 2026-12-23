@@ -207,6 +207,7 @@ export const pl: Messages = {
 		revoke: 'Unieważnij',
 		empty: 'Brak aktywnych linków',
 		expires: 'Wygasa',
+		neverExpires: 'Bez wygaśnięcia',
 		notFound: 'Ten link jest nieprawidłowy lub wygasł',
 		openInMion: 'Otwórz w Mion'
 	},

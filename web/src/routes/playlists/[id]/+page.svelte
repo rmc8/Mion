@@ -166,7 +166,7 @@
 			<div class="flex flex-col gap-2">
 				{#each items as item, index (item.id)}
 					<Card.Root
-						class="py-3 transition-all {drag.rowClass(index)}"
+						class="py-3 transition-[background-color,border-color,box-shadow,opacity] duration-150 {drag.rowClass(index)}"
 						ondragstart={(event) => drag.start(event, index)}
 						ondragover={(event) => drag.over(event, index)}
 						ondrop={(event) => drag.drop(event, index)}

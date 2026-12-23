@@ -1,5 +1,5 @@
-use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 use laravel::testing::prelude::*;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -39,6 +39,36 @@ async fn spawn_rss_server(xml: &'static str) -> (String, Arc<AtomicUsize>) {
     });
 
     (format!("http://{addr}/feed.xml"), hits)
+}
+
+async fn spawn_mutable_rss_server() -> (String, Arc<Mutex<String>>) {
+    let listener = TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("loopback listener should bind");
+    let addr = listener.local_addr().expect("listener should have local addr");
+    let xml = Arc::new(Mutex::new(String::new()));
+    let shared = Arc::clone(&xml);
+
+    tokio::spawn(async move {
+        loop {
+            let Ok((mut socket, _)) = listener.accept().await else {
+                break;
+            };
+            let xml = Arc::clone(&shared);
+            tokio::spawn(async move {
+                let mut buf = [0u8; 4096];
+                let _ = socket.read(&mut buf).await;
+                let body = xml.lock().map(|value| value.clone()).unwrap_or_default();
+                let response = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/rss+xml\r\nContent-Length: {}\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = socket.write_all(response.as_bytes()).await;
+            });
+        }
+    });
+
+    (format!("http://{addr}/feed.xml"), xml)
 }
 
 fn app_with_private_urls() -> Application {
@@ -162,6 +192,75 @@ async fn podcast_lifecycle_should_subscribe_refresh_304_update_settings_and_unsu
         .header("X-API-Key", &key)
         .await
         .assert_status(404);
+}
+
+#[laravel::test(app = app_with_private_urls)]
+async fn new_episodes_should_auto_queue_for_subscribers(app: Application) {
+    const XML_V1: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0"><channel><title>Auto Queue Show</title>
+      <item><guid>ep-1</guid><title>First Episode</title>
+        <enclosure url="https://cdn.example.com/1.mp3" length="1000" type="audio/mpeg" />
+      </item>
+    </channel></rss>"#;
+    const XML_V2: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0"><channel><title>Auto Queue Show</title>
+      <item><guid>ep-2</guid><title>New Episode</title>
+        <enclosure url="https://cdn.example.com/2.mp3" length="1000" type="audio/mpeg" />
+      </item>
+      <item><guid>ep-1</guid><title>First Episode</title>
+        <enclosure url="https://cdn.example.com/1.mp3" length="1000" type="audio/mpeg" />
+      </item>
+    </channel></rss>"#;
+
+    let (feed_url, feed_xml) = spawn_mutable_rss_server().await;
+    let key = setup_admin(&app).await;
+    if let Ok(mut body) = feed_xml.lock() {
+        body.push_str(XML_V1);
+    }
+
+    let created = app
+        .post("/api/v1/podcasts")
+        .header("X-API-Key", &key)
+        .json(json!({ "rss_url": feed_url }))
+        .await;
+    created.assert_status(201);
+    let podcast_id = created.json()["id"].as_u64().expect("podcast id");
+
+    app.patch(format!("/api/v1/podcasts/{podcast_id}/settings"))
+        .header("X-API-Key", &key)
+        .json(json!({ "auto_queue_mode": "append" }))
+        .await
+        .assert_ok();
+
+    let queue_before = app.get("/api/v1/queue").header("X-API-Key", &key).await;
+    queue_before.assert_ok();
+    assert_eq!(queue_before.json()["items"].as_array().map(Vec::len), Some(0));
+
+    if let Ok(mut body) = feed_xml.lock() {
+        body.clear();
+        body.push_str(XML_V2);
+    }
+    app.post(format!("/api/v1/podcasts/{podcast_id}/refresh"))
+        .header("X-API-Key", &key)
+        .await
+        .assert_ok()
+        .assert_json(json!({ "status": "updated", "added_episodes": 1 }));
+
+    let queue_after = app.get("/api/v1/queue").header("X-API-Key", &key).await;
+    queue_after.assert_ok();
+    let items = queue_after.json();
+    let items = items["items"].as_array().expect("queue items");
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0]["episode"]["title"].as_str(), Some("New Episode"));
+
+    app.post(format!("/api/v1/podcasts/{podcast_id}/refresh"))
+        .header("X-API-Key", &key)
+        .await
+        .assert_ok()
+        .assert_json(json!({ "status": "updated", "added_episodes": 0 }));
+    let queue_again = app.get("/api/v1/queue").header("X-API-Key", &key).await;
+    queue_again.assert_ok();
+    assert_eq!(queue_again.json()["items"].as_array().map(Vec::len), Some(1));
 }
 
 #[laravel::test(app = app_with_private_urls)]

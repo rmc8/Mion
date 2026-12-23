@@ -34,6 +34,7 @@ jobs:
           DB_CONNECTION: sqlite
           DATABASE_URL: "sqlite::memory:"
           STATIC_DIR: /tmp/mion-static
+      - run: bash ../scripts/test-migration-upgrade.sh target/debug/backend
       # Optional PostgreSQL support must keep compiling.
       - run: cargo check --features postgres
 
@@ -89,6 +90,9 @@ jobs:
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - run: pnpm openapi:check
+      - run: pnpm openapi:gen
+      - run: git diff --exit-code -- src/lib/api/schema.d.ts
       - run: pnpm check
       - run: pnpm test
       - run: pnpm build

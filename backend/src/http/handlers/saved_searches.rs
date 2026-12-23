@@ -71,13 +71,10 @@ pub async fn enqueue(
     }
 
     let episodes = library::matching_episodes(user.id, &saved.term, 100).await?;
-    let ordered: Vec<u64> = if mode == "play_next" {
-        episodes.into_iter().rev().map(|episode| episode.id).collect()
-    } else {
-        episodes.into_iter().map(|episode| episode.id).collect()
-    };
+    // Each episode is pushed onto the queue's top, so reverse to keep result order.
+    let ordered: Vec<u64> = episodes.into_iter().rev().map(|episode| episode.id).collect();
     for episode_id in &ordered {
-        queue::add_episode_to_queue(user.id, *episode_id, mode).await?;
+        queue::add_episode_to_queue(user.id, *episode_id).await?;
     }
 
     Ok(Json(json!({ "enqueued": ordered.len() })).into_response())

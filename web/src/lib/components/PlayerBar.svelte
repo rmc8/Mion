@@ -33,7 +33,6 @@
 		toggleShowRemaining,
 		toggleVoiceBoost
 	} from '$lib/stores/player.svelte';
-	import { extractArtworkTint } from '$lib/utils/artwork-color';
 	import { formatDuration } from '$lib/utils/format';
 	import { withBase } from '$lib/api/base';
 	import { tokenizeShowNotes } from '$lib/utils/show-notes';
@@ -78,7 +77,6 @@
 	let activeSheetTab = $state('queue');
 	let notesCache = $state<Record<number, string>>({});
 	let notesLoading = $state(false);
-	let artworkTint = $state<string | null>(null);
 	let scrubbing = $state(false);
 	let scrubPosition = $state(0);
 
@@ -135,15 +133,6 @@
 				start: ch.start_time
 			}))
 			.filter((dot) => dot.pct > 0.5 && dot.pct < 99.5);
-	});
-
-	$effect(() => {
-		const url = player.current?.image_url ?? null;
-		void extractArtworkTint(url).then((tint) => {
-			if (player.current?.image_url === url) {
-				artworkTint = tint;
-			}
-		});
 	});
 
 	async function loadQueuePreview() {
@@ -207,7 +196,7 @@
 </script>
 
 {#if player.current}
-<footer class="fixed inset-x-0 bottom-0 bg-background/95 backdrop-blur">
+<footer class="fixed inset-x-0 bottom-0 bg-background">
 	<Separator />
 
 	{#if player.current}
@@ -505,12 +494,7 @@
 		showCloseButton={false}
 		class="inset-0 h-dvh w-screen max-w-none flex flex-col gap-0 overflow-hidden rounded-none border-0 p-0"
 	>
-		<div
-			class="flex h-full w-full flex-col overflow-y-auto lg:overflow-hidden"
-			style={artworkTint
-				? `background-image: radial-gradient(circle at 25% 20%, rgba(${artworkTint}, 0.22), transparent 55%), radial-gradient(circle at 80% 80%, rgba(${artworkTint}, 0.12), transparent 50%);`
-				: undefined}
-		>
+		<div class="flex h-full w-full flex-col overflow-y-auto bg-background lg:overflow-hidden">
 			<div class="mx-auto flex h-14 w-full max-w-6xl shrink-0 items-center justify-between px-4 sm:px-6">
 				<Button
 					variant="ghost"

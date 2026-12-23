@@ -62,7 +62,8 @@
 		startingBatch = true;
 		try {
 			await apiRequest('/api/v1/queue', { method: 'DELETE' });
-			for (const ep of batchEpisodes) {
+			// The queue is a stack: enqueue in reverse so the first episode stays on top.
+			for (const ep of [...batchEpisodes].reverse()) {
 				await apiRequest('/api/v1/queue', {
 					method: 'POST',
 					body: JSON.stringify({ episode_id: ep.id, mode: 'append' })

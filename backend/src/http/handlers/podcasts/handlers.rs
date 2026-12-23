@@ -16,8 +16,8 @@ use crate::services::rss::{self, FeedError, FetchOutcome};
 use crate::support::api_error::ApiError;
 
 use super::sync::{
-    RefreshResult, active_subscription, decode_json_list, encode_categories, encode_list, encode_optional,
-    ensure_podcast_setting, ensure_subscription, refresh_podcast_record, upsert_episodes,
+    RefreshResult, active_subscription, auto_queue_new_episodes, decode_json_list, encode_categories, encode_list,
+    encode_optional, ensure_podcast_setting, ensure_subscription, refresh_podcast_record, upsert_episodes,
 };
 use super::{CreatePodcastRequest, UpdatePodcastMetadataRequest, UpdatePodcastSettingsRequest, UpdateSharingRequest};
 
@@ -176,7 +176,7 @@ pub async fn store(
             })
             .await?;
 
-            upsert_episodes(podcast.id, &feed).await?;
+            let _ = upsert_episodes(podcast.id, &feed).await?;
             Ok(podcast)
         })
         .await?
@@ -436,7 +436,11 @@ pub async fn refresh(
         RefreshResult::NotModified => {
             Ok(Json(json!({ "status": "not_modified", "added_episodes": 0 })).into_response())
         }
-        RefreshResult::Updated { added_episodes } => {
+        RefreshResult::Updated {
+            added_episodes,
+            added_episode_ids,
+        } => {
+            auto_queue_new_episodes(id, &added_episode_ids).await?;
             Ok(Json(json!({ "status": "updated", "added_episodes": added_episodes })).into_response())
         }
         RefreshResult::Failed(err) => Ok(map_feed_error(err).into_response()),

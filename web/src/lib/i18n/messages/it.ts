@@ -207,6 +207,7 @@ export const it: Messages = {
 		revoke: 'Revoca',
 		empty: 'Nessun link attivo',
 		expires: 'Scade',
+		neverExpires: 'Senza scadenza',
 		notFound: 'Questo link di condivisione non è valido o è scaduto',
 		openInMion: 'Apri in Mion'
 	},

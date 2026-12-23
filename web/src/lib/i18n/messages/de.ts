@@ -207,6 +207,7 @@ export const de: Messages = {
 		revoke: 'Widerrufen',
 		empty: 'Keine aktiven Links',
 		expires: 'Läuft ab',
+		neverExpires: 'Unbegrenzt',
 		notFound: 'Dieser Freigabelink ist ungültig oder abgelaufen',
 		openInMion: 'In Mion öffnen'
 	},

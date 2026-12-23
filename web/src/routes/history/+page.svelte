@@ -147,7 +147,7 @@
 		<div class="flex flex-col gap-6">
 			{#each groupedItems as group (group.key)}
 				<section class="flex flex-col gap-2">
-					<h2 class="text-xs font-medium tracking-wide text-muted-foreground">{group.label}</h2>
+					<h2 class="text-xs font-medium text-muted-foreground">{group.label}</h2>
 					<div class="flex flex-col divide-y divide-border border-y border-border">
 						{#each group.items as item (item.id)}
 							<div class="flex items-center justify-between gap-4 py-3">
@@ -174,7 +174,12 @@
 										</a>
 										<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
 											{#if item.podcast_title}
-												<span class="truncate">{item.podcast_title}</span>
+												<a
+													href={withBase(`/podcasts/${item.podcast_id}`)}
+													class="truncate hover:underline"
+												>
+													{item.podcast_title}
+												</a>
 											{/if}
 											<span class="tabular-nums">{formatListened(item.listened_at)}</span>
 											<Badge variant="secondary" class="font-mono tabular-nums">

@@ -196,6 +196,7 @@ export const tr: Messages = {
 		revoke: 'İptal et',
 		empty: 'Etkin bağlantı yok',
 		expires: 'Sona erer',
+		neverExpires: 'Süresiz',
 		notFound: 'Bu paylaşım bağlantısı geçersiz veya süresi dolmuş',
 		openInMion: 'Mion’da aç'
 	},

@@ -12,8 +12,16 @@
 		authStore,
 		type Episode,
 		type EpisodeTranscript,
+		type PodcastPerson,
 		type TranscriptResponse
 	} from '$lib/api/client.svelte';
+	import {
+		followPerson,
+		isPersonFollowed,
+		loadPersonFollows,
+		unfollowPersonKey
+	} from '$lib/stores/personFollows.svelte';
+	import { personKey } from '$lib/utils/persons';
 	import { player, playEpisode, seekEpisodeTo, togglePlay } from '$lib/stores/player.svelte';
 	import {
 		canUseOfflineStorage,
@@ -129,6 +137,20 @@
 		}
 	}
 
+	async function togglePersonFollow(person: PodcastPerson) {
+		try {
+			if (isPersonFollowed(person)) {
+				await unfollowPersonKey(personKey(person.name, person.href));
+				toast(t.hosts.unfollowed);
+			} else {
+				await followPerson(person);
+				toast(t.hosts.followed);
+			}
+		} catch (err) {
+			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
+		}
+	}
+
 	async function enqueue(mode: 'play_next' | 'append') {
 		if (!episode) return;
 		try {
@@ -209,6 +231,7 @@
 	}
 
 	onMount(() => {
+		void loadPersonFollows();
 		void load().then(() => {
 			const tParam = page.url.searchParams.get('t');
 			if (!episode || tParam === null) return;
@@ -336,6 +359,14 @@
 								{#if person.role}
 									<span class="font-mono text-xs">{person.role}</span>
 								{/if}
+								<Button
+									size="xs"
+									variant={isPersonFollowed(person) ? 'ghost' : 'outline'}
+									aria-pressed={isPersonFollowed(person)}
+									onclick={() => void togglePersonFollow(person)}
+								>
+									{isPersonFollowed(person) ? t.hosts.following : t.hosts.follow}
+								</Button>
 							</span>
 						{/each}
 					</div>

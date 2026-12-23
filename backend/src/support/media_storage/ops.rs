@@ -1,163 +1,25 @@
 use std::io::SeekFrom;
 use std::path::{Path, PathBuf};
+#[cfg(test)]
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::Ordering;
 use std::time::UNIX_EPOCH;
 
 use bytes::Bytes;
-use futures_util::stream::{self, BoxStream, StreamExt};
-use object_store::aws::AmazonS3Builder;
-use object_store::path::Path as ObjectPath;
-use object_store::{GetOptions, GetRange, ObjectStore, ObjectStoreExt, PutPayload, WriteMultipart};
-use thiserror::Error;
+use futures_util::StreamExt;
+use futures_util::stream;
+use object_store::{GetOptions, GetRange, ObjectStoreExt, PutPayload, WriteMultipart};
 use tokio::fs::{self, File};
 use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 
-use crate::config::mion::Mion;
-use crate::support::storage::{TempFileGuard, resolve_path, sanitize_filename_component};
+use crate::support::storage::{TempFileGuard, sanitize_filename_component};
 
-const STREAM_CHUNK_SIZE: usize = 64 * 1024;
-const MULTIPART_THRESHOLD: u64 = 8 * 1024 * 1024;
-const MULTIPART_CONCURRENCY: usize = 4;
-
-static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
-
-#[derive(Debug, Error)]
-pub enum StorageError {
-    #[error("media storage configuration error: {0}")]
-    Config(String),
-    #[error("media storage I/O error: {0}")]
-    Io(#[from] std::io::Error),
-    #[error("object storage error: {0}")]
-    Object(String),
-}
-
-#[derive(Debug, Clone)]
-pub struct ObjectInfo {
-    pub size: u64,
-    pub etag: String,
-}
-
-pub type ByteStream = BoxStream<'static, Result<Bytes, std::io::Error>>;
-
-/// Abstraction over local media storage and S3-compatible object storage.
-#[derive(Clone)]
-pub enum MediaStorage {
-    Local {
-        root: PathBuf,
-        base_path: PathBuf,
-    },
-    Object {
-        store: Arc<dyn ObjectStore>,
-        prefix: String,
-    },
-}
+use super::{
+    ByteStream, MULTIPART_CONCURRENCY, MULTIPART_THRESHOLD, MediaStorage, ObjectInfo, STREAM_CHUNK_SIZE, StorageError,
+    TEMP_COUNTER, object_error,
+};
 
 impl MediaStorage {
-    /// Builds the configured media storage backend (`local` by default, or `s3`).
-    ///
-    /// # Errors
-    ///
-    /// Returns a configuration error when `MEDIA_DISK` is unknown or required S3 settings are missing.
-    pub fn from_config(config: &Mion, base_path: &Path) -> Result<Self, StorageError> {
-        let disk = config.media_disk.trim().to_ascii_lowercase();
-        if disk.is_empty() || disk == "local" {
-            return Ok(Self::Local {
-                root: resolve_path(base_path, &config.media_dir),
-                base_path: base_path.to_path_buf(),
-            });
-        }
-        if disk != "s3" {
-            return Err(StorageError::Config(format!(
-                "unsupported MEDIA_DISK '{disk}' (expected 'local' or 's3')"
-            )));
-        }
-
-        let bucket = config.s3_bucket.trim();
-        if bucket.is_empty() {
-            return Err(StorageError::Config(
-                "S3_BUCKET is required when MEDIA_DISK=s3".to_string(),
-            ));
-        }
-        let region = {
-            let trimmed = config.s3_region.trim();
-            if trimmed.is_empty() { "us-east-1" } else { trimmed }
-        };
-        let mut builder = AmazonS3Builder::from_env()
-            .with_bucket_name(bucket)
-            .with_region(region)
-            .with_allow_http(config.s3_allow_http)
-            .with_virtual_hosted_style_request(config.s3_virtual_hosted_style);
-        let endpoint = config.s3_endpoint.trim();
-        if !endpoint.is_empty() {
-            builder = builder.with_endpoint(endpoint);
-        }
-        let access_key = config.s3_access_key_id.trim();
-        let secret_key = config.s3_secret_access_key.trim();
-        if !access_key.is_empty() || !secret_key.is_empty() {
-            if access_key.is_empty() || secret_key.is_empty() {
-                return Err(StorageError::Config(
-                    "S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY must be set together".to_string(),
-                ));
-            }
-            builder = builder
-                .with_access_key_id(access_key)
-                .with_secret_access_key(secret_key);
-        }
-        let store = builder
-            .build()
-            .map_err(|err| StorageError::Config(format!("failed to configure S3 storage: {err}")))?;
-        Ok(Self::Object {
-            store: Arc::new(store),
-            prefix: normalize_prefix(&config.s3_prefix),
-        })
-    }
-
-    /// Returns the local filesystem path for a stored key when this backend is local.
-    ///
-    /// Rejects keys containing parent-directory or absolute components.
-    #[must_use]
-    pub fn local_path(&self, stored: &str) -> Option<PathBuf> {
-        let (root, base_path) = match self {
-            Self::Local { root, base_path } => (root, base_path),
-            Self::Object { .. } => return None,
-        };
-        let raw = Path::new(stored.trim());
-        if raw.as_os_str().is_empty()
-            || raw.components().any(|component| {
-                matches!(
-                    component,
-                    std::path::Component::ParentDir | std::path::Component::RootDir | std::path::Component::Prefix(_)
-                )
-            })
-        {
-            return None;
-        }
-        let base_candidate = base_path.join(raw);
-        if base_candidate.starts_with(root) {
-            return Some(base_candidate);
-        }
-        Some(root.join(raw))
-    }
-
-    fn path_for(&self, stored: &str) -> Result<ObjectPath, StorageError> {
-        let Self::Object { prefix, .. } = self else {
-            return Err(StorageError::Config(
-                "object path requested for local storage".to_string(),
-            ));
-        };
-        let key = stored.trim().trim_start_matches('/');
-        if key.is_empty() {
-            return Err(StorageError::Config("storage key must not be empty".to_string()));
-        }
-        let full = if prefix.is_empty() {
-            key.to_string()
-        } else {
-            format!("{prefix}/{key}")
-        };
-        ObjectPath::parse(&full).map_err(|err| StorageError::Config(format!("invalid storage key: {err}")))
-    }
-
     /// Stores a local file under `key`, streaming multipart uploads for large objects.
     ///
     /// # Errors
@@ -465,150 +327,10 @@ impl MediaStorage {
     }
 
     #[cfg(test)]
-    fn in_memory(prefix: &str) -> Self {
+    pub(super) fn in_memory(prefix: &str) -> Self {
         Self::Object {
             store: Arc::new(object_store::memory::InMemory::new()),
-            prefix: normalize_prefix(prefix),
+            prefix: super::normalize_prefix(prefix),
         }
-    }
-}
-
-fn normalize_prefix(raw: &str) -> String {
-    raw.trim().trim_matches('/').to_string()
-}
-
-fn object_error(err: object_store::Error) -> StorageError {
-    StorageError::Object(err.to_string())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    async fn exercise_backend(storage: &MediaStorage) {
-        let payload = b"0123456789";
-        storage.put_bytes("covers/1.jpg", payload).await.unwrap();
-        let head = storage.head("covers/1.jpg").await.unwrap().expect("object exists");
-        assert_eq!(head.size, payload.len() as u64);
-        assert!(head.etag.starts_with('"'));
-        assert_eq!(
-            storage.read_bytes("covers/1.jpg").await.unwrap().as_deref(),
-            Some(payload.as_slice())
-        );
-
-        let mut stream = storage
-            .stream_range("covers/1.jpg", 2, 5)
-            .await
-            .unwrap()
-            .expect("range stream");
-        let mut collected = Vec::new();
-        while let Some(chunk) = stream.next().await {
-            collected.extend_from_slice(&chunk.unwrap());
-        }
-        assert_eq!(collected, b"2345");
-
-        storage.delete("covers/1.jpg").await.unwrap();
-        assert!(storage.head("covers/1.jpg").await.unwrap().is_none());
-        assert!(storage.delete("covers/1.jpg").await.is_ok());
-    }
-
-    #[tokio::test]
-    async fn in_memory_object_storage_should_support_lifecycle_and_ranges() {
-        let storage = MediaStorage::in_memory("mion-media");
-        exercise_backend(&storage).await;
-        let content_type = storage.read_bytes("missing.jpg").await.unwrap();
-        assert!(content_type.is_none());
-    }
-
-    #[tokio::test]
-    async fn object_storage_should_put_file_and_materialize() {
-        let storage = MediaStorage::in_memory("prefix");
-        let base = std::env::temp_dir().join(format!("mion-storage-test-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&base).await;
-        fs::create_dir_all(&base).await.unwrap();
-        let source = base.join("source.bin");
-        fs::write(&source, b"audio-bytes").await.unwrap();
-
-        let size = storage.put_file("podcasts/1/ep-1.mp3", &source).await.unwrap();
-        assert_eq!(size, 11);
-        assert!(source.exists());
-
-        let work = base.join("work");
-        let materialized = storage
-            .materialize_to_file("podcasts/1/ep-1.mp3", &work)
-            .await
-            .unwrap()
-            .expect("materialized file");
-        assert_eq!(fs::read(&materialized).await.unwrap(), b"audio-bytes");
-        let _ = fs::remove_dir_all(&base).await;
-    }
-
-    #[tokio::test]
-    async fn local_storage_should_support_legacy_base_paths() {
-        let root = std::env::temp_dir().join(format!("mion-local-storage-test-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root).await;
-        let base = root.join("base");
-        let media_root = base.join("storage/app/media");
-        fs::create_dir_all(&media_root).await.unwrap();
-        let legacy_dir = media_root.join("podcasts/1");
-        fs::create_dir_all(&legacy_dir).await.unwrap();
-        fs::write(legacy_dir.join("legacy.mp3"), b"legacy").await.unwrap();
-
-        let storage = MediaStorage::Local {
-            root: media_root.clone(),
-            base_path: base.clone(),
-        };
-        let legacy = storage.head("storage/app/media/podcasts/1/legacy.mp3").await.unwrap();
-        assert_eq!(legacy.map(|info| info.size), Some(6));
-        let relative = storage.head("podcasts/1/legacy.mp3").await.unwrap();
-        assert_eq!(relative.map(|info| info.size), Some(6));
-        assert!(storage.local_path("../outside.mp3").is_none());
-        assert!(storage.local_path("/etc/passwd").is_none());
-        assert!(storage.local_path("podcasts/1/legacy.mp3").is_some());
-        let _ = fs::remove_dir_all(&root).await;
-    }
-
-    #[test]
-    fn from_config_should_reject_missing_bucket_for_s3() {
-        let config = Mion {
-            data_dir: "data".into(),
-            media_dir: "media".into(),
-            static_dir: "static".into(),
-            poll_interval_seconds: 3600,
-            max_parallel_downloads: 2,
-            cookie_secure: false,
-            allow_private_urls: false,
-            oidc_enabled: false,
-            oidc_provider_name: String::new(),
-            oidc_issuer_url: String::new(),
-            oidc_client_id: String::new(),
-            oidc_client_secret: String::new(),
-            oidc_redirect_uri: String::new(),
-            oidc_scopes: String::new(),
-            oidc_auto_register: false,
-            sponsorblock_enabled: true,
-            sponsorblock_api_url: String::new(),
-            sponsorblock_categories: String::new(),
-            podcastindex_key: String::new(),
-            podcastindex_secret: String::new(),
-            podcastindex_api_url: String::new(),
-            vector_backend: "sqlite".to_string(),
-            qdrant_url: String::new(),
-            qdrant_api_key: String::new(),
-            qdrant_collection: String::new(),
-            media_disk: "s3".into(),
-            s3_endpoint: String::new(),
-            s3_bucket: String::new(),
-            s3_region: String::new(),
-            s3_access_key_id: String::new(),
-            s3_secret_access_key: String::new(),
-            s3_prefix: String::new(),
-            s3_allow_http: false,
-            s3_virtual_hosted_style: false,
-            proxy_auth_enabled: false,
-            proxy_auth_header: "x-forwarded-user".to_string(),
-        };
-        let error = MediaStorage::from_config(&config, Path::new("/tmp")).err().unwrap();
-        assert!(error.to_string().contains("S3_BUCKET"));
     }
 }

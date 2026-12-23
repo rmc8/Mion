@@ -207,6 +207,7 @@ export const ru: Messages = {
 		revoke: 'Отозвать',
 		empty: 'Нет активных ссылок',
 		expires: 'Истекает',
+		neverExpires: 'Без срока',
 		notFound: 'Эта ссылка недействительна или истекла',
 		openInMion: 'Открыть в Mion'
 	},

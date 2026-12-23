@@ -207,6 +207,7 @@ export const fr: Messages = {
 		revoke: 'Révoquer',
 		empty: 'Aucun lien actif',
 		expires: 'Expire',
+		neverExpires: 'Sans expiration',
 		notFound: 'Ce lien de partage est invalide ou expiré',
 		openInMion: 'Ouvrir dans Mion'
 	},
