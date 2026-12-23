@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 
-use crate::models::{AbsBookmark, Episode, PlaybackPosition, Podcast, User};
+use crate::models::{Episode, EpisodeBookmark, PlaybackPosition, Podcast, User};
 
 use super::LIBRARY_ID;
 
@@ -222,14 +222,14 @@ fn published_year(episode: &Episode) -> Option<i32> {
         .and_then(|date| date.format("%Y").to_string().parse().ok())
 }
 
-pub(super) fn bookmark_json(bookmark: &AbsBookmark) -> Value {
+pub(super) fn bookmark_json(bookmark: &EpisodeBookmark) -> Value {
     let created_ms = bookmark.created_at.as_second() * 1000;
     json!({
         "id": bookmark.id.to_string(),
         "libraryItemId": item_id(bookmark.episode_id),
         "episodeId": item_id(bookmark.episode_id),
-        "title": bookmark.title,
-        "time": bookmark.time_seconds,
+        "title": bookmark.note,
+        "time": bookmark.position_seconds,
         "createdAt": created_ms,
         "updatedAt": bookmark.updated_at.as_second() * 1000
     })

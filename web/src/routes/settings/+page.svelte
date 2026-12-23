@@ -70,6 +70,7 @@
 	import SettingsAboutSection from './components/SettingsAboutSection.svelte';
 	import SettingsAutomationSection from './components/SettingsAutomationSection.svelte';
 	import SettingsGeneralSection from './components/SettingsGeneralSection.svelte';
+	import SettingsNotificationsSection from './components/SettingsNotificationsSection.svelte';
 	import SettingsPlaybackSection from './components/SettingsPlaybackSection.svelte';
 	import SettingsStorageSection from './components/SettingsStorageSection.svelte';
 
@@ -870,7 +871,10 @@
 
 		<div class="min-w-0">
 			{#if activeSection === 'general'}
-				<SettingsGeneralSection />
+				<div class="flex flex-col gap-4">
+					<SettingsGeneralSection />
+					<SettingsNotificationsSection />
+				</div>
 			{:else if activeSection === 'playback'}
 				<SettingsPlaybackSection />
 			{:else if activeSection === 'account' && authStore.token}

@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
+	import * as Dialog from '$lib/components/ui/dialog';
 	import * as Tabs from '$lib/components/ui/tabs';
 	import * as Select from '$lib/components/ui/select';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
@@ -43,6 +43,7 @@
 	import { withBase } from '$lib/api/base';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import ListPlusIcon from '@lucide/svelte/icons/list-plus';
+	import ListStartIcon from '@lucide/svelte/icons/list-start';
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
@@ -338,10 +339,10 @@
 		void fetchEpisodes();
 	}
 
-	async function enqueue(episodeId: number) {
+	async function enqueue(episodeId: number, mode: 'play_next' | 'append') {
 		await apiRequest('/api/v1/queue', {
 			method: 'POST',
-			body: JSON.stringify({ episode_id: episodeId, mode: 'play_next' })
+			body: JSON.stringify({ episode_id: episodeId, mode })
 		});
 	}
 
@@ -400,28 +401,40 @@
 		}
 	}
 
-	async function unsubscribePodcast() {
+	let unsubscribeOpen = $state(false);
+	let subscribeBusy = $state(false);
+
+	async function confirmUnsubscribe() {
 		const target = podcast;
+		if (!target) return;
+		unsubscribeOpen = false;
 		error = null;
 		try {
 			await apiRequest(`/api/v1/subscriptions/${podcastId}`, { method: 'DELETE' });
-			if (target) {
-				toast(target.title, {
-					description: t.podcasts.unsubscribed,
-					action: {
-						label: t.podcasts.undo,
-						onClick: () => {
-							void apiRequest('/api/v1/podcasts', {
-								method: 'POST',
-								body: JSON.stringify({ rss_url: target.rss_url })
-							}).then(() => goto(withBase(`/podcasts/${target.id}`)));
-						}
-					}
-				});
-			}
-			await goto(withBase('/podcasts'));
+			podcast = { ...target, subscribed: false };
+			toast(target.title, { description: t.podcasts.unsubscribed });
 		} catch (err) {
 			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		}
+	}
+
+	async function resubscribePodcast() {
+		const target = podcast;
+		if (!target || subscribeBusy) return;
+		subscribeBusy = true;
+		error = null;
+		try {
+			await apiRequest('/api/v1/podcasts', {
+				method: 'POST',
+				body: JSON.stringify({ rss_url: target.rss_url })
+			});
+			podcast = { ...target, subscribed: true };
+			toast(target.title, { description: t.podcasts.subscribed });
+			await load(true);
+		} catch (err) {
+			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		} finally {
+			subscribeBusy = false;
 		}
 	}
 
@@ -584,8 +597,12 @@
 							</Button>
 						{/if}
 						{#if isSubscribed}
-							<Button size="sm" variant="ghost" onclick={() => void unsubscribePodcast()}>
+							<Button size="sm" variant="ghost" onclick={() => (unsubscribeOpen = true)}>
 								{t.podcasts.unsubscribe}
+							</Button>
+						{:else if !podcast.is_local}
+							<Button size="sm" disabled={subscribeBusy} onclick={() => void resubscribePodcast()}>
+								{t.podcasts.addButton}
 							</Button>
 						{/if}
 					</div>
@@ -917,8 +934,9 @@
 									<Button
 										size="icon-sm"
 										variant="ghost"
-										onclick={() => void enqueue(episode.id)}
-										aria-label={t.home.playNext}
+										onclick={() => void enqueue(episode.id, 'append')}
+										aria-label={t.home.addToQueue}
+										title={t.home.addToQueue}
 									>
 										<ListPlusIcon />
 									</Button>
@@ -937,6 +955,10 @@
 										</DropdownMenu.Trigger>
 										<DropdownMenu.Content align="end" class="w-44">
 											<DropdownMenu.Group>
+												<DropdownMenu.Item onSelect={() => void enqueue(episode.id, 'play_next')}>
+													<ListStartIcon />
+													{t.home.playNext}
+												</DropdownMenu.Item>
 												<DropdownMenu.Item onSelect={() => void toggleEpisodeFavorite(episode)}>
 													<HeartIcon class={episode.is_favorited ? 'fill-current' : ''} />
 													{episode.is_favorited ? t.podcasts.unfavorite : t.podcasts.favorite}
@@ -991,4 +1013,21 @@
 			</Tabs.Content>
 		</Tabs.Root>
 	{/if}
+
+	<Dialog.Root bind:open={unsubscribeOpen}>
+		<Dialog.Content class="sm:max-w-md">
+			<Dialog.Header>
+				<Dialog.Title>{t.podcasts.unsubscribeConfirmTitle}</Dialog.Title>
+				<Dialog.Description>{t.podcasts.unsubscribeConfirmDescription}</Dialog.Description>
+			</Dialog.Header>
+			<Dialog.Footer>
+				<Button variant="outline" onclick={() => (unsubscribeOpen = false)}>
+					{t.common.cancel}
+				</Button>
+				<Button variant="destructive" onclick={() => void confirmUnsubscribe()}>
+					{t.podcasts.unsubscribe}
+				</Button>
+			</Dialog.Footer>
+		</Dialog.Content>
+	</Dialog.Root>
 </div>

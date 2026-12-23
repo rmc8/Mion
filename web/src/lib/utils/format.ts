@@ -8,6 +8,28 @@ export function formatDuration(seconds: number): string {
 	return `${m}:${String(s).padStart(2, '0')}`;
 }
 
+/** Parses "MM:SS", "H:MM:SS", or a plain number of seconds into whole seconds. */
+export function parseDurationInput(value: string): number | null {
+	const trimmed = value.trim();
+	if (!trimmed) return null;
+	if (!trimmed.includes(':')) {
+		const seconds = Number(trimmed);
+		if (!Number.isFinite(seconds) || seconds < 0) return null;
+		return Math.floor(seconds);
+	}
+	const parts = trimmed.split(':');
+	if (parts.length < 2 || parts.length > 3) return null;
+	let total = 0;
+	for (let index = 0; index < parts.length; index += 1) {
+		const part = parts[index].trim();
+		if (!/^\d+$/.test(part)) return null;
+		const partSeconds = Number(part);
+		if (index > 0 && partSeconds >= 60) return null;
+		total = total * 60 + partSeconds;
+	}
+	return total;
+}
+
 export function formatHumanDuration(seconds: number): string {
 	if (!Number.isFinite(seconds) || seconds <= 0) return '0s';
 	const total = Math.round(seconds);

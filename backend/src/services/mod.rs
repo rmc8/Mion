@@ -3,6 +3,7 @@ pub mod backup;
 pub mod downloader;
 pub mod embeddings;
 pub mod podcast_index;
+pub mod push;
 pub mod rss;
 pub mod scheduler;
 pub mod semantic;

@@ -5,10 +5,10 @@ use serde_json::json;
 
 use crate::http::guards::ApiKeyGuard;
 use crate::http::handlers::{
-    api_keys, auth, cast, ecosystem, episodes, favorite_categories, favorites, feeds, history, inbox, invites, jobs,
-    library, local, mcp, media, nfo, oidc, opml, person_follows, playlists, podcast_covers, podcasts, progress, queue,
-    saved_searches, search, semantic, server_settings, setup, shares, smart_playlists, stats, sync, tags, transcripts,
-    users,
+    api_keys, auth, cast, ecosystem, episode_bookmarks, episodes, favorite_categories, favorites, feeds, history,
+    inbox, invites, jobs, library, local, mcp, media, nfo, oidc, opml, person_follows, playlists, podcast_covers,
+    podcasts, progress, push, queue, saved_searches, search, semantic, server_settings, setup, shares, smart_playlists,
+    stats, sync, tags, transcripts, users,
 };
 use crate::services::scheduler;
 use crate::support::api_error::ApiError;
@@ -57,6 +57,10 @@ pub fn routes(route: &mut Router) {
         route.post("/auth/mfa/disable", auth::mfa_disable);
         route.post("/feeds/downloaded/token", feeds::issue_token);
 
+        route.get("/push/config", push::config);
+        route.post("/push/subscriptions", push::subscribe);
+        route.post("/push/unsubscribe", push::unsubscribe);
+        route.post("/push/test", push::test);
         route.get("/api-keys", api_keys::index);
         route.post("/api-keys", api_keys::store);
         route.delete("/api-keys/{id}", api_keys::destroy);
@@ -101,6 +105,7 @@ pub fn routes(route: &mut Router) {
         route.post("/podcasts/{id}/favorite", favorites::favorite_podcast);
         route.delete("/podcasts/{id}/favorite", favorites::unfavorite_podcast);
         route.get("/person-follows", person_follows::index);
+        route.get("/person-follows/suggestions", person_follows::suggestions);
         route.post("/person-follows", person_follows::store);
         route.delete("/person-follows/{id}", person_follows::destroy);
         route.get("/person-follows/{id}/episodes", person_follows::episodes);
@@ -136,6 +141,12 @@ pub fn routes(route: &mut Router) {
         route.get("/semantic/status", semantic::status);
         route.post("/semantic/reindex", semantic::reindex);
         route.post("/episodes/{id}/favorite", favorites::favorite_episode);
+        route.get("/bookmarks", episode_bookmarks::index_all);
+        route.post("/bookmarks/import", episode_bookmarks::import);
+        route.get("/episodes/{id}/bookmarks", episode_bookmarks::index);
+        route.post("/episodes/{id}/bookmarks", episode_bookmarks::store);
+        route.patch("/episodes/{id}/bookmarks/{bookmark_id}", episode_bookmarks::update);
+        route.delete("/episodes/{id}/bookmarks/{bookmark_id}", episode_bookmarks::destroy);
         route.get("/episodes/{id}/shares", shares::index);
         route.post("/episodes/{id}/shares", shares::create);
         route.delete("/episodes/{id}/shares/{share_id}", shares::destroy);

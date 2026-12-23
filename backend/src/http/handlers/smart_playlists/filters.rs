@@ -11,6 +11,7 @@ pub struct SmartPlaylistFilters {
     pub tag_ids: Vec<u64>,
     pub status: Option<String>,
     pub favorite: bool,
+    pub followed_hosts: bool,
     pub min_duration_seconds: Option<i64>,
     pub max_duration_seconds: Option<i64>,
     pub published_after: Option<String>,

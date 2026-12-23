@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -35,6 +35,7 @@ pub async fn index(
     Query(query): Query<InboxQuery>,
 ) -> laravel::Result<Response> {
     let archived_view = matches!(query.view.as_deref(), Some("archived"));
+    let followed_view = matches!(query.view.as_deref(), Some("followed"));
     let limit = usize::try_from(query.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT)).unwrap_or(30);
     let offset = usize::try_from(query.offset.unwrap_or(0)).unwrap_or(0);
 
@@ -42,6 +43,27 @@ pub async fn index(
     if podcast_ids.is_empty() {
         return Ok(Json(json!({ "items": [], "total": 0 })).into_response());
     }
+
+    let followed_keys: HashSet<String> = if followed_view {
+        crate::http::handlers::person_follows::followed_keys(user.id).await?
+    } else {
+        HashSet::new()
+    };
+    if followed_view && followed_keys.is_empty() {
+        return Ok(Json(json!({ "items": [], "total": 0 })).into_response());
+    }
+    let followed_podcast_ids: HashSet<u64> = if followed_view {
+        Podcast::query()
+            .filter(Podcast::id.is_in(podcast_ids.clone()))
+            .get()
+            .await?
+            .into_iter()
+            .filter(|podcast| crate::http::handlers::person_follows::podcast_matches_keys(podcast, &followed_keys))
+            .map(|podcast| podcast.id)
+            .collect()
+    } else {
+        HashSet::new()
+    };
 
     let episodes = Episode::query()
         .filter(Episode::podcast_id.is_in(podcast_ids))
@@ -72,8 +94,15 @@ pub async fn index(
             let is_completed = positions.get(&episode.id).is_some_and(|position| position.completed);
             if archived_view {
                 is_archived
+            } else if !is_archived && !is_completed {
+                if followed_view {
+                    followed_podcast_ids.contains(&episode.podcast_id)
+                        || crate::http::handlers::person_follows::episode_matches_keys(episode, &followed_keys)
+                } else {
+                    true
+                }
             } else {
-                !is_archived && !is_completed
+                false
             }
         })
         .collect();

@@ -441,6 +441,9 @@ pub async fn refresh(
             added_episode_ids,
         } => {
             auto_queue_new_episodes(id, &added_episode_ids).await?;
+            if added_episodes > 0 {
+                crate::services::push::notify_new_episodes(&mion, &podcast, &added_episode_ids).await;
+            }
             Ok(Json(json!({ "status": "updated", "added_episodes": added_episodes })).into_response())
         }
         RefreshResult::Failed(err) => Ok(map_feed_error(err).into_response()),

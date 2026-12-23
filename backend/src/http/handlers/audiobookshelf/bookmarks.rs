@@ -1,10 +1,11 @@
 use laravel::http::StatusCode;
-use laravel::model::{create, update};
+use laravel::model::update;
 use laravel::prelude::*;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::models::AbsBookmark;
+use crate::http::handlers::episode_bookmarks::{clean_note_str, delete_owned_bookmark, save_bookmark};
+use crate::models::EpisodeBookmark;
 
 use super::auth::{json_error, read_json_body, request_user, unauthorized};
 use super::serialize::{bookmark_json, parse_episode_id};
@@ -27,9 +28,9 @@ pub async fn bookmarks(request: Request) -> laravel::Result<Response> {
     let Some(user) = request_user(&request).await? else {
         return Ok(unauthorized());
     };
-    let rows = AbsBookmark::query()
-        .filter(AbsBookmark::user_id.eq(user.id))
-        .order_by(AbsBookmark::created_at.desc())
+    let rows = EpisodeBookmark::query()
+        .filter(EpisodeBookmark::user_id.eq(user.id))
+        .order_by(EpisodeBookmark::created_at.desc())
         .get()
         .await?;
     let bookmarks: Vec<Value> = rows.iter().map(bookmark_json).collect();
@@ -62,17 +63,11 @@ pub async fn create_bookmark(request: Request) -> laravel::Result<Response> {
         .time
         .filter(|value| value.is_finite() && *value >= 0.0)
         .map_or(0, |value| value.round() as i64);
-    let title = body
-        .title
-        .map(|value| value.trim().to_string())
-        .filter(|value| !value.is_empty());
-    let saved = create!(AbsBookmark {
-        user_id: user.id,
-        episode_id: episode.id,
-        time_seconds,
-        title,
-    })
-    .await?;
+    let note = match clean_note_str(body.title.as_deref()) {
+        Ok(note) => note,
+        Err(message) => return Ok(json_error(StatusCode::BAD_REQUEST, &message)),
+    };
+    let (saved, _created) = save_bookmark(user.id, episode.id, time_seconds, note.as_deref()).await?;
     Ok((StatusCode::CREATED, Json(bookmark_json(&saved))).into_response())
 }
 
@@ -89,7 +84,8 @@ pub async fn update_bookmark(Params(id): Params<String>, request: Request) -> la
         return Ok(json_error(StatusCode::BAD_REQUEST, "Invalid bookmark id"));
     };
     let Some(mut bookmark) =
-        AbsBookmark::first_where(AbsBookmark::id.eq(bookmark_id) & AbsBookmark::user_id.eq(user.id)).await?
+        EpisodeBookmark::first_where(EpisodeBookmark::id.eq(bookmark_id) & EpisodeBookmark::user_id.eq(user.id))
+            .await?
     else {
         return Ok(json_error(StatusCode::NOT_FOUND, "Bookmark not found"));
     };
@@ -99,22 +95,19 @@ pub async fn update_bookmark(Params(id): Params<String>, request: Request) -> la
     let Ok(body) = serde_json::from_slice::<BookmarkBody>(&bytes) else {
         return Ok(json_error(StatusCode::BAD_REQUEST, "Invalid JSON body"));
     };
-    if let Some(time) = body.time.filter(|value| value.is_finite() && *value >= 0.0) {
-        bookmark.time_seconds = time.round() as i64;
-    }
-    if let Some(title) = body.title {
-        let trimmed = title.trim();
-        bookmark.title = if trimmed.is_empty() {
-            None
-        } else {
-            Some(trimmed.to_string())
-        };
-    }
-    update!(bookmark {
-        time_seconds: bookmark.time_seconds,
-        title: bookmark.title.clone(),
-    })
-    .await?;
+    let position_seconds = body
+        .time
+        .filter(|value| value.is_finite() && *value >= 0.0)
+        .map_or(bookmark.position_seconds, |value| value.round() as i64);
+    let note = match body.title {
+        Some(title) => match clean_note_str(Some(title.as_str())) {
+            Ok(note) => note,
+            Err(message) => return Ok(json_error(StatusCode::BAD_REQUEST, &message)),
+        },
+        None => bookmark.note.clone(),
+    };
+    update!(bookmark { position_seconds, note }).await?;
+    crate::events::publish_sync(user.id, "bookmarks");
     Ok(Json(bookmark_json(&bookmark)).into_response())
 }
 
@@ -131,10 +124,11 @@ pub async fn delete_bookmark(Params(id): Params<String>, request: Request) -> la
         return Ok(json_error(StatusCode::BAD_REQUEST, "Invalid bookmark id"));
     };
     let Some(bookmark) =
-        AbsBookmark::first_where(AbsBookmark::id.eq(bookmark_id) & AbsBookmark::user_id.eq(user.id)).await?
+        EpisodeBookmark::first_where(EpisodeBookmark::id.eq(bookmark_id) & EpisodeBookmark::user_id.eq(user.id))
+            .await?
     else {
         return Ok(json_error(StatusCode::NOT_FOUND, "Bookmark not found"));
     };
-    bookmark.delete().await?;
+    delete_owned_bookmark(user.id, bookmark.episode_id, bookmark.id).await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }

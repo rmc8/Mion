@@ -22,6 +22,7 @@
 	import { withBase } from '$lib/api/base';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import ListPlusIcon from '@lucide/svelte/icons/list-plus';
+	import ListStartIcon from '@lucide/svelte/icons/list-start';
 	import HeartIcon from '@lucide/svelte/icons/heart';
 	import MoreHorizontalIcon from '@lucide/svelte/icons/more-horizontal';
 	import InfoIcon from '@lucide/svelte/icons/info';
@@ -446,8 +447,9 @@
 								<Button
 									size="icon-sm"
 									variant="ghost"
-									onclick={() => void enqueue(episode.id, 'play_next')}
-									aria-label={t.home.playNext}
+									onclick={() => void enqueue(episode.id, 'append')}
+									aria-label={t.home.addToQueue}
+									title={t.home.addToQueue}
 								>
 									<ListPlusIcon />
 								</Button>
@@ -466,6 +468,10 @@
 									</DropdownMenu.Trigger>
 									<DropdownMenu.Content align="end" class="w-44">
 										<DropdownMenu.Group>
+											<DropdownMenu.Item onSelect={() => void enqueue(episode.id, 'play_next')}>
+												<ListStartIcon />
+												{t.home.playNext}
+											</DropdownMenu.Item>
 											<DropdownMenu.Item onSelect={() => void toggleCompleted(episode)}>
 												<CheckIcon />
 												{episode.completed ? t.episode.markUnplayed : t.episode.markCompleted}

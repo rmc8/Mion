@@ -12,6 +12,7 @@
 		apiRequest,
 		authStore,
 		type Episode,
+		type EpisodeBookmark,
 		type QueueItemView,
 		type QueueResponse
 	} from '$lib/api/client.svelte';
@@ -21,6 +22,7 @@
 		playEpisode,
 		playNextInQueue,
 		player,
+		seekEpisodeTo,
 		seekTo,
 		setSleepEndOfEpisode,
 		setSleepTimerMinutes,
@@ -36,6 +38,8 @@
 	import { formatDuration } from '$lib/utils/format';
 	import { withBase } from '$lib/api/base';
 	import { tokenizeShowNotes } from '$lib/utils/show-notes';
+	import { onSync } from '$lib/realtime.svelte';
+	import { bookmarkQuickAdd, consumeQuickBookmark } from '$lib/stores/bookmarkQuickAdd.svelte';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import PauseIcon from '@lucide/svelte/icons/pause';
 	import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
@@ -46,6 +50,11 @@
 	import VolumeXIcon from '@lucide/svelte/icons/volume-x';
 	import ChevronUpIcon from '@lucide/svelte/icons/chevron-up';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
+	import BookmarkPlusIcon from '@lucide/svelte/icons/bookmark-plus';
+	import Trash2Icon from '@lucide/svelte/icons/trash-2';
+	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
+	import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
+	import BookmarkDialog from '$lib/components/BookmarkDialog.svelte';
 	import MarqueeText from '$lib/components/MarqueeText.svelte';
 	import HardDriveIcon from '@lucide/svelte/icons/hard-drive';
 	import CastIcon from '@lucide/svelte/icons/cast';
@@ -79,6 +88,10 @@
 	let notesLoading = $state(false);
 	let scrubbing = $state(false);
 	let scrubPosition = $state(0);
+	let bookmarkDialogOpen = $state(false);
+	let bookmarkPosition = $state(0);
+	let bookmarks = $state<EpisodeBookmark[]>([]);
+	let bookmarksLoading = $state(false);
 
 	const displayedPosition = $derived(scrubbing ? scrubPosition : player.position);
 
@@ -134,6 +147,16 @@
 			}))
 			.filter((dot) => dot.pct > 0.5 && dot.pct < 99.5);
 	});
+	const bookmarkDots = $derived.by(() => {
+		if (player.duration <= 0 || bookmarks.length === 0) return [];
+		return bookmarks
+			.map((bookmark) => ({
+				pct: Math.max(0, Math.min(100, (bookmark.position_seconds / player.duration) * 100)),
+				time: bookmark.position_seconds,
+				note: bookmark.note
+			}))
+			.filter((dot) => dot.pct >= 0 && dot.pct <= 100);
+	});
 
 	async function loadQueuePreview() {
 		if (!authStore.token) {
@@ -143,7 +166,7 @@
 		queueLoading = true;
 		try {
 			const res = await apiRequest<QueueResponse>('/api/v1/queue');
-			queueItems = res.items.slice(0, 6);
+			queueItems = res.items;
 		} catch {
 			queueItems = [];
 		} finally {
@@ -164,6 +187,104 @@
 			notesLoading = false;
 		}
 	}
+
+	async function moveQueueItem(index: number, delta: number) {
+		const target = index + delta;
+		if (target < 0 || target >= queueItems.length) return;
+		const next = [...queueItems];
+		const [moved] = next.splice(index, 1);
+		next.splice(target, 0, moved);
+		queueItems = next;
+		try {
+			await apiRequest('/api/v1/queue/reorder', {
+				method: 'PUT',
+				body: JSON.stringify({ episode_ids: next.map((item) => item.episode.id) })
+			});
+		} catch {
+			toast.error(t.errors.NETWORK_ERROR);
+			void loadQueuePreview();
+		}
+	}
+
+	async function removeQueueItem(item: QueueItemView) {
+		try {
+			await apiRequest(`/api/v1/queue/${item.episode.id}`, { method: 'DELETE' });
+			queueItems = queueItems.filter((entry) => entry.id !== item.id);
+		} catch {
+			toast.error(t.errors.NETWORK_ERROR);
+		}
+	}
+
+	function openBookmarkDialog() {
+		if (!player.current) return;
+		bookmarkPosition = Math.floor(player.position);
+		bookmarkDialogOpen = true;
+	}
+
+	async function loadBookmarksForCurrent() {
+		const currentId = player.current?.id;
+		if (!currentId || !authStore.token) {
+			bookmarks = [];
+			return;
+		}
+		bookmarksLoading = true;
+		try {
+			const list = await apiRequest<EpisodeBookmark[]>(`/api/v1/episodes/${currentId}/bookmarks`);
+			if (player.current?.id === currentId) bookmarks = list;
+		} catch {
+			if (player.current?.id === currentId) bookmarks = [];
+		} finally {
+			if (player.current?.id === currentId) bookmarksLoading = false;
+		}
+	}
+
+	async function deleteBookmark(bookmark: EpisodeBookmark) {
+		try {
+			await apiRequest(`/api/v1/episodes/${bookmark.episode_id}/bookmarks/${bookmark.id}`, {
+				method: 'DELETE'
+			});
+			bookmarks = bookmarks.filter((item) => item.id !== bookmark.id);
+			toast(t.bookmarks.deleted);
+		} catch {
+			toast.error(t.errors.NETWORK_ERROR);
+		}
+	}
+
+	function playFromBookmark(bookmark: EpisodeBookmark) {
+		if (!player.current) return;
+		seekEpisodeTo(player.current, bookmark.position_seconds);
+	}
+
+	$effect(() => {
+		if (sheetOpen && activeSheetTab === 'bookmarks') {
+			void loadBookmarksForCurrent();
+		}
+	});
+
+	$effect(() => {
+		if (player.current?.id) {
+			void loadBookmarksForCurrent();
+		} else {
+			bookmarks = [];
+		}
+	});
+
+	$effect(() => {
+		if (bookmarkQuickAdd.pending && player.current) {
+			consumeQuickBookmark();
+			openBookmarkDialog();
+		}
+	});
+
+	$effect(() => {
+		return onSync((kind) => {
+			if (kind === 'bookmarks') {
+				void loadBookmarksForCurrent();
+			} else if (kind === 'queue' && sheetOpen && activeSheetTab === 'queue') {
+				void loadQueuePreview();
+			}
+		});
+	});
 
 	function handleSheetOpenChange(next: boolean) {
 		sheetOpen = next;
@@ -316,11 +437,28 @@
 							aria-hidden="true"
 						></span>
 					{/each}
+					{#each bookmarkDots as dot, i (i)}
+						<span
+							class="pointer-events-none absolute top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary"
+							style="left: {dot.pct}%"
+							title={`${formatDuration(dot.time)}${dot.note ? ` · ${dot.note}` : ''}`}
+							aria-hidden="true"
+						></span>
+					{/each}
 				</div>
 			</div>
 
-			<!-- Right: cast, speed, sleep timer, volume, expand -->
+			<!-- Right: bookmark, cast, speed, sleep timer, volume, expand -->
 			<div class="flex shrink-0 items-center gap-1">
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					onclick={openBookmarkDialog}
+					aria-label={t.bookmarks.add}
+					title={t.bookmarks.add}
+				>
+					<BookmarkPlusIcon />
+				</Button>
 				{#if canCast}
 					<Button
 						variant={player.casting ? 'secondary' : 'ghost'}
@@ -584,6 +722,16 @@
 										aria-label={dot.title}
 									></button>
 								{/each}
+								{#each bookmarkDots as dot, i (i)}
+									<button
+										type="button"
+										class="absolute top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary ring-1 ring-background"
+										style="left: {dot.pct}%"
+										title={formatDuration(dot.time)}
+										onclick={() => seekTo(dot.time)}
+										aria-label={`${t.bookmarks.playFrom} ${formatDuration(dot.time)}`}
+									></button>
+								{/each}
 							</div>
 							<div class="flex items-center justify-between font-mono text-xs text-muted-foreground tabular-nums">
 								<span>{formatDuration(displayedPosition)}</span>
@@ -772,10 +920,11 @@
 					<div class="flex h-full max-h-[65vh] min-h-72 flex-col lg:col-span-6 lg:max-h-[70vh]">
 						<Tabs.Root value={activeSheetTab} onValueChange={handleSheetTabChange} class="flex min-h-0 flex-1 flex-col gap-4">
 							<div class="border-b border-border/60 pb-3">
-								<Tabs.List class="grid w-full shrink-0 grid-cols-3 sm:inline-flex sm:w-fit">
+								<Tabs.List class="grid w-full shrink-0 grid-cols-2 sm:inline-flex sm:w-fit">
 									<Tabs.Trigger value="queue">{t.player.tabQueue}</Tabs.Trigger>
 									<Tabs.Trigger value="notes">{t.player.tabNotes}</Tabs.Trigger>
 									<Tabs.Trigger value="chapters">{t.player.tabChapters}</Tabs.Trigger>
+									<Tabs.Trigger value="bookmarks">{t.bookmarks.title}</Tabs.Trigger>
 								</Tabs.List>
 							</div>
 
@@ -787,8 +936,8 @@
 										<p class="py-6 text-sm text-muted-foreground">{t.player.queueEmpty}</p>
 									{:else}
 										<ul class="divide-y divide-border border-y border-border">
-											{#each queueItems as item (item.id)}
-												<li class="flex items-center justify-between gap-3 py-3 transition-colors hover:bg-muted/40">
+											{#each queueItems as item, idx (item.id)}
+												<li class="flex items-center justify-between gap-2 py-3 transition-colors hover:bg-muted/40">
 													<button
 														type="button"
 														onclick={() => {
@@ -810,9 +959,40 @@
 														{/if}
 														<span class="min-w-0 flex-1 truncate text-sm font-medium">{item.episode.title}</span>
 													</button>
-													<span class="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+													<span class="hidden shrink-0 font-mono text-xs text-muted-foreground tabular-nums sm:inline">
 														{formatDuration(item.remaining_seconds)}
 													</span>
+													<div class="flex shrink-0 items-center gap-0.5">
+														<Button
+															size="icon-xs"
+															variant="ghost"
+															disabled={idx === 0}
+															onclick={() => void moveQueueItem(idx, -1)}
+															aria-label={t.queue.moveUp}
+															title={t.queue.moveUp}
+														>
+															<ArrowUpIcon />
+														</Button>
+														<Button
+															size="icon-xs"
+															variant="ghost"
+															disabled={idx === queueItems.length - 1}
+															onclick={() => void moveQueueItem(idx, 1)}
+															aria-label={t.queue.moveDown}
+															title={t.queue.moveDown}
+														>
+															<ArrowDownIcon />
+														</Button>
+														<Button
+															size="icon-xs"
+															variant="ghost"
+															onclick={() => void removeQueueItem(item)}
+															aria-label={t.queue.remove}
+															title={t.queue.remove}
+														>
+															<Trash2Icon />
+														</Button>
+													</div>
 												</li>
 											{/each}
 										</ul>
@@ -849,6 +1029,49 @@
 												{/if}
 											{/each}
 										</div>
+									{/if}
+								</Tabs.Content>
+
+								<Tabs.Content value="bookmarks" class="mt-0 flex flex-col gap-3">
+									<Button size="sm" variant="outline" class="w-fit" onclick={openBookmarkDialog}>
+										<BookmarkPlusIcon data-icon="inline-start" />
+										{t.bookmarks.add}
+									</Button>
+									{#if bookmarksLoading}
+										<p class="text-sm text-muted-foreground">{t.common.loading}</p>
+									{:else if bookmarks.length === 0}
+										<p class="py-6 text-sm text-muted-foreground">{t.bookmarks.empty}</p>
+									{:else}
+										<ul class="divide-y divide-border border-y border-border">
+											{#each bookmarks as bookmark (bookmark.id)}
+												<li class="flex items-start justify-between gap-3 py-3">
+													<button
+														type="button"
+														onclick={() => playFromBookmark(bookmark)}
+														title={t.bookmarks.playFrom}
+														class="flex min-w-0 flex-1 items-start gap-3 text-start"
+													>
+														<span class="shrink-0 rounded px-1 font-mono text-xs text-primary tabular-nums underline decoration-primary/40 underline-offset-2 hover:bg-muted">
+															{formatDuration(bookmark.position_seconds)}
+														</span>
+														{#if bookmark.note}
+															<span class="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm leading-6 text-foreground/90">
+																{bookmark.note}
+															</span>
+														{/if}
+													</button>
+													<Button
+														size="icon-xs"
+														variant="ghost"
+														onclick={() => void deleteBookmark(bookmark)}
+														aria-label={t.common.delete}
+														title={t.common.delete}
+													>
+														<Trash2Icon />
+													</Button>
+												</li>
+											{/each}
+										</ul>
 									{/if}
 								</Tabs.Content>
 
@@ -906,3 +1129,12 @@
 		</div>
 	</Sheet.Content>
 </Sheet.Root>
+
+{#if player.current}
+	<BookmarkDialog
+		bind:open={bookmarkDialogOpen}
+		episodeId={player.current.id}
+		defaultPosition={bookmarkPosition}
+		onSaved={() => void loadBookmarksForCurrent()}
+	/>
+{/if}

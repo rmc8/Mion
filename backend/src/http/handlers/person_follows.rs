@@ -12,6 +12,7 @@ use crate::services::rss;
 use crate::support::api_error::ApiError;
 
 const MAX_EPISODES: u64 = 100;
+const MAX_SUGGESTIONS: usize = 200;
 const MAX_NAME_CHARS: usize = 200;
 const MAX_LABEL_CHARS: usize = 100;
 const MAX_URL_CHARS: usize = 2048;
@@ -48,6 +49,42 @@ fn person_matches(persons: &[rss::Person], key: &str) -> bool {
     persons
         .iter()
         .any(|person| person_key(&person.name, person.href.as_deref()) == key)
+}
+
+/// Returns the person keys the user follows.
+///
+/// # Errors
+///
+/// Returns a database error when follows cannot be loaded.
+pub(crate) async fn followed_keys(user_id: u64) -> laravel::Result<HashSet<String>> {
+    Ok(PersonFollow::query()
+        .filter(PersonFollow::user_id.eq(user_id))
+        .get()
+        .await?
+        .into_iter()
+        .map(|follow| follow.person_key)
+        .collect())
+}
+
+pub(crate) fn persons_match_keys(raw: Option<&str>, keys: &HashSet<String>) -> bool {
+    parse_persons(raw)
+        .iter()
+        .any(|person| keys.contains(&person_key(&person.name, person.href.as_deref())))
+}
+
+pub(crate) fn podcast_matches_keys(podcast: &Podcast, keys: &HashSet<String>) -> bool {
+    persons_match_keys(podcast.persons.as_deref(), keys)
+}
+
+pub(crate) fn podcast_person_keys(podcast: &Podcast) -> HashSet<String> {
+    parse_persons(podcast.persons.as_deref())
+        .iter()
+        .map(|person| person_key(&person.name, person.href.as_deref()))
+        .collect()
+}
+
+pub(crate) fn episode_matches_keys(episode: &Episode, keys: &HashSet<String>) -> bool {
+    persons_match_keys(episode.persons.as_deref(), keys)
 }
 
 fn follow_json(follow: &PersonFollow) -> serde_json::Value {
@@ -206,6 +243,105 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, Params(id): Param
     };
     follow.delete().await?;
     Ok(StatusCode::NO_CONTENT.into_response())
+}
+
+/// Lists persons found in the accessible library that the current user does not follow yet.
+///
+/// # Errors
+///
+/// Returns a database error when the library or follows cannot be loaded.
+pub async fn suggestions(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Vec<serde_json::Value>>> {
+    let allowed_podcast_ids = crate::services::access::accessible_podcast_ids(user.id).await?;
+    if allowed_podcast_ids.is_empty() {
+        return Ok(Json(Vec::new()));
+    }
+    let followed: HashSet<String> = PersonFollow::query()
+        .filter(PersonFollow::user_id.eq(user.id))
+        .get()
+        .await?
+        .into_iter()
+        .map(|follow| follow.person_key)
+        .collect();
+
+    let mut candidates: HashMap<String, rss::Person> = HashMap::new();
+    let podcasts = Podcast::query()
+        .filter(Podcast::id.is_in(allowed_podcast_ids.clone()))
+        .get()
+        .await?;
+    for podcast in &podcasts {
+        for person in parse_persons(podcast.persons.as_deref()) {
+            collect_suggestion(&mut candidates, &followed, person);
+        }
+    }
+
+    let allowed: HashSet<u64> = allowed_podcast_ids.into_iter().collect();
+    let rows: Vec<EpisodePersonsRow> =
+        db::query!("SELECT id, podcast_id, persons FROM episodes WHERE persons IS NOT NULL")
+            .select_as()
+            .await?;
+    for row in rows.into_iter().filter(|row| allowed.contains(&row.podcast_id)) {
+        for person in parse_persons(row.persons.as_deref()) {
+            collect_suggestion(&mut candidates, &followed, person);
+        }
+    }
+
+    let mut entries: Vec<(String, rss::Person)> = candidates.into_iter().collect();
+    entries.sort_by(|(left_key, left), (right_key, right)| {
+        left.name
+            .to_lowercase()
+            .cmp(&right.name.to_lowercase())
+            .then_with(|| left_key.cmp(right_key))
+    });
+    entries.truncate(MAX_SUGGESTIONS);
+
+    Ok(Json(
+        entries
+            .into_iter()
+            .map(|(key, person)| {
+                json!({
+                    "key": key,
+                    "name": person.name,
+                    "role": person.role,
+                    "group": person.group,
+                    "href": person.href,
+                    "img": person.img,
+                })
+            })
+            .collect(),
+    ))
+}
+
+fn collect_suggestion(candidates: &mut HashMap<String, rss::Person>, followed: &HashSet<String>, person: rss::Person) {
+    let name = person.name.trim().to_string();
+    if name.is_empty() {
+        return;
+    }
+    let key = person_key(&name, person.href.as_deref());
+    if followed.contains(&key) {
+        return;
+    }
+    match candidates.entry(key) {
+        std::collections::hash_map::Entry::Occupied(mut entry) => {
+            let existing = entry.get_mut();
+            if existing.role.is_none() {
+                existing.role = person.role;
+            }
+            if existing.group.is_none() {
+                existing.group = person.group;
+            }
+            if existing.img.is_none() {
+                existing.img = person.img;
+            }
+            if existing.href.is_none() {
+                existing.href = person.href;
+            }
+        }
+        std::collections::hash_map::Entry::Vacant(entry) => {
+            let mut person = person;
+            person.name = name;
+            entry.insert(person);
+        }
+    }
 }
 
 /// Lists podcasts and episodes featuring a followed person across the accessible library.

@@ -38,6 +38,7 @@
 	let tagIds = $state<number[]>([]);
 	let status = $state<'any' | 'unplayed' | 'in_progress' | 'completed'>('any');
 	let favorite = $state(false);
+	let followedHosts = $state(false);
 	let minDuration = $state('');
 	let maxDuration = $state('');
 	let publishedAfter = $state('');
@@ -62,6 +63,7 @@
 		tagIds = [...(filters?.tag_ids ?? [])];
 		status = filters?.status ?? 'any';
 		favorite = Boolean(filters?.favorite);
+		followedHosts = Boolean(filters?.followed_hosts);
 		minDuration = filters?.min_duration_seconds != null ? String(filters.min_duration_seconds) : '';
 		maxDuration = filters?.max_duration_seconds != null ? String(filters.max_duration_seconds) : '';
 		publishedAfter = filters?.published_after ?? '';
@@ -96,6 +98,7 @@
 			tag_ids: tagIds,
 			status: status === 'any' ? null : status,
 			favorite,
+			followed_hosts: followedHosts,
 			min_duration_seconds: minDuration.trim() ? Number(minDuration) : null,
 			max_duration_seconds: maxDuration.trim() ? Number(maxDuration) : null,
 			published_after: publishedAfter || null,
@@ -197,6 +200,11 @@
 			<div class="flex items-center justify-between gap-4">
 				<span class="text-sm font-medium">{t.podcasts.favorites}</span>
 				<Switch bind:checked={favorite} />
+			</div>
+
+			<div class="flex items-center justify-between gap-4">
+				<span class="text-sm font-medium">{t.smart.followedHosts}</span>
+				<Switch bind:checked={followedHosts} />
 			</div>
 
 			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">

@@ -44,6 +44,7 @@ pub struct ServerSettings {
     pub rag_api_key: String,
     pub rag_base_url: String,
     pub rag_model: String,
+    pub vapid_private_key: String,
 }
 
 impl Default for ServerSettings {
@@ -73,6 +74,7 @@ impl Default for ServerSettings {
             rag_api_key: String::new(),
             rag_base_url: String::new(),
             rag_model: String::new(),
+            vapid_private_key: String::new(),
         }
     }
 }
@@ -140,6 +142,7 @@ pub fn embedding_config(settings: &ServerSettings) -> EmbeddingConfig {
 pub(super) fn settings_payload(settings: &ServerSettings) -> Value {
     let mut value = serde_json::to_value(settings).unwrap_or_else(|_| json!({}));
     if let Some(obj) = value.as_object_mut() {
+        obj.remove("vapid_private_key");
         obj.insert("transcription_api_key".to_string(), json!(""));
         obj.insert(
             "transcription_api_key_set".to_string(),
@@ -186,7 +189,7 @@ pub async fn load_settings(mion: &Mion) -> ServerSettings {
     }
 }
 
-pub(super) async fn save_settings(mion: &Mion, settings: &ServerSettings) -> std::io::Result<()> {
+pub(crate) async fn save_settings(mion: &Mion, settings: &ServerSettings) -> std::io::Result<()> {
     let path = settings_path(mion);
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).await?;

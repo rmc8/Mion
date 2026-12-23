@@ -117,6 +117,23 @@ async fn host_follows_should_aggregate_episodes_across_shows_and_scope_users(app
             .assert_status(201);
     }
 
+    // Suggestions list unfollowed persons discovered in the accessible library.
+    let suggestions = app
+        .get("/api/v1/person-follows/suggestions")
+        .header("X-API-Key", &admin_key)
+        .await;
+    suggestions.assert_ok();
+    let suggested = suggestions.json();
+    let suggested_items = suggested.as_array().expect("suggestions");
+    assert_eq!(suggested_items.len(), 1);
+    assert_eq!(
+        suggested_items[0]["key"].as_str(),
+        Some("href:https://example.com/alice")
+    );
+    assert_eq!(suggested_items[0]["name"].as_str(), Some("Alice"));
+    assert_eq!(suggested_items[0]["role"].as_str(), Some("host"));
+    assert_eq!(suggested_items[0]["group"].as_str(), Some("cast"));
+
     let created = app
         .post("/api/v1/person-follows")
         .header("X-API-Key", &admin_key)
@@ -143,6 +160,37 @@ async fn host_follows_should_aggregate_episodes_across_shows_and_scope_users(app
         .await;
     duplicate.assert_ok();
     assert_eq!(duplicate.json()["id"].as_u64(), Some(follow_id));
+
+    let after_follow = app
+        .get("/api/v1/person-follows/suggestions")
+        .header("X-API-Key", &admin_key)
+        .await;
+    after_follow.assert_ok();
+    assert_eq!(after_follow.json().as_array().expect("suggestions").len(), 0);
+
+    // Smart playlists and the inbox can filter to followed hosts.
+    let smart = app
+        .post("/api/v1/smart-playlists")
+        .header("X-API-Key", &admin_key)
+        .json(json!({
+            "name": "Followed hosts",
+            "filters": { "followed_hosts": true }
+        }))
+        .await;
+    smart.assert_status(201);
+    let smart_id = smart.json()["id"].as_u64().expect("smart id");
+    let smart_episodes = app
+        .get(format!("/api/v1/smart-playlists/{smart_id}/episodes"))
+        .header("X-API-Key", &admin_key)
+        .await;
+    smart_episodes.assert_ok();
+    assert_eq!(smart_episodes.json()["items"].as_array().expect("smart items").len(), 2);
+    let followed_inbox = app
+        .get("/api/v1/inbox?view=followed")
+        .header("X-API-Key", &admin_key)
+        .await;
+    followed_inbox.assert_ok();
+    assert_eq!(followed_inbox.json()["items"].as_array().expect("inbox items").len(), 2);
 
     let detail = app
         .get(format!("/api/v1/person-follows/{follow_id}/episodes"))
@@ -177,6 +225,12 @@ async fn host_follows_should_aggregate_episodes_across_shows_and_scope_users(app
     let other_list = app.get("/api/v1/person-follows").header("X-API-Key", &other_key).await;
     other_list.assert_ok();
     assert_eq!(other_list.json().as_array().expect("follows").len(), 0);
+    let other_suggestions = app
+        .get("/api/v1/person-follows/suggestions")
+        .header("X-API-Key", &other_key)
+        .await;
+    other_suggestions.assert_ok();
+    assert_eq!(other_suggestions.json().as_array().expect("suggestions").len(), 0);
     app.delete(format!("/api/v1/person-follows/{follow_id}"))
         .header("X-API-Key", &other_key)
         .await

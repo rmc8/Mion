@@ -7,9 +7,11 @@
 		ApiClientError,
 		apiRequest,
 		type PersonFollow,
-		type PersonFollowDetailResponse
+		type PersonFollowDetailResponse,
+		type PersonSuggestion
 	} from '$lib/api/client.svelte';
 	import {
+		followPerson,
 		loadPersonFollows,
 		personFollowsStore,
 		unfollowPersonById
@@ -23,10 +25,39 @@
 	let detailLoading = $state<number | null>(null);
 	let error = $state<string | null>(null);
 	const expandedDetail = $derived(expandedId !== null ? details[expandedId] : undefined);
-	let brokenImages = $state<Record<number, boolean>>({});
+	let brokenImages = $state<Record<string | number, boolean>>({});
+	let suggestions = $state<PersonSuggestion[]>([]);
+	let suggestionsLoading = $state(true);
+	let followBusy = $state<string | null>(null);
 
-	function markImageBroken(id: number) {
+	function markImageBroken(id: string | number) {
 		brokenImages = { ...brokenImages, [id]: true };
+	}
+
+	async function loadSuggestions() {
+		suggestionsLoading = true;
+		try {
+			suggestions = await apiRequest<PersonSuggestion[]>('/api/v1/person-follows/suggestions');
+		} catch {
+			// keep the previous list when offline or unauthorized
+		} finally {
+			suggestionsLoading = false;
+		}
+	}
+
+	async function followFromSuggestion(person: PersonSuggestion) {
+		if (followBusy) return;
+		error = null;
+		followBusy = person.key;
+		try {
+			await followPerson(person);
+			toast(t.hosts.followed);
+			await loadSuggestions();
+		} catch (err) {
+			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		} finally {
+			followBusy = null;
+		}
 	}
 
 	async function toggleEpisodes(id: number) {
@@ -56,6 +87,7 @@
 			await unfollowPersonById(follow.id);
 			if (expandedId === follow.id) expandedId = null;
 			toast(t.hosts.unfollowed);
+			await loadSuggestions();
 		} catch (err) {
 			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
 		}
@@ -63,6 +95,7 @@
 
 	onMount(() => {
 		void loadPersonFollows(true);
+		void loadSuggestions();
 	});
 </script>
 
@@ -183,5 +216,66 @@
 				</li>
 			{/each}
 		</ul>
+	{/if}
+
+	{#if suggestions.length > 0 || suggestionsLoading}
+		<section class="flex flex-col gap-3">
+			<h2 class="text-lg font-semibold tracking-tight">{t.hosts.discoverTitle}</h2>
+			{#if suggestionsLoading}
+				<p class="text-sm text-muted-foreground">{t.common.loading}</p>
+			{:else}
+				<ul class="divide-y divide-border border-y border-border">
+					{#each suggestions as person (person.key)}
+						<li class="flex flex-wrap items-center justify-between gap-3 py-3">
+							<div class="flex min-w-0 items-center gap-3">
+								{#if person.img && !brokenImages[person.key]}
+									<img
+										src={person.img}
+										alt=""
+										loading="lazy"
+										decoding="async"
+										onerror={() => markImageBroken(person.key)}
+										class="size-10 shrink-0 rounded-full object-cover"
+									/>
+								{:else}
+									<div
+										class="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-medium text-secondary-foreground"
+									>
+										{person.name.slice(0, 1).toUpperCase()}
+									</div>
+								{/if}
+								<div class="flex min-w-0 flex-col">
+									{#if person.href}
+										<a
+											href={person.href}
+											target="_blank"
+											rel="noopener noreferrer"
+											class="truncate text-sm font-medium hover:underline"
+										>
+											{person.name}
+										</a>
+									{:else}
+										<span class="truncate text-sm font-medium">{person.name}</span>
+									{/if}
+									{#if person.role || person.group}
+										<span class="truncate font-mono text-xs text-muted-foreground">
+											{[person.role, person.group].filter(Boolean).join(' · ')}
+										</span>
+									{/if}
+								</div>
+							</div>
+							<Button
+								size="sm"
+								variant="outline"
+								disabled={followBusy === person.key}
+								onclick={() => void followFromSuggestion(person)}
+							>
+								{t.hosts.follow}
+							</Button>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</section>
 	{/if}
 </div>

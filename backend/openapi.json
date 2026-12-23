@@ -491,6 +491,30 @@
         "responses": { "200": { "description": "Invitation created" } }
       }
     },
+    "/push/config": {
+      "get": {
+        "summary": "Get the VAPID public key for browser push subscriptions",
+        "responses": { "200": { "description": "Push configuration with the VAPID public key" } }
+      }
+    },
+    "/push/subscriptions": {
+      "post": {
+        "summary": "Register or refresh a browser push subscription for the current user",
+        "responses": { "201": { "description": "Created subscription" } }
+      }
+    },
+    "/push/unsubscribe": {
+      "post": {
+        "summary": "Remove the current user's push subscription for an endpoint",
+        "responses": { "204": { "description": "Removed" } }
+      }
+    },
+    "/push/test": {
+      "post": {
+        "summary": "Send a test push notification to the current user's subscriptions",
+        "responses": { "200": { "description": "Delivery summary with sent and failed counts" } }
+      }
+    },
     "/api-keys": {
       "get": {
         "summary": "List API keys for current user",
@@ -1533,6 +1557,86 @@
         "responses": { "204": { "description": "Revoked" } }
       }
     },
+    "/bookmarks": {
+      "get": {
+        "summary": "List all bookmarks across the accessible library",
+        "responses": { "200": { "description": "Bookmarks with embedded episode metadata" } }
+      }
+    },
+    "/bookmarks/import": {
+      "post": {
+        "summary": "Import bookmarks (matched by episode_guid or episode_id)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["bookmarks"],
+                "properties": {
+                  "bookmarks": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "episode_guid": { "type": "string" },
+                        "episode_id": { "type": "integer" },
+                        "position_seconds": { "type": "integer", "minimum": 0 },
+                        "note": { "type": "string", "maxLength": 2000 }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Import summary with imported and skipped counts" } }
+      }
+    },
+    "/episodes/{id}/bookmarks": {
+      "get": {
+        "summary": "List the current user's bookmarks for an episode",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Episode bookmarks ordered by position" } }
+      },
+      "post": {
+        "summary": "Create a bookmark at a playback position (updates the note when the position already exists)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["position_seconds"],
+                "properties": {
+                  "position_seconds": { "type": "integer", "minimum": 0 },
+                  "note": { "type": "string", "maxLength": 2000 }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Created bookmark" } }
+      }
+    },
+    "/episodes/{id}/bookmarks/{bookmark_id}": {
+      "patch": {
+        "summary": "Replace a bookmark's note (omitted, null, or blank clears it)",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "bookmark_id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "Updated bookmark" } }
+      },
+      "delete": {
+        "summary": "Delete a bookmark",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "bookmark_id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": { "204": { "description": "Deleted" } }
+      }
+    },
     "/person-follows": {
       "get": {
         "summary": "List followed Podcasting 2.0 persons",
@@ -1541,6 +1645,12 @@
       "post": {
         "summary": "Follow a person",
         "responses": { "201": { "description": "Created follow" } }
+      }
+    },
+    "/person-follows/suggestions": {
+      "get": {
+        "summary": "List unfollowed persons found in the accessible library",
+        "responses": { "200": { "description": "Follow suggestions" } }
       }
     },
     "/person-follows/{id}": {

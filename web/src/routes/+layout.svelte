@@ -42,6 +42,7 @@
 	import { withBase } from '$lib/api/base';
 	import { isVideoMediaType } from '$lib/media';
 	import { startRealtime } from '$lib/realtime.svelte';
+	import { requestQuickBookmark } from '$lib/stores/bookmarkQuickAdd.svelte';
 
 	let { children } = $props();
 	let mediaEl = $state<HTMLVideoElement>();
@@ -55,6 +56,7 @@
 		{ href: '/discover', label: t.nav.discover },
 		{ href: '/history', label: t.nav.history },
 		{ href: '/hosts', label: t.nav.hosts },
+		{ href: '/bookmarks', label: t.nav.bookmarks },
 		{ href: '/queue', label: t.nav.queue },
 		{ href: '/playlists', label: t.nav.playlists },
 		{ href: '/stats', label: t.nav.stats }
@@ -107,6 +109,11 @@
 			case ']':
 				event.preventDefault();
 				stepSpeed(1);
+				break;
+			case 'b':
+			case 'B':
+				event.preventDefault();
+				requestQuickBookmark();
 				break;
 		}
 	}

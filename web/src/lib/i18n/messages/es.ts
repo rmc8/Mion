@@ -12,7 +12,8 @@ export const es: Messages = {
 		menu: 'Menú',
 		search: 'Buscar',
 		history: 'Historial',
-		hosts: 'Hosts'
+		hosts: 'Hosts',
+		bookmarks: 'Bookmarks'
 	},
 	common: {
 		loading: 'Cargando…',
@@ -100,6 +101,8 @@ export const es: Messages = {
 		refreshAll: 'Actualizar',
 		unsubscribe: 'Anular',
 		unsubscribed: 'Suscripción anulada',
+		unsubscribeConfirmTitle: 'Unsubscribe from this podcast?',
+		unsubscribeConfirmDescription: 'You can subscribe again from this page at any time.',
 		undo: 'Deshacer',
 		empty: 'Aún no hay podcasts suscritos',
 		feedError: 'Error del feed',
@@ -228,7 +231,8 @@ export const es: Messages = {
 		status: 'Estado de reproducción',
 		publishedAfter: 'Publicado después de',
 		publishedBefore: 'Publicado antes de',
-		sort: 'Orden'
+		sort: 'Orden',
+		followedHosts: 'Followed hosts'
 	},
 	playlists: {
 		title: 'Listas',
@@ -535,6 +539,7 @@ export const es: Messages = {
 		episodes: 'Episodios',
 	},
 	hosts: {
+		discoverTitle: 'Hosts in your library',
 		title: 'Followed hosts',
 		subtitle: 'Hosts and guests followed across your podcasts',
 		follow: 'Follow',
@@ -547,6 +552,44 @@ export const es: Messages = {
 		noEpisodes: 'No episodes featuring this host',
 		followed: 'Host followed',
 		unfollowed: 'Host unfollowed'
+	},
+	notifications: {
+		title: 'Notifications',
+		description: 'Get browser push notifications for new episodes from subscribed shows and followed hosts.',
+		enable: 'Enable notifications',
+		disable: 'Disable notifications',
+		enabled: 'Notifications enabled',
+		disabled: 'Notifications disabled',
+		blocked: 'Notifications are blocked in your browser settings',
+		unsupported: 'Push notifications are not supported on this device or browser',
+		test: 'Send test notification',
+		testSent: 'Test notification sent',
+		testFailed: 'Could not send the test notification'
+	},
+	bookmarks: {
+		title: 'Bookmarks',
+		add: 'Add bookmark',
+		description: 'Save a playback position with an optional note so you can jump back to it.',
+		position: 'Position',
+		positionPlaceholder: 'MM:SS or seconds',
+		note: 'Note',
+		notePlaceholder: 'Optional note',
+		empty: 'No bookmarks yet',
+		saved: 'Bookmark added',
+		updated: 'Bookmark updated',
+		deleted: 'Bookmark deleted',
+		playFrom: 'Play from here',
+		edit: 'Edit note',
+		invalidPosition: 'Enter a valid time (MM:SS or seconds).',
+		export: 'Export JSON',
+		import: 'Import JSON',
+		importDone: 'Bookmarks imported',
+		importFailed: 'Failed to import bookmarks',
+		invalidImport: 'Invalid bookmark file',
+		addToQueue: 'Add to queue',
+		addAllToQueue: 'Add all to queue',
+		queued: 'Added to queue',
+		queuedAll: 'Added all bookmarks to queue'
 	},
 	local: {
 		tab: 'Local audio',
@@ -601,7 +644,8 @@ export const es: Messages = {
 		archive: 'Archivar',
 		unarchive: 'Restaurar',
 		archivedEmpty: 'No hay episodios archivados',
-		markPlayed: 'Marcar como reproducido'
+		markPlayed: 'Marcar como reproducido',
+		followedView: 'Followed'
 	},
 	playlistPage: {
 		back: 'Volver a las listas',

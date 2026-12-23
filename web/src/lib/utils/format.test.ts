@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatBytes, formatDate, formatDuration, formatHumanDuration } from './format';
+import { formatBytes, formatDate, formatDuration, formatHumanDuration, parseDurationInput } from './format';
 
 describe('formatDuration', () => {
 	it('formats durations under one hour as m:ss', () => {
@@ -23,6 +23,28 @@ describe('formatDuration', () => {
 		expect(formatDuration(-1)).toBe('0:00');
 		expect(formatDuration(Number.NaN)).toBe('0:00');
 		expect(formatDuration(Number.POSITIVE_INFINITY)).toBe('0:00');
+	});
+});
+
+describe('parseDurationInput', () => {
+	it('parses clock style inputs', () => {
+		expect(parseDurationInput('0:05')).toBe(5);
+		expect(parseDurationInput('12:34')).toBe(754);
+		expect(parseDurationInput('1:02:03')).toBe(3723);
+	});
+
+	it('parses plain seconds', () => {
+		expect(parseDurationInput('90')).toBe(90);
+		expect(parseDurationInput('90.9')).toBe(90);
+	});
+
+	it('rejects invalid input', () => {
+		expect(parseDurationInput('')).toBeNull();
+		expect(parseDurationInput('1:60')).toBeNull();
+		expect(parseDurationInput('1:2:3:4')).toBeNull();
+		expect(parseDurationInput('-5')).toBeNull();
+		expect(parseDurationInput('abc')).toBeNull();
+		expect(parseDurationInput('1:xx')).toBeNull();
 	});
 });
 

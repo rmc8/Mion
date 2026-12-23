@@ -1,3 +1,6 @@
+use app::models::{ApiKey, User};
+use app::support::auth::{API_KEY_PREFIX, generate_token};
+use laravel::model::create;
 use laravel::testing::prelude::*;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
@@ -542,5 +545,195 @@ async fn progress_flushes_should_merge_into_history_sessions(app: Application) {
             .expect("history items")
             .iter()
             .any(|item| item["episode_id"].as_u64() == Some(ep2) && item["delta_seconds"].as_i64() == Some(30))
+    );
+}
+
+async fn create_user_with_key() -> String {
+    let user = User::factory().create().await.expect("user");
+    let token = generate_token(API_KEY_PREFIX);
+    create!(ApiKey {
+        user_id: user.id,
+        name: "Test key",
+        key_prefix: &token.prefix,
+        key_hash: &token.hash,
+    })
+    .await
+    .expect("api key");
+    token.plaintext
+}
+
+#[laravel::test(app = app_with_private_urls)]
+async fn episode_bookmarks_should_crud_and_scope_users(app: Application) {
+    let feed_url = spawn_two_episode_feed().await;
+    let key = setup_admin(&app).await;
+    let podcast = app
+        .post("/api/v1/podcasts")
+        .header("X-API-Key", &key)
+        .json(json!({ "rss_url": feed_url }))
+        .await;
+    podcast.assert_status(201);
+    let podcast_id = podcast.json()["id"].as_u64().expect("podcast id");
+    let episodes = app
+        .get(format!("/api/v1/episodes?podcast_id={podcast_id}"))
+        .header("X-API-Key", &key)
+        .await;
+    episodes.assert_ok();
+    let ep1 = episodes.json().as_array().expect("episodes")[0]["id"]
+        .as_u64()
+        .expect("episode id");
+
+    let first = app
+        .post(format!("/api/v1/episodes/{ep1}/bookmarks"))
+        .header("X-API-Key", &key)
+        .json(json!({ "position_seconds": 125, "note": "  Deep dive  " }))
+        .await;
+    first.assert_status(201);
+    let first_id = first.json()["id"].as_u64().expect("bookmark id");
+    assert_eq!(first.json()["position_seconds"].as_i64(), Some(125));
+    assert_eq!(first.json()["note"].as_str(), Some("Deep dive"));
+
+    let second = app
+        .post(format!("/api/v1/episodes/{ep1}/bookmarks"))
+        .header("X-API-Key", &key)
+        .json(json!({ "position_seconds": 30 }))
+        .await;
+    second.assert_status(201);
+    assert_eq!(second.json()["note"], serde_json::Value::Null);
+
+    let list = app
+        .get(format!("/api/v1/episodes/{ep1}/bookmarks"))
+        .header("X-API-Key", &key)
+        .await;
+    list.assert_ok();
+    let items = list.json();
+    assert_eq!(items.as_array().expect("bookmarks").len(), 2);
+    assert_eq!(items[0]["position_seconds"].as_i64(), Some(30));
+    assert_eq!(items[1]["position_seconds"].as_i64(), Some(125));
+
+    // The cross-episode listing embeds episode metadata for playback.
+    let all = app.get("/api/v1/bookmarks").header("X-API-Key", &key).await;
+    all.assert_ok();
+    let all_items = all.json();
+    assert_eq!(all_items.as_array().expect("all bookmarks").len(), 2);
+    assert_eq!(all_items[0]["episode"]["id"].as_u64(), Some(ep1));
+
+    // Re-posting an existing position updates its note without duplicating.
+    let duplicate = app
+        .post(format!("/api/v1/episodes/{ep1}/bookmarks"))
+        .header("X-API-Key", &key)
+        .json(json!({ "position_seconds": 125, "note": "Updated" }))
+        .await;
+    duplicate.assert_ok();
+    assert_eq!(duplicate.json()["id"].as_u64(), Some(first_id));
+    let after_duplicate = app
+        .get(format!("/api/v1/episodes/{ep1}/bookmarks"))
+        .header("X-API-Key", &key)
+        .await;
+    after_duplicate.assert_ok();
+    assert!(
+        after_duplicate
+            .json()
+            .as_array()
+            .expect("bookmarks")
+            .iter()
+            .any(|item| item["position_seconds"].as_i64() == Some(125) && item["note"].as_str() == Some("Updated"))
+    );
+
+    let patched = app
+        .patch(format!("/api/v1/episodes/{ep1}/bookmarks/{first_id}"))
+        .header("X-API-Key", &key)
+        .json(json!({ "note": "Edited" }))
+        .await;
+    patched.assert_ok();
+    assert_eq!(patched.json()["note"].as_str(), Some("Edited"));
+    assert_eq!(patched.json()["position_seconds"].as_i64(), Some(125));
+
+    let cleared = app
+        .patch(format!("/api/v1/episodes/{ep1}/bookmarks/{first_id}"))
+        .header("X-API-Key", &key)
+        .json(json!({ "note": "   " }))
+        .await;
+    cleared.assert_ok();
+    assert_eq!(cleared.json()["note"], serde_json::Value::Null);
+    let after_clear = app
+        .get(format!("/api/v1/episodes/{ep1}/bookmarks"))
+        .header("X-API-Key", &key)
+        .await;
+    after_clear.assert_ok();
+    assert!(
+        after_clear
+            .json()
+            .as_array()
+            .expect("bookmarks")
+            .iter()
+            .any(|item| item["position_seconds"].as_i64() == Some(125) && item["note"].is_null())
+    );
+
+    app.post(format!("/api/v1/episodes/{ep1}/bookmarks"))
+        .header("X-API-Key", &key)
+        .json(json!({ "position_seconds": -1 }))
+        .await
+        .assert_status(400);
+    app.post(format!("/api/v1/episodes/{ep1}/bookmarks"))
+        .header("X-API-Key", &key)
+        .json(json!({ "position_seconds": 5, "note": "x".repeat(2001) }))
+        .await
+        .assert_status(400);
+
+    // Bookmarks are private to their owner and the accessible library.
+    let other_key = create_user_with_key().await;
+    app.get(format!("/api/v1/episodes/{ep1}/bookmarks"))
+        .header("X-API-Key", &other_key)
+        .await
+        .assert_status(404);
+    app.patch(format!("/api/v1/episodes/{ep1}/bookmarks/{first_id}"))
+        .header("X-API-Key", &other_key)
+        .json(json!({ "note": "nope" }))
+        .await
+        .assert_status(404);
+    app.delete(format!("/api/v1/episodes/{ep1}/bookmarks/{first_id}"))
+        .header("X-API-Key", &other_key)
+        .await
+        .assert_status(404);
+
+    app.delete(format!("/api/v1/episodes/{ep1}/bookmarks/{first_id}"))
+        .header("X-API-Key", &key)
+        .await
+        .assert_status(204);
+    let after = app
+        .get(format!("/api/v1/episodes/{ep1}/bookmarks"))
+        .header("X-API-Key", &key)
+        .await;
+    after.assert_ok();
+    assert_eq!(after.json().as_array().expect("bookmarks").len(), 1);
+
+    // Importing bookmarks matches by episode guid and skips unknown or invalid entries.
+    let imported = app
+        .post("/api/v1/bookmarks/import")
+        .header("X-API-Key", &key)
+        .json(json!({
+            "bookmarks": [
+                { "episode_guid": "ep-2", "position_seconds": 300, "note": "Imported" },
+                { "episode_id": 999_999, "position_seconds": 10 },
+                { "position_seconds": 5 }
+            ]
+        }))
+        .await;
+    imported.assert_ok();
+    assert_eq!(imported.json()["imported"].as_u64(), Some(1));
+    assert_eq!(imported.json()["skipped"].as_u64(), Some(2));
+    let after_import = app
+        .get(format!("/api/v1/episodes/{ep1}/bookmarks"))
+        .header("X-API-Key", &key)
+        .await;
+    after_import.assert_ok();
+    let imported_items = after_import.json();
+    assert_eq!(imported_items.as_array().expect("bookmarks").len(), 2);
+    assert!(
+        imported_items
+            .as_array()
+            .expect("bookmarks")
+            .iter()
+            .any(|item| item["position_seconds"].as_i64() == Some(300) && item["note"].as_str() == Some("Imported"))
     );
 }

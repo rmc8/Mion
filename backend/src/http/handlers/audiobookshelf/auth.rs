@@ -7,7 +7,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::http::handlers::feeds;
-use crate::models::{AbsBookmark, User};
+use crate::models::{EpisodeBookmark, User};
 use crate::support::auth::{DUMMY_BCRYPT_HASH, app_secret};
 use crate::support::signed_token;
 use crate::support::totp;
@@ -176,9 +176,9 @@ pub async fn me(request: Request) -> laravel::Result<Response> {
     let Some(user) = request_user(&request).await? else {
         return Ok(unauthorized());
     };
-    let rows = AbsBookmark::query()
-        .filter(AbsBookmark::user_id.eq(user.id))
-        .order_by(AbsBookmark::created_at.desc())
+    let rows = EpisodeBookmark::query()
+        .filter(EpisodeBookmark::user_id.eq(user.id))
+        .order_by(EpisodeBookmark::created_at.desc())
         .get()
         .await?;
     let bookmarks: Vec<Value> = rows.iter().map(bookmark_json).collect();

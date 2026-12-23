@@ -1,6 +1,9 @@
 use std::collections::{HashMap, HashSet};
 
-use crate::models::{Episode, FavoriteEpisode, PlaybackPosition, PodcastTag, Tag};
+use crate::http::handlers::person_follows::{
+    episode_matches_keys, followed_keys as load_followed_keys, podcast_matches_keys,
+};
+use crate::models::{Episode, FavoriteEpisode, PlaybackPosition, Podcast, PodcastTag, Tag};
 
 use super::filters::{SmartPlaylistFilters, compile_query_regex, date_end_timestamp, date_start_timestamp};
 
@@ -34,6 +37,27 @@ pub(super) async fn evaluate(user_id: u64, filters: &SmartPlaylistFilters) -> la
             return Ok(Vec::new());
         }
     }
+
+    let followed_keys: HashSet<String> = if filters.followed_hosts {
+        load_followed_keys(user_id).await?
+    } else {
+        HashSet::new()
+    };
+    if filters.followed_hosts && followed_keys.is_empty() {
+        return Ok(Vec::new());
+    }
+    let followed_podcast_ids: HashSet<u64> = if filters.followed_hosts {
+        Podcast::query()
+            .filter(Podcast::id.is_in(allowed.clone()))
+            .get()
+            .await?
+            .into_iter()
+            .filter(|podcast| podcast_matches_keys(podcast, &followed_keys))
+            .map(|podcast| podcast.id)
+            .collect()
+    } else {
+        HashSet::new()
+    };
 
     let mut query = Episode::query().filter(Episode::podcast_id.is_in(allowed));
     let query_regex = if filters.query_is_regex {
@@ -105,6 +129,12 @@ pub(super) async fn evaluate(user_id: u64, filters: &SmartPlaylistFilters) -> la
                 }
             }
             if filters.favorite && !favorite_ids.contains(&episode.id) {
+                return false;
+            }
+            if filters.followed_hosts
+                && !followed_podcast_ids.contains(&episode.podcast_id)
+                && !episode_matches_keys(episode, &followed_keys)
+            {
                 return false;
             }
             if let Some(status) = filters.status.as_deref() {
