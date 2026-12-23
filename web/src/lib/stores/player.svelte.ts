@@ -17,92 +17,49 @@ import {
 	type QueuedProgressUpdate
 } from '$lib/offline/progress-queue';
 import {
-	DEFAULT_PLAYER_PREFS,
 	PLAYBACK_SPEEDS,
 	calculateSpeedSaved,
 	listenedIncrement,
 	normalizeSpeed,
 	resolvePlaybackSpeed,
 	normalizeVolume,
-	parsePlayerPrefs,
 	resumePosition,
 	sleepRemainingSeconds,
-	stepSpeedValue,
-	type PlayerPrefs
+	stepSpeedValue
 } from './player-logic';
+import { loadLastPlayed, loadPrefs, saveLastPlayed as persistLastPlayed, savePrefs as persistPrefs } from './player-storage';
+import {
+	applyVoiceBoostGraph,
+	attachVoiceBoostAudio,
+	toggleVoiceBoostState
+} from './player-voice-boost';
 
 export { PLAYBACK_SPEEDS };
 
-const PREFS_KEY = 'mion-player-prefs';
-const LAST_PLAYED_KEY = 'mion-last-played';
-
-interface LastPlayedSnapshot {
-	episode: Episode;
-	position: number;
-	duration: number;
-}
-
-function loadLastPlayed(): LastPlayedSnapshot | null {
-	if (typeof window === 'undefined') return null;
-	try {
-		const raw = localStorage.getItem(LAST_PLAYED_KEY);
-		if (!raw) return null;
-		const parsed = JSON.parse(raw) as Partial<LastPlayedSnapshot>;
-		if (!parsed.episode || typeof parsed.episode.id !== 'number') return null;
-		return {
-			episode: parsed.episode,
-			position: typeof parsed.position === 'number' && parsed.position >= 0 ? parsed.position : 0,
-			duration: typeof parsed.duration === 'number' && parsed.duration > 0 ? parsed.duration : (parsed.episode.duration_seconds ?? 0)
-		};
-	} catch {
-		return null;
-	}
-}
-
 function saveLastPlayed() {
-	if (typeof window === 'undefined' || !player.current) return;
-	try {
-		const snapshot: LastPlayedSnapshot = {
-			episode: player.current,
-			position: player.position,
-			duration: player.duration
-		};
-		localStorage.setItem(LAST_PLAYED_KEY, JSON.stringify(snapshot));
-	} catch {
-		// ignore storage errors
-	}
-}
-
-function loadPrefs(): PlayerPrefs {
-	if (typeof window === 'undefined') return { ...DEFAULT_PLAYER_PREFS };
-	try {
-		return parsePlayerPrefs(localStorage.getItem(PREFS_KEY));
-	} catch {
-		return { ...DEFAULT_PLAYER_PREFS };
-	}
+	if (!player.current) return;
+	persistLastPlayed({
+		episode: player.current,
+		position: player.position,
+		duration: player.duration
+	});
 }
 
 function savePrefs() {
-	if (typeof window === 'undefined') return;
-	try {
-		const prefs: PlayerPrefs = {
-			speed: defaultSpeed,
-			volume: player.volume,
-			muted: player.muted,
-			autoPlay: player.autoPlay,
-			showRemaining: player.showRemaining,
-			voiceBoost: player.voiceBoost,
-			skipAds: player.skipAds,
-			skipBackSeconds: player.skipBackSeconds,
-			skipForwardSeconds: player.skipForwardSeconds,
-			autoCompleteRemainingSeconds: player.autoCompleteRemainingSeconds,
-			defaultSkipIntroSeconds: player.defaultSkipIntroSeconds,
-			defaultSkipOutroSeconds: player.defaultSkipOutroSeconds
-		};
-		localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
-	} catch {
-		// ignore storage errors
-	}
+	persistPrefs({
+		speed: defaultSpeed,
+		volume: player.volume,
+		muted: player.muted,
+		autoPlay: player.autoPlay,
+		showRemaining: player.showRemaining,
+		voiceBoost: player.voiceBoost,
+		skipAds: player.skipAds,
+		skipBackSeconds: player.skipBackSeconds,
+		skipForwardSeconds: player.skipForwardSeconds,
+		autoCompleteRemainingSeconds: player.autoCompleteRemainingSeconds,
+		defaultSkipIntroSeconds: player.defaultSkipIntroSeconds,
+		defaultSkipOutroSeconds: player.defaultSkipOutroSeconds
+	});
 }
 
 export function setSkipSeconds(back: number, forward: number) {
@@ -200,10 +157,6 @@ export function setCasting(value: boolean) {
 export function pauseLocalAudio() {
 	audioEl?.pause();
 }
-let audioCtx: AudioContext | null = null;
-let sourceNode: MediaElementAudioSourceNode | null = null;
-let compressorNode: DynamicsCompressorNode | null = null;
-let boostGainNode: GainNode | null = null;
 let activeBlobUrl: string | null = null;
 let lastFlushedAt = 0;
 let listenedSinceFlush = 0;
@@ -236,67 +189,16 @@ if (typeof window !== 'undefined') {
 
 export function attachAudio(element: HTMLMediaElement) {
 	audioEl = element;
+	attachVoiceBoostAudio(element);
 	audioEl.playbackRate = player.speed;
 	audioEl.volume = player.volume;
 	audioEl.muted = player.muted;
 }
 
-function isSameOriginOrBlob(src: string): boolean {
-	if (!src || typeof window === 'undefined') return false;
-	if (src.startsWith('blob:') || src.startsWith('/')) return true;
-	try {
-		return new URL(src).origin === window.location.origin;
-	} catch {
-		return false;
-	}
-}
-
-function applyVoiceBoostGraph(): boolean {
-	if (!audioEl) return false;
-	// Calling createMediaElementSource on a cross-origin stream without CORS headers
-	// silences or stalls audio in browsers; only route same-origin / offline blob audio.
-	if (!audioCtx && !isSameOriginOrBlob(audioEl.currentSrc || audioEl.src)) {
-		return false;
-	}
-	try {
-		if (!audioCtx && typeof AudioContext !== 'undefined') {
-			audioCtx = new AudioContext();
-			sourceNode = audioCtx.createMediaElementSource(audioEl);
-			compressorNode = audioCtx.createDynamicsCompressor();
-			compressorNode.threshold.value = -24;
-			compressorNode.knee.value = 18;
-			compressorNode.ratio.value = 4;
-			compressorNode.attack.value = 0.005;
-			compressorNode.release.value = 0.15;
-			boostGainNode = audioCtx.createGain();
-			boostGainNode.gain.value = 1.0;
-
-			sourceNode.connect(compressorNode);
-			compressorNode.connect(boostGainNode);
-			boostGainNode.connect(audioCtx.destination);
-		}
-		if (audioCtx?.state === 'suspended') {
-			void audioCtx.resume();
-		}
-		if (compressorNode && boostGainNode) {
-			const canBoost = player.voiceBoost && isSameOriginOrBlob(audioEl.currentSrc || audioEl.src);
-			compressorNode.ratio.value = canBoost ? 5 : 1;
-			compressorNode.threshold.value = canBoost ? -26 : 0;
-			boostGainNode.gain.value = canBoost ? 1.55 : 1.0;
-		}
-		return true;
-	} catch {
-		return false;
-	}
-}
-
 export function toggleVoiceBoost(): boolean {
-	const next = !player.voiceBoost;
-	if (next && audioEl && !audioCtx && !isSameOriginOrBlob(audioEl.currentSrc || audioEl.src)) {
-		return false;
-	}
+	const next = toggleVoiceBoostState(player.voiceBoost);
+	if (next === null) return false;
 	player.voiceBoost = next;
-	applyVoiceBoostGraph();
 	savePrefs();
 	return true;
 }
@@ -382,7 +284,7 @@ export function playEpisode(episode: Episode, startAt?: number) {
 		audioEl.volume = player.volume;
 		audioEl.muted = player.muted;
 		if (player.voiceBoost) {
-			applyVoiceBoostGraph();
+			applyVoiceBoostGraph(player.voiceBoost);
 		}
 		saveLastPlayed();
 		try {
