@@ -12,7 +12,8 @@ export const ru: Messages = {
 		menu: 'Меню',
 		search: 'Поиск',
 		history: 'История',
-		hosts: 'Hosts'
+		hosts: 'Hosts',
+		bookmarks: 'Bookmarks'
 	},
 	common: {
 		loading: 'Загрузка…',
@@ -100,6 +101,8 @@ export const ru: Messages = {
 		refreshAll: 'Обновить',
 		unsubscribe: 'Отписаться',
 		unsubscribed: 'Подписка отменена',
+		unsubscribeConfirmTitle: 'Unsubscribe from this podcast?',
+		unsubscribeConfirmDescription: 'You can subscribe again from this page at any time.',
 		undo: 'Отменить',
 		empty: 'Подписок пока нет',
 		feedError: 'Ошибка ленты',
@@ -228,7 +231,8 @@ export const ru: Messages = {
 		status: 'Статус воспроизведения',
 		publishedAfter: 'Опубликовано после',
 		publishedBefore: 'Опубликовано до',
-		sort: 'Сортировка'
+		sort: 'Сортировка',
+		followedHosts: 'Followed hosts'
 	},
 	playlists: {
 		title: 'Плейлисты',
@@ -535,6 +539,7 @@ export const ru: Messages = {
 		episodes: 'Выпуски',
 	},
 	hosts: {
+		discoverTitle: 'Hosts in your library',
 		title: 'Followed hosts',
 		subtitle: 'Hosts and guests followed across your podcasts',
 		follow: 'Follow',
@@ -547,6 +552,44 @@ export const ru: Messages = {
 		noEpisodes: 'No episodes featuring this host',
 		followed: 'Host followed',
 		unfollowed: 'Host unfollowed'
+	},
+	notifications: {
+		title: 'Notifications',
+		description: 'Get browser push notifications for new episodes from subscribed shows and followed hosts.',
+		enable: 'Enable notifications',
+		disable: 'Disable notifications',
+		enabled: 'Notifications enabled',
+		disabled: 'Notifications disabled',
+		blocked: 'Notifications are blocked in your browser settings',
+		unsupported: 'Push notifications are not supported on this device or browser',
+		test: 'Send test notification',
+		testSent: 'Test notification sent',
+		testFailed: 'Could not send the test notification'
+	},
+	bookmarks: {
+		title: 'Bookmarks',
+		add: 'Add bookmark',
+		description: 'Save a playback position with an optional note so you can jump back to it.',
+		position: 'Position',
+		positionPlaceholder: 'MM:SS or seconds',
+		note: 'Note',
+		notePlaceholder: 'Optional note',
+		empty: 'No bookmarks yet',
+		saved: 'Bookmark added',
+		updated: 'Bookmark updated',
+		deleted: 'Bookmark deleted',
+		playFrom: 'Play from here',
+		edit: 'Edit note',
+		invalidPosition: 'Enter a valid time (MM:SS or seconds).',
+		export: 'Export JSON',
+		import: 'Import JSON',
+		importDone: 'Bookmarks imported',
+		importFailed: 'Failed to import bookmarks',
+		invalidImport: 'Invalid bookmark file',
+		addToQueue: 'Add to queue',
+		addAllToQueue: 'Add all to queue',
+		queued: 'Added to queue',
+		queuedAll: 'Added all bookmarks to queue'
 	},
 	local: {
 		tab: 'Local audio',
@@ -601,7 +644,8 @@ export const ru: Messages = {
 		archive: 'Архивировать',
 		unarchive: 'Восстановить',
 		archivedEmpty: 'Нет архивных эпизодов',
-		markPlayed: 'Отметить как прослушанное'
+		markPlayed: 'Отметить как прослушанное',
+		followedView: 'Followed'
 	},
 	playlistPage: {
 		back: 'Назад к плейлистам',

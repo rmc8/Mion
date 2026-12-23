@@ -131,8 +131,30 @@ export interface EpisodeSoundbite {
 	title: string | null;
 }
 
+export interface EpisodeBookmark {
+	id: number;
+	episode_id: number;
+	position_seconds: number;
+	note: string | null;
+	created_at: number;
+	updated_at: number;
+}
+
+export interface BookmarkWithEpisode extends EpisodeBookmark {
+	episode: Episode;
+}
+
 export interface PersonFollow {
 	id: number;
+	key: string;
+	name: string;
+	role: string | null;
+	group: string | null;
+	href: string | null;
+	img: string | null;
+}
+
+export interface PersonSuggestion {
 	key: string;
 	name: string;
 	role: string | null;
@@ -382,6 +404,7 @@ export interface SmartPlaylistFilters {
 	tag_ids?: number[];
 	status?: 'unplayed' | 'in_progress' | 'completed' | null;
 	favorite?: boolean;
+	followed_hosts?: boolean;
 	min_duration_seconds?: number | null;
 	max_duration_seconds?: number | null;
 	published_after?: string | null;

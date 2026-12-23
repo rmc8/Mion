@@ -16,7 +16,7 @@
 	import CheckIcon from '@lucide/svelte/icons/check';
 
 	const t = $derived(messages());
-	let view = $state<'inbox' | 'archived'>('inbox');
+	let view = $state<'inbox' | 'archived' | 'followed'>('inbox');
 	let items = $state<(Episode & { archived_at?: number | null })[]>([]);
 	let total = $state(0);
 	let loading = $state(true);
@@ -39,7 +39,7 @@
 		}
 	}
 
-	function setView(next: 'inbox' | 'archived') {
+	function setView(next: 'inbox' | 'archived' | 'followed') {
 		view = next;
 		void load();
 	}
@@ -94,6 +94,9 @@
 			<Button size="sm" variant={view === 'archived' ? 'default' : 'outline'} onclick={() => setView('archived')}>
 				{t.inbox.archived}
 			</Button>
+			<Button size="sm" variant={view === 'followed' ? 'default' : 'outline'} onclick={() => setView('followed')}>
+				{t.inbox.followedView}
+			</Button>
 		</div>
 	</header>
 
@@ -101,7 +104,7 @@
 		<p class="text-sm text-muted-foreground">{t.common.loading}</p>
 	{:else if items.length === 0}
 		<p class="text-sm text-muted-foreground">
-			{view === 'inbox' ? t.inbox.empty : t.inbox.archivedEmpty}
+			{view === 'archived' ? t.inbox.archivedEmpty : t.inbox.empty}
 		</p>
 	{:else}
 		<p class="text-sm text-muted-foreground">{total} {t.common.episodes}</p>

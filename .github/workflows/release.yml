@@ -215,47 +215,57 @@ jobs:
             mion-*.tar.gz.sha256
           if-no-files-found: error
 
+  # Both macOS targets are built on one Intel runner. GitHub-hosted arm64 Mac
+  # runners are often cancelled after ~15 min in the queue (capacity shortage),
+  # while the Intel pool has been reliable; cross-compiling aarch64 works with
+  # the SDK shipped on the Intel image.
   binaries-macos:
-    name: Binary (${{ matrix.target }})
-    runs-on: ${{ matrix.os }}
+    name: Binaries (macOS)
+    runs-on: macos-15-intel
     needs: verify
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-latest
-            target: aarch64-apple-darwin
-          - os: macos-15-intel
-            target: x86_64-apple-darwin
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
+      - name: Add macOS targets
+        run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: backend -> target
-          key: release-${{ matrix.target }}
+          key: release-macos
       - name: Build backend
         working-directory: backend
-        run: cargo build --release --locked --target ${{ matrix.target }}
-      - name: Package binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          for target in x86_64-apple-darwin aarch64-apple-darwin; do
+            cargo build --release --locked --target "${target}"
+          done
+      - name: Package binaries
         shell: bash
         run: |
           set -euo pipefail
           tag="${GITHUB_REF_NAME}"
-          stage="mion-${tag}-${{ matrix.target }}"
-          mkdir -p "${stage}"
-          cp "backend/target/${{ matrix.target }}/release/mion" "${stage}/mion-server"
-          chmod +x "${stage}/mion-server"
-          tar -czf "${stage}.tar.gz" "${stage}"
-          shasum -a 256 "${stage}.tar.gz" > "${stage}.tar.gz.sha256"
+          for target in x86_64-apple-darwin aarch64-apple-darwin; do
+            stage="mion-${tag}-${target}"
+            mkdir -p "${stage}"
+            cp "backend/target/${target}/release/mion" "${stage}/mion-server"
+            chmod +x "${stage}/mion-server"
+            tar -czf "${stage}.tar.gz" "${stage}"
+            shasum -a 256 "${stage}.tar.gz" > "${stage}.tar.gz.sha256"
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: binary-${{ matrix.target }}
+          name: binary-aarch64-apple-darwin
           path: |
-            mion-*.tar.gz
-            mion-*.tar.gz.sha256
+            mion-*-aarch64-apple-darwin.tar.gz
+            mion-*-aarch64-apple-darwin.tar.gz.sha256
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binary-x86_64-apple-darwin
+          path: |
+            mion-*-x86_64-apple-darwin.tar.gz
+            mion-*-x86_64-apple-darwin.tar.gz.sha256
           if-no-files-found: error
 
   web:

@@ -11,8 +11,9 @@ const LIMITS = {
 	// Lazy locale dictionaries are counted here. Nine additional locales (20 total) add ~35 KiB gzip.
 	// Inbox triage, playlist editing, realtime sync, history, favorites, shares, smart playlists,
 	// translated strings, history date grouping, queue shuffle, and per-podcast speed add ~38 KiB
-	// over the old 400 KiB cap.
-	totalJs: 460 * 1024
+	// over the old 400 KiB cap. Episode bookmarks, the /bookmarks page, followed-host filters, and
+	// player queue editing add ~10 KiB.
+	totalJs: 480 * 1024
 };
 
 function gzipSize(buffer) {

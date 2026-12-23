@@ -189,6 +189,136 @@ pub(super) fn tool_definitions() -> Value {
                     "episode_id": { "type": "integer" }
                 }
             }
+        },
+        {
+            "name": "create_playlist",
+            "description": "Create a playlist for the user.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["name"],
+                "properties": {
+                    "name": { "type": "string" },
+                    "description": { "type": "string" }
+                }
+            }
+        },
+        {
+            "name": "add_to_playlist",
+            "description": "Add an episode to a playlist.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["playlist_id", "episode_id"],
+                "properties": {
+                    "playlist_id": { "type": "integer" },
+                    "episode_id": { "type": "integer" }
+                }
+            }
+        },
+        {
+            "name": "remove_from_playlist",
+            "description": "Remove an episode from a playlist.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["playlist_id", "episode_id"],
+                "properties": {
+                    "playlist_id": { "type": "integer" },
+                    "episode_id": { "type": "integer" }
+                }
+            }
+        },
+        {
+            "name": "delete_playlist",
+            "description": "Delete a playlist.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["playlist_id"],
+                "properties": {
+                    "playlist_id": { "type": "integer" }
+                }
+            }
+        },
+        {
+            "name": "archive_inbox",
+            "description": "Archive or restore episodes in the user's inbox.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["episode_ids"],
+                "properties": {
+                    "episode_ids": { "type": "array", "items": { "type": "integer" } },
+                    "archived": { "type": "boolean", "default": true }
+                }
+            }
+        },
+        {
+            "name": "mark_episode_played",
+            "description": "Mark an episode as played or unplayed.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["episode_id"],
+                "properties": {
+                    "episode_id": { "type": "integer" },
+                    "completed": { "type": "boolean", "default": true }
+                }
+            }
+        },
+        {
+            "name": "create_smart_playlist",
+            "description": "Create a smart playlist from filter rules.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["name"],
+                "properties": {
+                    "name": { "type": "string" },
+                    "filters": { "type": "object", "description": "Smart playlist filters (query, favorite, followed_hosts, sort, ...)." }
+                }
+            }
+        },
+        {
+            "name": "enqueue_smart_playlist",
+            "description": "Enqueue all matching episodes of a smart playlist.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["smart_playlist_id"],
+                "properties": {
+                    "smart_playlist_id": { "type": "integer" },
+                    "mode": { "type": "string", "enum": ["play_next", "append"], "default": "append" }
+                }
+            }
+        },
+        {
+            "name": "list_bookmarks",
+            "description": "List the user's episode bookmarks, optionally filtered to one episode.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "episode_id": { "type": "integer", "description": "Optional episode ID filter." }
+                }
+            }
+        },
+        {
+            "name": "add_bookmark",
+            "description": "Save a bookmark at a playback position (updates the note when the position already exists).",
+            "inputSchema": {
+                "type": "object",
+                "required": ["episode_id", "position_seconds"],
+                "properties": {
+                    "episode_id": { "type": "integer" },
+                    "position_seconds": { "type": "integer", "minimum": 0 },
+                    "note": { "type": "string", "description": "Optional note." }
+                }
+            }
+        },
+        {
+            "name": "delete_bookmark",
+            "description": "Delete an episode bookmark.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["episode_id", "bookmark_id"],
+                "properties": {
+                    "episode_id": { "type": "integer" },
+                    "bookmark_id": { "type": "integer" }
+                }
+            }
         }
     ])
 }

@@ -16,9 +16,12 @@ use crate::models::User;
 
 use schema::tool_definitions;
 use tools::{
-    tool_add_to_queue, tool_ask_library, tool_get_episode, tool_get_episode_transcript, tool_get_playlist,
-    tool_list_episodes, tool_list_playlists, tool_list_podcasts, tool_remove_from_queue, tool_search_transcripts,
-    tool_semantic_search, tool_subscribe_podcast, tool_toggle_favorite,
+    tool_add_bookmark, tool_add_to_playlist, tool_add_to_queue, tool_archive_inbox, tool_ask_library,
+    tool_create_playlist, tool_create_smart_playlist, tool_delete_bookmark, tool_delete_playlist,
+    tool_enqueue_smart_playlist, tool_get_episode, tool_get_episode_transcript, tool_get_playlist, tool_list_bookmarks,
+    tool_list_episodes, tool_list_playlists, tool_list_podcasts, tool_mark_episode_played, tool_remove_from_playlist,
+    tool_remove_from_queue, tool_search_transcripts, tool_semantic_search, tool_subscribe_podcast,
+    tool_toggle_favorite,
 };
 
 const PROTOCOL_VERSION: &str = "2024-11-05";
@@ -177,6 +180,17 @@ async fn call_tool(user: User, mion: Section<Mion>, name: &str, args: &Value) ->
         }
         "list_playlists" => tool_list_playlists(&user).await,
         "get_playlist" => tool_get_playlist(&user, args).await,
+        "create_playlist" => tool_create_playlist(user, args).await,
+        "add_to_playlist" => tool_add_to_playlist(user, args).await,
+        "remove_from_playlist" => tool_remove_from_playlist(user, args).await,
+        "delete_playlist" => tool_delete_playlist(user, args).await,
+        "archive_inbox" => tool_archive_inbox(user, args).await,
+        "mark_episode_played" => tool_mark_episode_played(user, mion, args).await,
+        "create_smart_playlist" => tool_create_smart_playlist(user, args).await,
+        "enqueue_smart_playlist" => tool_enqueue_smart_playlist(user, args).await,
+        "list_bookmarks" => tool_list_bookmarks(&user, args).await,
+        "add_bookmark" => tool_add_bookmark(&user, args).await,
+        "delete_bookmark" => tool_delete_bookmark(&user, args).await,
         "search_transcripts" => tool_search_transcripts(&user, args).await,
         "semantic_search" => tool_semantic_search(&user, mion, args).await,
         "ask_library" => tool_ask_library(&user, mion, args).await,

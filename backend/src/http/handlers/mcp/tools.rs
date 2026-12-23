@@ -6,9 +6,13 @@ use serde_json::{Value, json};
 
 use crate::config::mion::Mion;
 use crate::http::handlers::{
-    favorites,
+    episode_bookmarks, favorites,
+    inbox::{self, TriageRequest},
+    library::{self, BulkEpisodeRequest},
+    playlists::{self, AddPlaylistItemRequest, CreatePlaylistRequest},
     podcasts::{self, CreatePodcastRequest},
     queue::{self, AddToQueueRequest},
+    smart_playlists::{self, CreateSmartPlaylistRequest, EnqueueSmartPlaylistRequest, SmartPlaylistFilters},
     transcripts,
 };
 use crate::models::{
@@ -326,6 +330,235 @@ pub(super) async fn tool_add_to_queue(user: User, args: &Value) -> Result<Value,
         .map_err(|e| e.to_string())?;
     let Json(payload) = queue::index(Authenticated(user)).await.map_err(|e| e.to_string())?;
     Ok(tool_text(&payload, false))
+}
+
+pub(super) async fn tool_list_bookmarks(user: &User, args: &Value) -> Result<Value, String> {
+    let episode_id = args.get("episode_id").and_then(Value::as_u64);
+    let bookmarks = match episode_id {
+        Some(episode_id) => {
+            let Some(episode) = crate::services::access::accessible_episode(user.id, episode_id)
+                .await
+                .map_err(|e| e.to_string())?
+            else {
+                return Err("Episode not found".to_string());
+            };
+            episode_bookmarks::bookmarks_for_episode(user.id, episode.id)
+                .await
+                .map_err(|e| e.to_string())?
+        }
+        None => episode_bookmarks::bookmarks_for_user(user.id)
+            .await
+            .map_err(|e| e.to_string())?,
+    };
+    let items: Vec<Value> = bookmarks.iter().map(episode_bookmarks::bookmark_json).collect();
+    Ok(tool_text(&json!({ "bookmarks": items }), false))
+}
+
+pub(super) async fn tool_add_bookmark(user: &User, args: &Value) -> Result<Value, String> {
+    let episode_id = args
+        .get("episode_id")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| "Missing required integer parameter: episode_id".to_string())?;
+    let position = args
+        .get("position_seconds")
+        .and_then(Value::as_i64)
+        .ok_or_else(|| "Missing required integer parameter: position_seconds".to_string())?;
+    episode_bookmarks::validate_position(position).map_err(str::to_string)?;
+    let note = args.get("note").and_then(Value::as_str).map(str::to_string);
+    let note = episode_bookmarks::clean_note(note)?;
+    let Some(episode) = crate::services::access::accessible_episode(user.id, episode_id)
+        .await
+        .map_err(|e| e.to_string())?
+    else {
+        return Err("Episode not found".to_string());
+    };
+    let (bookmark, created) = episode_bookmarks::save_bookmark(user.id, episode.id, position, note.as_deref())
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(tool_text(
+        &json!({ "bookmark": episode_bookmarks::bookmark_json(&bookmark), "created": created }),
+        false,
+    ))
+}
+
+pub(super) async fn tool_delete_bookmark(user: &User, args: &Value) -> Result<Value, String> {
+    let episode_id = args
+        .get("episode_id")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| "Missing required integer parameter: episode_id".to_string())?;
+    let bookmark_id = args
+        .get("bookmark_id")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| "Missing required integer parameter: bookmark_id".to_string())?;
+    let Some(episode) = crate::services::access::accessible_episode(user.id, episode_id)
+        .await
+        .map_err(|e| e.to_string())?
+    else {
+        return Err("Episode not found".to_string());
+    };
+    let removed = episode_bookmarks::delete_owned_bookmark(user.id, episode.id, bookmark_id)
+        .await
+        .map_err(|e| e.to_string())?;
+    if !removed {
+        return Err("Bookmark not found".to_string());
+    }
+    Ok(tool_text(
+        &json!({ "deleted": true, "bookmark_id": bookmark_id }),
+        false,
+    ))
+}
+
+fn required_u64(args: &Value, name: &str) -> Result<u64, String> {
+    args.get(name)
+        .and_then(Value::as_u64)
+        .ok_or_else(|| format!("Missing required integer parameter: {name}"))
+}
+
+async fn response_payload(response: Response) -> Result<Value, String> {
+    let status = response.status();
+    let (_, body) = response.into_http().into_parts();
+    let bytes = axum::body::to_bytes(body, 1024 * 1024)
+        .await
+        .map_err(|err| err.to_string())?;
+    let value: Value = if bytes.is_empty() {
+        Value::Null
+    } else {
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null)
+    };
+    if status.is_success() {
+        Ok(value)
+    } else {
+        Err(format!("Request failed with status {}: {value}", status.as_u16()))
+    }
+}
+
+pub(super) async fn tool_create_playlist(user: User, args: &Value) -> Result<Value, String> {
+    let name = args
+        .get("name")
+        .and_then(Value::as_str)
+        .ok_or_else(|| "Missing required string parameter: name".to_string())?
+        .to_string();
+    let description = args.get("description").and_then(Value::as_str).map(str::to_string);
+    let response = playlists::store(Authenticated(user), Valid(CreatePlaylistRequest { name, description }))
+        .await
+        .map_err(|err| err.to_string())?;
+    Ok(tool_text(&response_payload(response).await?, false))
+}
+
+pub(super) async fn tool_add_to_playlist(user: User, args: &Value) -> Result<Value, String> {
+    let playlist_id = required_u64(args, "playlist_id")?;
+    let episode_id = required_u64(args, "episode_id")?;
+    let response = playlists::add_item(
+        Authenticated(user),
+        Params(playlist_id),
+        Valid(AddPlaylistItemRequest { episode_id }),
+    )
+    .await
+    .map_err(|err| err.to_string())?;
+    let payload = response_payload(response).await?;
+    Ok(tool_text(
+        &json!({ "playlist_id": playlist_id, "episode_id": episode_id, "item": payload }),
+        false,
+    ))
+}
+
+pub(super) async fn tool_remove_from_playlist(user: User, args: &Value) -> Result<Value, String> {
+    let playlist_id = required_u64(args, "playlist_id")?;
+    let episode_id = required_u64(args, "episode_id")?;
+    let response = playlists::remove_item(Authenticated(user), Params((playlist_id, episode_id)))
+        .await
+        .map_err(|err| err.to_string())?;
+    response_payload(response).await?;
+    Ok(tool_text(
+        &json!({ "removed": true, "playlist_id": playlist_id, "episode_id": episode_id }),
+        false,
+    ))
+}
+
+pub(super) async fn tool_delete_playlist(user: User, args: &Value) -> Result<Value, String> {
+    let playlist_id = required_u64(args, "playlist_id")?;
+    let response = playlists::destroy(Authenticated(user), Params(playlist_id))
+        .await
+        .map_err(|err| err.to_string())?;
+    response_payload(response).await?;
+    Ok(tool_text(
+        &json!({ "deleted": true, "playlist_id": playlist_id }),
+        false,
+    ))
+}
+
+pub(super) async fn tool_archive_inbox(user: User, args: &Value) -> Result<Value, String> {
+    let episode_ids: Vec<u64> = args
+        .get("episode_ids")
+        .and_then(Value::as_array)
+        .ok_or_else(|| "Missing required integer array parameter: episode_ids".to_string())?
+        .iter()
+        .filter_map(Value::as_u64)
+        .collect();
+    let archived = args.get("archived").and_then(Value::as_bool).unwrap_or(true);
+    let request = TriageRequest {
+        episode_ids: episode_ids.clone(),
+    };
+    let response = if archived {
+        inbox::archive(Authenticated(user), Valid(request)).await
+    } else {
+        inbox::unarchive(Authenticated(user), Valid(request)).await
+    }
+    .map_err(|err| err.to_string())?;
+    let payload = response_payload(response).await?;
+    Ok(tool_text(
+        &json!({ "archived": archived, "episode_ids": episode_ids, "result": payload }),
+        false,
+    ))
+}
+
+pub(super) async fn tool_mark_episode_played(user: User, mion: Section<Mion>, args: &Value) -> Result<Value, String> {
+    let episode_id = required_u64(args, "episode_id")?;
+    let completed = args.get("completed").and_then(Value::as_bool).unwrap_or(true);
+    let action = if completed { "mark_played" } else { "mark_unplayed" };
+    let response = library::bulk(
+        Authenticated(user),
+        mion,
+        Valid(BulkEpisodeRequest {
+            action: action.to_string(),
+            episode_ids: vec![episode_id],
+        }),
+    )
+    .await
+    .map_err(|err| err.to_string())?;
+    let payload = response_payload(response).await?;
+    Ok(tool_text(
+        &json!({ "episode_id": episode_id, "completed": completed, "result": payload }),
+        false,
+    ))
+}
+
+pub(super) async fn tool_create_smart_playlist(user: User, args: &Value) -> Result<Value, String> {
+    let name = args
+        .get("name")
+        .and_then(Value::as_str)
+        .ok_or_else(|| "Missing required string parameter: name".to_string())?
+        .to_string();
+    let filters_value = args.get("filters").cloned().unwrap_or_else(|| json!({}));
+    let filters: SmartPlaylistFilters =
+        serde_json::from_value(filters_value).map_err(|err| format!("Invalid filters: {err}"))?;
+    let response = smart_playlists::store(Authenticated(user), Valid(CreateSmartPlaylistRequest { name, filters }))
+        .await
+        .map_err(|err| err.to_string())?;
+    Ok(tool_text(&response_payload(response).await?, false))
+}
+
+pub(super) async fn tool_enqueue_smart_playlist(user: User, args: &Value) -> Result<Value, String> {
+    let smart_playlist_id = required_u64(args, "smart_playlist_id")?;
+    let mode = args.get("mode").and_then(Value::as_str).map(str::to_string);
+    let response = smart_playlists::enqueue(
+        Authenticated(user),
+        Params(smart_playlist_id),
+        Valid(EnqueueSmartPlaylistRequest { mode }),
+    )
+    .await
+    .map_err(|err| err.to_string())?;
+    Ok(tool_text(&response_payload(response).await?, false))
 }
 
 pub(super) async fn tool_toggle_favorite(user: User, args: &Value) -> Result<Value, String> {

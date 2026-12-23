@@ -150,6 +150,17 @@ async fn mcp_should_list_and_call_tools(app: Application) {
         "get_playlist",
         "search_transcripts",
         "get_episode_transcript",
+        "list_bookmarks",
+        "add_bookmark",
+        "delete_bookmark",
+        "create_playlist",
+        "add_to_playlist",
+        "remove_from_playlist",
+        "delete_playlist",
+        "archive_inbox",
+        "mark_episode_played",
+        "create_smart_playlist",
+        "enqueue_smart_playlist",
     ] {
         assert!(names.contains(&expected), "missing tool {expected} in {names:?}");
     }
@@ -171,6 +182,74 @@ async fn mcp_should_list_and_call_tools(app: Application) {
     let queue = call_tool(&app, &key, "get_queue", json!({})).await;
     assert_eq!(queue["items"].as_array().map(Vec::len), Some(0));
 
+    // Bookmarks.
+    let bookmark = call_tool(
+        &app,
+        &key,
+        "add_bookmark",
+        json!({ "episode_id": ep_id, "position_seconds": 42, "note": "key point" }),
+    )
+    .await;
+    assert_eq!(bookmark["bookmark"]["position_seconds"].as_i64(), Some(42));
+    assert_eq!(bookmark["bookmark"]["note"].as_str(), Some("key point"));
+    let bookmark_id = bookmark["bookmark"]["id"].as_u64().expect("bookmark id");
+    let bookmarks = call_tool(&app, &key, "list_bookmarks", json!({ "episode_id": ep_id })).await;
+    assert_eq!(bookmarks["bookmarks"].as_array().map(Vec::len), Some(1));
+    let deleted_bookmark = call_tool(
+        &app,
+        &key,
+        "delete_bookmark",
+        json!({ "episode_id": ep_id, "bookmark_id": bookmark_id }),
+    )
+    .await;
+    assert_eq!(deleted_bookmark["deleted"].as_bool(), Some(true));
+
+    // Playlist and smart playlist mutations.
+    let created_playlist = call_tool(&app, &key, "create_playlist", json!({ "name": "MCP Edit" })).await;
+    let created_playlist_id = created_playlist["id"].as_u64().expect("created playlist id");
+    let added_item = call_tool(
+        &app,
+        &key,
+        "add_to_playlist",
+        json!({ "playlist_id": created_playlist_id, "episode_id": ep_id }),
+    )
+    .await;
+    assert_eq!(added_item["episode_id"].as_u64(), Some(ep_id));
+    let removed_item = call_tool(
+        &app,
+        &key,
+        "remove_from_playlist",
+        json!({ "playlist_id": created_playlist_id, "episode_id": ep_id }),
+    )
+    .await;
+    assert_eq!(removed_item["removed"].as_bool(), Some(true));
+    let deleted_playlist = call_tool(
+        &app,
+        &key,
+        "delete_playlist",
+        json!({ "playlist_id": created_playlist_id }),
+    )
+    .await;
+    assert_eq!(deleted_playlist["deleted"].as_bool(), Some(true));
+
+    let smart = call_tool(
+        &app,
+        &key,
+        "create_smart_playlist",
+        json!({ "name": "MCP Smart", "filters": { "query": "one" } }),
+    )
+    .await;
+    let smart_id = smart["id"].as_u64().expect("smart playlist id");
+    let smart_enqueued = call_tool(
+        &app,
+        &key,
+        "enqueue_smart_playlist",
+        json!({ "smart_playlist_id": smart_id }),
+    )
+    .await;
+    assert_eq!(smart_enqueued["enqueued"].as_u64(), Some(1));
+    call_tool(&app, &key, "clear_queue", json!({})).await;
+
     // Playlists.
     let playlists = call_tool(&app, &key, "list_playlists", json!({})).await;
     assert_eq!(playlists[0]["name"].as_str(), Some("MCP Mix"));
@@ -189,6 +268,26 @@ async fn mcp_should_list_and_call_tools(app: Application) {
     assert_eq!(fav["favorited"].as_bool(), Some(true));
     let stats = call_tool(&app, &key, "get_listening_stats", json!({})).await;
     assert!(stats.get("total_seconds").is_some(), "stats payload: {stats}");
+
+    // Inbox archive/restore and play status.
+    let archived = call_tool(&app, &key, "archive_inbox", json!({ "episode_ids": [ep_id] })).await;
+    assert_eq!(archived["archived"].as_bool(), Some(true));
+    let unarchived = call_tool(
+        &app,
+        &key,
+        "archive_inbox",
+        json!({ "episode_ids": [ep_id], "archived": false }),
+    )
+    .await;
+    assert_eq!(unarchived["archived"].as_bool(), Some(false));
+    let marked = call_tool(
+        &app,
+        &key,
+        "mark_episode_played",
+        json!({ "episode_id": ep_id, "completed": true }),
+    )
+    .await;
+    assert_eq!(marked["completed"].as_bool(), Some(true));
 
     // Unsubscribe.
     let unsub = call_tool(&app, &key, "unsubscribe_podcast", json!({ "podcast_id": podcast_id })).await;

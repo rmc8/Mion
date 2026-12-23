@@ -116,6 +116,7 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
                     if added_episodes > 0 {
                         let msg = format!("{}: +{added_episodes} new episode(s)", podcast.title);
                         server_settings::notify_webhook(mion, &settings, "new_episode", &msg).await;
+                        crate::services::push::notify_new_episodes(mion, podcast, &added_episode_ids).await;
                     }
                 }
                 RefreshResult::Failed(err) => {

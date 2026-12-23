@@ -12,7 +12,8 @@ export const hi: Messages = {
 		menu: 'मेनू',
 		search: 'खोजें',
 		history: 'इतिहास',
-		hosts: 'Hosts'
+		hosts: 'Hosts',
+		bookmarks: 'Bookmarks'
 	},
 	common: {
 		loading: 'लोड हो रहा है…',
@@ -100,6 +101,8 @@ export const hi: Messages = {
 		refreshAll: 'रीफ़्रेश करें',
 		unsubscribe: 'अनसब्सक्राइब करें',
 		unsubscribed: 'अनसब्सक्राइब किया गया',
+		unsubscribeConfirmTitle: 'Unsubscribe from this podcast?',
+		unsubscribeConfirmDescription: 'You can subscribe again from this page at any time.',
 		undo: 'पूर्ववत करें',
 		empty: 'अभी कोई पॉडकास्ट सब्सक्राइब नहीं है',
 		feedError: 'फ़ीड त्रुटि',
@@ -228,7 +231,8 @@ export const hi: Messages = {
 		status: 'प्लेबैक स्थिति',
 		publishedAfter: 'इसके बाद प्रकाशित',
 		publishedBefore: 'इससे पहले प्रकाशित',
-		sort: 'क्रमबद्ध करें'
+		sort: 'क्रमबद्ध करें',
+		followedHosts: 'Followed hosts'
 	},
 	playlists: {
 		title: 'प्लेलिस्ट',
@@ -535,6 +539,7 @@ export const hi: Messages = {
 		episodes: 'एपिसोड',
 	},
 	hosts: {
+		discoverTitle: 'Hosts in your library',
 		title: 'Followed hosts',
 		subtitle: 'Hosts and guests followed across your podcasts',
 		follow: 'Follow',
@@ -547,6 +552,44 @@ export const hi: Messages = {
 		noEpisodes: 'No episodes featuring this host',
 		followed: 'Host followed',
 		unfollowed: 'Host unfollowed'
+	},
+	notifications: {
+		title: 'Notifications',
+		description: 'Get browser push notifications for new episodes from subscribed shows and followed hosts.',
+		enable: 'Enable notifications',
+		disable: 'Disable notifications',
+		enabled: 'Notifications enabled',
+		disabled: 'Notifications disabled',
+		blocked: 'Notifications are blocked in your browser settings',
+		unsupported: 'Push notifications are not supported on this device or browser',
+		test: 'Send test notification',
+		testSent: 'Test notification sent',
+		testFailed: 'Could not send the test notification'
+	},
+	bookmarks: {
+		title: 'Bookmarks',
+		add: 'Add bookmark',
+		description: 'Save a playback position with an optional note so you can jump back to it.',
+		position: 'Position',
+		positionPlaceholder: 'MM:SS or seconds',
+		note: 'Note',
+		notePlaceholder: 'Optional note',
+		empty: 'No bookmarks yet',
+		saved: 'Bookmark added',
+		updated: 'Bookmark updated',
+		deleted: 'Bookmark deleted',
+		playFrom: 'Play from here',
+		edit: 'Edit note',
+		invalidPosition: 'Enter a valid time (MM:SS or seconds).',
+		export: 'Export JSON',
+		import: 'Import JSON',
+		importDone: 'Bookmarks imported',
+		importFailed: 'Failed to import bookmarks',
+		invalidImport: 'Invalid bookmark file',
+		addToQueue: 'Add to queue',
+		addAllToQueue: 'Add all to queue',
+		queued: 'Added to queue',
+		queuedAll: 'Added all bookmarks to queue'
 	},
 	local: {
 		tab: 'Local audio',
@@ -601,7 +644,8 @@ export const hi: Messages = {
 		archive: 'संग्रह करें',
 		unarchive: 'पुनर्स्थापित करें',
 		archivedEmpty: 'कोई संग्रहीत एपिसोड नहीं',
-		markPlayed: 'सुना हुआ मार्क करें'
+		markPlayed: 'सुना हुआ मार्क करें',
+		followedView: 'Followed'
 	},
 	playlistPage: {
 		back: 'प्लेलिस्ट पर वापस जाएँ',

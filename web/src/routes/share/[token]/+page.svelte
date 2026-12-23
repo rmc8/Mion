@@ -13,6 +13,19 @@
 	let shared = $state<SharedEpisode | null>(null);
 	let loading = $state(true);
 	let notFound = $state(false);
+	let audioEl = $state<HTMLAudioElement | null>(null);
+	const startAt = $derived.by(() => {
+		const raw = page.url.searchParams.get('t');
+		if (!raw) return 0;
+		const seconds = Number(raw);
+		return Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
+	});
+
+	function handleAudioLoaded() {
+		if (!audioEl || startAt <= 0) return;
+		const limit = Number.isFinite(audioEl.duration) && audioEl.duration > 0 ? audioEl.duration : startAt;
+		audioEl.currentTime = Math.min(startAt, limit);
+	}
 
 	onMount(async () => {
 		try {
@@ -58,7 +71,14 @@
 			</div>
 		</div>
 
-		<audio controls preload="metadata" class="w-full" src={withBase(shared.media_path)}></audio>
+		<audio
+			bind:this={audioEl}
+			controls
+			preload="metadata"
+			class="w-full"
+			src={withBase(shared.media_path)}
+			onloadedmetadata={handleAudioLoaded}
+		></audio>
 
 		{#if shared.description_plain}
 			<p class="whitespace-pre-line text-sm text-muted-foreground">{shared.description_plain}</p>

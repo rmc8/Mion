@@ -1,6 +1,6 @@
 [package]
 name = "mion"
-version = "0.1.9"
+version = "0.1.10"
 edition = "2024"
 rust-version = "1.99"
 publish = false
@@ -45,6 +45,7 @@ thiserror = "2"
 tokio = { version = "1", features = ["fs", "io-util", "macros", "process", "sync", "time"] }
 tracing = "0.1"
 url = "2.5.9"
+web-push = { version = "0.11", default-features = false }
 
 # Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
 [profile.dev]

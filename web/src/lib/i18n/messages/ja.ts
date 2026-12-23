@@ -12,7 +12,8 @@ export const ja: Messages = {
 		menu: 'メニュー',
 		search: '検索',
 		history: '履歴',
-		hosts: '出演者'
+		hosts: '出演者',
+		bookmarks: 'ブックマーク'
 	},
 	common: {
 		loading: '読み込み中…',
@@ -100,6 +101,8 @@ export const ja: Messages = {
 		refreshAll: '更新',
 		unsubscribe: '解除',
 		unsubscribed: '購読を解除しました',
+		unsubscribeConfirmTitle: 'この番組の購読を解除しますか？',
+		unsubscribeConfirmDescription: 'このページからいつでも再購読できます。',
 		undo: '元に戻す',
 		empty: '購読中の番組はまだありません',
 		feedError: 'フィード異常',
@@ -228,7 +231,8 @@ export const ja: Messages = {
 		status: '再生状態',
 		publishedAfter: '配信日（以降）',
 		publishedBefore: '配信日（以前）',
-		sort: '並び順'
+		sort: '並び順',
+		followedHosts: 'フォロー中の出演者'
 	},
 	playlists: {
 		title: 'プレイリスト',
@@ -535,6 +539,7 @@ export const ja: Messages = {
 		episodes: 'エピソード',
 	},
 	hosts: {
+		discoverTitle: 'ライブラリの出演者',
 		title: 'フォロー中の出演者',
 		subtitle: '番組をまたいでフォローしている出演者・ゲスト',
 		follow: 'フォロー',
@@ -547,6 +552,44 @@ export const ja: Messages = {
 		noEpisodes: 'この出演者のエピソードはありません',
 		followed: '出演者をフォローしました',
 		unfollowed: '出演者のフォローを解除しました'
+	},
+	notifications: {
+		title: '通知',
+		description: '購読中の番組やフォロー中の出演者の新着をブラウザのプッシュ通知で受け取ります。',
+		enable: '通知を有効にする',
+		disable: '通知を無効にする',
+		enabled: '通知を有効にしました',
+		disabled: '通知を無効にしました',
+		blocked: 'ブラウザの設定で通知がブロックされています',
+		unsupported: 'この端末・ブラウザはプッシュ通知に対応していません',
+		test: 'テスト通知を送信',
+		testSent: 'テスト通知を送信しました',
+		testFailed: 'テスト通知を送信できませんでした'
+	},
+	bookmarks: {
+		title: 'ブックマーク',
+		add: 'ブックマークを追加',
+		description: '再生位置とメモを保存して、あとからその位置を再生できます。',
+		position: '再生位置',
+		positionPlaceholder: 'MM:SS または秒数',
+		note: 'メモ',
+		notePlaceholder: 'メモ（任意）',
+		empty: 'ブックマークはまだありません',
+		saved: 'ブックマークを追加しました',
+		updated: 'ブックマークを更新しました',
+		deleted: 'ブックマークを削除しました',
+		playFrom: 'この位置から再生',
+		edit: 'メモを編集',
+		invalidPosition: '時刻を入力してください（MM:SS または秒数）。',
+		export: 'JSONエクスポート',
+		import: 'JSONインポート',
+		importDone: 'ブックマークをインポートしました',
+		importFailed: 'ブックマークのインポートに失敗しました',
+		invalidImport: '無効なブックマークファイルです',
+		addToQueue: 'キューに追加',
+		addAllToQueue: 'すべてキューに追加',
+		queued: 'キューに追加しました',
+		queuedAll: 'すべてキューに追加しました'
 	},
 	local: {
 		tab: 'ローカル音声',
@@ -601,7 +644,8 @@ export const ja: Messages = {
 		archive: 'アーカイブ',
 		unarchive: '復元',
 		archivedEmpty: 'アーカイブされたエピソードはありません',
-		markPlayed: '再生済みにする'
+		markPlayed: '再生済みにする',
+		followedView: 'フォロー中'
 	},
 	playlistPage: {
 		back: 'プレイリストに戻る',

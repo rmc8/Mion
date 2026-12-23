@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.10] - 2026-12-24
+
+### Added
+
+- Episode bookmarks: save the current playback position with an optional note from the player, manage notes on the episode page, and jump to a bookmark to play from that time (`episode_bookmarks`, `/api/v1/episodes/{id}/bookmarks`)
+- `/hosts` now lists unfollowed persons from the accessible library (`GET /api/v1/person-follows/suggestions`) below followed hosts with follow buttons
+- Followed-host filters: smart playlists accept `followed_hosts`, and the inbox adds a followed-hosts view (`view=followed`)
+- `/bookmarks` page lists every bookmark across episodes (`GET /api/v1/bookmarks`) with playback from the saved position and note editing; bookmark share buttons copy links that start at the bookmarked time
+- Audiobookshelf-compatible bookmark endpoints now share `episode_bookmarks` with the native bookmark feature; legacy `abs_bookmarks` rows are migrated and the table is dropped
+- MCP tools `list_bookmarks`, `add_bookmark`, `delete_bookmark`, `create_playlist`, `add_to_playlist`, `remove_from_playlist`, `delete_playlist`, `archive_inbox`, `mark_episode_played`, `create_smart_playlist`, and `enqueue_smart_playlist`
+- Browser push notifications: per-user `push_subscriptions`, auto-generated VAPID keys, `/api/v1/push/*` endpoints, service-worker `push`/`notificationclick` handling, and a Notifications section in Settings for subscribed shows and followed hosts
+- Bookmark export/import (JSON download and `POST /api/v1/bookmarks/import`) plus per-bookmark and "add all" queue actions on `/bookmarks`
+
+### Changed
+
+- Single-episode queue button now appends to the end (`append`, labeled "Add to queue" / キュー追加); `play_next` moved to the episode menu and a separate "Play next" / 次に再生 button on episode detail
+- Player queue tab now lists the full queue with move up/down and remove controls; bookmarks appear as seek-bar markers, reuse the `B` shortcut to add one, and sync across clients in real time
+- Unsubscribing on a podcast page now requires confirmation and no longer navigates away; a Subscribe button stays on the page so an accidental unsubscribe can be reversed immediately
+- Downgrade note: migration `0001_01_01_000033` merges `abs_bookmarks` into `episode_bookmarks` and drops the legacy table; downgrading below v0.1.10 after upgrading breaks Audiobookshelf bookmark endpoints
+
 ## [0.1.9] - 2026-12-23
 
 ### Added

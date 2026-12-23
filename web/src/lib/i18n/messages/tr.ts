@@ -12,7 +12,8 @@ export const tr: Messages = {
 		menu: 'Menü',
 		search: 'Ara',
 		history: 'Geçmiş',
-		hosts: 'Hosts'
+		hosts: 'Hosts',
+		bookmarks: 'Bookmarks'
 	},
 	common: {
 		loading: 'Yükleniyor…',
@@ -97,6 +98,8 @@ export const tr: Messages = {
 		refreshAll: 'Yenile',
 		unsubscribe: 'Abonelikten çık',
 		unsubscribed: 'Abonelikten çıkıldı',
+		unsubscribeConfirmTitle: 'Unsubscribe from this podcast?',
+		unsubscribeConfirmDescription: 'You can subscribe again from this page at any time.',
 		undo: 'Geri al',
 		empty: 'Henüz abone olunan podcast yok',
 		feedError: 'Akış hatası',
@@ -217,7 +220,8 @@ export const tr: Messages = {
 		status: 'Oynatma durumu',
 		publishedAfter: 'Sonrasında yayınlandı',
 		publishedBefore: 'Öncesinde yayınlandı',
-		sort: 'Sırala'
+		sort: 'Sırala',
+		followedHosts: 'Followed hosts'
 	},
 	playlists: {
 		title: 'Çalma listeleri',
@@ -509,6 +513,7 @@ export const tr: Messages = {
 		episodes: 'Bölümler',
 	},
 	hosts: {
+		discoverTitle: 'Hosts in your library',
 		title: 'Followed hosts',
 		subtitle: 'Hosts and guests followed across your podcasts',
 		follow: 'Follow',
@@ -521,6 +526,44 @@ export const tr: Messages = {
 		noEpisodes: 'No episodes featuring this host',
 		followed: 'Host followed',
 		unfollowed: 'Host unfollowed'
+	},
+	notifications: {
+		title: 'Notifications',
+		description: 'Get browser push notifications for new episodes from subscribed shows and followed hosts.',
+		enable: 'Enable notifications',
+		disable: 'Disable notifications',
+		enabled: 'Notifications enabled',
+		disabled: 'Notifications disabled',
+		blocked: 'Notifications are blocked in your browser settings',
+		unsupported: 'Push notifications are not supported on this device or browser',
+		test: 'Send test notification',
+		testSent: 'Test notification sent',
+		testFailed: 'Could not send the test notification'
+	},
+	bookmarks: {
+		title: 'Bookmarks',
+		add: 'Add bookmark',
+		description: 'Save a playback position with an optional note so you can jump back to it.',
+		position: 'Position',
+		positionPlaceholder: 'MM:SS or seconds',
+		note: 'Note',
+		notePlaceholder: 'Optional note',
+		empty: 'No bookmarks yet',
+		saved: 'Bookmark added',
+		updated: 'Bookmark updated',
+		deleted: 'Bookmark deleted',
+		playFrom: 'Play from here',
+		edit: 'Edit note',
+		invalidPosition: 'Enter a valid time (MM:SS or seconds).',
+		export: 'Export JSON',
+		import: 'Import JSON',
+		importDone: 'Bookmarks imported',
+		importFailed: 'Failed to import bookmarks',
+		invalidImport: 'Invalid bookmark file',
+		addToQueue: 'Add to queue',
+		addAllToQueue: 'Add all to queue',
+		queued: 'Added to queue',
+		queuedAll: 'Added all bookmarks to queue'
 	},
 	local: {
 		tab: 'Local audio',
@@ -575,7 +618,8 @@ export const tr: Messages = {
 		archive: 'Arşivle',
 		unarchive: 'Geri yükle',
 		archivedEmpty: 'Arşivlenmiş bölüm yok',
-		markPlayed: 'Dinlendi olarak işaretle'
+		markPlayed: 'Dinlendi olarak işaretle',
+		followedView: 'Followed'
 	},
 	playlistPage: {
 		back: 'Çalma listelerine dön',
