@@ -22,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Queue is now LIFO: both `play_next` and `append` push new episodes onto the top; batch enqueue preserves playlist/search/smart-playlist order and "Play today" enqueues in reverse
+- Queue modes restored to `play_next` (insert at the front) and `append` (add to the end, FIFO); batch enqueue preserves playlist/search/smart-playlist order and "Play today" enqueues in order
 - Split large Rust modules without behavior changes: `smart_playlists`, `transcripts`, `media`, `media_storage`, and transcript remote providers
 - UI cleanup: removed artwork tint radial gradients and backdrop blur from the player/header, narrowed hover transitions, made skeletons static, removed unused artwork color code, and aligned CJK small-label spacing
 

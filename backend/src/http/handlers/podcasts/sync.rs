@@ -4,7 +4,7 @@ use laravel::db;
 use laravel::model::{create, update};
 use serde_json::json;
 
-use crate::models::{AUTO_QUEUE_NONE, Episode, Podcast, PodcastSetting, Subscription};
+use crate::models::{AUTO_QUEUE_NONE, AUTO_QUEUE_PLAY_NEXT, Episode, Podcast, PodcastSetting, Subscription};
 use crate::services::rss::{self, FeedError, FetchOutcome, ParsedEpisode, ParsedFeed};
 
 pub(crate) enum RefreshResult {
@@ -281,9 +281,14 @@ pub(crate) async fn auto_queue_new_episodes(podcast_id: u64, episode_ids: &[u64]
         if setting.auto_queue_mode.is_empty() || setting.auto_queue_mode == AUTO_QUEUE_NONE {
             continue;
         }
-        // The queue is a LIFO stack: push oldest first so the newest episode ends on top.
+        let mode = if setting.auto_queue_mode == AUTO_QUEUE_PLAY_NEXT {
+            "play_next"
+        } else {
+            "append"
+        };
+        // Push oldest first so `play_next` leaves the newest on top and `append` keeps chronological order.
         for episode_id in episode_ids.iter().rev() {
-            crate::http::handlers::queue::add_episode_to_queue(setting.user_id, *episode_id).await?;
+            crate::http::handlers::queue::add_episode_to_queue(setting.user_id, *episode_id, mode).await?;
             queued += 1;
         }
     }

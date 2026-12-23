@@ -123,7 +123,7 @@ pub async fn store(
         return Ok(ApiError::not_found("Episode not found.").into_response());
     }
 
-    let item = add_episode_to_queue(user.id, episode.id).await?;
+    let item = add_episode_to_queue(user.id, episode.id, mode).await?;
     publish_sync(user.id, "queue");
     Ok((StatusCode::CREATED, Json(item)).into_response())
 }
@@ -173,8 +173,8 @@ pub async fn clear(Authenticated(user): Authenticated<User>) -> laravel::Result<
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
-/// Pushes an episode onto the top of a user's queue (LIFO; existing items shift down).
-pub async fn add_episode_to_queue(user_id: u64, episode_id: u64) -> laravel::Result<QueueItem> {
+/// Inserts or moves an episode in a user's queue (`play_next` puts it first; `append` adds it last).
+pub async fn add_episode_to_queue(user_id: u64, episode_id: u64, mode: &str) -> laravel::Result<QueueItem> {
     db::transaction(async |_| {
         if let Some(existing) =
             QueueItem::first_where(QueueItem::user_id.eq(user_id) & QueueItem::episode_id.eq(episode_id)).await?
@@ -182,14 +182,24 @@ pub async fn add_episode_to_queue(user_id: u64, episode_id: u64) -> laravel::Res
             existing.delete().await?;
         }
 
-        db::query!("UPDATE queue_items SET position = position + 1 WHERE user_id = {user_id}")
-            .update()
-            .await?;
+        let position = if mode == MODE_PLAY_NEXT {
+            db::query!("UPDATE queue_items SET position = position + 1 WHERE user_id = {user_id}")
+                .update()
+                .await?;
+            0
+        } else {
+            let max_pos = db::query!("SELECT MAX(position) FROM queue_items WHERE user_id = {user_id}")
+                .scalar::<Option<i64>>()
+                .await?
+                .flatten()
+                .unwrap_or(-1);
+            max_pos.saturating_add(1)
+        };
 
         create!(QueueItem {
             user_id,
             episode_id,
-            position: 0,
+            position,
             added_at: laravel::now(),
         })
         .await

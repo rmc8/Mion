@@ -180,18 +180,18 @@ async fn progress_queue_playlists_and_stats_should_work_end_to_end(app: Applicat
     assert_eq!(playlist_items["items"][0]["episode"]["id"].as_u64(), Some(ep1));
     assert_eq!(playlist_items["items"][1]["episode"]["id"].as_u64(), Some(ep2));
 
-    // Appending pushes onto the top of the stack.
+    // Appending moves the episode to the end of the queue (FIFO).
     app.post("/api/v1/queue")
         .header("X-API-Key", &key)
         .json(json!({ "episode_id": ep2, "mode": "append" }))
         .await
         .assert_status(201);
 
-    let stack = app.get("/api/v1/queue").header("X-API-Key", &key).await;
-    stack.assert_ok();
-    let stack_items = stack.json();
-    assert_eq!(stack_items["items"][0]["episode"]["id"].as_u64(), Some(ep2));
-    assert_eq!(stack_items["items"][1]["episode"]["id"].as_u64(), Some(ep1));
+    let appended = app.get("/api/v1/queue").header("X-API-Key", &key).await;
+    appended.assert_ok();
+    let appended_items = appended.json();
+    assert_eq!(appended_items["items"][0]["episode"]["id"].as_u64(), Some(ep1));
+    assert_eq!(appended_items["items"][1]["episode"]["id"].as_u64(), Some(ep2));
 
     // play_next moves ep2 ahead of ep1.
     app.post("/api/v1/queue")

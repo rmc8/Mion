@@ -269,10 +269,12 @@ pub async fn enqueue(
     let filters = parse_filters(&playlist.filters);
     let mut episodes = evaluate(user.id, &filters).await?;
     episodes.truncate(MAX_QUEUE_ITEMS);
-    // Each episode is pushed onto the queue's top, so reverse to keep result order.
-    episodes.reverse();
+    // `play_next` inserts each episode at the front, so reverse to keep result order.
+    if mode == "play_next" {
+        episodes.reverse();
+    }
     for episode in &episodes {
-        add_episode_to_queue(user.id, episode.id).await?;
+        add_episode_to_queue(user.id, episode.id, mode).await?;
     }
     Ok(Json(json!({ "enqueued": episodes.len() })).into_response())
 }
