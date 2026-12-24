@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { Separator } from '$lib/components/ui/separator';
 	import { Slider } from '$lib/components/ui/slider';
-	import { apiRequest, authStore, type EpisodeBookmark } from '$lib/api/client.svelte';
 	import { player, seekTo } from '$lib/stores/player.svelte';
 	import { formatDuration } from '$lib/utils/format';
 	import { onSync } from '$lib/realtime.svelte';
 	import { bookmarkQuickAdd, consumeQuickBookmark } from '$lib/stores/bookmarkQuickAdd.svelte';
+	import { loadPlayerBookmarks, playerBookmarks } from '$lib/stores/playerBookmarks.svelte';
 	import BookmarkDialog from '$lib/components/BookmarkDialog.svelte';
 	import PlayerDesktopBar from '$lib/components/PlayerDesktopBar.svelte';
 	import PlayerSheet from '$lib/components/PlayerSheet.svelte';
@@ -15,7 +15,6 @@
 	let scrubPosition = $state(0);
 	let bookmarkDialogOpen = $state(false);
 	let bookmarkPosition = $state(0);
-	let bookmarks = $state<EpisodeBookmark[]>([]);
 
 	const displayedPosition = $derived(scrubbing ? scrubPosition : player.position);
 
@@ -58,8 +57,8 @@
 			.filter((dot) => dot.pct > 0.5 && dot.pct < 99.5);
 	});
 	const bookmarkDots = $derived.by(() => {
-		if (player.duration <= 0 || bookmarks.length === 0) return [];
-		return bookmarks
+		if (player.duration <= 0 || playerBookmarks.items.length === 0) return [];
+		return playerBookmarks.items
 			.map((bookmark) => ({
 				pct: Math.max(0, Math.min(100, (bookmark.position_seconds / player.duration) * 100)),
 				time: bookmark.position_seconds,
@@ -74,26 +73,14 @@
 		bookmarkDialogOpen = true;
 	}
 
-	async function loadBookmarksForCurrent() {
+	function refreshBookmarks() {
 		const currentId = player.current?.id;
-		if (!currentId || !authStore.token) {
-			bookmarks = [];
-			return;
-		}
-		try {
-			const list = await apiRequest<EpisodeBookmark[]>(`/api/v1/episodes/${currentId}/bookmarks`);
-			if (player.current?.id === currentId) bookmarks = list;
-		} catch {
-			if (player.current?.id === currentId) bookmarks = [];
-		}
+		if (currentId) void loadPlayerBookmarks(currentId, true);
 	}
 
 	$effect(() => {
-		if (player.current?.id) {
-			void loadBookmarksForCurrent();
-		} else {
-			bookmarks = [];
-		}
+		const currentId = player.current?.id ?? 0;
+		void loadPlayerBookmarks(currentId);
 	});
 
 	$effect(() => {
@@ -106,7 +93,7 @@
 	$effect(() => {
 		return onSync((kind) => {
 			if (kind === 'bookmarks') {
-				void loadBookmarksForCurrent();
+				refreshBookmarks();
 			}
 		});
 	});
@@ -159,6 +146,6 @@
 		bind:open={bookmarkDialogOpen}
 		episodeId={player.current.id}
 		defaultPosition={bookmarkPosition}
-		onSaved={() => void loadBookmarksForCurrent()}
+		onSaved={refreshBookmarks}
 	/>
 {/if}

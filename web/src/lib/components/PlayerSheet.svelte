@@ -6,7 +6,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Slider } from '$lib/components/ui/slider';
 	import { messages } from '$lib/i18n/index.svelte';
-	import { apiRequest, authStore, type EpisodeBookmark } from '$lib/api/client.svelte';
+	import type { EpisodeBookmark } from '$lib/api/client.svelte';
 	import {
 		PLAYBACK_SPEEDS,
 		clearSleepTimer,
@@ -27,7 +27,7 @@
 	} from '$lib/stores/player.svelte';
 	import { formatDuration } from '$lib/utils/format';
 	import { withBase } from '$lib/api/base';
-	import { onSync } from '$lib/realtime.svelte';
+	import { deletePlayerBookmark, playerBookmarks } from '$lib/stores/playerBookmarks.svelte';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import PauseIcon from '@lucide/svelte/icons/pause';
 	import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
@@ -54,8 +54,6 @@
 	const t = $derived(messages());
 	const SLEEP_PRESETS = [15, 30, 45, 60];
 
-	let bookmarks = $state<EpisodeBookmark[]>([]);
-	let bookmarksLoading = $state(false);
 	let scrubbing = $state(false);
 	let scrubPosition = $state(0);
 
@@ -96,8 +94,8 @@
 			.filter((dot) => dot.pct > 0.5 && dot.pct < 99.5);
 	});
 	const bookmarkDots = $derived.by(() => {
-		if (player.duration <= 0 || bookmarks.length === 0) return [];
-		return bookmarks
+		if (player.duration <= 0 || playerBookmarks.items.length === 0) return [];
+		return playerBookmarks.items
 			.map((bookmark) => ({
 				pct: Math.max(0, Math.min(100, (bookmark.position_seconds / player.duration) * 100)),
 				time: bookmark.position_seconds,
@@ -121,33 +119,10 @@
 		seekTo(value);
 	}
 
-	async function loadBookmarksForCurrent() {
-		const currentId = player.current?.id;
-		if (!currentId || !authStore.token) {
-			bookmarks = [];
-			return;
-		}
-		bookmarksLoading = true;
-		try {
-			const list = await apiRequest<EpisodeBookmark[]>(`/api/v1/episodes/${currentId}/bookmarks`);
-			if (player.current?.id === currentId) bookmarks = list;
-		} catch {
-			if (player.current?.id === currentId) bookmarks = [];
-		} finally {
-			if (player.current?.id === currentId) bookmarksLoading = false;
-		}
-	}
-
 	async function deleteBookmark(bookmark: EpisodeBookmark) {
-		try {
-			await apiRequest(`/api/v1/episodes/${bookmark.episode_id}/bookmarks/${bookmark.id}`, {
-				method: 'DELETE'
-			});
-			bookmarks = bookmarks.filter((item) => item.id !== bookmark.id);
-			toast(t.bookmarks.deleted);
-		} catch {
-			toast.error(t.errors.NETWORK_ERROR);
-		}
+		const ok = await deletePlayerBookmark(bookmark);
+		if (ok) toast(t.bookmarks.deleted);
+		else toast.error(t.errors.NETWORK_ERROR);
 	}
 
 	function playFromBookmark(bookmark: EpisodeBookmark) {
@@ -158,28 +133,6 @@
 	function handleOpenChange(next: boolean) {
 		onOpenChange(next);
 	}
-
-	$effect(() => {
-		if (open) {
-			void loadBookmarksForCurrent();
-		}
-	});
-
-	$effect(() => {
-		if (player.current?.id) {
-			void loadBookmarksForCurrent();
-		} else {
-			bookmarks = [];
-		}
-	});
-
-	$effect(() => {
-		return onSync((kind) => {
-			if (kind === 'bookmarks') {
-				void loadBookmarksForCurrent();
-			}
-		});
-	});
 </script>
 
 <Sheet.Root open={open} onOpenChange={handleOpenChange}>
@@ -475,8 +428,8 @@
 					<PlayerSheetPanel
 						{open}
 						{activeChapterIndex}
-						{bookmarks}
-						{bookmarksLoading}
+						bookmarks={playerBookmarks.items}
+						bookmarksLoading={playerBookmarks.loading}
 						{onAddBookmark}
 						onDeleteBookmark={(bookmark) => void deleteBookmark(bookmark)}
 						onPlayBookmark={playFromBookmark}

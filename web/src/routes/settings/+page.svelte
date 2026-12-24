@@ -5,25 +5,11 @@
 	import * as Select from '$lib/components/ui/select';
 	import { messages, translateError } from '$lib/i18n/index.svelte';
 	import {
-		player,
-		setAutoCompleteRemaining,
-		setDefaultSkipIntroOutro,
-		setSkipSeconds,
-		setSpeed,
-		toggleAutoPlay,
-		toggleShowRemaining,
-		toggleSkipAds,
-		toggleVoiceBoost
-	} from '$lib/stores/player.svelte';
-	import {
 		ApiClientError,
 		apiRequest,
 		authStore,
 		setAuthToken,
-		usesApiKeyHeader,
-		type DownloadJob,
 		type SemanticStatus,
-		type StorageUsage,
 		type User
 	} from '$lib/api/client.svelte';
 	import { withBase } from '$lib/api/base';
@@ -67,20 +53,6 @@
 		rag_model: string;
 	}
 
-	interface SystemInfo {
-		version: string;
-		os: string;
-		arch: string;
-		db_bytes: number;
-		db_available: boolean;
-		media_bytes: number;
-		downloaded_files: number;
-		podcast_count: number;
-		failed_feeds: number;
-		episode_count: number;
-		user_count: number;
-	}
-
 	const t = $derived(messages());
 	const isAdmin = $derived(authStore.user?.role === 'admin');
 
@@ -104,14 +76,6 @@
 	const currentSectionLabel = $derived(
 		sections.find((section) => section.id === activeSection)?.label ?? ''
 	);
-	let storage = $state<StorageUsage | null>(null);
-	let downloadJobs = $state.raw<DownloadJob[]>([]);
-	let opmlBusy = $state(false);
-	let maintenanceBusy = $state(false);
-	let opmlInputEl = $state<HTMLInputElement | null>(null);
-	let feedBusy = $state(false);
-	let feedUrl = $state<string | null>(null);
-	let feedError = $state<string | null>(null);
 	let semanticStatus = $state<SemanticStatus | null>(null);
 	let semanticBusy = $state(false);
 
@@ -166,8 +130,6 @@
 		'bifrost',
 		'ollama'
 	];
-	let systemInfo = $state<SystemInfo | null>(null);
-
 	const transcriptionProviders = [
 		'openai',
 		'groq',
@@ -197,20 +159,9 @@
 
 	async function loadAccountData() {
 		if (!authStore.token) return;
-		try {
-			storage = await apiRequest<StorageUsage>('/api/v1/storage/usage');
-		} catch {
-			// ignore transient errors
-		}
-
 		if (authStore.user?.role === 'admin') {
 			try {
-				const [srv, sys] = await Promise.all([
-					apiRequest<ServerSettings>('/api/v1/settings/server'),
-					apiRequest<SystemInfo>('/api/v1/system/info')
-				]);
-				serverSettings = srv;
-				systemInfo = sys;
+				serverSettings = await apiRequest<ServerSettings>('/api/v1/settings/server');
 				try {
 					semanticStatus = await apiRequest<SemanticStatus>('/api/v1/semantic/status');
 				} catch {
@@ -219,15 +170,6 @@
 			} catch {
 				// ignore when not authorized or offline
 			}
-		}
-	}
-
-	async function loadJobs() {
-		if (!authStore.token) return;
-		try {
-			downloadJobs = await apiRequest<DownloadJob[]>('/api/v1/jobs');
-		} catch {
-			// ignore transient errors
 		}
 	}
 
@@ -310,25 +252,6 @@
 		}
 	}
 
-	async function downloadBackup() {
-		if (!authStore.token) return;
-		try {
-			const res = await fetch(withBase('/api/v1/system/backup'), {
-				headers: usesApiKeyHeader(authStore.token) ? { 'X-API-Key': authStore.token } : {}
-			});
-			if (!res.ok) throw new Error(`HTTP ${res.status}`);
-			const blob = await res.blob();
-			const url = URL.createObjectURL(blob);
-			const a = document.createElement('a');
-			a.href = url;
-			a.download = 'mion-backup.sqlite';
-			a.click();
-			URL.revokeObjectURL(url);
-		} catch {
-			toast.error(t.errors.NETWORK_ERROR);
-		}
-	}
-
 	async function loadSemanticStatus() {
 		try {
 			semanticStatus = await apiRequest<SemanticStatus>('/api/v1/semantic/status');
@@ -353,90 +276,8 @@
 	async function signOut() {
 		await apiRequest('/api/v1/auth/logout', { method: 'POST' }).catch(() => {});
 		setAuthToken(null, null);
-		storage = null;
-		systemInfo = null;
 		activeSection = 'general';
 		await goto(withBase('/'));
-	}
-
-	async function generateFeedUrl() {
-		feedBusy = true;
-		feedError = null;
-		try {
-			const res = await apiRequest<{ feed_url: string }>('/api/v1/feeds/downloaded/token', {
-				method: 'POST'
-			});
-			feedUrl = res.feed_url;
-		} catch (err) {
-			feedError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
-		} finally {
-			feedBusy = false;
-		}
-	}
-
-	async function exportOpml() {
-		if (!authStore.token) return;
-		opmlBusy = true;
-		try {
-			const res = await fetch(withBase('/api/v1/opml/export'), {
-				headers: usesApiKeyHeader(authStore.token) ? { 'X-API-Key': authStore.token } : {}
-			});
-			if (!res.ok) throw new Error(`HTTP ${res.status}`);
-			const blob = await res.blob();
-			const url = URL.createObjectURL(blob);
-			const a = document.createElement('a');
-			a.href = url;
-			a.download = 'mion-subscriptions.opml';
-			a.click();
-			URL.revokeObjectURL(url);
-		} catch {
-			toast.error(t.settings.opmlFailed);
-		} finally {
-			opmlBusy = false;
-		}
-	}
-
-	async function importOpml(event: Event) {
-		const target = event.currentTarget as HTMLInputElement;
-		const file = target.files?.[0];
-		if (!file || !authStore.token) return;
-		opmlBusy = true;
-		try {
-			const opml = await file.text();
-			const res = await apiRequest<{ imported: number; skipped: number; failed: number }>(
-				'/api/v1/opml/import',
-				{
-					method: 'POST',
-					body: JSON.stringify({ opml })
-				}
-			);
-			toast(`${t.settings.opmlImported}: +${res.imported} / skip ${res.skipped} / err ${res.failed}`);
-		} catch {
-			toast.error(t.settings.opmlFailed);
-		} finally {
-			opmlBusy = false;
-			target.value = '';
-		}
-	}
-
-	async function runMaintenance() {
-		maintenanceBusy = true;
-		try {
-			const res = await apiRequest<{
-				refreshed_podcasts: number;
-				new_episodes: number;
-				downloaded: number;
-				cleaned_up: number;
-			}>('/api/v1/maintenance/run', { method: 'POST' });
-			toast(
-				`${t.settings.maintenanceDone}: ${res.refreshed_podcasts} shows / +${res.new_episodes} eps / DL ${res.downloaded} / clean ${res.cleaned_up}`
-			);
-			await loadAccountData();
-		} catch {
-			toast.error(t.errors.NETWORK_ERROR);
-		} finally {
-			maintenanceBusy = false;
-		}
 	}
 
 	onMount(() => {
@@ -449,12 +290,7 @@
 				}
 			}
 			await loadAccountData();
-			await loadJobs();
 		})();
-		const timer = setInterval(() => {
-			if (downloadJobs.some((job) => job.status === 'running')) void loadJobs();
-		}, 2000);
-		return () => clearInterval(timer);
 	});
 </script>
 
@@ -541,22 +377,7 @@
 					onReindexSemantic={reindexSemantic}
 				/>
 			{:else if activeSection === 'data' && authStore.token}
-				<SettingsStorageSection
-					{isAdmin}
-					{opmlBusy}
-					{feedBusy}
-					{feedUrl}
-					{feedError}
-					{maintenanceBusy}
-					{systemInfo}
-					{storage}
-					{downloadJobs}
-					onImportOpml={importOpml}
-					onExportOpml={exportOpml}
-					onGenerateFeedUrl={generateFeedUrl}
-					onRunMaintenance={runMaintenance}
-					onDownloadBackup={downloadBackup}
-				/>
+				<SettingsStorageSection />
 			{:else}
 				<SettingsAboutSection title={t.settings.sectionAbout} links={projectLinks} />
 			{/if}

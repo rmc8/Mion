@@ -1,8 +1,17 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
-	import { messages } from '$lib/i18n/index.svelte';
+	import { messages, translateError } from '$lib/i18n/index.svelte';
 	import { withBase } from '$lib/api/base';
-	import type { DownloadJob, StorageUsage } from '$lib/api/client.svelte';
+	import {
+		ApiClientError,
+		apiRequest,
+		authStore,
+		usesApiKeyHeader,
+		type DownloadJob,
+		type StorageUsage
+	} from '$lib/api/client.svelte';
 	import { formatBytes } from '$lib/utils/format';
 	import SettingsJobsCard from './SettingsJobsCard.svelte';
 
@@ -15,40 +24,157 @@
 		failed_feeds: number;
 	}
 
-	let {
-		isAdmin,
-		opmlBusy,
-		feedBusy,
-		feedUrl,
-		feedError,
-		maintenanceBusy,
-		systemInfo,
-		storage,
-		downloadJobs,
-		onImportOpml,
-		onExportOpml,
-		onGenerateFeedUrl,
-		onRunMaintenance,
-		onDownloadBackup
-	}: {
-		isAdmin: boolean;
-		opmlBusy: boolean;
-		feedBusy: boolean;
-		feedUrl: string | null;
-		feedError: string | null;
-		maintenanceBusy: boolean;
-		systemInfo: SystemInfoSummary | null;
-		storage: StorageUsage | null;
-		downloadJobs: DownloadJob[];
-		onImportOpml: (event: Event) => void | Promise<void>;
-		onExportOpml: () => void | Promise<void>;
-		onGenerateFeedUrl: () => void | Promise<void>;
-		onRunMaintenance: () => void | Promise<void>;
-		onDownloadBackup: () => void | Promise<void>;
-	} = $props();
-
 	const t = $derived(messages());
+	const isAdmin = $derived(authStore.user?.role === 'admin');
+
+	let storage = $state<StorageUsage | null>(null);
+	let downloadJobs = $state.raw<DownloadJob[]>([]);
+	let systemInfo = $state<SystemInfoSummary | null>(null);
+	let opmlBusy = $state(false);
+	let maintenanceBusy = $state(false);
 	let opmlInputEl = $state<HTMLInputElement | null>(null);
+	let feedBusy = $state(false);
+	let feedUrl = $state<string | null>(null);
+	let feedError = $state<string | null>(null);
+
+	async function loadStorage() {
+		if (!authStore.token) return;
+		try {
+			storage = await apiRequest<StorageUsage>('/api/v1/storage/usage');
+		} catch {
+			// ignore transient errors
+		}
+	}
+
+	async function loadSystemInfo() {
+		if (!authStore.token || !isAdmin) return;
+		try {
+			systemInfo = await apiRequest<SystemInfoSummary>('/api/v1/system/info');
+		} catch {
+			// ignore when unauthorized or offline
+		}
+	}
+
+	async function loadJobs() {
+		if (!authStore.token) return;
+		try {
+			downloadJobs = await apiRequest<DownloadJob[]>('/api/v1/jobs');
+		} catch {
+			// ignore transient errors
+		}
+	}
+
+	async function downloadBackup() {
+		if (!authStore.token) return;
+		try {
+			const res = await fetch(withBase('/api/v1/system/backup'), {
+				headers: usesApiKeyHeader(authStore.token) ? { 'X-API-Key': authStore.token } : {}
+			});
+			if (!res.ok) throw new Error(`HTTP ${res.status}`);
+			const blob = await res.blob();
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement('a');
+			a.href = url;
+			a.download = 'mion-backup.sqlite';
+			a.click();
+			URL.revokeObjectURL(url);
+		} catch {
+			toast.error(t.errors.NETWORK_ERROR);
+		}
+	}
+
+	async function generateFeedUrl() {
+		feedBusy = true;
+		feedError = null;
+		try {
+			const res = await apiRequest<{ feed_url: string }>('/api/v1/feeds/downloaded/token', {
+				method: 'POST'
+			});
+			feedUrl = res.feed_url;
+		} catch (err) {
+			feedError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		} finally {
+			feedBusy = false;
+		}
+	}
+
+	async function exportOpml() {
+		if (!authStore.token) return;
+		opmlBusy = true;
+		try {
+			const res = await fetch(withBase('/api/v1/opml/export'), {
+				headers: usesApiKeyHeader(authStore.token) ? { 'X-API-Key': authStore.token } : {}
+			});
+			if (!res.ok) throw new Error(`HTTP ${res.status}`);
+			const blob = await res.blob();
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement('a');
+			a.href = url;
+			a.download = 'mion-subscriptions.opml';
+			a.click();
+			URL.revokeObjectURL(url);
+		} catch {
+			toast.error(t.settings.opmlFailed);
+		} finally {
+			opmlBusy = false;
+		}
+	}
+
+	async function importOpml(event: Event) {
+		const target = event.currentTarget as HTMLInputElement;
+		const file = target.files?.[0];
+		if (!file || !authStore.token) return;
+		opmlBusy = true;
+		try {
+			const opml = await file.text();
+			const res = await apiRequest<{ imported: number; skipped: number; failed: number }>(
+				'/api/v1/opml/import',
+				{
+					method: 'POST',
+					body: JSON.stringify({ opml })
+				}
+			);
+			toast(`${t.settings.opmlImported}: +${res.imported} / skip ${res.skipped} / err ${res.failed}`);
+		} catch {
+			toast.error(t.settings.opmlFailed);
+		} finally {
+			opmlBusy = false;
+			target.value = '';
+		}
+	}
+
+	async function runMaintenance() {
+		maintenanceBusy = true;
+		try {
+			const res = await apiRequest<{
+				refreshed_podcasts: number;
+				new_episodes: number;
+				downloaded: number;
+				cleaned_up: number;
+			}>('/api/v1/maintenance/run', { method: 'POST' });
+			toast(
+				`${t.settings.maintenanceDone}: ${res.refreshed_podcasts} shows / +${res.new_episodes} eps / DL ${res.downloaded} / clean ${res.cleaned_up}`
+			);
+			await Promise.all([loadStorage(), loadSystemInfo()]);
+		} catch {
+			toast.error(t.errors.NETWORK_ERROR);
+		} finally {
+			maintenanceBusy = false;
+		}
+	}
+
+	$effect(() => {
+		if (isAdmin) void loadSystemInfo();
+	});
+
+	onMount(() => {
+		void loadStorage();
+		void loadJobs();
+		const timer = setInterval(() => {
+			if (downloadJobs.some((job) => job.status === 'running')) void loadJobs();
+		}, 2000);
+		return () => clearInterval(timer);
+	});
 </script>
 
 <div class="flex flex-col gap-4">
@@ -63,7 +189,7 @@
 					type="file"
 					accept=".opml,.xml,application/xml,text/xml"
 					class="hidden"
-					onchange={(e) => void onImportOpml(e)}
+					onchange={(e) => void importOpml(e)}
 				/>
 				<Button
 					variant="outline"
@@ -77,7 +203,7 @@
 					variant="outline"
 					size="sm"
 					disabled={opmlBusy}
-					onclick={() => void onExportOpml()}
+					onclick={() => void exportOpml()}
 				>
 					{t.settings.opmlExport}
 				</Button>
@@ -94,7 +220,7 @@
 					variant="outline"
 					size="sm"
 					disabled={feedBusy}
-					onclick={() => void onGenerateFeedUrl()}
+					onclick={() => void generateFeedUrl()}
 				>
 					{t.settings.generateFeedUrl}
 				</Button>
@@ -114,7 +240,7 @@
 					variant="outline"
 					size="sm"
 					disabled={maintenanceBusy}
-					onclick={() => void onRunMaintenance()}
+					onclick={() => void runMaintenance()}
 				>
 					{t.settings.maintenanceRun}
 				</Button>
@@ -145,7 +271,7 @@
 				{#if systemInfo.db_available}
 					<div class="flex items-center justify-between gap-4 px-4 py-3">
 						<span class="text-sm font-medium">{t.settings.sqliteBackup}</span>
-						<Button variant="outline" size="sm" onclick={() => void onDownloadBackup()}>
+						<Button variant="outline" size="sm" onclick={() => void downloadBackup()}>
 							{t.settings.download}
 						</Button>
 					</div>

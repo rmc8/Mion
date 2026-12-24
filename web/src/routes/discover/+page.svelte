@@ -7,6 +7,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import DiscoverPreviewDialog from './components/DiscoverPreviewDialog.svelte';
 	import DiscoverChartsTab from './components/DiscoverChartsTab.svelte';
+	import DiscoverResultRow from './components/DiscoverResultRow.svelte';
 	import DiscoverLocalUpload from './components/DiscoverLocalUpload.svelte';
 	import CountryPicker from './components/CountryPicker.svelte';
 	import { Input } from '$lib/components/ui/input';
@@ -274,59 +275,13 @@
 			{:else if searchResults.length > 0}
 				<ul class="divide-y divide-border border-y border-border">
 					{#each searchResults as item (item.rss_url)}
-						<li class="flex items-center justify-between gap-4 py-3">
-							<button
-								type="button"
-								onclick={() =>
-									void openPreview({
-										title: item.title,
-										author: item.author,
-										image_url: item.image_url,
-										rss_url: item.rss_url
-									})}
-								class="flex min-w-0 flex-1 items-center gap-3 text-start hover:opacity-85"
-							>
-								{#if item.image_url}
-									<img
-										src={item.image_url}
-										alt=""
-										loading="lazy"
-										decoding="async"
-										class="size-12 shrink-0 rounded-md object-cover"
-									/>
-								{:else}
-									<div class="size-12 shrink-0 rounded-md bg-secondary"></div>
-								{/if}
-								<div class="flex min-w-0 flex-col gap-0.5">
-									<span class="truncate text-sm font-medium">{item.title}</span>
-									<span class="truncate text-xs text-muted-foreground">
-										{item.author ?? item.rss_url}
-										{#if item.genre} · {item.genre}{/if}
-									</span>
-								</div>
-							</button>
-							{#if subscribedUrls.has(item.rss_url)}
-								<Button
-									size="sm"
-									variant="secondary"
-									class="min-w-20"
-									onclick={() => void unsubscribeByUrl(item.rss_url)}
-									title={t.podcasts.unsubscribe}
-								>
-									{t.podcasts.unsubscribe}
-								</Button>
-							{:else}
-								<Button
-									size="sm"
-									variant="outline"
-									class="min-w-20"
-									onclick={() => void subscribeUrl(item.rss_url)}
-								>
-									<PlusIcon data-icon="inline-start" />
-									{t.podcasts.addButton}
-								</Button>
-							{/if}
-						</li>
+						<DiscoverResultRow
+							{item}
+							subscribed={subscribedUrls.has(item.rss_url)}
+							onPreview={openPreview}
+							onSubscribe={(url) => void subscribeUrl(url)}
+							onUnsubscribe={(url) => void unsubscribeByUrl(url)}
+						/>
 					{/each}
 				</ul>
 
@@ -389,59 +344,13 @@
 			{:else if piResults.length > 0}
 				<ul class="divide-y divide-border border-y border-border">
 					{#each piResults as item (item.rss_url)}
-						<li class="flex items-center justify-between gap-4 py-3">
-							<button
-								type="button"
-								onclick={() =>
-									void openPreview({
-										title: item.title,
-										author: item.author,
-										image_url: item.image_url,
-										rss_url: item.rss_url
-									})}
-								class="flex min-w-0 flex-1 items-center gap-3 text-start hover:opacity-85"
-							>
-								{#if item.image_url}
-									<img
-										src={item.image_url}
-										alt=""
-										loading="lazy"
-										decoding="async"
-										class="size-12 shrink-0 rounded-md object-cover"
-									/>
-								{:else}
-									<div class="size-12 shrink-0 rounded-md bg-secondary"></div>
-								{/if}
-								<div class="flex min-w-0 flex-col gap-0.5">
-									<span class="truncate text-sm font-medium">{item.title}</span>
-									<span class="truncate text-xs text-muted-foreground">
-										{item.author ?? item.rss_url}
-										{#if item.genre} · {item.genre}{/if}
-									</span>
-								</div>
-							</button>
-							{#if subscribedUrls.has(item.rss_url)}
-								<Button
-									size="sm"
-									variant="secondary"
-									class="min-w-20"
-									onclick={() => void unsubscribeByUrl(item.rss_url)}
-									title={t.podcasts.unsubscribe}
-								>
-									{t.podcasts.unsubscribe}
-								</Button>
-							{:else}
-								<Button
-									size="sm"
-									variant="outline"
-									class="min-w-20"
-									onclick={() => void subscribeUrl(item.rss_url)}
-								>
-									<PlusIcon data-icon="inline-start" />
-									{t.podcasts.addButton}
-								</Button>
-							{/if}
-						</li>
+						<DiscoverResultRow
+							{item}
+							subscribed={subscribedUrls.has(item.rss_url)}
+							onPreview={openPreview}
+							onSubscribe={(url) => void subscribeUrl(url)}
+							onUnsubscribe={(url) => void unsubscribeByUrl(url)}
+						/>
 					{/each}
 				</ul>
 			{/if}

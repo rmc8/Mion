@@ -40,7 +40,7 @@ export function setAuthToken(token: string | null, user: User | null = null) {
 	}
 }
 
-export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+function prepareHeaders(init: RequestInit): Headers {
 	const headers = new Headers(init.headers);
 	if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
 		headers.set('Content-Type', 'application/json');
@@ -48,8 +48,11 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
 	if (usesApiKeyHeader(authStore.token)) {
 		headers.set('X-API-Key', authStore.token);
 	}
+	return headers;
+}
 
-	const res = await fetch(withBase(path), { ...init, headers });
+async function send(path: string, init: RequestInit = {}): Promise<Response> {
+	const res = await fetch(withBase(path), { ...init, headers: prepareHeaders(init) });
 	if (!res.ok) {
 		let code = res.status === 401 ? 'UNAUTHORIZED' : 'NETWORK_ERROR';
 		let message = `HTTP ${res.status}`;
@@ -62,7 +65,11 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
 		}
 		throw new ApiClientError(res.status, code, message);
 	}
+	return res;
+}
 
+export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+	const res = await send(path, init);
 	if (res.status === 204) {
 		return undefined as T;
 	}
@@ -73,28 +80,7 @@ export async function apiRequestWithTotal<T>(
 	path: string,
 	init: RequestInit = {}
 ): Promise<{ data: T; total: number }> {
-	const headers = new Headers(init.headers);
-	if (init.body && !headers.has('Content-Type')) {
-		headers.set('Content-Type', 'application/json');
-	}
-	if (usesApiKeyHeader(authStore.token)) {
-		headers.set('X-API-Key', authStore.token);
-	}
-
-	const res = await fetch(withBase(path), { ...init, headers });
-	if (!res.ok) {
-		let code = res.status === 401 ? 'UNAUTHORIZED' : 'NETWORK_ERROR';
-		let message = `HTTP ${res.status}`;
-		try {
-			const body = await res.json();
-			if (typeof body.error_code === 'string') code = body.error_code;
-			if (typeof body.message === 'string') message = body.message;
-		} catch {
-			// ignore non-json errors
-		}
-		throw new ApiClientError(res.status, code, message);
-	}
-
+	const res = await send(path, init);
 	const data = (await res.json()) as T;
 	const rawTotal = res.headers.get('X-Total-Count');
 	const parsed = rawTotal !== null ? Number(rawTotal) : NaN;

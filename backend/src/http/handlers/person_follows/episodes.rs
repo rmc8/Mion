@@ -1,0 +1,172 @@
+use std::cmp::Reverse;
+use std::collections::{HashMap, HashSet};
+
+use laravel::db;
+use laravel::prelude::*;
+use serde_json::json;
+
+use crate::models::{Episode, PersonFollow, Podcast, User};
+use crate::support::api_error::ApiError;
+
+use super::keys::{follow_json, parse_persons, person_matches};
+
+const MAX_EPISODES: u64 = 100;
+
+/// Lists podcasts and episodes featuring a followed person across the accessible library.
+///
+/// # Errors
+///
+/// Returns a database error when the podcasts or episodes cannot be loaded.
+pub async fn episodes(Authenticated(user): Authenticated<User>, Params(id): Params<u64>) -> laravel::Result<Response> {
+    let Some(follow) = PersonFollow::first_where(PersonFollow::id.eq(id) & PersonFollow::user_id.eq(user.id)).await?
+    else {
+        return Ok(ApiError::not_found("Followed person not found.").into_response());
+    };
+
+    let allowed_podcast_ids = crate::services::access::accessible_podcast_ids(user.id).await?;
+    if allowed_podcast_ids.is_empty() {
+        return Ok(Json(json!({
+            "follow": follow_json(&follow),
+            "podcasts": [],
+            "episodes": [],
+        }))
+        .into_response());
+    }
+
+    let podcasts = Podcast::query()
+        .filter(Podcast::id.is_in(allowed_podcast_ids.clone()))
+        .order_by(Podcast::title.asc())
+        .get()
+        .await?;
+    let matched_podcasts = matched_podcast_ids(&podcasts, &follow.person_key);
+    let matched_episode_ids = matched_episode_ids(&allowed_podcast_ids, &follow.person_key).await?;
+    let matched_episodes = load_matched_episodes(&matched_podcasts, &matched_episode_ids).await?;
+
+    Ok(Json(build_follow_response(
+        &follow,
+        &podcasts,
+        &matched_podcasts,
+        matched_episodes,
+    ))
+    .into_response())
+}
+
+fn matched_podcast_ids(podcasts: &[Podcast], key: &str) -> HashSet<u64> {
+    podcasts
+        .iter()
+        .filter(|podcast| person_matches(&parse_persons(podcast.persons.as_deref()), key))
+        .map(|podcast| podcast.id)
+        .collect()
+}
+
+#[derive(db::FromRow)]
+struct EpisodePersonsRow {
+    id: u64,
+    podcast_id: u64,
+    persons: Option<String>,
+}
+
+async fn matched_episode_ids(allowed_podcast_ids: &[u64], key: &str) -> laravel::Result<HashSet<u64>> {
+    let allowed: HashSet<u64> = allowed_podcast_ids.iter().copied().collect();
+    let rows: Vec<EpisodePersonsRow> =
+        db::query!("SELECT id, podcast_id, persons FROM episodes WHERE persons IS NOT NULL")
+            .select_as()
+            .await?;
+    Ok(rows
+        .into_iter()
+        .filter(|row| allowed.contains(&row.podcast_id) && person_matches(&parse_persons(row.persons.as_deref()), key))
+        .map(|row| row.id)
+        .collect())
+}
+
+async fn load_matched_episodes(
+    matched_podcast_ids: &HashSet<u64>,
+    matched_episode_ids: &HashSet<u64>,
+) -> laravel::Result<Vec<Episode>> {
+    let mut matched_episodes: Vec<Episode> = Vec::new();
+    if !matched_podcast_ids.is_empty() {
+        let ids: Vec<u64> = matched_podcast_ids.iter().copied().collect();
+        matched_episodes.extend(
+            Episode::query()
+                .filter(Episode::podcast_id.is_in(ids))
+                .order_by(Episode::published_at.desc())
+                .order_by(Episode::id.desc())
+                .limit(MAX_EPISODES)
+                .get()
+                .await?,
+        );
+    }
+    if !matched_episode_ids.is_empty() {
+        let seen: HashSet<u64> = matched_episodes.iter().map(|episode| episode.id).collect();
+        let episode_ids: Vec<u64> = matched_episode_ids
+            .iter()
+            .copied()
+            .filter(|episode_id| !seen.contains(episode_id))
+            .collect();
+        if !episode_ids.is_empty() {
+            matched_episodes.extend(
+                Episode::query()
+                    .filter(Episode::id.is_in(episode_ids))
+                    .order_by(Episode::published_at.desc())
+                    .order_by(Episode::id.desc())
+                    .limit(MAX_EPISODES)
+                    .get()
+                    .await?,
+            );
+        }
+    }
+    matched_episodes.sort_by_key(|episode| (Reverse(episode.published_at), Reverse(episode.id)));
+    matched_episodes.truncate(usize::try_from(MAX_EPISODES).unwrap_or(usize::MAX));
+    Ok(matched_episodes)
+}
+
+fn build_follow_response(
+    follow: &PersonFollow,
+    podcasts: &[Podcast],
+    matched_podcast_ids: &HashSet<u64>,
+    matched_episodes: Vec<Episode>,
+) -> serde_json::Value {
+    let podcasts_by_id: HashMap<u64, &Podcast> = podcasts.iter().map(|podcast| (podcast.id, podcast)).collect();
+    let mut podcast_ids: HashSet<u64> = matched_podcast_ids.clone();
+    for episode in &matched_episodes {
+        podcast_ids.insert(episode.podcast_id);
+    }
+
+    let mut podcasts_json: Vec<serde_json::Value> = podcast_ids
+        .into_iter()
+        .filter_map(|podcast_id| podcasts_by_id.get(&podcast_id))
+        .map(|podcast| {
+            json!({
+                "id": podcast.id,
+                "title": podcast.title,
+                "image_url": podcast.image_url,
+            })
+        })
+        .collect();
+    podcasts_json.sort_by(|left, right| left["title"].as_str().cmp(&right["title"].as_str()));
+
+    let episodes_json: Vec<serde_json::Value> = matched_episodes
+        .into_iter()
+        .map(|episode| {
+            let podcast = podcasts_by_id.get(&episode.podcast_id);
+            json!({
+                "id": episode.id,
+                "title": episode.title,
+                "podcast_id": episode.podcast_id,
+                "podcast_title": podcast.map(|value| value.title.as_str()),
+                "image_url": episode
+                    .image_url
+                    .as_deref()
+                    .or_else(|| podcast.and_then(|value| value.image_url.as_deref())),
+                "duration_seconds": episode.duration_seconds,
+                "published_at": episode.published_at,
+            })
+        })
+        .collect();
+
+    json!({
+        "follow": follow_json(follow),
+        "podcasts": podcasts_json,
+        "episodes": episodes_json,
+    })
+}
