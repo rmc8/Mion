@@ -11,7 +11,8 @@
 	} from '@lucide/svelte';
 	import * as Table from '$lib/components/ui/table';
 	import * as Select from '$lib/components/ui/select';
-	import * as Dialog from '$lib/components/ui/dialog';
+	import StatsYearReviewDialog from './components/StatsYearReviewDialog.svelte';
+	import StatsHeatmap from './components/StatsHeatmap.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { i18n, messages } from '$lib/i18n/index.svelte';
@@ -43,12 +44,7 @@
 	let selectedScope = $state<string>('all');
 	let loading = $state(true);
 
-	// Year-in-Review dialog state
 	let reviewOpen = $state(false);
-	let reviewSlide = $state(0);
-	let reviewStats = $state<StatsOverview | null>(null);
-	let reviewLoading = $state(false);
-	const REVIEW_SLIDE_COUNT = 4;
 
 	const maxWeekDay = $derived(
 		stats ? Math.max(...stats.current_week_days.map((d) => d.seconds), 1) : 1
@@ -76,80 +72,6 @@
 	});
 	const scopeLabel = $derived(selectedScope === 'all' ? t.stats.allTime : selectedScope);
 
-	interface HeatmapCell {
-		date: string;
-		seconds: number;
-		sessions: number;
-		level: 0 | 1 | 2 | 3 | 4;
-		inYear: boolean;
-	}
-
-	const heatmapWeeks = $derived.by(() => {
-		if (!stats) return [] as HeatmapCell[][];
-		const year = stats.year_review.year;
-		const map = new Map(stats.daily_activity.map((d) => [d.date, d]));
-		// Use the 90th percentile of active days as the scale cap so outliers hit level 4
-		// without flattening the gradient across normal days.
-		const activeSeconds = stats.daily_activity
-			.map((d) => d.seconds)
-			.filter((s) => s > 0)
-			.sort((a, b) => a - b);
-		const p90Index = Math.max(0, Math.floor((activeSeconds.length - 1) * 0.9));
-		const scaleMax = Math.max(activeSeconds[p90Index] ?? 0, 1);
-
-		const start = new Date(Date.UTC(year, 0, 1));
-		// Align grid start to Monday (Mon=0..Sun=6).
-		const startOffset = (start.getUTCDay() + 6) % 7;
-		const gridStart = new Date(start);
-		gridStart.setUTCDate(start.getUTCDate() - startOffset);
-
-		const end = new Date(Date.UTC(year, 11, 31));
-		const weeks: HeatmapCell[][] = [];
-		const cursor = new Date(gridStart);
-
-		while (cursor <= end || weeks.length === 0 || (weeks[weeks.length - 1]?.length ?? 0) < 7) {
-			const week: HeatmapCell[] = [];
-			for (let d = 0; d < 7; d += 1) {
-				const iso = cursor.toISOString().slice(0, 10);
-				const inYear = cursor.getUTCFullYear() === year;
-				const entry = map.get(iso);
-				const secs = inYear ? (entry?.seconds ?? 0) : 0;
-				const sessions = inYear ? (entry?.sessions ?? 0) : 0;
-				let level: 0 | 1 | 2 | 3 | 4 = 0;
-				if (secs > 0) {
-					const ratio = secs / scaleMax;
-					if (ratio >= 0.75) level = 4;
-					else if (ratio >= 0.5) level = 3;
-					else if (ratio >= 0.25) level = 2;
-					else level = 1;
-				}
-				week.push({ date: iso, seconds: secs, sessions, level, inYear });
-				cursor.setUTCDate(cursor.getUTCDate() + 1);
-			}
-			weeks.push(week);
-			if (cursor > end) break;
-		}
-		return weeks;
-	});
-
-	let hoveredCell = $state<HeatmapCell | null>(null);
-
-	function levelClass(level: HeatmapCell['level'], inYear: boolean): string {
-		if (!inYear) return 'bg-transparent';
-		switch (level) {
-			case 1:
-				return 'bg-primary/20';
-			case 2:
-				return 'bg-primary/40';
-			case 3:
-				return 'bg-primary/60';
-			case 4:
-				return 'bg-primary/80';
-			default:
-				return 'bg-secondary';
-		}
-	}
-
 	async function load(scope: string = 'all') {
 		if (!authStore.token) {
 			loading = false;
@@ -163,36 +85,6 @@
 			selectedScope = res.scope === 'year' ? String(res.year_review.year) : 'all';
 		} finally {
 			loading = false;
-		}
-	}
-
-	async function openYearReview() {
-		if (!stats) return;
-		const targetYear =
-			selectedScope === 'all' ? String(stats.year_review.year) : selectedScope;
-		reviewSlide = 0;
-		reviewOpen = true;
-
-		if (stats.scope === 'year' && String(stats.year_review.year) === targetYear) {
-			reviewStats = stats;
-			return;
-		}
-		reviewLoading = true;
-		try {
-			reviewStats = await apiRequest<StatsOverview>(
-				`/api/v1/stats/overview?year=${encodeURIComponent(targetYear)}`
-			);
-		} finally {
-			reviewLoading = false;
-		}
-	}
-
-	function handleReviewKeydown(event: KeyboardEvent) {
-		if (!reviewOpen) return;
-		if (event.key === 'ArrowRight' && reviewSlide < REVIEW_SLIDE_COUNT - 1) {
-			reviewSlide += 1;
-		} else if (event.key === 'ArrowLeft' && reviewSlide > 0) {
-			reviewSlide -= 1;
 		}
 	}
 
@@ -222,13 +114,6 @@
 		URL.revokeObjectURL(url);
 	}
 
-	function heatmapMonthLabel(week: HeatmapCell[]): string {
-		const first = week.find((c) => c.inYear && c.date.endsWith('-01'));
-		if (!first) return '';
-		const monthIdx = Number(first.date.slice(5, 7)) - 1;
-		return monthLabels[monthIdx] ?? '';
-	}
-
 	const momDeltaPct = $derived.by(() => {
 		const nowMonth = new Date().getMonth();
 		const cur = monthlySeconds[nowMonth] ?? 0;
@@ -241,8 +126,6 @@
 		void load('all');
 	});
 </script>
-
-<svelte:window onkeydown={handleReviewKeydown} />
 
 <div class="flex flex-col gap-10">
 	<div class="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
@@ -276,7 +159,7 @@
 					</Select.Content>
 				</Select.Root>
 
-				<Button variant="outline" size="default" onclick={openYearReview}>
+				<Button variant="outline" size="default" onclick={() => (reviewOpen = true)}>
 					<CalendarRange data-icon="inline-start" />
 					{t.stats.openYearReview}
 				</Button>
@@ -330,59 +213,7 @@
 			</div>
 		</div>
 
-		<!-- Calendar Heatmap -->
-		<section class="flex flex-col gap-3 border-t border-border pt-8">
-			<div class="flex flex-wrap items-baseline justify-between gap-2">
-				<div class="flex flex-wrap items-baseline gap-3">
-					<h2 class="text-sm font-medium">{t.stats.activity} ({stats.year_review.year})</h2>
-					{#if hoveredCell}
-						<span class="text-xs text-muted-foreground tabular-nums">
-							{hoveredCell.date} · {formatHumanDuration(hoveredCell.seconds)} ({hoveredCell.sessions})
-						</span>
-					{/if}
-				</div>
-				<div class="flex items-center gap-1.5 text-xs text-muted-foreground">
-					<span>{t.stats.heatmapLess}</span>
-					<span class="size-2.5 rounded-[2px] bg-secondary"></span>
-					<span class="size-2.5 rounded-[2px] bg-primary/20"></span>
-					<span class="size-2.5 rounded-[2px] bg-primary/40"></span>
-					<span class="size-2.5 rounded-[2px] bg-primary/60"></span>
-					<span class="size-2.5 rounded-[2px] bg-primary/80"></span>
-					<span>{t.stats.heatmapMore}</span>
-				</div>
-			</div>
-
-			<div class="overflow-x-auto pb-1">
-				<div class="inline-flex flex-col gap-1">
-					<div class="flex gap-1">
-						{#each heatmapWeeks as week, wi (wi)}
-							<span class="h-3.5 w-3 overflow-visible whitespace-nowrap text-xs leading-none text-muted-foreground">
-								{heatmapMonthLabel(week)}
-							</span>
-						{/each}
-					</div>
-					<div class="inline-flex gap-1" role="grid" aria-label={t.stats.activity}>
-					{#each heatmapWeeks as week, wi (wi)}
-						<div class="flex flex-col gap-1">
-							{#each week as cell (cell.date)}
-								<button
-									type="button"
-									disabled={!cell.inYear}
-									class="size-3 rounded-[2px] transition-colors hover:ring-1 hover:ring-foreground/30 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none {levelClass(cell.level, cell.inYear)}"
-									onmouseenter={() => (hoveredCell = cell)}
-									onfocus={() => (hoveredCell = cell)}
-									onmouseleave={() => (hoveredCell = null)}
-									aria-label={cell.inYear
-										? `${cell.date}: ${formatHumanDuration(cell.seconds)} (${cell.sessions})`
-										: undefined}
-								></button>
-							{/each}
-						</div>
-					{/each}
-					</div>
-				</div>
-			</div>
-		</section>
+		<StatsHeatmap {stats} />
 
 		<div class="grid grid-cols-1 gap-x-10 gap-y-8 border-t border-border pt-8 lg:grid-cols-12">
 			<section class="flex flex-col gap-4 lg:col-span-5">
@@ -619,234 +450,4 @@
 	{/if}
 </div>
 
-<!-- Audiobookshelf-style Year in Review Dialog -->
-<Dialog.Root bind:open={reviewOpen}>
-	<Dialog.Content class="overflow-hidden sm:max-w-lg">
-		<Dialog.Header class="min-w-0">
-			<Dialog.Title class="flex items-center gap-2">
-				<CalendarRange class="size-4 text-primary" />
-				{reviewStats ? `${reviewStats.year_review.year} — ${t.stats.reviewTitle}` : t.stats.reviewTitle}
-			</Dialog.Title>
-			<Dialog.Description>
-				{#if reviewSlide === 0}
-					{t.stats.reviewOverview}
-				{:else if reviewSlide === 1}
-					{t.stats.reviewShows}
-				{:else if reviewSlide === 2}
-					{t.stats.reviewHabits}
-				{:else}
-					{t.stats.reviewHighlights}
-				{/if}
-			</Dialog.Description>
-		</Dialog.Header>
-
-		{#if reviewLoading}
-			<div class="flex flex-col gap-4 py-6">
-				<Skeleton class="h-12 w-2/3" />
-				<Skeleton class="h-24 w-full" />
-			</div>
-		{:else if !reviewStats || reviewStats.year_review.seconds === 0}
-			<p class="py-10 text-center text-sm text-muted-foreground">{t.stats.reviewNoData}</p>
-		{:else}
-			<div class="min-h-64 min-w-0 py-2">
-				{#if reviewSlide === 0}
-					<div class="flex flex-col items-center gap-6 py-4 text-center">
-						<div class="flex flex-col gap-1">
-							<span class="font-mono text-xs text-muted-foreground tabular-nums">
-								{reviewStats.year_review.year}
-							</span>
-							<p class="font-mono text-5xl font-semibold tracking-tight tabular-nums">
-								{formatHumanDuration(reviewStats.year_review.seconds)}
-							</p>
-							<p class="text-sm text-muted-foreground">{t.stats.totalTime}</p>
-						</div>
-
-						<div class="grid w-full grid-cols-3 gap-4 border-t border-border pt-5">
-							<div class="flex flex-col gap-1">
-								<span class="font-mono text-2xl font-medium tabular-nums">
-									{reviewStats.year_review.active_days}
-								</span>
-								<span class="text-xs text-muted-foreground">{t.stats.activeDays}</span>
-							</div>
-							<div class="flex flex-col gap-1">
-								<span class="font-mono text-2xl font-medium tabular-nums">
-									{reviewStats.year_review.completed_episodes}
-								</span>
-								<span class="text-xs text-muted-foreground">{t.stats.completedEpisodes}</span>
-							</div>
-							<div class="flex flex-col gap-1">
-								<span class="font-mono text-2xl font-medium tabular-nums">
-									{reviewStats.year_review.unique_podcasts ?? reviewStats.top_podcasts.length}
-								</span>
-								<span class="text-xs text-muted-foreground">{t.stats.reviewUniqueShows}</span>
-							</div>
-						</div>
-					</div>
-				{:else if reviewSlide === 1}
-					<div class="flex min-w-0 flex-col gap-5">
-						{#if reviewStats.top_podcasts[0]}
-							<div class="flex min-w-0 items-center gap-4 border-b border-border pb-4">
-								{#if reviewStats.top_podcasts[0].image_url}
-									<img
-										src={reviewStats.top_podcasts[0].image_url}
-										alt=""
-										loading="lazy"
-										decoding="async"
-										class="size-20 shrink-0 rounded-lg object-cover"
-									/>
-								{:else}
-									<div class="flex size-20 shrink-0 items-center justify-center rounded-lg bg-secondary">
-										<Headphones class="size-7 text-muted-foreground" />
-									</div>
-								{/if}
-								<div class="flex min-w-0 flex-1 flex-col gap-1">
-									<span class="flex items-center gap-1 text-xs font-medium text-primary">
-										<Trophy class="size-3.5 shrink-0" />
-										#1 {t.stats.topPodcast}
-									</span>
-									<p class="line-clamp-2 break-words text-base font-semibold leading-snug">
-										{reviewStats.top_podcasts[0].title}
-									</p>
-									<p class="font-mono text-xs text-muted-foreground tabular-nums">
-										{formatHumanDuration(reviewStats.top_podcasts[0].seconds)} · {reviewStats.top_podcasts[0].share_pct}%
-									</p>
-								</div>
-							</div>
-						{/if}
-
-						<ul class="flex min-w-0 flex-col gap-2.5">
-							{#each reviewStats.top_podcasts.slice(1, 5) as show, idx (show.podcast_id)}
-								<li class="flex min-w-0 items-center justify-between gap-3">
-									<div class="flex min-w-0 flex-1 items-center gap-2.5">
-										<span class="w-4 shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
-											{idx + 2}
-										</span>
-										<span class="truncate text-sm">{show.title}</span>
-									</div>
-									<span class="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
-										{formatHumanDuration(show.seconds)}
-									</span>
-								</li>
-							{/each}
-						</ul>
-					</div>
-				{:else if reviewSlide === 2}
-					<div class="grid grid-cols-2 gap-6 py-4">
-						<div class="flex flex-col gap-1">
-							<span class="text-xs text-muted-foreground">{t.stats.bestMonth}</span>
-							<p class="font-mono text-3xl font-semibold tabular-nums">
-								{reviewStats.year_review.best_month
-									? monthLabels[reviewStats.year_review.best_month - 1]
-									: '-'}
-							</p>
-						</div>
-						<div class="flex flex-col gap-1">
-							<span class="flex items-center gap-1 text-xs text-muted-foreground">
-								<Flame class="size-3.5" />
-								{t.stats.longestStreak}
-							</span>
-							<p class="font-mono text-3xl font-semibold tabular-nums">
-								{reviewStats.year_review.longest_streak} {t.stats.days}
-							</p>
-						</div>
-						<div class="flex flex-col gap-1 border-t border-border pt-4">
-							<span class="text-xs text-muted-foreground">{t.stats.reviewFavoriteWeekday}</span>
-							<p class="font-mono text-2xl font-medium">
-								{reviewStats.year_review.best_weekday != null
-									? weekdays[reviewStats.year_review.best_weekday]
-									: '-'}
-							</p>
-						</div>
-						<div class="flex flex-col gap-1 border-t border-border pt-4">
-							<span class="flex items-center gap-1 text-xs text-muted-foreground">
-								<Clock class="size-3.5" />
-								{t.stats.reviewPeakHour}
-							</span>
-							<p class="font-mono text-2xl font-medium tabular-nums">
-								{reviewStats.year_review.peak_hour != null
-									? `${reviewStats.year_review.peak_hour}:00`
-									: '-'}
-							</p>
-						</div>
-					</div>
-				{:else}
-					<div class="flex flex-col gap-5 py-2">
-						<div class="grid grid-cols-2 gap-6">
-							<div class="flex flex-col gap-1">
-								<span class="text-xs text-muted-foreground">{t.stats.timeSaved}</span>
-								<p class="font-mono text-3xl font-semibold tabular-nums">
-									{formatHumanDuration(
-										(reviewStats.year_review.speed_saved_seconds ?? reviewStats.speed_saved_seconds) +
-											(reviewStats.year_review.skip_saved_seconds ?? reviewStats.skip_saved_seconds)
-									)}
-								</p>
-							</div>
-							<div class="flex flex-col gap-1">
-								<span class="text-xs text-muted-foreground">{t.stats.avgSession}</span>
-								<p class="font-mono text-3xl font-semibold tabular-nums">
-									{formatHumanDuration(reviewStats.avg_session_seconds)}
-								</p>
-							</div>
-						</div>
-
-						{#if reviewStats.year_review.longest_completed_episode}
-							<div class="flex min-w-0 flex-col gap-1 border-t border-border pt-4">
-								<span class="text-xs text-muted-foreground">{t.stats.reviewLongestEpisode}</span>
-								<a
-									href={withBase(`/episodes/${reviewStats.year_review.longest_completed_episode.episode_id}`)}
-									class="line-clamp-2 break-words text-sm font-medium hover:underline"
-									onclick={() => (reviewOpen = false)}
-								>
-									{reviewStats.year_review.longest_completed_episode.title}
-								</a>
-								<span class="font-mono text-xs text-muted-foreground tabular-nums">
-									{formatHumanDuration(reviewStats.year_review.longest_completed_episode.duration_seconds)}
-								</span>
-							</div>
-						{/if}
-					</div>
-				{/if}
-			</div>
-		{/if}
-
-		<Dialog.Footer class="min-w-0 flex-row items-center justify-between gap-2 sm:justify-between">
-			<div class="flex items-center gap-1.5" role="tablist" aria-label="Slides">
-				{#each [0, 1, 2, 3] as idx (idx)}
-					<button
-						type="button"
-						class="h-1.5 rounded-full transition-[width,background-color] duration-200 {reviewSlide === idx
-							? 'w-5 bg-primary'
-							: 'w-1.5 bg-muted-foreground/30'}"
-						aria-label={`Slide ${idx + 1}`}
-						onclick={() => (reviewSlide = idx)}
-					></button>
-				{/each}
-			</div>
-
-			<div class="flex items-center gap-2">
-				<Button
-					variant="outline"
-					size="sm"
-					disabled={reviewSlide === 0}
-					onclick={() => (reviewSlide = Math.max(0, reviewSlide - 1))}
-				>
-					<ChevronLeft class="cn-rtl-flip" data-icon="inline-start" />
-					{t.stats.reviewPrev}
-				</Button>
-				{#if reviewSlide < REVIEW_SLIDE_COUNT - 1}
-					<Button
-						size="sm"
-						onclick={() => (reviewSlide = Math.min(REVIEW_SLIDE_COUNT - 1, reviewSlide + 1))}
-					>
-						{t.stats.reviewNext}
-						<ChevronRight class="cn-rtl-flip" data-icon="inline-end" />
-					</Button>
-				{:else}
-					<Button size="sm" onclick={() => (reviewOpen = false)}>
-						{t.stats.reviewClose}
-					</Button>
-				{/if}
-			</div>
-		</Dialog.Footer>
-	</Dialog.Content>
-</Dialog.Root>
+<StatsYearReviewDialog bind:open={reviewOpen} {stats} {selectedScope} />

@@ -4,19 +4,10 @@
 	import { Badge } from '$lib/components/ui/badge';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { Button } from '$lib/components/ui/button';
-	import { Input } from '$lib/components/ui/input';
-	import { Label } from '$lib/components/ui/label';
 	import { Skeleton } from '$lib/components/ui/skeleton';
-	import { i18n, messages, translateError } from '$lib/i18n/index.svelte';
-	import {
-		ApiClientError,
-		apiRequest,
-		authStore,
-		SESSION_TOKEN,
-		setAuthToken,
-		type Episode,
-		type User
-	} from '$lib/api/client.svelte';
+	import { i18n, messages } from '$lib/i18n/index.svelte';
+	import { apiRequest, authStore, type Episode } from '$lib/api/client.svelte';
+	import HomeAuthPanel from './components/HomeAuthPanel.svelte';
 	import { player, playEpisode } from '$lib/stores/player.svelte';
 	import { formatDuration } from '$lib/utils/format';
 	import { withBase } from '$lib/api/base';
@@ -80,30 +71,21 @@
 			startingBatch = false;
 		}
 	}
-	let authError = $state<string | null>(null);
-	let name = $state('');
-	let email = $state('');
-	let password = $state('');
-	let totpCode = $state('');
-	let mfaRequired = $state(false);
-	let submitting = $state(false);
-	let oidcConfig = $state<{ enabled: boolean; provider_name: string; login_url: string | null }>({
-		enabled: false,
-		provider_name: 'SSO',
-		login_url: null
-	});
+	async function loadEpisodes() {
+		episodesLoading = true;
+		try {
+			const batch = await apiRequest<Episode[]>(`/api/v1/episodes?limit=${PAGE_SIZE}&offset=0`);
+			episodes = batch;
+			hasMore = batch.length === PAGE_SIZE && batch.length < MAX_HOME_EPISODES;
+		} catch {
+			episodes = [];
+			hasMore = false;
+		} finally {
+			episodesLoading = false;
+		}
+	}
 
 	async function loadHome() {
-		void (async () => {
-			try {
-				const res = await fetch(withBase('/api/v1/auth/oidc/config'));
-				if (res.ok) {
-					oidcConfig = await res.json();
-				}
-			} catch {
-				// ignore when OIDC config is unavailable
-			}
-		})();
 		const versionTask = (async () => {
 				try {
 				const res = await fetch(withBase('/api/v1/version'));
@@ -117,21 +99,7 @@
 		})();
 
 		const episodesTask = authStore.token
-			? (async () => {
-					episodesLoading = true;
-					try {
-						const batch = await apiRequest<Episode[]>(
-							`/api/v1/episodes?limit=${PAGE_SIZE}&offset=0`
-						);
-						episodes = batch;
-						hasMore = batch.length === PAGE_SIZE && batch.length < MAX_HOME_EPISODES;
-					} catch {
-						episodes = [];
-						hasMore = false;
-					} finally {
-						episodesLoading = false;
-					}
-				})()
+			? loadEpisodes()
 			: (async () => {
 					try {
 						const setup = await apiRequest<{ needs_setup: boolean }>('/api/v1/setup/status');
@@ -142,47 +110,6 @@
 				})();
 
 		await Promise.all([versionTask, episodesTask]);
-	}
-
-	async function handleSubmit(event: SubmitEvent) {
-		event.preventDefault();
-		authError = null;
-		submitting = true;
-		try {
-			if (needsSetup) {
-				const res = await apiRequest<{ user: User; plaintext_key: string }>('/api/v1/setup', {
-					method: 'POST',
-					body: JSON.stringify({ name, email, password })
-				});
-				setAuthToken(SESSION_TOKEN, res.user);
-				needsSetup = false;
-			} else {
-				const res = await apiRequest<{ user: User; plaintext_key: string }>('/api/v1/auth/login', {
-					method: 'POST',
-					body: JSON.stringify({
-						email,
-						password,
-						device_name: 'Web',
-						totp_code: mfaRequired ? totpCode : undefined
-					})
-				});
-				setAuthToken(SESSION_TOKEN, res.user);
-			}
-			password = '';
-			totpCode = '';
-			mfaRequired = false;
-			authError = null;
-			episodes = await apiRequest<Episode[]>('/api/v1/episodes?limit=30');
-		} catch (err) {
-			if (err instanceof ApiClientError && err.code === 'MFA_REQUIRED') {
-				mfaRequired = true;
-				authError = t.errors.MFA_REQUIRED;
-			} else {
-				authError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
-			}
-		} finally {
-			submitting = false;
-		}
 	}
 
 	async function toggleFavorite(episode: Episode) {
@@ -296,62 +223,7 @@
 	</div>
 
 	{#if !authStore.token}
-		<section class="max-w-sm">
-			<div class="mb-4 flex flex-col gap-1">
-				<h2 class="text-lg font-medium">{needsSetup ? t.auth.setupTitle : t.auth.loginTitle}</h2>
-				<p class="text-sm text-muted-foreground">
-					{needsSetup ? t.auth.setupDescription : t.auth.loginDescription}
-				</p>
-			</div>
-
-			<form class="flex flex-col gap-4" onsubmit={handleSubmit}>
-				{#if needsSetup}
-					<div class="flex flex-col gap-1.5">
-						<Label for="setup-name">{t.auth.name}</Label>
-						<Input id="setup-name" bind:value={name} required />
-					</div>
-				{/if}
-				<div class="flex flex-col gap-1.5">
-					<Label for="auth-email">{t.auth.email}</Label>
-					<Input id="auth-email" type="email" bind:value={email} required />
-				</div>
-				<div class="flex flex-col gap-1.5">
-					<Label for="auth-password">{t.auth.password}</Label>
-					<Input id="auth-password" type="password" autocomplete="current-password" bind:value={password} required />
-				</div>
-				{#if mfaRequired}
-					<div class="flex flex-col gap-1.5">
-						<Label for="auth-mfa">{t.auth.mfaCode}</Label>
-						<Input
-							id="auth-mfa"
-							inputmode="numeric"
-							autocomplete="one-time-code"
-							bind:value={totpCode}
-							required
-						/>
-					</div>
-				{/if}
-				{#if authError}
-					<p class="text-sm text-destructive">{authError}</p>
-				{/if}
-				<Button type="submit" disabled={submitting}>
-					{needsSetup ? t.auth.createAdmin : t.auth.signIn}
-				</Button>
-				{#if !needsSetup && oidcConfig.enabled && oidcConfig.login_url}
-					<div class="relative py-1 text-center">
-						<div class="absolute inset-0 flex items-center">
-							<span class="w-full border-t border-border"></span>
-						</div>
-						<span class="relative bg-background px-2 text-xs text-muted-foreground">
-							{oidcConfig.provider_name}
-						</span>
-					</div>
-					<Button variant="outline" href={oidcConfig.login_url}>
-						{t.auth.signIn} ({oidcConfig.provider_name})
-					</Button>
-				{/if}
-			</form>
-		</section>
+		<HomeAuthPanel {needsSetup} onAuthenticated={loadEpisodes} />
 	{:else}
 		<section class="flex flex-col gap-3">
 			<div class="flex flex-wrap items-center justify-between gap-2">

@@ -3,71 +3,18 @@
 	import { goto } from '$app/navigation';
 	import { toast } from 'svelte-sonner';
 	import * as Select from '$lib/components/ui/select';
-	import * as ToggleGroup from '$lib/components/ui/toggle-group';
-	import { Button } from '$lib/components/ui/button';
-	import { Input } from '$lib/components/ui/input';
-	import { Badge } from '$lib/components/ui/badge';
-	import { Switch } from '$lib/components/ui/switch';
-	import { i18n, LOCALES, messages, setLocale, translateError, type Locale } from '$lib/i18n/index.svelte';
-	import {
-		applyAccent,
-		applyCustomAccent,
-		applyDensity,
-		applyFont,
-		applyRadius,
-		applyScale,
-		applyTheme,
-		applyThemePreset,
-		deleteThemePreset,
-		saveThemePreset,
-		THEME_ACCENTS,
-		THEME_DENSITIES,
-		THEME_FONTS,
-		THEME_RADII,
-		THEME_SCALES,
-		themePresets,
-		themeState,
-		type ThemeAccent,
-		type ThemeDensity,
-		type ThemeFont,
-		type ThemeMode,
-		type ThemeRadius,
-		type ThemeScale
-	} from '$lib/theme.svelte';
-	import {
-		player,
-		setAutoCompleteRemaining,
-		setDefaultSkipIntroOutro,
-		setSkipSeconds,
-		setSpeed,
-		toggleAutoPlay,
-		toggleShowRemaining,
-		toggleSkipAds,
-		toggleVoiceBoost
-	} from '$lib/stores/player.svelte';
+	import { messages, translateError } from '$lib/i18n/index.svelte';
 	import {
 		ApiClientError,
 		apiRequest,
 		authStore,
-		SESSION_TOKEN,
 		setAuthToken,
-		usesApiKeyHeader,
-		type ApiKeyInfo,
-		type DownloadJob,
 		type SemanticStatus,
-		type StorageUsage,
 		type User
 	} from '$lib/api/client.svelte';
-	import { formatBytes } from '$lib/utils/format';
 	import { withBase } from '$lib/api/base';
-	import { Slider } from '$lib/components/ui/slider';
-	import CheckIcon from '@lucide/svelte/icons/check';
-	import PlayIcon from '@lucide/svelte/icons/play';
-	import PlusIcon from '@lucide/svelte/icons/plus';
-	import LogOutIcon from '@lucide/svelte/icons/log-out';
-	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
-	import ModelPicker from './components/ModelPicker.svelte';
 	import SettingsAboutSection from './components/SettingsAboutSection.svelte';
+	import SettingsAccountSection from './components/SettingsAccountSection.svelte';
 	import SettingsAutomationSection from './components/SettingsAutomationSection.svelte';
 	import SettingsGeneralSection from './components/SettingsGeneralSection.svelte';
 	import SettingsNotificationsSection from './components/SettingsNotificationsSection.svelte';
@@ -106,100 +53,8 @@
 		rag_model: string;
 	}
 
-	interface SystemInfo {
-		version: string;
-		os: string;
-		arch: string;
-		db_bytes: number;
-		db_available: boolean;
-		media_bytes: number;
-		downloaded_files: number;
-		podcast_count: number;
-		failed_feeds: number;
-		episode_count: number;
-		user_count: number;
-	}
-
-	interface ManagedUser {
-		id: number;
-		name: string;
-		email: string;
-		role: string;
-		disabled: boolean;
-	}
-
 	const t = $derived(messages());
-	function avatarSrc(value?: string | null): string | null {
-		return value ? (value.startsWith('/') ? withBase(value) : value) : null;
-	}
 	const isAdmin = $derived(authStore.user?.role === 'admin');
-	const skipChoices = [10, 15, 30, 45, 60];
-	const completeChoices = [0, 15, 30, 60];
-	const themes: { mode: ThemeMode; label: string }[] = $derived([
-		{ mode: 'light', label: t.settings.themeLight },
-		{ mode: 'dark', label: t.settings.themeDark },
-		{ mode: 'system', label: t.settings.themeSystem }
-	]);
-	const accentLabels: Record<ThemeAccent, string> = $derived({
-		neutral: t.settings.accentNeutral,
-		rose: t.settings.accentRose,
-		orange: t.settings.accentOrange,
-		yellow: i18n.locale === 'ja' ? 'イエロー' : 'Yellow',
-		lime: i18n.locale === 'ja' ? 'ライム' : 'Lime',
-		green: t.settings.accentGreen,
-		teal: i18n.locale === 'ja' ? 'ティール' : 'Teal',
-		blue: t.settings.accentBlue,
-		indigo: i18n.locale === 'ja' ? 'インディゴ' : 'Indigo',
-		purple: t.settings.accentPurple,
-		custom: t.settings.accentCustom
-	});
-	const accentSwatchColors: Record<Exclude<ThemeAccent, 'custom'>, string> = {
-		neutral: '#525252',
-		rose: '#e11d48',
-		orange: '#ea580c',
-		yellow: '#ca8a04',
-		lime: '#65a30d',
-		green: '#16a34a',
-		teal: '#0d9488',
-		blue: '#3b82f6',
-		indigo: '#4f46e5',
-		purple: '#9333ea'
-	};
-	const accents = $derived(
-		THEME_ACCENTS.map((accent) => ({
-			accent,
-			label: accentLabels[accent],
-			color: accent === 'custom' ? themeState.customColor : accentSwatchColors[accent]
-		}))
-	);
-	const densityLabels: Record<ThemeDensity, string> = $derived({
-		comfortable: t.settings.densityComfortable,
-		compact: t.settings.densityCompact
-	});
-	const densities = $derived(THEME_DENSITIES.map((density) => ({ density, label: densityLabels[density] })));
-	const fontLabels: Record<ThemeFont, string> = $derived({
-		sans: t.settings.fontSans,
-		system: t.settings.fontSystem,
-		serif: t.settings.fontSerif,
-		mono: t.settings.fontMono
-	});
-	const fonts = $derived(THEME_FONTS.map((font) => ({ font, label: fontLabels[font] })));
-	const radiusLabels: Record<ThemeRadius, string> = $derived({
-		default: t.settings.radiusDefault,
-		rounded: t.settings.radiusRounded,
-		square: t.settings.radiusSquare
-	});
-	const radii = $derived(THEME_RADII.map((radius) => ({ radius, label: radiusLabels[radius] })));
-	const scaleLabels: Record<ThemeScale, string> = $derived({
-		small: t.settings.scaleSmall,
-		default: t.settings.scaleDefault,
-		large: t.settings.scaleLarge
-	});
-	const scales = $derived(THEME_SCALES.map((scale) => ({ scale, label: scaleLabels[scale] })));
-	let presetName = $state('');
-	const currentLocaleLabel = $derived(
-		LOCALES.find((l) => l.code === i18n.locale)?.label ?? i18n.locale
-	);
 
 	const sections = $derived.by(() => {
 		const list: { id: SectionId; label: string }[] = [
@@ -221,39 +76,8 @@
 	const currentSectionLabel = $derived(
 		sections.find((section) => section.id === activeSection)?.label ?? ''
 	);
-	let apiKeys = $state<ApiKeyInfo[]>([]);
-	let storage = $state<StorageUsage | null>(null);
-	let downloadJobs = $state.raw<DownloadJob[]>([]);
-	let keyName = $state('');
-	let newPlaintextKey = $state<string | null>(null);
-	let keyError = $state<string | null>(null);
-	let opmlBusy = $state(false);
-	let maintenanceBusy = $state(false);
-	let opmlInputEl = $state<HTMLInputElement | null>(null);
-	let feedBusy = $state(false);
-	let feedUrl = $state<string | null>(null);
-	let feedError = $state<string | null>(null);
-	let mfaEnabled = $state(false);
-	let mfaSetupSecret = $state<string | null>(null);
-	let mfaCodeInput = $state('');
-	let mfaRecoveryCodes = $state<string[] | null>(null);
-	let mfaDisablePassword = $state('');
-	let mfaBusy = $state(false);
-	let mfaError = $state<string | null>(null);
-	let avatarBusy = $state(false);
-	let avatarInputEl = $state<HTMLInputElement | null>(null);
 	let semanticStatus = $state<SemanticStatus | null>(null);
 	let semanticBusy = $state(false);
-
-	// Account: password change, invites, users
-	let currentPassword = $state('');
-	let newPassword = $state('');
-	let passwordBusy = $state(false);
-	let inviteRole = $state('user');
-	const roleOptions = ['admin', 'manager', 'user', 'guest'];
-	let inviteCode = $state<string | null>(null);
-	let inviteBusy = $state(false);
-	let managedUsers = $state<ManagedUser[]>([]);
 
 	// Automation & notifications (admin)
 	let serverSettings = $state<ServerSettings>({
@@ -306,8 +130,6 @@
 		'bifrost',
 		'ollama'
 	];
-	let systemInfo = $state<SystemInfo | null>(null);
-
 	const transcriptionProviders = [
 		'openai',
 		'groq',
@@ -335,35 +157,11 @@
 		{ label: t.settings.ofuse, href: 'https://ofuse.me/rmc8' }
 	]);
 
-	function isCurrentKey(key: ApiKeyInfo): boolean {
-		return Boolean(authStore.token && !key.revoked_at && usesApiKeyHeader(authStore.token) && authStore.token.startsWith(key.key_prefix));
-	}
-
 	async function loadAccountData() {
 		if (!authStore.token) return;
-		try {
-			const [keysRes, usageRes, mfaRes] = await Promise.all([
-				apiRequest<ApiKeyInfo[]>('/api/v1/api-keys'),
-				apiRequest<StorageUsage>('/api/v1/storage/usage'),
-				apiRequest<{ enabled: boolean }>('/api/v1/auth/mfa')
-			]);
-			apiKeys = keysRes;
-			storage = usageRes;
-			mfaEnabled = mfaRes.enabled;
-		} catch {
-			// ignore transient errors
-		}
-
 		if (authStore.user?.role === 'admin') {
 			try {
-				const [srv, sys, usr] = await Promise.all([
-					apiRequest<ServerSettings>('/api/v1/settings/server'),
-					apiRequest<SystemInfo>('/api/v1/system/info'),
-					apiRequest<ManagedUser[]>('/api/v1/users')
-				]);
-				serverSettings = srv;
-				systemInfo = sys;
-				managedUsers = usr;
+				serverSettings = await apiRequest<ServerSettings>('/api/v1/settings/server');
 				try {
 					semanticStatus = await apiRequest<SemanticStatus>('/api/v1/semantic/status');
 				} catch {
@@ -372,109 +170,6 @@
 			} catch {
 				// ignore when not authorized or offline
 			}
-		}
-	}
-
-	async function loadJobs() {
-		if (!authStore.token) return;
-		try {
-			downloadJobs = await apiRequest<DownloadJob[]>('/api/v1/jobs');
-		} catch {
-			// ignore transient errors
-		}
-	}
-
-	async function createKey(event: SubmitEvent) {
-		event.preventDefault();
-		keyError = null;
-		newPlaintextKey = null;
-		try {
-			const res = await apiRequest<{ api_key: ApiKeyInfo; plaintext_key: string }>(
-				'/api/v1/api-keys',
-				{
-					method: 'POST',
-					body: JSON.stringify({ name: keyName })
-				}
-			);
-			newPlaintextKey = res.plaintext_key;
-			keyName = '';
-			await loadAccountData();
-		} catch (err) {
-			keyError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
-		}
-	}
-
-	async function revokeKey(id: number) {
-		keyError = null;
-		try {
-			await apiRequest(`/api/v1/api-keys/${id}`, { method: 'DELETE' });
-			await loadAccountData();
-		} catch (err) {
-			keyError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
-		}
-	}
-
-	async function changePassword(event: SubmitEvent) {
-		event.preventDefault();
-		passwordBusy = true;
-		try {
-			await apiRequest('/api/v1/auth/password', {
-				method: 'PATCH',
-				body: JSON.stringify({
-					current_password: currentPassword,
-					new_password: newPassword
-				})
-			});
-			setAuthToken(SESSION_TOKEN, authStore.user);
-			currentPassword = '';
-			newPassword = '';
-			toast(t.settings.passwordUpdated);
-			await loadAccountData();
-		} catch (err) {
-			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
-		} finally {
-			passwordBusy = false;
-		}
-	}
-
-	async function createInvite() {
-		inviteBusy = true;
-		inviteCode = null;
-		try {
-			const res = await apiRequest<{ code: string }>('/api/v1/invites', {
-				method: 'POST',
-				body: JSON.stringify({ role: inviteRole, expires_in_hours: 72 })
-			});
-			inviteCode = res.code;
-			toast(t.settings.inviteCreated);
-		} catch (err) {
-			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
-		} finally {
-			inviteBusy = false;
-		}
-	}
-
-	async function toggleUserDisabled(target: ManagedUser) {
-		try {
-			const updated = await apiRequest<ManagedUser>(`/api/v1/users/${target.id}`, {
-				method: 'PATCH',
-				body: JSON.stringify({ disabled: !target.disabled })
-			});
-			managedUsers = managedUsers.map((u) => (u.id === updated.id ? updated : u));
-		} catch (err) {
-			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
-		}
-	}
-
-	async function updateUserRole(target: ManagedUser, role: string) {
-		try {
-			const updated = await apiRequest<ManagedUser>(`/api/v1/users/${target.id}`, {
-				method: 'PATCH',
-				body: JSON.stringify({ role })
-			});
-			managedUsers = managedUsers.map((u) => (u.id === updated.id ? updated : u));
-		} catch (err) {
-			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
 		}
 	}
 
@@ -557,77 +252,6 @@
 		}
 	}
 
-	async function downloadBackup() {
-		if (!authStore.token) return;
-		try {
-			const res = await fetch(withBase('/api/v1/system/backup'), {
-				headers: usesApiKeyHeader(authStore.token) ? { 'X-API-Key': authStore.token } : {}
-			});
-			if (!res.ok) throw new Error(`HTTP ${res.status}`);
-			const blob = await res.blob();
-			const url = URL.createObjectURL(blob);
-			const a = document.createElement('a');
-			a.href = url;
-			a.download = 'mion-backup.sqlite';
-			a.click();
-			URL.revokeObjectURL(url);
-		} catch {
-			toast.error(t.errors.NETWORK_ERROR);
-		}
-	}
-
-	async function startMfaSetup() {
-		mfaBusy = true;
-		mfaError = null;
-		try {
-			const res = await apiRequest<{ secret: string }>('/api/v1/auth/mfa/setup', { method: 'POST' });
-			mfaSetupSecret = res.secret;
-		} catch (err) {
-			mfaError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
-		} finally {
-			mfaBusy = false;
-		}
-	}
-
-	async function enableMfa(event: SubmitEvent) {
-		event.preventDefault();
-		mfaBusy = true;
-		mfaError = null;
-		try {
-			const res = await apiRequest<{ enabled: boolean; recovery_codes: string[] }>(
-				'/api/v1/auth/mfa/enable',
-				{ method: 'POST', body: JSON.stringify({ code: mfaCodeInput }) }
-			);
-			mfaEnabled = res.enabled;
-			mfaRecoveryCodes = res.recovery_codes;
-			mfaSetupSecret = null;
-			mfaCodeInput = '';
-		} catch (err) {
-			mfaError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
-		} finally {
-			mfaBusy = false;
-		}
-	}
-
-	async function disableMfa(event: SubmitEvent) {
-		event.preventDefault();
-		mfaBusy = true;
-		mfaError = null;
-		try {
-			await apiRequest('/api/v1/auth/mfa/disable', {
-				method: 'POST',
-				body: JSON.stringify({ password: mfaDisablePassword })
-			});
-			mfaEnabled = false;
-			mfaDisablePassword = '';
-			mfaRecoveryCodes = null;
-		} catch (err) {
-			mfaError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
-		} finally {
-			mfaBusy = false;
-		}
-	}
-
 	async function loadSemanticStatus() {
 		try {
 			semanticStatus = await apiRequest<SemanticStatus>('/api/v1/semantic/status');
@@ -652,150 +276,8 @@
 	async function signOut() {
 		await apiRequest('/api/v1/auth/logout', { method: 'POST' }).catch(() => {});
 		setAuthToken(null, null);
-		apiKeys = [];
-		storage = null;
-		managedUsers = [];
-		systemInfo = null;
 		activeSection = 'general';
 		await goto(withBase('/'));
-	}
-
-	async function resizeAvatar(file: File): Promise<string> {
-		const allowed = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
-		if (!allowed.includes(file.type) || file.size > 5 * 1024 * 1024) {
-			throw new Error('invalid avatar');
-		}
-		const bitmap = await createImageBitmap(file);
-		try {
-			const size = 192;
-			const canvas = document.createElement('canvas');
-			canvas.width = size;
-			canvas.height = size;
-			const ctx = canvas.getContext('2d');
-			if (!ctx) throw new Error('canvas unavailable');
-			const scale = Math.max(size / bitmap.width, size / bitmap.height);
-			const width = bitmap.width * scale;
-			const height = bitmap.height * scale;
-			ctx.drawImage(bitmap, (size - width) / 2, (size - height) / 2, width, height);
-			let dataUrl = canvas.toDataURL('image/webp', 0.85);
-			if (!dataUrl.startsWith('data:image/webp')) dataUrl = canvas.toDataURL('image/png');
-			if (dataUrl.length > 400_000) dataUrl = canvas.toDataURL('image/jpeg', 0.7);
-			if (dataUrl.length > 400_000) throw new Error('avatar too large');
-			return dataUrl;
-		} finally {
-			bitmap.close();
-		}
-	}
-
-	async function saveAvatar(avatar: string) {
-		avatarBusy = true;
-		try {
-			const updated = await apiRequest<User>('/api/v1/auth/profile', {
-				method: 'PATCH',
-				body: JSON.stringify({ avatar })
-			});
-			authStore.user = updated;
-			toast(t.settings.profileUpdated);
-		} catch (err) {
-			toast.error(
-				err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR
-			);
-		} finally {
-			avatarBusy = false;
-		}
-	}
-
-	async function onAvatarSelected(event: Event) {
-		const input = event.currentTarget as HTMLInputElement;
-		const file = input.files?.[0];
-		if (!file) return;
-		try {
-			await saveAvatar(await resizeAvatar(file));
-		} catch {
-			toast.error(t.settings.profileIconInvalid);
-		} finally {
-			input.value = '';
-		}
-	}
-
-	async function generateFeedUrl() {
-		feedBusy = true;
-		feedError = null;
-		try {
-			const res = await apiRequest<{ feed_url: string }>('/api/v1/feeds/downloaded/token', {
-				method: 'POST'
-			});
-			feedUrl = res.feed_url;
-		} catch (err) {
-			feedError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
-		} finally {
-			feedBusy = false;
-		}
-	}
-
-	async function exportOpml() {
-		if (!authStore.token) return;
-		opmlBusy = true;
-		try {
-			const res = await fetch(withBase('/api/v1/opml/export'), {
-				headers: usesApiKeyHeader(authStore.token) ? { 'X-API-Key': authStore.token } : {}
-			});
-			if (!res.ok) throw new Error(`HTTP ${res.status}`);
-			const blob = await res.blob();
-			const url = URL.createObjectURL(blob);
-			const a = document.createElement('a');
-			a.href = url;
-			a.download = 'mion-subscriptions.opml';
-			a.click();
-			URL.revokeObjectURL(url);
-		} catch {
-			toast.error(t.settings.opmlFailed);
-		} finally {
-			opmlBusy = false;
-		}
-	}
-
-	async function importOpml(event: Event) {
-		const target = event.currentTarget as HTMLInputElement;
-		const file = target.files?.[0];
-		if (!file || !authStore.token) return;
-		opmlBusy = true;
-		try {
-			const opml = await file.text();
-			const res = await apiRequest<{ imported: number; skipped: number; failed: number }>(
-				'/api/v1/opml/import',
-				{
-					method: 'POST',
-					body: JSON.stringify({ opml })
-				}
-			);
-			toast(`${t.settings.opmlImported}: +${res.imported} / skip ${res.skipped} / err ${res.failed}`);
-		} catch {
-			toast.error(t.settings.opmlFailed);
-		} finally {
-			opmlBusy = false;
-			target.value = '';
-		}
-	}
-
-	async function runMaintenance() {
-		maintenanceBusy = true;
-		try {
-			const res = await apiRequest<{
-				refreshed_podcasts: number;
-				new_episodes: number;
-				downloaded: number;
-				cleaned_up: number;
-			}>('/api/v1/maintenance/run', { method: 'POST' });
-			toast(
-				`${t.settings.maintenanceDone}: ${res.refreshed_podcasts} shows / +${res.new_episodes} eps / DL ${res.downloaded} / clean ${res.cleaned_up}`
-			);
-			await loadAccountData();
-		} catch {
-			toast.error(t.errors.NETWORK_ERROR);
-		} finally {
-			maintenanceBusy = false;
-		}
 	}
 
 	onMount(() => {
@@ -808,12 +290,7 @@
 				}
 			}
 			await loadAccountData();
-			await loadJobs();
 		})();
-		const timer = setInterval(() => {
-			if (downloadJobs.some((job) => job.status === 'running')) void loadJobs();
-		}, 2000);
-		return () => clearInterval(timer);
 	});
 </script>
 
@@ -878,307 +355,7 @@
 			{:else if activeSection === 'playback'}
 				<SettingsPlaybackSection />
 			{:else if activeSection === 'account' && authStore.token}
-				<div class="flex flex-col gap-4">
-					<h2 class="text-base font-medium">{t.settings.sectionAccount}</h2>
-
-					<div class="flex flex-col gap-4 rounded-xl border border-border bg-card px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-						<div class="flex items-center gap-4">
-							<div
-								class="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary text-lg font-medium text-secondary-foreground"
-							>
-								{#if authStore.user?.avatar}
-									<img src={avatarSrc(authStore.user.avatar)} alt="" class="size-full object-cover" />
-								{:else}
-									{(authStore.user?.name || authStore.user?.email || '?')
-										.slice(0, 1)
-										.toUpperCase()}
-								{/if}
-							</div>
-							<div class="flex min-w-0 flex-col gap-0.5">
-								<span class="text-sm font-medium">{t.settings.profileIcon}</span>
-								<span class="text-xs text-muted-foreground">{t.settings.profileIconHint}</span>
-							</div>
-						</div>
-						<div class="flex flex-wrap items-center gap-2">
-							<input
-								bind:this={avatarInputEl}
-								type="file"
-								accept="image/png,image/jpeg,image/webp,image/gif"
-								class="hidden"
-								onchange={onAvatarSelected}
-							/>
-							<Button
-								type="button"
-								variant="outline"
-								size="sm"
-								disabled={avatarBusy}
-								onclick={() => avatarInputEl?.click()}
-							>
-								{t.settings.uploadIcon}
-							</Button>
-							{#if authStore.user?.avatar}
-								<Button
-									type="button"
-									variant="ghost"
-									size="sm"
-									disabled={avatarBusy}
-									onclick={() => void saveAvatar('')}
-								>
-									{t.settings.removeIcon}
-								</Button>
-							{/if}
-						</div>
-					</div>
-
-					<section class="rounded-xl border border-border bg-card">
-						<div class="border-b border-border px-4 py-3">
-							<h3 class="text-sm font-medium">{t.settings.apiKeys}</h3>
-							<p class="text-xs text-muted-foreground">{t.settings.apiKeysDescription}</p>
-						</div>
-						<div class="flex flex-col gap-3 p-4">
-							<form class="flex max-w-md items-center gap-2" onsubmit={createKey}>
-								<Input bind:value={keyName} placeholder={t.settings.keyNamePlaceholder} required />
-								<Button type="submit" variant="outline" class="shrink-0">{t.settings.createKey}</Button>
-							</form>
-
-							{#if newPlaintextKey}
-								<div class="border-s-2 border-primary bg-muted/40 px-3 py-2">
-									<p class="mb-1 text-xs text-muted-foreground">{t.settings.copyOnceNotice}</p>
-									<code class="break-all font-mono text-xs">{newPlaintextKey}</code>
-								</div>
-							{/if}
-							{#if keyError}
-								<p class="text-sm text-destructive">{keyError}</p>
-							{/if}
-							{#if apiKeys.length === 0}
-								<p class="text-xs text-muted-foreground">{t.settings.noKeys}</p>
-							{:else}
-								<ul class="divide-y divide-border rounded-md border border-border">
-									{#each apiKeys as key (key.id)}
-										<li class="flex items-center justify-between gap-4 px-3 py-2">
-											<div class="flex min-w-0 flex-col">
-												<span class="truncate text-sm font-medium">{key.name}</span>
-												<span class="font-mono text-xs text-muted-foreground">{key.key_prefix}…</span>
-											</div>
-											{#if key.revoked_at}
-												<Badge variant="secondary">{t.settings.revoked}</Badge>
-											{:else if isCurrentKey(key)}
-												<Badge variant="outline">{t.settings.currentKey}</Badge>
-											{:else}
-												<Button size="sm" variant="ghost" onclick={() => void revokeKey(key.id)}>
-													{t.settings.revoke}
-												</Button>
-											{/if}
-										</li>
-									{/each}
-								</ul>
-							{/if}
-						</div>
-					</section>
-
-					<section class="divide-y divide-border rounded-xl border border-border bg-card">
-						<div class="flex flex-col gap-3 px-4 py-4">
-							<span class="text-sm font-medium">{t.settings.changePassword}</span>
-							<form class="grid max-w-xl gap-2 sm:grid-cols-[1fr_1fr_auto]" onsubmit={changePassword}>
-								<Input
-									type="password"
-									autocomplete="current-password"
-									bind:value={currentPassword}
-									placeholder={t.settings.currentPassword}
-									required
-								/>
-								<Input
-									type="password"
-									autocomplete="new-password"
-									bind:value={newPassword}
-									placeholder={t.settings.newPassword}
-									required
-								/>
-								<Button type="submit" variant="outline" disabled={passwordBusy}>
-									{t.common.save}
-								</Button>
-							</form>
-						</div>
-
-						<div class="flex items-center justify-between gap-4 px-4 py-3">
-							<span class="truncate text-sm text-muted-foreground">
-								{authStore.user?.email ?? t.auth.signedInAs}
-							</span>
-							<Button variant="outline" size="sm" onclick={signOut}>
-								<LogOutIcon class="size-3.5" />
-								{t.auth.signOut}
-							</Button>
-						</div>
-
-						<div class="flex flex-col gap-3 px-4 py-4">
-							<div class="flex flex-col gap-0.5">
-								<span class="text-sm font-medium">{t.settings.mfa}</span>
-								<span class="text-xs text-muted-foreground">{t.settings.mfaDescription}</span>
-							</div>
-							{#if mfaEnabled}
-								<p class="text-sm">{t.settings.mfaEnabled}</p>
-								<form class="flex max-w-md flex-col gap-2 sm:flex-row" onsubmit={disableMfa}>
-									<Input
-										type="password"
-										autocomplete="current-password"
-										bind:value={mfaDisablePassword}
-										placeholder={t.settings.mfaDisablePassword}
-										required
-									/>
-									<Button type="submit" variant="outline" disabled={mfaBusy}>
-										{t.settings.mfaDisable}
-									</Button>
-								</form>
-							{:else}
-								<p class="text-sm text-muted-foreground">{t.settings.mfaNotEnabled}</p>
-								{#if !mfaSetupSecret}
-									<div>
-										<Button variant="outline" size="sm" disabled={mfaBusy} onclick={() => void startMfaSetup()}>
-											{t.settings.mfaEnable}
-										</Button>
-									</div>
-								{:else}
-									<div class="flex max-w-md flex-col gap-2 rounded-md border border-border p-3">
-										<span class="text-xs text-muted-foreground">{t.settings.mfaScanHint}</span>
-										<span class="text-xs font-medium">{t.settings.mfaSecret}</span>
-										<code class="break-all font-mono text-sm">{mfaSetupSecret}</code>
-										<form class="flex flex-col gap-2 sm:flex-row" onsubmit={enableMfa}>
-											<Input
-												inputmode="numeric"
-												autocomplete="one-time-code"
-												placeholder={t.settings.mfaCode}
-												bind:value={mfaCodeInput}
-												required
-											/>
-											<Button type="submit" disabled={mfaBusy}>{t.settings.mfaEnable}</Button>
-										</form>
-									</div>
-								{/if}
-							{/if}
-							{#if mfaRecoveryCodes}
-								<div class="flex max-w-md flex-col gap-1 rounded-md bg-muted/60 p-3">
-									<span class="text-xs font-medium">{t.settings.mfaRecoveryCodes}</span>
-									<code class="grid grid-cols-2 gap-1 font-mono text-xs">
-										{#each mfaRecoveryCodes as code (code)}
-											<span>{code}</span>
-										{/each}
-									</code>
-								</div>
-							{/if}
-							{#if mfaError}
-								<p class="text-sm text-destructive">{mfaError}</p>
-							{/if}
-						</div>
-					</section>
-
-					<section class="rounded-xl border border-border bg-card">
-						<div class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
-							<h3 class="text-sm font-medium">{t.settings.apiMcp}</h3>
-							<div class="flex flex-wrap items-center gap-3 font-mono text-xs text-muted-foreground">
-								<a
-									href={withBase('/api/v1/openapi.json')}
-									target="_blank"
-									rel="noreferrer"
-									class="inline-flex items-center gap-1 hover:text-foreground"
-								>
-									/api/v1/openapi.json
-									<ExternalLinkIcon class="size-3" />
-								</a>
-								<a
-									href={withBase('/api/v1/mcp')}
-									target="_blank"
-									rel="noreferrer"
-									class="inline-flex items-center gap-1 hover:text-foreground"
-								>
-									/api/v1/mcp
-									<ExternalLinkIcon class="size-3" />
-								</a>
-							</div>
-						</div>
-						<div class="p-4">
-							<pre class="overflow-x-auto rounded-md border border-border bg-muted/40 p-3 font-mono text-xs leading-relaxed text-foreground">{JSON.stringify({
-								mcpServers: {
-									mion: {
-										url: typeof window !== 'undefined' ? `${window.location.origin}${withBase('/api/v1/mcp')}` : '/api/v1/mcp',
-										headers: { 'X-API-Key': '<YOUR_API_KEY>' }
-									}
-								}
-							}, null, 2)}</pre>
-						</div>
-					</section>
-
-					{#if isAdmin}
-						<section class="rounded-xl border border-border bg-card">
-							<div class="border-b border-border px-4 py-3">
-								<h3 class="text-sm font-medium">{t.settings.invitesUsers}</h3>
-							</div>
-							<div class="flex flex-col gap-3 p-4">
-								<div class="flex flex-wrap items-center gap-2">
-									<Select.Root
-										type="single"
-										value={inviteRole}
-										onValueChange={(v) => (inviteRole = v)}
-									>
-										<Select.Trigger class="w-28">{inviteRole}</Select.Trigger>
-										<Select.Content>
-											<Select.Group>
-												{#each roleOptions as role (role)}
-													<Select.Item value={role} label={role} />
-												{/each}
-											</Select.Group>
-										</Select.Content>
-									</Select.Root>
-									<Button variant="outline" disabled={inviteBusy} onclick={() => void createInvite()}>
-										{t.settings.createInvite}
-									</Button>
-								</div>
-								{#if inviteCode}
-									<code class="break-all rounded-md border border-border bg-muted/40 px-3 py-2 font-mono text-xs">{inviteCode}</code>
-								{/if}
-								<ul class="divide-y divide-border rounded-md border border-border">
-									{#each managedUsers as u (u.id)}
-										<li class="flex flex-wrap items-center justify-between gap-3 px-3 py-2">
-											<div class="flex min-w-0 flex-col">
-												<span class="truncate text-sm font-medium">{u.name}</span>
-												<span class="truncate text-xs text-muted-foreground">{u.email}</span>
-											</div>
-											<div class="flex items-center gap-2">
-												{#if u.disabled}
-													<Badge variant="secondary">{t.settings.disabled}</Badge>
-												{/if}
-												{#if u.id === authStore.user?.id}
-													<span class="font-mono text-xs text-muted-foreground">{u.role}</span>
-												{:else}
-													<Select.Root
-														type="single"
-														value={u.role}
-														onValueChange={(v) => void updateUserRole(u, v)}
-													>
-														<Select.Trigger class="w-28" aria-label={t.settings.role}>{u.role}</Select.Trigger>
-														<Select.Content>
-															<Select.Group>
-																{#each roleOptions as role (role)}
-																	<Select.Item value={role} label={role} />
-																{/each}
-															</Select.Group>
-														</Select.Content>
-													</Select.Root>
-													<Button
-														size="sm"
-														variant="ghost"
-														onclick={() => void toggleUserDisabled(u)}
-													>
-														{u.disabled ? t.settings.enable : t.settings.disable}
-													</Button>
-												{/if}
-											</div>
-										</li>
-									{/each}
-								</ul>
-							</div>
-						</section>
-					{/if}
-				</div>
+				<SettingsAccountSection onSignOut={signOut} />
 			{:else if activeSection === 'automation' && authStore.token && isAdmin}
 				<SettingsAutomationSection
 					bind:serverSettings
@@ -1200,22 +377,7 @@
 					onReindexSemantic={reindexSemantic}
 				/>
 			{:else if activeSection === 'data' && authStore.token}
-				<SettingsStorageSection
-					{isAdmin}
-					{opmlBusy}
-					{feedBusy}
-					{feedUrl}
-					{feedError}
-					{maintenanceBusy}
-					{systemInfo}
-					{storage}
-					{downloadJobs}
-					onImportOpml={importOpml}
-					onExportOpml={exportOpml}
-					onGenerateFeedUrl={generateFeedUrl}
-					onRunMaintenance={runMaintenance}
-					onDownloadBackup={downloadBackup}
-				/>
+				<SettingsStorageSection />
 			{:else}
 				<SettingsAboutSection title={t.settings.sectionAbout} links={projectLinks} />
 			{/if}

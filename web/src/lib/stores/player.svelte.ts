@@ -1,12 +1,4 @@
-import {
-	apiRequest,
-	type ChapterItem,
-	type ChaptersResponse,
-	type Episode,
-	type QueueResponse,
-	type SkipSegment,
-	type SkipSegmentsResponse
-} from '$lib/api/client.svelte';
+import { apiRequest, type ChapterItem, type Episode, type QueueResponse, type SkipSegment } from '$lib/api/client.svelte';
 import { getOfflineAudioUrl } from '$lib/offline/downloads.svelte';
 import { withBase } from '$lib/api/base';
 import { broadcastSync } from '$lib/realtime.svelte';
@@ -17,92 +9,51 @@ import {
 	type QueuedProgressUpdate
 } from '$lib/offline/progress-queue';
 import {
-	DEFAULT_PLAYER_PREFS,
 	PLAYBACK_SPEEDS,
 	calculateSpeedSaved,
 	listenedIncrement,
 	normalizeSpeed,
 	resolvePlaybackSpeed,
 	normalizeVolume,
-	parsePlayerPrefs,
 	resumePosition,
-	sleepRemainingSeconds,
-	stepSpeedValue,
-	type PlayerPrefs
+	stepSpeedValue
 } from './player-logic';
+import { createSleepTimer, type SleepTimerMode } from './player-sleep';
+import { fetchChaptersForEpisode, fetchSkipSegmentsForEpisode } from './player-metadata';
+import { updateMediaSession } from './player-media-session';
+import { loadLastPlayed, loadPrefs, saveLastPlayed as persistLastPlayed, savePrefs as persistPrefs } from './player-storage';
+import {
+	applyVoiceBoostGraph,
+	attachVoiceBoostAudio,
+	toggleVoiceBoostState
+} from './player-voice-boost';
 
 export { PLAYBACK_SPEEDS };
 
-const PREFS_KEY = 'mion-player-prefs';
-const LAST_PLAYED_KEY = 'mion-last-played';
-
-interface LastPlayedSnapshot {
-	episode: Episode;
-	position: number;
-	duration: number;
-}
-
-function loadLastPlayed(): LastPlayedSnapshot | null {
-	if (typeof window === 'undefined') return null;
-	try {
-		const raw = localStorage.getItem(LAST_PLAYED_KEY);
-		if (!raw) return null;
-		const parsed = JSON.parse(raw) as Partial<LastPlayedSnapshot>;
-		if (!parsed.episode || typeof parsed.episode.id !== 'number') return null;
-		return {
-			episode: parsed.episode,
-			position: typeof parsed.position === 'number' && parsed.position >= 0 ? parsed.position : 0,
-			duration: typeof parsed.duration === 'number' && parsed.duration > 0 ? parsed.duration : (parsed.episode.duration_seconds ?? 0)
-		};
-	} catch {
-		return null;
-	}
-}
-
 function saveLastPlayed() {
-	if (typeof window === 'undefined' || !player.current) return;
-	try {
-		const snapshot: LastPlayedSnapshot = {
-			episode: player.current,
-			position: player.position,
-			duration: player.duration
-		};
-		localStorage.setItem(LAST_PLAYED_KEY, JSON.stringify(snapshot));
-	} catch {
-		// ignore storage errors
-	}
-}
-
-function loadPrefs(): PlayerPrefs {
-	if (typeof window === 'undefined') return { ...DEFAULT_PLAYER_PREFS };
-	try {
-		return parsePlayerPrefs(localStorage.getItem(PREFS_KEY));
-	} catch {
-		return { ...DEFAULT_PLAYER_PREFS };
-	}
+	if (!player.current) return;
+	persistLastPlayed({
+		episode: player.current,
+		position: player.position,
+		duration: player.duration
+	});
 }
 
 function savePrefs() {
-	if (typeof window === 'undefined') return;
-	try {
-		const prefs: PlayerPrefs = {
-			speed: defaultSpeed,
-			volume: player.volume,
-			muted: player.muted,
-			autoPlay: player.autoPlay,
-			showRemaining: player.showRemaining,
-			voiceBoost: player.voiceBoost,
-			skipAds: player.skipAds,
-			skipBackSeconds: player.skipBackSeconds,
-			skipForwardSeconds: player.skipForwardSeconds,
-			autoCompleteRemainingSeconds: player.autoCompleteRemainingSeconds,
-			defaultSkipIntroSeconds: player.defaultSkipIntroSeconds,
-			defaultSkipOutroSeconds: player.defaultSkipOutroSeconds
-		};
-		localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
-	} catch {
-		// ignore storage errors
-	}
+	persistPrefs({
+		speed: defaultSpeed,
+		volume: player.volume,
+		muted: player.muted,
+		autoPlay: player.autoPlay,
+		showRemaining: player.showRemaining,
+		voiceBoost: player.voiceBoost,
+		skipAds: player.skipAds,
+		skipBackSeconds: player.skipBackSeconds,
+		skipForwardSeconds: player.skipForwardSeconds,
+		autoCompleteRemainingSeconds: player.autoCompleteRemainingSeconds,
+		defaultSkipIntroSeconds: player.defaultSkipIntroSeconds,
+		defaultSkipOutroSeconds: player.defaultSkipOutroSeconds
+	});
 }
 
 export function setSkipSeconds(back: number, forward: number) {
@@ -122,7 +73,7 @@ export function setDefaultSkipIntroOutro(intro: number, outro: number) {
 	savePrefs();
 }
 
-export type SleepTimerMode = 'off' | 'duration' | 'end_of_episode';
+export type { SleepTimerMode } from './player-sleep';
 
 const initialPrefs = loadPrefs();
 const initialLastPlayed = loadLastPlayed();
@@ -200,28 +151,22 @@ export function setCasting(value: boolean) {
 export function pauseLocalAudio() {
 	audioEl?.pause();
 }
-let audioCtx: AudioContext | null = null;
-let sourceNode: MediaElementAudioSourceNode | null = null;
-let compressorNode: DynamicsCompressorNode | null = null;
-let boostGainNode: GainNode | null = null;
 let activeBlobUrl: string | null = null;
 let lastFlushedAt = 0;
 let listenedSinceFlush = 0;
 let lastTickMs = 0;
-let sleepEndsAtMs: number | null = null;
-let sleepInterval: ReturnType<typeof setInterval> | null = null;
+
+const sleepTimer = createSleepTimer(player, () => {
+	if (audioEl && !audioEl.paused) {
+		audioEl.pause();
+		void flushProgress(false);
+	}
+});
 
 function revokeActiveBlobUrl() {
 	if (activeBlobUrl) {
 		URL.revokeObjectURL(activeBlobUrl);
 		activeBlobUrl = null;
-	}
-}
-
-function stopSleepInterval() {
-	if (sleepInterval !== null) {
-		clearInterval(sleepInterval);
-		sleepInterval = null;
 	}
 }
 
@@ -236,95 +181,18 @@ if (typeof window !== 'undefined') {
 
 export function attachAudio(element: HTMLMediaElement) {
 	audioEl = element;
+	attachVoiceBoostAudio(element);
 	audioEl.playbackRate = player.speed;
 	audioEl.volume = player.volume;
 	audioEl.muted = player.muted;
 }
 
-function isSameOriginOrBlob(src: string): boolean {
-	if (!src || typeof window === 'undefined') return false;
-	if (src.startsWith('blob:') || src.startsWith('/')) return true;
-	try {
-		return new URL(src).origin === window.location.origin;
-	} catch {
-		return false;
-	}
-}
-
-function applyVoiceBoostGraph(): boolean {
-	if (!audioEl) return false;
-	// Calling createMediaElementSource on a cross-origin stream without CORS headers
-	// silences or stalls audio in browsers; only route same-origin / offline blob audio.
-	if (!audioCtx && !isSameOriginOrBlob(audioEl.currentSrc || audioEl.src)) {
-		return false;
-	}
-	try {
-		if (!audioCtx && typeof AudioContext !== 'undefined') {
-			audioCtx = new AudioContext();
-			sourceNode = audioCtx.createMediaElementSource(audioEl);
-			compressorNode = audioCtx.createDynamicsCompressor();
-			compressorNode.threshold.value = -24;
-			compressorNode.knee.value = 18;
-			compressorNode.ratio.value = 4;
-			compressorNode.attack.value = 0.005;
-			compressorNode.release.value = 0.15;
-			boostGainNode = audioCtx.createGain();
-			boostGainNode.gain.value = 1.0;
-
-			sourceNode.connect(compressorNode);
-			compressorNode.connect(boostGainNode);
-			boostGainNode.connect(audioCtx.destination);
-		}
-		if (audioCtx?.state === 'suspended') {
-			void audioCtx.resume();
-		}
-		if (compressorNode && boostGainNode) {
-			const canBoost = player.voiceBoost && isSameOriginOrBlob(audioEl.currentSrc || audioEl.src);
-			compressorNode.ratio.value = canBoost ? 5 : 1;
-			compressorNode.threshold.value = canBoost ? -26 : 0;
-			boostGainNode.gain.value = canBoost ? 1.55 : 1.0;
-		}
-		return true;
-	} catch {
-		return false;
-	}
-}
-
 export function toggleVoiceBoost(): boolean {
-	const next = !player.voiceBoost;
-	if (next && audioEl && !audioCtx && !isSameOriginOrBlob(audioEl.currentSrc || audioEl.src)) {
-		return false;
-	}
+	const next = toggleVoiceBoostState(player.voiceBoost);
+	if (next === null) return false;
 	player.voiceBoost = next;
-	applyVoiceBoostGraph();
 	savePrefs();
 	return true;
-}
-
-async function fetchChaptersForEpisode(episodeId: number) {
-	try {
-		const res = await apiRequest<ChaptersResponse>(`/api/v1/episodes/${episodeId}/chapters`);
-		if (player.current?.id === episodeId) {
-			player.chapters = res.chapters;
-		}
-	} catch {
-		if (player.current?.id === episodeId) {
-			player.chapters = [];
-		}
-	}
-}
-
-async function fetchSkipSegmentsForEpisode(episodeId: number) {
-	try {
-		const res = await apiRequest<SkipSegmentsResponse>(`/api/v1/episodes/${episodeId}/skip-segments`);
-		if (player.current?.id === episodeId) {
-			player.skipSegments = res.segments;
-		}
-	} catch {
-		if (player.current?.id === episodeId) {
-			player.skipSegments = [];
-		}
-	}
 }
 
 export function playEpisode(episode: Episode, startAt?: number) {
@@ -349,9 +217,9 @@ export function playEpisode(episode: Episode, startAt?: number) {
 	lastTickMs = Date.now();
 	listenedSinceFlush = 0;
 
-	void fetchChaptersForEpisode(episode.id);
+	void fetchChaptersForEpisode(player, episode.id);
 	if (player.skipAds) {
-		void fetchSkipSegmentsForEpisode(episode.id);
+		void fetchSkipSegmentsForEpisode(player, episode.id);
 	}
 
 	if (!audioEl) return;
@@ -382,7 +250,7 @@ export function playEpisode(episode: Episode, startAt?: number) {
 		audioEl.volume = player.volume;
 		audioEl.muted = player.muted;
 		if (player.voiceBoost) {
-			applyVoiceBoostGraph();
+			applyVoiceBoostGraph(player.voiceBoost);
 		}
 		saveLastPlayed();
 		try {
@@ -391,7 +259,7 @@ export function playEpisode(episode: Episode, startAt?: number) {
 			player.playing = false;
 		}
 	})();
-	updateMediaSession(episode);
+	updateMediaSession(episode, { togglePlay, skipBy, playNextInQueue });
 }
 
 export function togglePlay() {
@@ -491,49 +359,21 @@ export function toggleShowRemaining() {
 export function toggleSkipAds() {
 	player.skipAds = !player.skipAds;
 	if (player.skipAds && player.current && player.skipSegments.length === 0) {
-		void fetchSkipSegmentsForEpisode(player.current.id);
+		void fetchSkipSegmentsForEpisode(player, player.current.id);
 	}
 	savePrefs();
 }
 
 export function setSleepTimerMinutes(minutes: number) {
-	stopSleepInterval();
-	if (minutes <= 0) {
-		clearSleepTimer();
-		return;
-	}
-	sleepEndsAtMs = Date.now() + minutes * 60_000;
-	player.sleepMode = 'duration';
-	player.sleepRemainingSeconds = minutes * 60;
-	sleepInterval = setInterval(() => {
-		if (sleepEndsAtMs === null) {
-			stopSleepInterval();
-			return;
-		}
-		const remaining = sleepRemainingSeconds(sleepEndsAtMs, Date.now());
-		player.sleepRemainingSeconds = remaining;
-		if (remaining <= 0) {
-			clearSleepTimer();
-			if (audioEl && !audioEl.paused) {
-				audioEl.pause();
-				void flushProgress(false);
-			}
-		}
-	}, 1000);
+	sleepTimer.setMinutes(minutes);
 }
 
 export function setSleepEndOfEpisode() {
-	stopSleepInterval();
-	sleepEndsAtMs = null;
-	player.sleepMode = 'end_of_episode';
-	player.sleepRemainingSeconds = 0;
+	sleepTimer.setEndOfEpisode();
 }
 
 export function clearSleepTimer() {
-	stopSleepInterval();
-	sleepEndsAtMs = null;
-	player.sleepMode = 'off';
-	player.sleepRemainingSeconds = 0;
+	sleepTimer.clear();
 }
 
 export async function playNextInQueue(): Promise<boolean> {
@@ -638,18 +478,3 @@ export async function flushProgress(finished: boolean) {
 	}
 }
 
-function updateMediaSession(episode: Episode) {
-	if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
-	navigator.mediaSession.metadata = new MediaMetadata({
-		title: episode.title,
-		artist: episode.podcast_title ?? undefined,
-		artwork: episode.image_url ? [{ src: episode.image_url }] : [{ src: '/mion.svg' }]
-	});
-	navigator.mediaSession.setActionHandler('play', togglePlay);
-	navigator.mediaSession.setActionHandler('pause', togglePlay);
-	navigator.mediaSession.setActionHandler('seekbackward', () => skipBy(-15));
-	navigator.mediaSession.setActionHandler('seekforward', () => skipBy(30));
-	navigator.mediaSession.setActionHandler('nexttrack', () => {
-		void playNextInQueue();
-	});
-}
