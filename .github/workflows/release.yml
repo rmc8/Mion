@@ -218,7 +218,8 @@ jobs:
   # Both macOS targets are built on one Intel runner. GitHub-hosted arm64 Mac
   # runners are often cancelled after ~15 min in the queue (capacity shortage),
   # while the Intel pool has been reliable; cross-compiling aarch64 works with
-  # the SDK shipped on the Intel image.
+  # the SDK shipped on the Intel image. OpenSSL is vendored on macOS (see
+  # backend/Cargo.toml) so both targets build without a host OpenSSL.
   binaries-macos:
     name: Binaries (macOS)
     runs-on: macos-15-intel

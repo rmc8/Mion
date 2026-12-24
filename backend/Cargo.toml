@@ -47,6 +47,11 @@ tracing = "0.1"
 url = "2.5.9"
 web-push = { version = "0.11", default-features = false }
 
+# web-push -> ece -> openssl-sys needs a matching OpenSSL for cross-compiled
+# macOS release builds. Build it from source on macOS targets.
+[target.'cfg(target_os = "macos")'.dependencies]
+openssl-sys = { version = "0.9", features = ["vendored"] }
+
 # Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
 [profile.dev]
 debug = "line-tables-only"
