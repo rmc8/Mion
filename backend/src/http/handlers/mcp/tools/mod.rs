@@ -17,5 +17,7 @@ pub(super) use library::{
 };
 pub(super) use playlists::{
     tool_add_to_playlist, tool_create_playlist, tool_create_smart_playlist, tool_delete_playlist,
-    tool_enqueue_smart_playlist, tool_get_playlist, tool_list_playlists, tool_remove_from_playlist,
+    tool_delete_smart_playlist, tool_enqueue_smart_playlist, tool_get_playlist, tool_list_playlists,
+    tool_list_smart_playlists, tool_remove_from_playlist, tool_reorder_playlist, tool_update_playlist,
+    tool_update_smart_playlist,
 };

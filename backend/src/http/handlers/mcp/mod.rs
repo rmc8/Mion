@@ -18,10 +18,12 @@ use schema::tool_definitions;
 use tools::{
     response_payload, tool_add_bookmark, tool_add_to_playlist, tool_add_to_queue, tool_archive_inbox, tool_ask_library,
     tool_create_playlist, tool_create_smart_playlist, tool_delete_bookmark, tool_delete_playlist,
-    tool_enqueue_smart_playlist, tool_follow_host, tool_get_episode, tool_get_episode_transcript, tool_get_playlist,
-    tool_list_bookmarks, tool_list_episodes, tool_list_host_suggestions, tool_list_hosts, tool_list_playlists,
-    tool_list_podcasts, tool_mark_episode_played, tool_remove_from_playlist, tool_remove_from_queue,
+    tool_delete_smart_playlist, tool_enqueue_smart_playlist, tool_follow_host, tool_get_episode,
+    tool_get_episode_transcript, tool_get_playlist, tool_list_bookmarks, tool_list_episodes,
+    tool_list_host_suggestions, tool_list_hosts, tool_list_playlists, tool_list_podcasts, tool_list_smart_playlists,
+    tool_mark_episode_played, tool_remove_from_playlist, tool_remove_from_queue, tool_reorder_playlist,
     tool_search_transcripts, tool_semantic_search, tool_subscribe_podcast, tool_toggle_favorite, tool_unfollow_host,
+    tool_update_playlist, tool_update_smart_playlist,
 };
 
 const PROTOCOL_VERSION: &str = "2024-11-05";
@@ -192,6 +194,11 @@ async fn call_tool(user: User, mion: Section<Mion>, name: &str, args: &Value) ->
         "add_to_playlist" => tool_add_to_playlist(user, args).await,
         "remove_from_playlist" => tool_remove_from_playlist(user, args).await,
         "delete_playlist" => tool_delete_playlist(user, args).await,
+        "update_playlist" => tool_update_playlist(user, args).await,
+        "reorder_playlist" => tool_reorder_playlist(user, args).await,
+        "list_smart_playlists" => tool_list_smart_playlists(user).await,
+        "update_smart_playlist" => tool_update_smart_playlist(user, args).await,
+        "delete_smart_playlist" => tool_delete_smart_playlist(user, args).await,
         "archive_inbox" => tool_archive_inbox(user, args).await,
         "mark_episode_played" => tool_mark_episode_played(user, mion, args).await,
         "create_smart_playlist" => tool_create_smart_playlist(user, args).await,

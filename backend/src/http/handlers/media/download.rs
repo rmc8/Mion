@@ -87,8 +87,12 @@ pub async fn download(
     {
         Ok(file) => file,
         Err(err) => {
-            crate::support::download_jobs::finish_job(job_id, "failed", Some(err.to_string()));
+            let reason = err.to_string();
+            crate::support::download_jobs::finish_job(job_id, "failed", Some(reason.clone()));
             let _ = fs::remove_dir_all(&scratch_dir).await;
+            let settings = crate::http::handlers::server_settings::load_settings(&mion).await;
+            let msg = format!("Download failed for {}: {}", episode.title, reason);
+            crate::http::handlers::server_settings::notify_webhook(&mion, &settings, "download_failed", &msg).await;
             return Ok(map_download_error(err).into_response());
         }
     };

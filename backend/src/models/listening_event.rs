@@ -24,6 +24,7 @@ pub struct ListeningEvent {
     #[default]
     pub end_position: i64,
     pub listened_at: Timestamp,
+    pub client_event_id: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

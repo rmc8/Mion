@@ -12,6 +12,7 @@
 		type User
 	} from '$lib/api/client.svelte';
 	import { withBase } from '$lib/api/base';
+	import { getPasskeyAssertion, isPasskeySupported } from '$lib/webauthn';
 
 	let {
 		needsSetup,
@@ -29,6 +30,8 @@
 	let totpCode = $state('');
 	let mfaRequired = $state(false);
 	let submitting = $state(false);
+	let passkeySupported = $state(false);
+	let passkeyBusy = $state(false);
 	let oidcConfig = $state<{ enabled: boolean; provider_name: string; login_url: string | null }>({
 		enabled: false,
 		provider_name: 'SSO',
@@ -75,7 +78,49 @@
 		}
 	}
 
+	async function handlePasskeyLogin() {
+		authError = null;
+		passkeyBusy = true;
+		try {
+			const start = await apiRequest<{
+				challenge_token: string;
+				public_key: Record<string, unknown>;
+			}>('/api/v1/auth/passkeys/login/start', {
+				method: 'POST',
+				body: JSON.stringify({
+					email: email.trim() || undefined,
+					rp_id: window.location.hostname
+				})
+			});
+			const assertion = await getPasskeyAssertion(start.public_key);
+			const res = await apiRequest<{ user: User; plaintext_key: string }>(
+				'/api/v1/auth/passkeys/login/finish',
+				{
+					method: 'POST',
+					body: JSON.stringify({
+						challenge_token: start.challenge_token,
+						...assertion,
+						device_name: 'Passkey (Web)'
+					})
+				}
+			);
+			setAuthToken(SESSION_TOKEN, res.user);
+			await onAuthenticated();
+		} catch (err) {
+			if (err instanceof ApiClientError) {
+				authError = translateError(err.code);
+			} else if (err instanceof Error && err.message) {
+				authError = err.message;
+			} else {
+				authError = t.errors.NETWORK_ERROR;
+			}
+		} finally {
+			passkeyBusy = false;
+		}
+	}
+
 	onMount(() => {
+		passkeySupported = isPasskeySupported();
 		void (async () => {
 			try {
 				const res = await fetch(withBase('/api/v1/auth/oidc/config'));
@@ -127,9 +172,19 @@
 		{#if authError}
 			<p class="text-sm text-destructive">{authError}</p>
 		{/if}
-		<Button type="submit" disabled={submitting}>
+		<Button type="submit" disabled={submitting || passkeyBusy}>
 			{needsSetup ? t.auth.createAdmin : t.auth.signIn}
 		</Button>
+		{#if !needsSetup && passkeySupported}
+			<Button
+				type="button"
+				variant="outline"
+				disabled={submitting || passkeyBusy}
+				onclick={() => void handlePasskeyLogin()}
+			>
+				{t.auth.signIn} (Passkey)
+			</Button>
+		{/if}
 		{#if !needsSetup && oidcConfig.enabled && oidcConfig.login_url}
 			<div class="relative py-1 text-center">
 				<div class="absolute inset-0 flex items-center">

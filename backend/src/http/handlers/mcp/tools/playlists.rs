@@ -4,8 +4,10 @@ use laravel::prelude::*;
 use serde_json::{Value, json};
 
 use crate::http::handlers::{
-    playlists::{self, AddPlaylistItemRequest, CreatePlaylistRequest},
-    smart_playlists::{self, CreateSmartPlaylistRequest, EnqueueSmartPlaylistRequest, SmartPlaylistFilters},
+    playlists::{self, AddPlaylistItemRequest, CreatePlaylistRequest, ReorderPlaylistRequest},
+    smart_playlists::{
+        self, CreateSmartPlaylistRequest, EnqueueSmartPlaylistRequest, SmartPlaylistFilters, UpdateSmartPlaylistRequest,
+    },
 };
 use crate::models::{Episode, Playlist, PlaylistItem, User};
 
@@ -66,6 +68,88 @@ pub(in crate::http::handlers::mcp) async fn tool_delete_playlist(user: User, arg
     response_payload(response).await?;
     Ok(tool_text(
         &json!({ "deleted": true, "playlist_id": playlist_id }),
+        false,
+    ))
+}
+
+pub(in crate::http::handlers::mcp) async fn tool_update_playlist(user: User, args: &Value) -> Result<Value, String> {
+    let playlist_id = required_u64(args, "playlist_id")?;
+    let name = args
+        .get("name")
+        .and_then(Value::as_str)
+        .ok_or_else(|| "Missing required string parameter: name".to_string())?
+        .to_string();
+    let description = args.get("description").and_then(Value::as_str).map(str::to_string);
+    let response = playlists::update_playlist(
+        Authenticated(user),
+        Params(playlist_id),
+        Valid(CreatePlaylistRequest { name, description }),
+    )
+    .await
+    .map_err(|err| err.to_string())?;
+    Ok(tool_text(&response_payload(response).await?, false))
+}
+
+pub(in crate::http::handlers::mcp) async fn tool_reorder_playlist(user: User, args: &Value) -> Result<Value, String> {
+    let playlist_id = required_u64(args, "playlist_id")?;
+    let episode_ids = args
+        .get("episode_ids")
+        .and_then(Value::as_array)
+        .ok_or_else(|| "Missing required array parameter: episode_ids".to_string())?
+        .iter()
+        .filter_map(Value::as_u64)
+        .collect::<Vec<_>>();
+    let response = playlists::reorder(
+        Authenticated(user),
+        Params(playlist_id),
+        Valid(ReorderPlaylistRequest { episode_ids }),
+    )
+    .await
+    .map_err(|err| err.to_string())?;
+    Ok(tool_text(&response_payload(response).await?, false))
+}
+
+pub(in crate::http::handlers::mcp) async fn tool_list_smart_playlists(user: User) -> Result<Value, String> {
+    let response = smart_playlists::index(Authenticated(user))
+        .await
+        .map_err(|err| err.to_string())?;
+    Ok(tool_text(&response_payload(response).await?, false))
+}
+
+pub(in crate::http::handlers::mcp) async fn tool_update_smart_playlist(
+    user: User,
+    args: &Value,
+) -> Result<Value, String> {
+    let smart_playlist_id = required_u64(args, "smart_playlist_id")?;
+    let name = args.get("name").and_then(Value::as_str).map(str::to_string);
+    let filters = match args.get("filters") {
+        Some(value) if !value.is_null() => Some(
+            serde_json::from_value::<SmartPlaylistFilters>(value.clone())
+                .map_err(|err| format!("Invalid filters: {err}"))?,
+        ),
+        _ => None,
+    };
+    let response = smart_playlists::update(
+        Authenticated(user),
+        Params(smart_playlist_id),
+        Valid(UpdateSmartPlaylistRequest { name, filters }),
+    )
+    .await
+    .map_err(|err| err.to_string())?;
+    Ok(tool_text(&response_payload(response).await?, false))
+}
+
+pub(in crate::http::handlers::mcp) async fn tool_delete_smart_playlist(
+    user: User,
+    args: &Value,
+) -> Result<Value, String> {
+    let smart_playlist_id = required_u64(args, "smart_playlist_id")?;
+    let response = smart_playlists::destroy(Authenticated(user), Params(smart_playlist_id))
+        .await
+        .map_err(|err| err.to_string())?;
+    response_payload(response).await?;
+    Ok(tool_text(
+        &json!({ "deleted": true, "smart_playlist_id": smart_playlist_id }),
         false,
     ))
 }

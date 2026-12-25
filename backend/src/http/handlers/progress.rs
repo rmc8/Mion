@@ -13,6 +13,34 @@ const MAX_AGE_SECS: i64 = 90 * 24 * 3600;
 const MAX_LISTENED_DELTA_SECS: i64 = 12 * 3600;
 const COMPLETED_REMAINING_THRESHOLD_SECS: i64 = 15;
 
+/// `GET /api/v1/progress` — current user's playback positions for cross-device sync.
+pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<serde_json::Value>> {
+    let now: Timestamp = laravel::now().into();
+    let positions = PlaybackPosition::query()
+        .filter(PlaybackPosition::user_id.eq(user.id))
+        .order_by(PlaybackPosition::episode_id.asc())
+        .get()
+        .await?;
+
+    let items: Vec<serde_json::Value> = positions
+        .into_iter()
+        .map(|position| {
+            json!({
+                "episode_id": position.episode_id,
+                "position_seconds": position.position_seconds,
+                "duration_seconds": position.duration_seconds,
+                "completed": position.completed,
+                "observed_at": position.observed_at.as_second(),
+            })
+        })
+        .collect();
+
+    Ok(Json(json!({
+        "server_time_ms": now.as_second().saturating_mul(1000),
+        "items": items,
+    })))
+}
+
 #[derive(Debug, Deserialize)]
 pub struct ProgressRequest {
     #[serde(default)]
@@ -187,6 +215,7 @@ async fn process_update(
                     start_position: prev_position,
                     end_position: new_position,
                     listened_at: observed_at,
+                    client_event_id: None::<String>,
                 })
                 .await?;
             }
@@ -245,7 +274,7 @@ pub fn is_completed(finished_flag: bool, position_seconds: i64, duration_seconds
     remaining <= COMPLETED_REMAINING_THRESHOLD_SECS || (position_seconds.saturating_mul(100) / duration) >= 98
 }
 
-fn normalize_client(raw: Option<&str>) -> String {
+pub(crate) fn normalize_client(raw: Option<&str>) -> String {
     match raw.map(str::trim).map(str::to_ascii_lowercase).as_deref() {
         Some("web") => "web".to_string(),
         Some("mobile" | "ios" | "android") => "mobile".to_string(),

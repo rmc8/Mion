@@ -5,6 +5,7 @@ pub mod download_jobs;
 pub mod download_naming;
 pub mod http;
 pub mod media_storage;
+pub mod secret_box;
 pub mod signed_token;
 pub mod ssrf;
 pub mod storage;

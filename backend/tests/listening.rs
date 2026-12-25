@@ -737,3 +737,117 @@ async fn episode_bookmarks_should_crud_and_scope_users(app: Application) {
             .any(|item| item["position_seconds"].as_i64() == Some(300) && item["note"].as_str() == Some("Imported"))
     );
 }
+
+#[laravel::test(app = app_with_private_urls)]
+async fn listening_events_and_progress_positions_sync_bidirectionally(app: Application) {
+    let feed_url = spawn_two_episode_feed().await;
+    let key = setup_admin(&app).await;
+
+    let podcast = app
+        .post("/api/v1/podcasts")
+        .header("X-API-Key", &key)
+        .json(json!({ "rss_url": feed_url }))
+        .await;
+    podcast.assert_status(201);
+    let podcast_id = podcast.json()["id"].as_u64().expect("podcast id");
+    let episodes = app
+        .get(format!("/api/v1/episodes?podcast_id={podcast_id}"))
+        .header("X-API-Key", &key)
+        .await;
+    episodes.assert_ok();
+    let ep1 = episodes.json()[0]["id"].as_u64().expect("ep1 id");
+    let ep2 = episodes.json()[1]["id"].as_u64().expect("ep2 id");
+
+    // Progress upload records both the position and a listening event.
+    let progress = app
+        .post("/api/v1/progress")
+        .header("X-API-Key", &key)
+        .json(json!({
+            "client": "mobile",
+            "updates": [
+                { "episode_id": ep1, "position": 120, "duration": 1000, "listened": 30, "finished": false }
+            ]
+        }))
+        .await;
+    progress.assert_ok();
+
+    // The mobile client can pull playback positions with a server timestamp for skew handling.
+    let positions = app.get("/api/v1/progress").header("X-API-Key", &key).await;
+    positions.assert_ok();
+    let positions_json = positions.json();
+    assert!(positions_json["server_time_ms"].as_i64().unwrap_or(0) > 0);
+    let items = positions_json["items"].as_array().expect("positions");
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0]["episode_id"].as_u64(), Some(ep1));
+    assert_eq!(items[0]["position_seconds"].as_i64(), Some(120));
+    assert_eq!(items[0]["completed"].as_bool(), Some(false));
+    assert!(items[0]["observed_at"].as_i64().is_some());
+
+    // Batch listening-event import is idempotent per client_event_id.
+    let batch = app
+        .post("/api/v1/listening-events")
+        .header("X-API-Key", &key)
+        .json(json!({
+            "client": "mobile",
+            "events": [
+                { "client_event_id": "dev-a:1", "episode_id": ep1, "delta_seconds": 45 },
+                { "client_event_id": "dev-a:2", "episode_id": ep2, "delta_seconds": 15 }
+            ]
+        }))
+        .await;
+    batch.assert_ok();
+    assert_eq!(batch.json()["inserted"].as_u64(), Some(2));
+
+    let duplicate = app
+        .post("/api/v1/listening-events")
+        .header("X-API-Key", &key)
+        .json(json!({
+            "client": "mobile",
+            "events": [
+                { "client_event_id": "dev-a:1", "episode_id": ep1, "delta_seconds": 45 }
+            ]
+        }))
+        .await;
+    duplicate.assert_ok();
+    assert_eq!(duplicate.json()["inserted"].as_u64(), Some(0));
+    assert_eq!(duplicate.json()["results"][0]["duplicate"].as_bool(), Some(true));
+
+    let inaccessible = app
+        .post("/api/v1/listening-events")
+        .header("X-API-Key", &create_user_with_key().await)
+        .json(json!({
+            "events": [
+                { "client_event_id": "other:1", "episode_id": ep1, "delta_seconds": 45 }
+            ]
+        }))
+        .await;
+    inaccessible.assert_ok();
+    assert_eq!(inaccessible.json()["inserted"].as_u64(), Some(0));
+
+    let first_page = app
+        .get("/api/v1/listening-events?limit=2")
+        .header("X-API-Key", &key)
+        .await;
+    first_page.assert_ok();
+    assert_eq!(first_page.json()["items"].as_array().expect("items").len(), 2);
+    assert_eq!(first_page.json()["has_more"].as_bool(), Some(true));
+    let cursor = first_page.json()["next_after_id"].as_u64().expect("cursor");
+    let second_page = app
+        .get(format!("/api/v1/listening-events?after_id={cursor}&limit=2"))
+        .header("X-API-Key", &key)
+        .await;
+    second_page.assert_ok();
+    assert_eq!(second_page.json()["items"].as_array().expect("items").len(), 1);
+    assert_eq!(second_page.json()["has_more"].as_bool(), Some(false));
+    assert_eq!(
+        second_page.json()["items"][0]["client_event_id"].as_str(),
+        Some("dev-a:2")
+    );
+
+    let stats = app
+        .get("/api/v1/stats/overview?year=all")
+        .header("X-API-Key", &key)
+        .await;
+    stats.assert_ok();
+    assert_eq!(stats.json()["total_seconds"].as_i64(), Some(90));
+}

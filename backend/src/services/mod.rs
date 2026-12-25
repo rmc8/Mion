@@ -10,6 +10,7 @@ pub mod rss;
 pub mod scheduler;
 pub mod semantic;
 pub mod site_icon;
+pub mod smtp;
 pub mod sponsorblock;
 pub mod transcript;
 pub mod youtube;
