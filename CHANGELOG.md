@@ -7,8 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.12] - 2026-12-25
+
 ### Added
 
+- QR pairing for MionMobile: API key creation displays a `mion://pair` QR code and the server URL, and QR rendering supports deployments under a base path
 - Cover image fallback discovery from the podcast website (`apple-touch-icon`, JSON-LD logo, `og:image`, largest icon, `/favicon.ico`), limited to same-host or public hosts and retried at most daily per podcast; existing covers are kept when nothing is found
 - Podcast Index trending endpoint (`GET /api/v1/podcasts/podcastindex/trending`) with language/category filters and a Trending tab in Discover
 - HTTP→HTTPS feed upgrade detection: `GET /api/v1/podcasts/https-upgrades`, `POST /api/v1/podcasts/{id}/upgrade-url`, preview `https_url` suggestions, and an HTTPS switch action in Discover previews and the Podcasts list
