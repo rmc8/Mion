@@ -285,7 +285,7 @@ pub async fn login_start(Valid(input): Valid<LoginPasskeyStartRequest>) -> larav
 
     let mut allow_credentials: Vec<Value> = Vec::new();
     if let Some(email) = input.email.as_deref().map(str::trim).filter(|s| !s.is_empty())
-        && let Some(user) = User::first_where(User::email.eq(&email.to_ascii_lowercase())).await?
+        && let Some(user) = User::first_where(User::email.eq(email.to_ascii_lowercase())).await?
     {
         let creds = PasskeyCredential::query()
             .filter(PasskeyCredential::user_id.eq(user.id))

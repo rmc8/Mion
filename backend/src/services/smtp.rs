@@ -53,10 +53,10 @@ async fn read_response(reader: &mut BufReader<tokio::net::tcp::OwnedReadHalf>) -
         if read == 0 {
             return Err("SMTP connection closed unexpectedly.".to_string());
         }
-        if line.len() >= 3 {
-            if let Ok(parsed) = line[..3].parse::<u16>() {
-                code = parsed;
-            }
+        if let Some(prefix) = line.get(..3)
+            && let Ok(parsed) = prefix.parse::<u16>()
+        {
+            code = parsed;
         }
         full.push_str(&line);
         // Multi-line replies use '-' after the 3-digit code; final line uses ' ' or end.
