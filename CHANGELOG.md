@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.13] - 2026-12-25
+
 ### Added
 
 - Bidirectional sync APIs for MionMobile: `GET /api/v1/listening-events`, `POST /api/v1/listening-events` with `client_event_id` deduplication, and `GET /api/v1/progress` snapshot with `server_time_ms` for clock-skew compensation
