@@ -76,6 +76,17 @@ export const es: Messages = {
 
 		shareUpdated: 'Uso compartido actualizado',
 		tabPodcastIndex: 'Podcast Index',
+		tabTrending: 'Tendencias',
+		trendingSubtitle: 'Podcasts populares en Podcast Index',
+		trendingEmpty: 'No se encontraron podcasts en tendencia',
+		allLanguages: 'Todos los idiomas',
+		allCategories: 'Todas las categorías',
+		subscribeHttps: 'Suscribirse por HTTPS',
+		httpsUpgradeTitle: 'Feeds HTTPS disponibles',
+		httpsUpgradeDescription: 'Estas suscripciones pueden cambiar a un feed HTTPS:',
+		httpsUpgrade: 'Cambiar a HTTPS',
+		httpsUpgraded: 'Cambiado a HTTPS',
+		httpsUpgradeFailed: 'No se pudo cambiar a HTTPS',
 		youtubeHint: 'También se admiten URL de canales, listas o videos de YouTube',
 		chartsEmpty: 'No hay rankings disponibles para esta región',
 		chartsSubtitle: 'Podcasts destacados por país y género',
@@ -149,6 +160,7 @@ export const es: Messages = {
 		episodeNumber: 'Episodio',
 		jumpToTimestamp: 'Ir a la marca de tiempo',
 		moreActions: 'Más acciones',
+		openExternal: 'Abrir en reproductor externo',
 
 		selectAll: 'Seleccionar todo',
 
@@ -363,6 +375,8 @@ export const es: Messages = {
 		keyNamePlaceholder: 'Nombre del dispositivo',
 		createKey: 'Crear',
 		copyOnceNotice: 'Copia esta clave ahora. No se volverá a mostrar',
+		pairMobile: 'Conectar app móvil',
+		pairMobileDescription: 'Abre MionMobile → Ajustes → Sincronización → Escanear código QR y escanea este código. Contiene la URL del servidor y la nueva clave API.',
 		revoke: 'Revocar',
 		revoked: 'Revocada',
 		currentKey: 'En uso',
@@ -510,7 +524,14 @@ export const es: Messages = {
 		openEpisode: 'Detalles',
 		openShow: 'Programa',
 		offlineSource: 'Sin conexión',
-		shortcutsHint: 'Space/K reproducir, ←/→ -15/+30s, M silencio, [ / ] velocidad'
+		playbackErrorTitle: 'Error de reproducción',
+		playbackErrorMixedContent: 'El audio se sirve por HTTP en una página HTTPS y el navegador lo bloqueó. Usa un feed HTTPS, descarga el episodio o ábrelo en un reproductor externo.',
+		playbackErrorSourceRejected: 'El servidor de audio rechazó la solicitud directa (a menudo por redirección, Referer, CORS o restricción HTTPS). Descarga el episodio o ábrelo en un reproductor externo.',
+		playbackErrorNetwork: 'No se pudo acceder al audio. Comprueba la conexión e inténtalo de nuevo.',
+		playbackErrorDecode: 'El navegador no pudo decodificar el formato de audio.',
+		playbackErrorUnknown: 'No se pudo reproducir el episodio por un motivo desconocido.',
+		downloadAndPlay: 'Descargar y reproducir',
+		shortcutsHint: 'Space/K reproducir, ←/→ -15/+30s, M silencio, [ / ] velocidad, B marcador, ? ayuda'
 	},
 	search: {
 		title: 'Búsqueda en transcripciones',
@@ -679,6 +700,21 @@ export const es: Messages = {
 		semanticNotReady: 'La búsqueda semántica no está lista. Configura los embeddings y reconstruye el índice en Ajustes.',
 		totalApprox: 'total (aproximado)'
 	},
+	shortcuts: {
+		title: 'Atajos de teclado',
+		skipBack: 'Retroceder',
+		skipForward: 'Avanzar'
+	},
+	diagnostics: {
+		title: 'Diagnóstico',
+		description: 'Copia esta información al informar de un problema',
+		serverVersion: 'Versión del servidor',
+		client: 'Cliente',
+		recentErrors: 'Errores recientes',
+		noErrors: 'Sin errores recientes',
+		copy: 'Copiar diagnóstico',
+		copied: 'Diagnóstico copiado'
+	},
 	errors: {
 		UNAUTHORIZED: 'Autenticación requerida',
 		FORBIDDEN: 'Sin permiso para esta acción',
@@ -692,6 +728,10 @@ export const es: Messages = {
 		DOWNLOAD_REJECTED: 'Descarga rechazada',
 		SEARCH_FAILED: 'Error al buscar podcasts',
 		CHARTS_FAILED: 'No se pudieron cargar los rankings',
+		PODCASTINDEX_NOT_CONFIGURED: 'Las claves de Podcast Index no están configuradas',
+		PODCASTINDEX_FAILED: 'Falló la solicitud a Podcast Index',
+		NO_HTTPS_UPGRADE: 'No se encontró un feed HTTPS funcional',
+		PODCAST_ALREADY_EXISTS: 'Ya existe un pódcast con esta URL HTTPS',
 		TRANSCRIPTION_NOT_CONFIGURED: 'La transcripción no está configurada',
 		TRANSCRIPTION_FAILED: 'La transcripción falló',
 		TRANSCRIPT_FETCH_FAILED: 'No se pudo cargar la transcripción',

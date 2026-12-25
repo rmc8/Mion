@@ -76,6 +76,17 @@ export const ko: Messages = {
 
 		shareUpdated: '공유 설정을 업데이트했습니다',
 		tabPodcastIndex: 'Podcast Index',
+		tabTrending: '트렌드',
+		trendingSubtitle: 'Podcast Index 인기 팟캐스트',
+		trendingEmpty: '트렌드 팟캐스트가 없습니다',
+		allLanguages: '모든 언어',
+		allCategories: '모든 카테고리',
+		subscribeHttps: 'HTTPS로 구독',
+		httpsUpgradeTitle: 'HTTPS 피드 사용 가능',
+		httpsUpgradeDescription: '다음 구독을 HTTPS 피드로 전환할 수 있습니다:',
+		httpsUpgrade: 'HTTPS로 전환',
+		httpsUpgraded: 'HTTPS로 전환됨',
+		httpsUpgradeFailed: 'HTTPS로 전환하지 못했습니다',
 		youtubeHint: 'YouTube 채널, 재생목록, 동영상 URL도 지원합니다',
 		chartsEmpty: '이 지역의 차트를 불러올 수 없습니다',
 		chartsSubtitle: '국가·장르별 인기 팟캐스트',
@@ -149,6 +160,7 @@ export const ko: Messages = {
 		episodeNumber: '에피소드',
 		jumpToTimestamp: '이 위치로 이동',
 		moreActions: '더 보기',
+		openExternal: '외부 플레이어에서 열기',
 
 		selectAll: '모두 선택',
 
@@ -363,6 +375,8 @@ export const ko: Messages = {
 		keyNamePlaceholder: '기기 또는 앱 이름',
 		createKey: '발급',
 		copyOnceNotice: '지금 복사하세요. 다시 표시되지 않습니다',
+		pairMobile: '모바일 앱 연결',
+		pairMobileDescription: 'MionMobile에서 설정 → 동기화 → QR 코드 스캔을 열고 이 코드를 스캔하세요. 서버 URL과 새 API 키가 포함되어 있습니다.',
 		revoke: '폐기',
 		revoked: '폐기됨',
 		currentKey: '사용 중',
@@ -510,7 +524,14 @@ export const ko: Messages = {
 		openEpisode: '에피소드 상세',
 		openShow: '프로그램 페이지',
 		offlineSource: '오프라인 재생 중',
-		shortcutsHint: 'Space/K 재생, ←/→ -15/+30초, M 음소거, [ / ] 배속'
+		playbackErrorTitle: '재생 실패',
+		playbackErrorMixedContent: 'HTTPS 페이지에서 HTTP 오디오가 로드되어 브라우저가 차단했습니다. HTTPS 피드를 사용하거나 에피소드를 다운로드하거나 외부 플레이어에서 여세요.',
+		playbackErrorSourceRejected: '오디오 서버가 직접 요청을 거부했습니다(리디렉션, Referer, CORS, HTTPS 제한 등). 에피소드를 다운로드하거나 외부 플레이어에서 여세요.',
+		playbackErrorNetwork: '오디오에 연결할 수 없습니다. 네트워크를 확인하고 다시 시도하세요.',
+		playbackErrorDecode: '이 브라우저에서 오디오 형식을 디코딩할 수 없습니다.',
+		playbackErrorUnknown: '알 수 없는 이유로 에피소드를 재생할 수 없습니다.',
+		downloadAndPlay: '다운로드 후 재생',
+		shortcutsHint: 'Space/K 재생, ←/→ -15/+30초, M 음소거, [ / ] 배속, B 북마크, ? 도움말'
 	},
 	search: {
 		title: '스크립트 검색',
@@ -679,6 +700,21 @@ export const ko: Messages = {
 		semanticNotReady: '시맨틱 검색이 준비되지 않았습니다. 설정에서 임베딩을 구성하고 인덱스를 다시 구축하세요.',
 		totalApprox: '합계 (근사치)'
 	},
+	shortcuts: {
+		title: '키보드 단축키',
+		skipBack: '뒤로',
+		skipForward: '앞으로'
+	},
+	diagnostics: {
+		title: '진단',
+		description: '문제를 보고할 때 이 정보를 복사하세요',
+		serverVersion: '서버 버전',
+		client: '클라이언트',
+		recentErrors: '최근 오류',
+		noErrors: '최근 오류 없음',
+		copy: '진단 복사',
+		copied: '진단 복사됨'
+	},
 	errors: {
 		UNAUTHORIZED: '인증이 필요합니다',
 		FORBIDDEN: '권한이 없습니다',
@@ -692,6 +728,10 @@ export const ko: Messages = {
 		DOWNLOAD_REJECTED: '다운로드가 거부되었습니다',
 		SEARCH_FAILED: '팟캐스트 검색에 실패했습니다',
 		CHARTS_FAILED: '차트를 불러오지 못했습니다',
+		PODCASTINDEX_NOT_CONFIGURED: 'Podcast Index API 키가 설정되지 않았습니다',
+		PODCASTINDEX_FAILED: 'Podcast Index 요청에 실패했습니다',
+		NO_HTTPS_UPGRADE: '작동하는 HTTPS 피드를 찾지 못했습니다',
+		PODCAST_ALREADY_EXISTS: '이 HTTPS URL의 팟캐스트가 이미 있습니다',
 		TRANSCRIPTION_NOT_CONFIGURED: '스크립트 변환이 설정되지 않았습니다',
 		TRANSCRIPTION_FAILED: '스크립트 변환에 실패했습니다',
 		TRANSCRIPT_FETCH_FAILED: '스크립트를 불러오지 못했습니다',

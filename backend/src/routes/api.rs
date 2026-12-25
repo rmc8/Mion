@@ -5,10 +5,10 @@ use serde_json::json;
 
 use crate::http::guards::ApiKeyGuard;
 use crate::http::handlers::{
-    api_keys, auth, cast, ecosystem, episode_bookmarks, episodes, favorite_categories, favorites, feeds, history,
-    inbox, invites, jobs, library, local, mcp, media, nfo, oidc, opml, person_follows, playlists, podcast_covers,
-    podcasts, progress, push, queue, saved_searches, search, semantic, server_settings, setup, shares, smart_playlists,
-    stats, sync, tags, transcripts, users,
+    api_keys, auth, cast, ecosystem, episode_bookmarks, episodes, external_player, favorite_categories, favorites,
+    feeds, history, inbox, invites, jobs, library, local, mcp, media, nfo, oidc, opml, person_follows, playlists,
+    podcast_covers, podcast_index, podcasts, progress, push, queue, saved_searches, search, semantic, server_settings,
+    setup, shares, smart_playlists, stats, sync, tags, transcripts, users,
 };
 use crate::services::scheduler;
 use crate::support::api_error::ApiError;
@@ -36,6 +36,7 @@ pub fn routes(route: &mut Router) {
     route.get("/feeds/downloaded/{filename}/media/{episode_id}", feeds::media);
     route.get("/players/{token}/media/{episode_id}", ecosystem::media);
     route.get("/cast/media/{id}", cast::media);
+    route.get("/external/media/{episode_id}", external_player::external_media);
     route.get("/shares/{token}", shares::public_show);
     route.get("/shares/{token}/media", shares::public_media);
 
@@ -71,8 +72,11 @@ pub fn routes(route: &mut Router) {
         route.get("/podcasts/search", search::index);
         route.get("/podcasts/top", search::top);
         route.get("/podcasts/preview", search::preview);
-        route.get("/podcasts/podcastindex/config", search::podcastindex_config);
-        route.get("/podcasts/podcastindex/search", search::podcastindex_search);
+        route.get("/podcasts/podcastindex/config", podcast_index::podcastindex_config);
+        route.get("/podcasts/podcastindex/search", podcast_index::podcastindex_search);
+        route.get("/podcasts/podcastindex/trending", podcast_index::podcastindex_trending);
+        route.get("/podcasts/https-upgrades", podcasts::https_upgrades);
+        route.post("/podcasts/{id}/upgrade-url", podcasts::upgrade_url);
         route.get("/library/search", library::search);
         route.post("/library/bulk", library::bulk);
         route.get("/library/m3u", ecosystem::library_m3u);
@@ -128,6 +132,7 @@ pub fn routes(route: &mut Router) {
         route.get("/episodes/{id}", episodes::show);
         route.get("/episodes/{id}/nfo", nfo::episode);
         route.get("/episodes/{id}/stream-url", ecosystem::episode_stream_url);
+        route.post("/episodes/{id}/external-url", external_player::episode_external_url);
         route.patch("/episodes/{id}/metadata", episodes::update_metadata);
         route.get("/episodes/{id}/chapters", episodes::chapters);
         route.put("/episodes/{id}/chapters", episodes::update_chapters);

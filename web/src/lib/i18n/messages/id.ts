@@ -76,6 +76,17 @@ export const id: Messages = {
 
 		shareUpdated: 'Status berbagi diperbarui',
 		tabPodcastIndex: 'Podcast Index',
+		tabTrending: 'Tren',
+		trendingSubtitle: 'Podcast populer di Podcast Index saat ini',
+		trendingEmpty: 'Tidak ada podcast tren ditemukan',
+		allLanguages: 'Semua bahasa',
+		allCategories: 'Semua kategori',
+		subscribeHttps: 'Berlangganan via HTTPS',
+		httpsUpgradeTitle: 'Feed HTTPS tersedia',
+		httpsUpgradeDescription: 'Langganan ini dapat beralih ke feed HTTPS:',
+		httpsUpgrade: 'Beralih ke HTTPS',
+		httpsUpgraded: 'Beralih ke HTTPS',
+		httpsUpgradeFailed: 'Tidak dapat beralih ke HTTPS',
 		youtubeHint: 'URL saluran, daftar putar, atau video YouTube juga didukung',
 		chartsEmpty: 'Tidak ada hasil tangga lagu untuk wilayah ini',
 		chartsSubtitle: 'Podcast teratas berdasarkan negara dan genre',
@@ -149,6 +160,7 @@ export const id: Messages = {
 		episodeNumber: 'Episode',
 		jumpToTimestamp: 'Lompat ke stempel waktu',
 		moreActions: 'Tindakan lainnya',
+		openExternal: 'Buka di pemutar eksternal',
 
 		selectAll: 'Pilih semua',
 
@@ -363,6 +375,8 @@ export const id: Messages = {
 		keyNamePlaceholder: 'Nama perangkat atau aplikasi',
 		createKey: 'Buat kunci',
 		copyOnceNotice: 'Salin kunci ini sekarang. Kunci tidak akan ditampilkan lagi',
+		pairMobile: 'Hubungkan aplikasi seluler',
+		pairMobileDescription: 'Di MionMobile, buka Setelan → Sinkronisasi → Pindai kode QR, lalu pindai kode ini. Kode berisi URL server ini dan kunci API baru.',
 		revoke: 'Cabut',
 		revoked: 'Dicabut',
 		currentKey: 'Sedang digunakan',
@@ -510,7 +524,14 @@ export const id: Messages = {
 		openEpisode: 'Detail episode',
 		openShow: 'Halaman acara',
 		offlineSource: 'Memutar offline',
-		shortcutsHint: 'Space/K putar, ←/→ -15/+30dtk, M bisu, [ / ] kecepatan'
+		playbackErrorTitle: 'Pemutaran gagal',
+		playbackErrorMixedContent: 'Audio ini disajikan melalui HTTP di halaman HTTPS sehingga diblokir browser. Gunakan feed HTTPS, unduh episode, atau buka di pemutar eksternal.',
+		playbackErrorSourceRejected: 'Server audio menolak permintaan langsung (sering karena pengalihan, Referer, CORS, atau batasan HTTPS). Unduh episode atau buka di pemutar eksternal.',
+		playbackErrorNetwork: 'Audio tidak dapat dijangkau. Periksa koneksi lalu coba lagi.',
+		playbackErrorDecode: 'Browser ini tidak dapat mendekode format audio.',
+		playbackErrorUnknown: 'Episode tidak dapat diputar karena alasan yang tidak diketahui.',
+		downloadAndPlay: 'Unduh dan putar',
+		shortcutsHint: 'Space/K putar, ←/→ -15/+30dtk, M bisu, [ / ] kecepatan, B bookmark, ? bantuan'
 	},
 	search: {
 		title: 'Pencarian transkrip',
@@ -679,6 +700,21 @@ export const id: Messages = {
 		semanticNotReady: 'Pencarian semantik belum siap. Konfigurasikan embedding dan bangun ulang indeks di Pengaturan.',
 		totalApprox: 'total (perkiraan)'
 	},
+	shortcuts: {
+		title: 'Pintasan papan ketik',
+		skipBack: 'Mundur',
+		skipForward: 'Maju'
+	},
+	diagnostics: {
+		title: 'Diagnostik',
+		description: 'Salin informasi ini saat melaporkan masalah',
+		serverVersion: 'Versi server',
+		client: 'Klien',
+		recentErrors: 'Kesalahan terbaru',
+		noErrors: 'Tidak ada kesalahan terbaru',
+		copy: 'Salin diagnostik',
+		copied: 'Diagnostik disalin'
+	},
 	errors: {
 		UNAUTHORIZED: 'Autentikasi diperlukan',
 		FORBIDDEN: 'Anda tidak memiliki izin untuk tindakan ini',
@@ -692,6 +728,10 @@ export const id: Messages = {
 		DOWNLOAD_REJECTED: 'Unduhan media ditolak',
 		SEARCH_FAILED: 'Tidak dapat mencari direktori podcast',
 		CHARTS_FAILED: 'Tidak dapat memuat tangga lagu podcast',
+		PODCASTINDEX_NOT_CONFIGURED: 'Kunci API Podcast Index belum dikonfigurasi',
+		PODCASTINDEX_FAILED: 'Permintaan Podcast Index gagal',
+		NO_HTTPS_UPGRADE: 'Tidak ada feed HTTPS yang berfungsi ditemukan',
+		PODCAST_ALREADY_EXISTS: 'Podcast dengan URL HTTPS ini sudah ada',
 		TRANSCRIPTION_NOT_CONFIGURED: 'Transkripsi belum dikonfigurasi',
 		TRANSCRIPTION_FAILED: 'Transkripsi gagal',
 		TRANSCRIPT_FETCH_FAILED: 'Tidak dapat memuat transkrip',

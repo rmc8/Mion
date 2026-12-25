@@ -136,8 +136,16 @@ pub(crate) async fn create_podcast_from_feed(
     moved_to_url: Option<&str>,
     etag: Option<&str>,
     last_modified: Option<&str>,
+    allow_private: bool,
 ) -> laravel::Result<Podcast> {
     let stored_url = moved_to_url.unwrap_or(final_url);
+    let image_url = match feed.image_url.as_deref().map(str::trim).filter(|url| !url.is_empty()) {
+        Some(url) => Some(url.to_string()),
+        None => match feed.website_url.as_deref() {
+            Some(site) => crate::services::site_icon::discover(site, stored_url, allow_private).await,
+            None => None,
+        },
+    };
     let categories = encode_categories(&feed.categories);
     let persons = encode_list(&feed.persons);
     let funding = encode_list(&feed.funding);
@@ -153,7 +161,7 @@ pub(crate) async fn create_podcast_from_feed(
             description_plain: feed.description_plain.as_deref(),
             categories: categories.as_deref(),
             website_url: feed.website_url.as_deref(),
-            image_url: feed.image_url.as_deref(),
+            image_url: image_url.as_deref(),
             persons: persons.as_deref(),
             funding: funding.as_deref(),
             value: value.as_deref(),
@@ -215,6 +223,7 @@ pub(crate) async fn subscribe_url_for_user(
             moved_to_url.as_deref(),
             etag.as_deref(),
             last_modified.as_deref(),
+            allow_private_urls,
         )
         .await?;
         (podcast, true)
@@ -258,6 +267,20 @@ pub(crate) async fn refresh_podcast_record(
             last_modified,
             ..
         }) => {
+            let discovered_image = if podcast.image_url_overridden
+                || feed.image_url.as_deref().is_some_and(|url| !url.trim().is_empty())
+            {
+                None
+            } else {
+                crate::services::site_icon::cached_for_podcast(
+                    podcast.id,
+                    feed.website_url.as_deref().or(podcast.website_url.as_deref()),
+                    &podcast.rss_url,
+                    allow_private_urls,
+                    force,
+                )
+                .await
+            };
             let added = db::transaction(async |_| {
                 let added = upsert_episodes(podcast.id, &feed).await?;
                 let categories = encode_categories(&feed.categories);
@@ -283,9 +306,13 @@ pub(crate) async fn refresh_podcast_record(
                 };
                 let image_url = if podcast.image_url_overridden {
                     podcast.image_url.clone()
+                } else if let Some(feed_image) = feed.image_url.as_deref().map(str::trim).filter(|url| !url.is_empty())
+                {
+                    Some(feed_image.to_string())
                 } else {
-                    feed.image_url.clone()
+                    discovered_image.clone().or_else(|| podcast.image_url.clone())
                 };
+                let website_url = feed.website_url.clone().or_else(|| podcast.website_url.clone());
 
                 let p2_persons = encode_list(&feed.persons);
                 let p2_funding = encode_list(&feed.funding);
@@ -297,7 +324,7 @@ pub(crate) async fn refresh_podcast_record(
                     description: description.as_deref(),
                     description_plain: description_plain.as_deref(),
                     categories: categories.as_deref(),
-                    website_url: feed.website_url.as_deref(),
+                    website_url: website_url.as_deref(),
                     image_url: image_url.as_deref(),
                     persons: p2_persons.as_deref(),
                     funding: p2_funding.as_deref(),

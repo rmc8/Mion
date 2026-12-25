@@ -76,6 +76,17 @@ export const ar: Messages = {
 
 		shareUpdated: 'تم تحديث المشاركة',
 		tabPodcastIndex: 'Podcast Index',
+		tabTrending: 'الرائج',
+		trendingSubtitle: 'بودكاست شائعة على Podcast Index الآن',
+		trendingEmpty: 'لا توجد بودكاست رائجة',
+		allLanguages: 'جميع اللغات',
+		allCategories: 'جميع الفئات',
+		subscribeHttps: 'الاشتراك عبر HTTPS',
+		httpsUpgradeTitle: 'خلاصات HTTPS متاحة',
+		httpsUpgradeDescription: 'يمكن لهذه الاشتراكات التحويل إلى خلاصة HTTPS:',
+		httpsUpgrade: 'التحويل إلى HTTPS',
+		httpsUpgraded: 'تم التحويل إلى HTTPS',
+		httpsUpgradeFailed: 'تعذّر التحويل إلى HTTPS',
 		youtubeHint: 'تُدعم أيضًا روابط قنوات YouTube وقوائم التشغيل والفيديوهات',
 		chartsEmpty: 'لا توجد نتائج مخططات متاحة لهذه المنطقة',
 		chartsSubtitle: 'أفضل البودكاست حسب البلد والنوع',
@@ -149,6 +160,7 @@ export const ar: Messages = {
 		episodeNumber: 'الحلقة',
 		jumpToTimestamp: 'الانتقال إلى الطابع الزمني',
 		moreActions: 'المزيد من الإجراءات',
+		openExternal: 'فتح في مشغل خارجي',
 
 		selectAll: 'تحديد الكل',
 
@@ -363,6 +375,8 @@ export const ar: Messages = {
 		keyNamePlaceholder: 'اسم الجهاز أو التطبيق',
 		createKey: 'إنشاء مفتاح',
 		copyOnceNotice: 'انسخ هذا المفتاح الآن. لن يُعرض مرة أخرى',
+		pairMobile: 'ربط تطبيق الجوال',
+		pairMobileDescription: 'في MionMobile افتح الإعدادات ← المزامنة ← مسح رمز QR ثم امسح هذا الرمز. يتضمن عنوان URL للخادم ومفتاح API الجديد.',
 		revoke: 'إلغاء',
 		revoked: 'ملغى',
 		currentKey: 'قيد الاستخدام',
@@ -510,7 +524,14 @@ export const ar: Messages = {
 		openEpisode: 'تفاصيل الحلقة',
 		openShow: 'صفحة البرنامج',
 		offlineSource: 'التشغيل دون اتصال',
-		shortcutsHint: 'Space/K تشغيل، ←/→ -15/+30ث، M كتم، [ / ] السرعة'
+		playbackErrorTitle: 'فشل التشغيل',
+		playbackErrorMixedContent: 'يتم تقديم هذا الصوت عبر HTTP في صفحة HTTPS فمنعه المتصفح. استخدم خلاصة HTTPS أو نزّل الحلقة أو افتحها في مشغل خارجي.',
+		playbackErrorSourceRejected: 'رفض خادم الصوت الطلب المباشر (غالبًا بسبب إعادة توجيه أو Referer أو CORS أو قيد HTTPS). نزّل الحلقة أو افتحها في مشغل خارجي.',
+		playbackErrorNetwork: 'تعذّر الوصول إلى الصوت. تحقق من الاتصال وأعد المحاولة.',
+		playbackErrorDecode: 'تعذّر على هذا المتصفح فك ترميز تنسيق الصوت.',
+		playbackErrorUnknown: 'تعذّر تشغيل الحلقة لسبب غير معروف.',
+		downloadAndPlay: 'تنزيل وتشغيل',
+		shortcutsHint: 'Space/K تشغيل، ←/→ -15/+30ث، M كتم، [ / ] السرعة، B إشارة مرجعية، ? مساعدة'
 	},
 	search: {
 		title: 'بحث النصوص المفرَّغة',
@@ -679,6 +700,21 @@ export const ar: Messages = {
 		semanticNotReady: 'البحث الدلالي غير جاهز. قم بإعداد التضمينات وأعد بناء الفهرس في الإعدادات.',
 		totalApprox: 'الإجمالي (تقريبي)'
 	},
+	shortcuts: {
+		title: 'اختصارات لوحة المفاتيح',
+		skipBack: 'رجوع',
+		skipForward: 'تقدم'
+	},
+	diagnostics: {
+		title: 'التشخيص',
+		description: 'انسخ هذه المعلومات عند الإبلاغ عن مشكلة',
+		serverVersion: 'إصدار الخادم',
+		client: 'العميل',
+		recentErrors: 'الأخطاء الأخيرة',
+		noErrors: 'لا توجد أخطاء حديثة',
+		copy: 'نسخ التشخيص',
+		copied: 'تم نسخ التشخيص'
+	},
 	errors: {
 		UNAUTHORIZED: 'المصادقة مطلوبة',
 		FORBIDDEN: 'ليس لديك صلاحية لهذا الإجراء',
@@ -692,6 +728,10 @@ export const ar: Messages = {
 		DOWNLOAD_REJECTED: 'تم رفض تنزيل الوسائط',
 		SEARCH_FAILED: 'تعذّر البحث في دليل البودكاست',
 		CHARTS_FAILED: 'تعذّر تحميل مخططات البودكاست',
+		PODCASTINDEX_NOT_CONFIGURED: 'مفاتيح API لـ Podcast Index غير مهيأة',
+		PODCASTINDEX_FAILED: 'فشل طلب Podcast Index',
+		NO_HTTPS_UPGRADE: 'لم يتم العثور على خلاصة HTTPS عاملة',
+		PODCAST_ALREADY_EXISTS: 'يوجد بالفعل بودكاست بهذا العنوان HTTPS',
 		TRANSCRIPTION_NOT_CONFIGURED: 'التفريغ النصي غير مُهيَّأ',
 		TRANSCRIPTION_FAILED: 'فشل التفريغ النصي',
 		TRANSCRIPT_FETCH_FAILED: 'تعذّر تحميل النص المفرَّغ',

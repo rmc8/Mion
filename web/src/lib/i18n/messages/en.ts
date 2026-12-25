@@ -74,6 +74,17 @@ export const en = {
 
 		shareUpdated: 'Sharing updated',
 		tabPodcastIndex: 'Podcast Index',
+		tabTrending: 'Trending',
+		trendingSubtitle: 'Popular podcasts on Podcast Index right now',
+		trendingEmpty: 'No trending podcasts found',
+		allLanguages: 'All languages',
+		allCategories: 'All categories',
+		subscribeHttps: 'Subscribe over HTTPS',
+		httpsUpgradeTitle: 'HTTPS feeds available',
+		httpsUpgradeDescription: 'These subscriptions can switch to an HTTPS feed:',
+		httpsUpgrade: 'Switch to HTTPS',
+		httpsUpgraded: 'Switched to HTTPS',
+		httpsUpgradeFailed: 'Could not switch to HTTPS',
 		youtubeHint: 'YouTube channel, playlist, or video URLs are also supported',
 		chartsEmpty: 'No chart results available for this region',
 		chartsSubtitle: 'Top podcasts by country and genre',
@@ -147,6 +158,7 @@ export const en = {
 		episodeNumber: 'Episode',
 		jumpToTimestamp: 'Jump to timestamp',
 		moreActions: 'More actions',
+		openExternal: 'Open in external player',
 
 		selectAll: 'Select all',
 
@@ -361,6 +373,8 @@ export const en = {
 		keyNamePlaceholder: 'Device or app name',
 		createKey: 'Create key',
 		copyOnceNotice: 'Copy this key now. It will not be shown again',
+		pairMobile: 'Connect mobile app',
+		pairMobileDescription: 'Open MionMobile → Settings → Sync → Scan QR code, then scan this code. It contains this server URL and the new API key.',
 		revoke: 'Revoke',
 		revoked: 'Revoked',
 		currentKey: 'In use',
@@ -508,7 +522,14 @@ export const en = {
 		openEpisode: 'Episode details',
 		openShow: 'Show page',
 		offlineSource: 'Playing offline',
-		shortcutsHint: 'Space/K play, ←/→ -15/+30s, M mute, [ / ] speed'
+		playbackErrorTitle: 'Playback failed',
+		playbackErrorMixedContent: 'This audio is served over HTTP on an HTTPS page, so the browser blocked it. Use an HTTPS feed, download the episode, or open it in an external player.',
+		playbackErrorSourceRejected: 'The audio server rejected the direct request (often a redirect, Referer, CORS, or HTTPS restriction). Download the episode or open it in an external player.',
+		playbackErrorNetwork: 'The audio could not be reached. Check your connection and try again.',
+		playbackErrorDecode: 'This browser could not decode the audio format.',
+		playbackErrorUnknown: 'The episode could not be played for an unknown reason.',
+		downloadAndPlay: 'Download and play',
+		shortcutsHint: 'Space/K play, ←/→ -15/+30s, M mute, [ / ] speed, B bookmark, ? help'
 	},
 	search: {
 		title: 'Transcript search',
@@ -677,6 +698,21 @@ export const en = {
 		semanticNotReady: 'Semantic search is not ready. Configure embeddings and rebuild the index in Settings.',
 		totalApprox: 'total (approximate)'
 	},
+	shortcuts: {
+		title: 'Keyboard shortcuts',
+		skipBack: 'Skip back',
+		skipForward: 'Skip forward'
+	},
+	diagnostics: {
+		title: 'Diagnostics',
+		description: 'Copy this information when reporting a problem',
+		serverVersion: 'Server version',
+		client: 'Client',
+		recentErrors: 'Recent errors',
+		noErrors: 'No recent errors',
+		copy: 'Copy diagnostics',
+		copied: 'Copied diagnostics'
+	},
 	errors: {
 		UNAUTHORIZED: 'Authentication required',
 		FORBIDDEN: 'You do not have permission for this action',
@@ -690,6 +726,10 @@ export const en = {
 		DOWNLOAD_REJECTED: 'Media download was rejected',
 		SEARCH_FAILED: 'Could not search podcast directory',
 		CHARTS_FAILED: 'Could not load podcast charts',
+		PODCASTINDEX_NOT_CONFIGURED: 'Podcast Index API keys are not configured',
+		PODCASTINDEX_FAILED: 'Podcast Index request failed',
+		NO_HTTPS_UPGRADE: 'No working HTTPS feed was found',
+		PODCAST_ALREADY_EXISTS: 'A podcast with this HTTPS URL already exists',
 		TRANSCRIPTION_NOT_CONFIGURED: 'Transcription is not configured',
 		TRANSCRIPTION_FAILED: 'Transcription failed',
 		TRANSCRIPT_FETCH_FAILED: 'Could not load transcript',

@@ -76,6 +76,17 @@ export const th: Messages = {
 
 		shareUpdated: 'อัปเดตการแชร์แล้ว',
 		tabPodcastIndex: 'Podcast Index',
+		tabTrending: 'กำลังมาแรง',
+		trendingSubtitle: 'พอดแคสต์ยอดนิยมบน Podcast Index',
+		trendingEmpty: 'ไม่พบพอดแคสต์ยอดนิยม',
+		allLanguages: 'ทุกภาษา',
+		allCategories: 'ทุกหมวดหมู่',
+		subscribeHttps: 'ติดตามผ่าน HTTPS',
+		httpsUpgradeTitle: 'มีฟีด HTTPS',
+		httpsUpgradeDescription: 'การติดตามเหล่านี้เปลี่ยนเป็นฟีด HTTPS ได้:',
+		httpsUpgrade: 'เปลี่ยนเป็น HTTPS',
+		httpsUpgraded: 'เปลี่ยนเป็น HTTPS แล้ว',
+		httpsUpgradeFailed: 'ไม่สามารถเปลี่ยนเป็น HTTPS ได้',
 		youtubeHint: 'รองรับ URL ของช่อง เพลย์ลิสต์ หรือวิดีโอ YouTube ด้วย',
 		chartsEmpty: 'ไม่มีผลชาร์ตสำหรับภูมิภาคนี้',
 		chartsSubtitle: 'พอดแคสต์ยอดนิยมตามประเทศและประเภท',
@@ -149,6 +160,7 @@ export const th: Messages = {
 		episodeNumber: 'ตอนที่',
 		jumpToTimestamp: 'ไปยังเวลา',
 		moreActions: 'การดำเนินการเพิ่มเติม',
+		openExternal: 'เปิดในโปรแกรมเล่นภายนอก',
 
 		selectAll: 'เลือกทั้งหมด',
 
@@ -363,6 +375,8 @@ export const th: Messages = {
 		keyNamePlaceholder: 'ชื่ออุปกรณ์หรือแอป',
 		createKey: 'สร้างคีย์',
 		copyOnceNotice: 'คัดลอกคีย์นี้ตอนนี้ ระบบจะไม่แสดงอีก',
+		pairMobile: 'เชื่อมต่อแอปมือถือ',
+		pairMobileDescription: 'ใน MionMobile เปิด การตั้งค่า → ซิงก์ → สแกนคิวอาร์โค้ด แล้วสแกนโค้ดนี้ ซึ่งมี URL เซิร์ฟเวอร์และคีย์ API ใหม่',
 		revoke: 'เพิกถอน',
 		revoked: 'เพิกถอนแล้ว',
 		currentKey: 'กำลังใช้งาน',
@@ -510,7 +524,14 @@ export const th: Messages = {
 		openEpisode: 'รายละเอียดตอน',
 		openShow: 'หน้ารายการ',
 		offlineSource: 'กำลังเล่นแบบออฟไลน์',
-		shortcutsHint: 'Space/K เล่น, ←/→ -15/+30 วินาที, M ปิดเสียง, [ / ] ความเร็ว'
+		playbackErrorTitle: 'เล่นไม่สำเร็จ',
+		playbackErrorMixedContent: 'เสียงนี้ส่งผ่าน HTTP บนหน้า HTTPS จึงถูกเบราว์เซอร์บล็อก ใช้ฟีด HTTPS ดาวน์โหลดตอน หรือเปิดในโปรแกรมเล่นภายนอก',
+		playbackErrorSourceRejected: 'เซิร์ฟเวอร์เสียงปฏิเสธคำขอโดยตรง (มักเกิดจากการเปลี่ยนเส้นทาง Referer CORS หรือข้อจำกัด HTTPS) ดาวน์โหลดตอนหรือเปิดในโปรแกรมเล่นภายนอก',
+		playbackErrorNetwork: 'เชื่อมต่อกับเสียงไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง',
+		playbackErrorDecode: 'เบราว์เซอร์นี้ถอดรหัสรูปแบบเสียงไม่ได้',
+		playbackErrorUnknown: 'ไม่สามารถเล่นตอนนี้ได้ด้วยเหตุผลที่ไม่ทราบ',
+		downloadAndPlay: 'ดาวน์โหลดและเล่น',
+		shortcutsHint: 'Space/K เล่น, ←/→ -15/+30 วินาที, M ปิดเสียง, [ / ] ความเร็ว, B บุ๊กมาร์ก, ? ช่วยเหลือ'
 	},
 	search: {
 		title: 'ค้นหาข้อความถอดเสียง',
@@ -679,6 +700,21 @@ export const th: Messages = {
 		semanticNotReady: 'การค้นหาเชิงความหมายยังไม่พร้อม กำหนดค่าการฝังเวกเตอร์และสร้างดัชนีใหม่ในการตั้งค่า',
 		totalApprox: 'ทั้งหมด (ประมาณ)'
 	},
+	shortcuts: {
+		title: 'ปุ่มลัดแป้นพิมพ์',
+		skipBack: 'ย้อนกลับ',
+		skipForward: 'ไปข้างหน้า'
+	},
+	diagnostics: {
+		title: 'การวินิจฉัย',
+		description: 'คัดลอกข้อมูลนี้เมื่อรายงานปัญหา',
+		serverVersion: 'เวอร์ชันเซิร์ฟเวอร์',
+		client: 'ไคลเอนต์',
+		recentErrors: 'ข้อผิดพลาดล่าสุด',
+		noErrors: 'ไม่มีข้อผิดพลาดล่าสุด',
+		copy: 'คัดลอกข้อมูลวินิจฉัย',
+		copied: 'คัดลอกข้อมูลวินิจฉัยแล้ว'
+	},
 	errors: {
 		UNAUTHORIZED: 'ต้องยืนยันตัวตน',
 		FORBIDDEN: 'คุณไม่มีสิทธิ์สำหรับการดำเนินการนี้',
@@ -692,6 +728,10 @@ export const th: Messages = {
 		DOWNLOAD_REJECTED: 'การดาวน์โหลดสื่อถูกปฏิเสธ',
 		SEARCH_FAILED: 'ไม่สามารถค้นหาไดเรกทอรีพอดแคสต์ได้',
 		CHARTS_FAILED: 'ไม่สามารถโหลดชาร์ตพอดแคสต์ได้',
+		PODCASTINDEX_NOT_CONFIGURED: 'ยังไม่ได้ตั้งค่าคีย์ API ของ Podcast Index',
+		PODCASTINDEX_FAILED: 'คำขอ Podcast Index ล้มเหลว',
+		NO_HTTPS_UPGRADE: 'ไม่พบฟีด HTTPS ที่ใช้งานได้',
+		PODCAST_ALREADY_EXISTS: 'มีพอดแคสต์ที่ใช้ URL HTTPS นี้อยู่แล้ว',
 		TRANSCRIPTION_NOT_CONFIGURED: 'ยังไม่ได้กำหนดค่าการถอดเสียง',
 		TRANSCRIPTION_FAILED: 'การถอดเสียงล้มเหลว',
 		TRANSCRIPT_FETCH_FAILED: 'ไม่สามารถโหลดข้อความถอดเสียงได้',

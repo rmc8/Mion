@@ -76,6 +76,17 @@ export const hi: Messages = {
 
 		shareUpdated: 'साझाकरण अपडेट हुआ',
 		tabPodcastIndex: 'Podcast Index',
+		tabTrending: 'ट्रेंडिंग',
+		trendingSubtitle: 'Podcast Index पर लोकप्रिय पॉडकास्ट',
+		trendingEmpty: 'कोई ट्रेंडिंग पॉडकास्ट नहीं मिला',
+		allLanguages: 'सभी भाषाएँ',
+		allCategories: 'सभी श्रेणियाँ',
+		subscribeHttps: 'HTTPS से सब्सक्राइब करें',
+		httpsUpgradeTitle: 'HTTPS फ़ीड उपलब्ध',
+		httpsUpgradeDescription: 'ये सब्सक्रिप्शन HTTPS फ़ीड पर स्विच हो सकते हैं:',
+		httpsUpgrade: 'HTTPS पर स्विच करें',
+		httpsUpgraded: 'HTTPS पर स्विच किया गया',
+		httpsUpgradeFailed: 'HTTPS पर स्विच नहीं हो सका',
 		youtubeHint: 'YouTube चैनल, प्लेलिस्ट या वीडियो URL भी समर्थित हैं',
 		chartsEmpty: 'इस क्षेत्र के लिए कोई चार्ट परिणाम उपलब्ध नहीं',
 		chartsSubtitle: 'देश और शैली के अनुसार शीर्ष पॉडकास्ट',
@@ -149,6 +160,7 @@ export const hi: Messages = {
 		episodeNumber: 'एपिसोड',
 		jumpToTimestamp: 'टाइमस्टैम्प पर जाएँ',
 		moreActions: 'और क्रियाएँ',
+		openExternal: 'बाहरी प्लेयर में खोलें',
 
 		selectAll: 'सभी चुनें',
 
@@ -363,6 +375,8 @@ export const hi: Messages = {
 		keyNamePlaceholder: 'डिवाइस या ऐप का नाम',
 		createKey: 'कुंजी बनाएँ',
 		copyOnceNotice: 'इस कुंजी को अभी कॉपी करें। इसे दोबारा नहीं दिखाया जाएगा',
+		pairMobile: 'मोबाइल ऐप जोड़ें',
+		pairMobileDescription: 'MionMobile में सेटिंग्स → सिंक → QR कोड स्कैन करें खोलें और यह कोड स्कैन करें। इसमें यह सर्वर URL और नई API कुंजी है।',
 		revoke: 'रद्द करें',
 		revoked: 'रद्द किया गया',
 		currentKey: 'उपयोग में',
@@ -510,7 +524,14 @@ export const hi: Messages = {
 		openEpisode: 'एपिसोड विवरण',
 		openShow: 'शो पृष्ठ',
 		offlineSource: 'ऑफ़लाइन चल रहा है',
-		shortcutsHint: 'Space/K चलाएँ, ←/→ -15/+30s, M म्यूट, [ / ] गति'
+		playbackErrorTitle: 'प्लेबैक विफल',
+		playbackErrorMixedContent: 'यह ऑडियो HTTPS पृष्ठ पर HTTP से दिया जा रहा है, इसलिए ब्राउज़र ने इसे रोक दिया। HTTPS फ़ीड उपयोग करें, एपिसोड डाउनलोड करें, या बाहरी प्लेयर में खोलें।',
+		playbackErrorSourceRejected: 'ऑडियो सर्वर ने सीधा अनुरोध अस्वीकार किया (अक्सर रीडायरेक्ट, Referer, CORS या HTTPS प्रतिबंध)। एपिसोड डाउनलोड करें या बाहरी प्लेयर में खोलें।',
+		playbackErrorNetwork: 'ऑडियो तक पहुँचा नहीं जा सका। कनेक्शन जाँचें और फिर प्रयास करें।',
+		playbackErrorDecode: 'यह ब्राउज़र ऑडियो प्रारूप को डिकोड नहीं कर सका।',
+		playbackErrorUnknown: 'अज्ञात कारण से एपिसोड चलाया नहीं जा सका।',
+		downloadAndPlay: 'डाउनलोड करें और चलाएँ',
+		shortcutsHint: 'Space/K चलाएँ, ←/→ -15/+30s, M म्यूट, [ / ] गति, B बुकमार्क, ? सहायता'
 	},
 	search: {
 		title: 'ट्रांसक्रिप्ट खोज',
@@ -679,6 +700,21 @@ export const hi: Messages = {
 		semanticNotReady: 'सिमैंटिक खोज तैयार नहीं है। सेटिंग्स में एम्बेडिंग कॉन्फ़िगर करें और इंडेक्स फिर से बनाएँ।',
 		totalApprox: 'कुल (अनुमानित)'
 	},
+	shortcuts: {
+		title: 'कीबोर्ड शॉर्टकट',
+		skipBack: 'पीछे',
+		skipForward: 'आगे'
+	},
+	diagnostics: {
+		title: 'निदान',
+		description: 'समस्या रिपोर्ट करते समय यह जानकारी कॉपी करें',
+		serverVersion: 'सर्वर संस्करण',
+		client: 'क्लाइंट',
+		recentErrors: 'हाल की त्रुटियाँ',
+		noErrors: 'कोई हाल की त्रुटि नहीं',
+		copy: 'निदान कॉपी करें',
+		copied: 'निदान कॉपी किया गया'
+	},
 	errors: {
 		UNAUTHORIZED: 'प्रमाणीकरण आवश्यक है',
 		FORBIDDEN: 'आपके पास इस क्रिया की अनुमति नहीं है',
@@ -692,6 +728,10 @@ export const hi: Messages = {
 		DOWNLOAD_REJECTED: 'मीडिया डाउनलोड अस्वीकृत हुआ',
 		SEARCH_FAILED: 'पॉडकास्ट निर्देशिका खोजी नहीं जा सकी',
 		CHARTS_FAILED: 'पॉडकास्ट चार्ट लोड नहीं हो सके',
+		PODCASTINDEX_NOT_CONFIGURED: 'Podcast Index API कुंजियाँ कॉन्फ़िगर नहीं हैं',
+		PODCASTINDEX_FAILED: 'Podcast Index अनुरोध विफल रहा',
+		NO_HTTPS_UPGRADE: 'कोई कार्यशील HTTPS फ़ीड नहीं मिला',
+		PODCAST_ALREADY_EXISTS: 'इस HTTPS URL वाला पॉडकास्ट पहले से मौजूद है',
 		TRANSCRIPTION_NOT_CONFIGURED: 'ट्रांसक्रिप्शन कॉन्फ़िगर नहीं है',
 		TRANSCRIPTION_FAILED: 'ट्रांसक्रिप्शन विफल',
 		TRANSCRIPT_FETCH_FAILED: 'ट्रांसक्रिप्ट लोड नहीं हो सका',

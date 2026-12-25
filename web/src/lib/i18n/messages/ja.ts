@@ -76,6 +76,17 @@ export const ja: Messages = {
 
 		shareUpdated: '共有設定を更新しました',
 		tabPodcastIndex: 'Podcast Index',
+		tabTrending: 'トレンド',
+		trendingSubtitle: 'Podcast Index で話題の番組',
+		trendingEmpty: 'トレンドの番組が見つかりませんでした',
+		allLanguages: 'すべての言語',
+		allCategories: 'すべてのカテゴリ',
+		subscribeHttps: 'HTTPS で購読',
+		httpsUpgradeTitle: 'HTTPS フィードに切り替え可能',
+		httpsUpgradeDescription: '次の購読は HTTPS フィードへ切り替えられます:',
+		httpsUpgrade: 'HTTPS に切り替え',
+		httpsUpgraded: 'HTTPS に切り替えました',
+		httpsUpgradeFailed: 'HTTPS へ切り替えられませんでした',
 		youtubeHint: 'YouTubeのチャンネル・プレイリスト・動画URLにも対応しています',
 		chartsEmpty: 'この地域のランキングを取得できませんでした',
 		chartsSubtitle: '国別・ジャンル別のトップ番組',
@@ -149,6 +160,7 @@ export const ja: Messages = {
 		episodeNumber: 'エピソード',
 		jumpToTimestamp: 'この位置から再生',
 		moreActions: 'その他の操作',
+		openExternal: '外部プレイヤーで開く',
 
 		selectAll: 'すべて選択',
 
@@ -363,6 +375,8 @@ export const ja: Messages = {
 		keyNamePlaceholder: '端末・アプリ名',
 		createKey: '発行',
 		copyOnceNotice: 'このキーは今すぐコピーしてください。再表示はできません',
+		pairMobile: 'モバイルアプリと連携',
+		pairMobileDescription: 'MionMobile の「設定 → 連携」で「QR コードで接続」をタップし、このコードをスキャンします。サーバー URL と新しい API キーが含まれています。',
 		revoke: '失効',
 		revoked: '失効済',
 		currentKey: '使用中',
@@ -510,7 +524,14 @@ export const ja: Messages = {
 		openEpisode: 'エピソード詳細',
 		openShow: '番組ページ',
 		offlineSource: '端末から再生中',
-		shortcutsHint: 'Space/K 再生・停止、←/→ -15/+30秒、M ミュート、[ / ] 速度'
+		playbackErrorTitle: '再生できませんでした',
+		playbackErrorMixedContent: 'HTTPS ページ上で HTTP の音声がブロックされました。HTTPS フィードを使うか、ダウンロード、または外部プレイヤーで開いてください。',
+		playbackErrorSourceRejected: '音声サーバーが直接アクセスを拒否しました（リダイレクト・Referer・CORS・HTTPS 制限が原因のことがあります）。ダウンロードまたは外部プレイヤーで開いてください。',
+		playbackErrorNetwork: '音声に接続できませんでした。通信環境を確認して再試行してください。',
+		playbackErrorDecode: 'このブラウザーでは音声形式をデコードできませんでした。',
+		playbackErrorUnknown: '不明な理由で再生できませんでした。',
+		downloadAndPlay: 'ダウンロードして再生',
+		shortcutsHint: 'Space/K 再生・停止、←/→ -15/+30秒、M ミュート、[ / ] 速度、B ブックマーク、? ヘルプ'
 	},
 	search: {
 		title: '文字起こし検索',
@@ -679,6 +700,21 @@ export const ja: Messages = {
 		semanticNotReady: '意味検索の準備ができていません。設定で埋め込みを設定し、インデックスを再構築してください。',
 		totalApprox: '合計（概算）'
 	},
+	shortcuts: {
+		title: 'キーボードショートカット',
+		skipBack: '戻る',
+		skipForward: '進む'
+	},
+	diagnostics: {
+		title: '診断情報',
+		description: '問題報告時にこの情報をコピーしてください',
+		serverVersion: 'サーバーバージョン',
+		client: 'クライアント',
+		recentErrors: '最近のエラー',
+		noErrors: '最近のエラーはありません',
+		copy: '診断情報をコピー',
+		copied: '診断情報をコピーしました'
+	},
 	errors: {
 		UNAUTHORIZED: '認証が必要です',
 		FORBIDDEN: 'この操作の権限がありません',
@@ -692,6 +728,10 @@ export const ja: Messages = {
 		DOWNLOAD_REJECTED: 'ダウンロードが拒否されました',
 		SEARCH_FAILED: '番組ディレクトリの検索に失敗しました',
 		CHARTS_FAILED: 'ランキングの取得に失敗しました',
+		PODCASTINDEX_NOT_CONFIGURED: 'Podcast Index の API キーが設定されていません',
+		PODCASTINDEX_FAILED: 'Podcast Index へのリクエストに失敗しました',
+		NO_HTTPS_UPGRADE: '利用可能な HTTPS フィードが見つかりませんでした',
+		PODCAST_ALREADY_EXISTS: 'この HTTPS URL の番組は既に存在します',
 		TRANSCRIPTION_NOT_CONFIGURED: '文字起こしが設定されていません',
 		TRANSCRIPTION_FAILED: '文字起こしに失敗しました',
 		TRANSCRIPT_FETCH_FAILED: '文字起こしを取得できませんでした',

@@ -8,6 +8,7 @@
 	import DiscoverPreviewDialog from './components/DiscoverPreviewDialog.svelte';
 	import DiscoverChartsTab from './components/DiscoverChartsTab.svelte';
 	import DiscoverResultRow from './components/DiscoverResultRow.svelte';
+	import DiscoverTrendingTab from './components/DiscoverTrendingTab.svelte';
 	import DiscoverLocalUpload from './components/DiscoverLocalUpload.svelte';
 	import CountryPicker from './components/CountryPicker.svelte';
 	import { Input } from '$lib/components/ui/input';
@@ -226,6 +227,7 @@
 			<Tabs.Trigger value="rss">{t.podcasts.tabRss}</Tabs.Trigger>
 			{#if piEnabled}
 				<Tabs.Trigger value="podcastindex">{t.podcasts.tabPodcastIndex}</Tabs.Trigger>
+				<Tabs.Trigger value="trending">{t.podcasts.tabTrending}</Tabs.Trigger>
 			{/if}
 			{#if canManageLibrary}
 				<Tabs.Trigger value="local">{t.local.tab}</Tabs.Trigger>
@@ -354,6 +356,15 @@
 					{/each}
 				</ul>
 			{/if}
+		</Tabs.Content>
+
+		<Tabs.Content value="trending" class="flex flex-col gap-4">
+			<DiscoverTrendingTab
+				{subscribedUrls}
+				onSubscribe={(url) => void subscribeUrl(url)}
+				onUnsubscribe={(url) => void unsubscribeByUrl(url)}
+				onPreview={openPreview}
+			/>
 		</Tabs.Content>
 
 		<Tabs.Content value="rss" class="flex flex-col gap-4">

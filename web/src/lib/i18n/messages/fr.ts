@@ -76,6 +76,17 @@ export const fr: Messages = {
 
 		shareUpdated: 'Partage mis à jour',
 		tabPodcastIndex: 'Podcast Index',
+		tabTrending: 'Tendances',
+		trendingSubtitle: 'Podcasts populaires sur Podcast Index',
+		trendingEmpty: 'Aucun podcast tendance trouvé',
+		allLanguages: 'Toutes les langues',
+		allCategories: 'Toutes les catégories',
+		subscribeHttps: 'S’abonner en HTTPS',
+		httpsUpgradeTitle: 'Flux HTTPS disponibles',
+		httpsUpgradeDescription: 'Ces abonnements peuvent passer à un flux HTTPS :',
+		httpsUpgrade: 'Passer en HTTPS',
+		httpsUpgraded: 'Passé en HTTPS',
+		httpsUpgradeFailed: 'Impossible de passer en HTTPS',
 		youtubeHint: 'Les URL de chaînes, playlists ou vidéos YouTube sont également prises en charge',
 		chartsEmpty: 'Aucun classement disponible pour cette région',
 		chartsSubtitle: 'Meilleurs podcasts par pays et genre',
@@ -149,6 +160,7 @@ export const fr: Messages = {
 		episodeNumber: 'Épisode',
 		jumpToTimestamp: 'Aller au repère',
 		moreActions: 'Plus d’actions',
+		openExternal: 'Ouvrir dans un lecteur externe',
 
 		selectAll: 'Tout sélectionner',
 
@@ -363,6 +375,8 @@ export const fr: Messages = {
 		keyNamePlaceholder: 'Nom de l’appareil',
 		createKey: 'Créer',
 		copyOnceNotice: 'Copiez cette clé maintenant. Elle ne sera plus affichée',
+		pairMobile: 'Connecter l’application mobile',
+		pairMobileDescription: 'Dans MionMobile, ouvrez Réglages → Synchronisation → Scanner un code QR, puis scannez ce code. Il contient l’URL du serveur et la nouvelle clé API.',
 		revoke: 'Révoquer',
 		revoked: 'Révoquée',
 		currentKey: 'Active',
@@ -510,7 +524,14 @@ export const fr: Messages = {
 		openEpisode: 'Détails',
 		openShow: 'Émission',
 		offlineSource: 'Lecture hors ligne',
-		shortcutsHint: 'Space/K lecture, ←/→ -15/+30s, M muet, [ / ] vitesse'
+		playbackErrorTitle: 'Échec de la lecture',
+		playbackErrorMixedContent: 'Cet audio est servi en HTTP sur une page HTTPS et a été bloqué par le navigateur. Utilisez un flux HTTPS, téléchargez l’épisode ou ouvrez-le dans un lecteur externe.',
+		playbackErrorSourceRejected: 'Le serveur audio a refusé la requête directe (souvent redirection, Referer, CORS ou restriction HTTPS). Téléchargez l’épisode ou ouvrez-le dans un lecteur externe.',
+		playbackErrorNetwork: 'Impossible de joindre l’audio. Vérifiez la connexion et réessayez.',
+		playbackErrorDecode: 'Ce navigateur n’a pas pu décoder le format audio.',
+		playbackErrorUnknown: 'Impossible de lire l’épisode pour une raison inconnue.',
+		downloadAndPlay: 'Télécharger et lire',
+		shortcutsHint: 'Space/K lecture, ←/→ -15/+30s, M muet, [ / ] vitesse, B marque-page, ? aide'
 	},
 	search: {
 		title: 'Recherche dans les transcriptions',
@@ -679,6 +700,21 @@ export const fr: Messages = {
 		semanticNotReady: 'La recherche sémantique n\'est pas prête. Configurez les embeddings et reconstruisez l\'index dans les paramètres.',
 		totalApprox: 'total (approximatif)'
 	},
+	shortcuts: {
+		title: 'Raccourcis clavier',
+		skipBack: 'Reculer',
+		skipForward: 'Avancer'
+	},
+	diagnostics: {
+		title: 'Diagnostic',
+		description: 'Copiez ces informations lors d’un signalement',
+		serverVersion: 'Version du serveur',
+		client: 'Client',
+		recentErrors: 'Erreurs récentes',
+		noErrors: 'Aucune erreur récente',
+		copy: 'Copier le diagnostic',
+		copied: 'Diagnostic copié'
+	},
 	errors: {
 		UNAUTHORIZED: 'Authentification requise',
 		FORBIDDEN: 'Action non autorisée',
@@ -692,6 +728,10 @@ export const fr: Messages = {
 		DOWNLOAD_REJECTED: 'Téléchargement refusé',
 		SEARCH_FAILED: 'Échec de la recherche',
 		CHARTS_FAILED: 'Impossible de charger les classements',
+		PODCASTINDEX_NOT_CONFIGURED: 'Les clés API Podcast Index ne sont pas configurées',
+		PODCASTINDEX_FAILED: 'La requête Podcast Index a échoué',
+		NO_HTTPS_UPGRADE: 'Aucun flux HTTPS fonctionnel trouvé',
+		PODCAST_ALREADY_EXISTS: 'Un podcast utilise déjà cette URL HTTPS',
 		TRANSCRIPTION_NOT_CONFIGURED: "La transcription n'est pas configurée",
 		TRANSCRIPTION_FAILED: 'La transcription a échoué',
 		TRANSCRIPT_FETCH_FAILED: 'Impossible de charger la transcription',

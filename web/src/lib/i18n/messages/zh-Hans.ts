@@ -76,6 +76,17 @@ export const zhHans: Messages = {
 
 		shareUpdated: '共享设置已更新',
 		tabPodcastIndex: 'Podcast Index',
+		tabTrending: '趋势',
+		trendingSubtitle: 'Podcast Index 热门播客',
+		trendingEmpty: '未找到热门播客',
+		allLanguages: '所有语言',
+		allCategories: '所有分类',
+		subscribeHttps: '通过 HTTPS 订阅',
+		httpsUpgradeTitle: '可用的 HTTPS 源',
+		httpsUpgradeDescription: '这些订阅可以切换到 HTTPS 源：',
+		httpsUpgrade: '切换到 HTTPS',
+		httpsUpgraded: '已切换到 HTTPS',
+		httpsUpgradeFailed: '无法切换到 HTTPS',
 		youtubeHint: '也支持 YouTube 频道、播放列表和视频网址',
 		chartsEmpty: '暂无该地区的排行榜数据',
 		chartsSubtitle: '按国家/地区和分类的热门播客',
@@ -149,6 +160,7 @@ export const zhHans: Messages = {
 		episodeNumber: '集',
 		jumpToTimestamp: '跳转到该时间点',
 		moreActions: '更多操作',
+		openExternal: '在外部播放器中打开',
 
 		selectAll: '全选',
 
@@ -363,6 +375,8 @@ export const zhHans: Messages = {
 		keyNamePlaceholder: '设备或应用名称',
 		createKey: '创建',
 		copyOnceNotice: '请立即复制此密钥，之后将无法再次显示',
+		pairMobile: '连接移动应用',
+		pairMobileDescription: '在 MionMobile 中打开 设置 → 同步 → 扫描二维码，然后扫描此码。其中包含此服务器 URL 和新的 API 密钥。',
 		revoke: '吊销',
 		revoked: '已吊销',
 		currentKey: '使用中',
@@ -510,7 +524,14 @@ export const zhHans: Messages = {
 		openEpisode: '单集详情',
 		openShow: '节目页',
 		offlineSource: '离线播放中',
-		shortcutsHint: 'Space/K 播放暂停、←/→ -15/+30秒、M 静音、[ / ] 倍速'
+		playbackErrorTitle: '播放失败',
+		playbackErrorMixedContent: '此音频在 HTTPS 页面上通过 HTTP 提供，已被浏览器阻止。请使用 HTTPS 源、下载该单集或在外部播放器中打开。',
+		playbackErrorSourceRejected: '音频服务器拒绝了直接请求（通常是重定向、Referer、CORS 或 HTTPS 限制）。请下载该单集或在外部播放器中打开。',
+		playbackErrorNetwork: '无法访问音频。请检查网络连接后重试。',
+		playbackErrorDecode: '此浏览器无法解码该音频格式。',
+		playbackErrorUnknown: '由于未知原因无法播放该单集。',
+		downloadAndPlay: '下载并播放',
+		shortcutsHint: 'Space/K 播放暂停、←/→ -15/+30秒、M 静音、[ / ] 倍速、B 书签、? 帮助'
 	},
 	search: {
 		title: '文字稿搜索',
@@ -679,6 +700,21 @@ export const zhHans: Messages = {
 		semanticNotReady: '语义搜索尚未就绪。请在设置中配置嵌入并重建索引。',
 		totalApprox: '总计（近似）'
 	},
+	shortcuts: {
+		title: '键盘快捷键',
+		skipBack: '后退',
+		skipForward: '前进'
+	},
+	diagnostics: {
+		title: '诊断',
+		description: '报告问题时复制此信息',
+		serverVersion: '服务器版本',
+		client: '客户端',
+		recentErrors: '最近错误',
+		noErrors: '无最近错误',
+		copy: '复制诊断信息',
+		copied: '已复制诊断信息'
+	},
 	errors: {
 		UNAUTHORIZED: '需要登录认证',
 		FORBIDDEN: '无权限执行此操作',
@@ -692,6 +728,10 @@ export const zhHans: Messages = {
 		DOWNLOAD_REJECTED: '下载被拒绝',
 		SEARCH_FAILED: '搜索播客目录失败',
 		CHARTS_FAILED: '获取排行榜失败',
+		PODCASTINDEX_NOT_CONFIGURED: '尚未配置 Podcast Index API 密钥',
+		PODCASTINDEX_FAILED: 'Podcast Index 请求失败',
+		NO_HTTPS_UPGRADE: '未找到可用的 HTTPS 源',
+		PODCAST_ALREADY_EXISTS: '已存在使用此 HTTPS URL 的播客',
 		TRANSCRIPTION_NOT_CONFIGURED: '未配置文字转写',
 		TRANSCRIPTION_FAILED: '文字转写失败',
 		TRANSCRIPT_FETCH_FAILED: '无法加载文字稿',

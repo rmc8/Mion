@@ -76,6 +76,17 @@ export const it: Messages = {
 
 		shareUpdated: 'Condivisione aggiornata',
 		tabPodcastIndex: 'Podcast Index',
+		tabTrending: 'Tendenze',
+		trendingSubtitle: 'Podcast popolari su Podcast Index',
+		trendingEmpty: 'Nessun podcast di tendenza trovato',
+		allLanguages: 'Tutte le lingue',
+		allCategories: 'Tutte le categorie',
+		subscribeHttps: 'Iscriviti via HTTPS',
+		httpsUpgradeTitle: 'Feed HTTPS disponibili',
+		httpsUpgradeDescription: 'Queste iscrizioni possono passare a un feed HTTPS:',
+		httpsUpgrade: 'Passa a HTTPS',
+		httpsUpgraded: 'Passato a HTTPS',
+		httpsUpgradeFailed: 'Impossibile passare a HTTPS',
 		youtubeHint: 'Sono supportati anche URL di canali, playlist e video di YouTube',
 		chartsEmpty: 'Nessuna classifica disponibile per questo paese',
 		chartsSubtitle: 'I migliori podcast per paese e genere',
@@ -149,6 +160,7 @@ export const it: Messages = {
 		episodeNumber: 'Episodio',
 		jumpToTimestamp: 'Vai a questo minuto',
 		moreActions: 'Altre azioni',
+		openExternal: 'Apri in un lettore esterno',
 
 		selectAll: 'Seleziona tutto',
 
@@ -363,6 +375,8 @@ export const it: Messages = {
 		keyNamePlaceholder: 'Nome dispositivo o app',
 		createKey: 'Crea chiave',
 		copyOnceNotice: 'Copia subito questa chiave. Non sarà più mostrata',
+		pairMobile: 'Collega app mobile',
+		pairMobileDescription: 'In MionMobile apri Impostazioni → Sincronizzazione → Scansiona codice QR e inquadra questo codice. Contiene l’URL del server e la nuova chiave API.',
 		revoke: 'Revoca',
 		revoked: 'Revocata',
 		currentKey: 'In uso',
@@ -510,7 +524,14 @@ export const it: Messages = {
 		openEpisode: 'Dettagli episodio',
 		openShow: 'Pagina podcast',
 		offlineSource: 'Riproduzione offline',
-		shortcutsHint: 'Spazio/K riproduci, ←/→ -15/+30s, M muto, [ / ] velocità'
+		playbackErrorTitle: 'Riproduzione non riuscita',
+		playbackErrorMixedContent: 'L’audio è servito via HTTP in una pagina HTTPS ed è stato bloccato dal browser. Usa un feed HTTPS, scarica l’episodio o aprilo in un lettore esterno.',
+		playbackErrorSourceRejected: 'Il server audio ha rifiutato la richiesta diretta (spesso redirect, Referer, CORS o restrizione HTTPS). Scarica l’episodio o aprilo in un lettore esterno.',
+		playbackErrorNetwork: 'Impossibile raggiungere l’audio. Controlla la connessione e riprova.',
+		playbackErrorDecode: 'Il browser non ha potuto decodificare il formato audio.',
+		playbackErrorUnknown: 'Impossibile riprodurre l’episodio per un motivo sconosciuto.',
+		downloadAndPlay: 'Scarica e riproduci',
+		shortcutsHint: 'Spazio/K riproduci, ←/→ -15/+30s, M muto, [ / ] velocità, B segnalibro, ? aiuto'
 	},
 	search: {
 		title: 'Ricerca nelle trascrizioni',
@@ -679,6 +700,21 @@ export const it: Messages = {
 		semanticNotReady: 'La ricerca semantica non è pronta. Configura gli embedding e ricostruisci l\'indice nelle Impostazioni.',
 		totalApprox: 'totale (approssimativo)'
 	},
+	shortcuts: {
+		title: 'Scorciatoie da tastiera',
+		skipBack: 'Indietro',
+		skipForward: 'Avanti'
+	},
+	diagnostics: {
+		title: 'Diagnostica',
+		description: 'Copia queste informazioni quando segnali un problema',
+		serverVersion: 'Versione server',
+		client: 'Client',
+		recentErrors: 'Errori recenti',
+		noErrors: 'Nessun errore recente',
+		copy: 'Copia diagnostica',
+		copied: 'Diagnostica copiata'
+	},
 	errors: {
 		UNAUTHORIZED: 'Autenticazione richiesta',
 		FORBIDDEN: 'Non hai i permessi per questa azione',
@@ -692,6 +728,10 @@ export const it: Messages = {
 		DOWNLOAD_REJECTED: 'Download rifiutato',
 		SEARCH_FAILED: 'Ricerca podcast fallita',
 		CHARTS_FAILED: 'Impossibile caricare le classifiche',
+		PODCASTINDEX_NOT_CONFIGURED: 'Le chiavi API di Podcast Index non sono configurate',
+		PODCASTINDEX_FAILED: 'Richiesta a Podcast Index non riuscita',
+		NO_HTTPS_UPGRADE: 'Nessun feed HTTPS funzionante trovato',
+		PODCAST_ALREADY_EXISTS: 'Esiste già un podcast con questo URL HTTPS',
 		TRANSCRIPTION_NOT_CONFIGURED: 'La trascrizione non è configurata',
 		TRANSCRIPTION_FAILED: 'Trascrizione non riuscita',
 		TRANSCRIPT_FETCH_FAILED: 'Impossibile caricare la trascrizione',

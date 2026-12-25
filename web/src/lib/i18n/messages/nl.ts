@@ -76,6 +76,17 @@ export const nl: Messages = {
 
 		shareUpdated: 'Delen bijgewerkt',
 		tabPodcastIndex: 'Podcast Index',
+		tabTrending: 'Trending',
+		trendingSubtitle: 'Populaire podcasts op Podcast Index',
+		trendingEmpty: 'Geen trending podcasts gevonden',
+		allLanguages: 'Alle talen',
+		allCategories: 'Alle categorieën',
+		subscribeHttps: 'Abonneren via HTTPS',
+		httpsUpgradeTitle: 'HTTPS-feeds beschikbaar',
+		httpsUpgradeDescription: 'Deze abonnementen kunnen overstappen op een HTTPS-feed:',
+		httpsUpgrade: 'Overschakelen naar HTTPS',
+		httpsUpgraded: 'Overgeschakeld naar HTTPS',
+		httpsUpgradeFailed: 'Kon niet overschakelen naar HTTPS',
 		youtubeHint: 'YouTube-kanaal-, -playlist- of -video-URL\'s worden ook ondersteund',
 		chartsEmpty: 'Geen hitlijstresultaten beschikbaar voor deze regio',
 		chartsSubtitle: 'Top-podcasts per land en genre',
@@ -149,6 +160,7 @@ export const nl: Messages = {
 		episodeNumber: 'Aflevering',
 		jumpToTimestamp: 'Naar tijdstip springen',
 		moreActions: 'Meer acties',
+		openExternal: 'Openen in externe speler',
 
 		selectAll: 'Alles selecteren',
 
@@ -363,6 +375,8 @@ export const nl: Messages = {
 		keyNamePlaceholder: 'Naam apparaat of app',
 		createKey: 'Sleutel aanmaken',
 		copyOnceNotice: 'Kopieer deze sleutel nu. Hij wordt niet opnieuw getoond',
+		pairMobile: 'Mobiele app verbinden',
+		pairMobileDescription: 'Open in MionMobile Instellingen → Synchronisatie → QR-code scannen en scan deze code. Hij bevat deze server-URL en de nieuwe API-sleutel.',
 		revoke: 'Intrekken',
 		revoked: 'Ingetrokken',
 		currentKey: 'In gebruik',
@@ -510,7 +524,14 @@ export const nl: Messages = {
 		openEpisode: 'Afleveringsdetails',
 		openShow: 'Showsite',
 		offlineSource: 'Offline afspelen',
-		shortcutsHint: 'Spatie/K afspelen, ←/→ -15/+30s, M dempen, [ / ] snelheid'
+		playbackErrorTitle: 'Afspelen mislukt',
+		playbackErrorMixedContent: 'Deze audio wordt via HTTP aangeboden op een HTTPS-pagina en door de browser geblokkeerd. Gebruik een HTTPS-feed, download de aflevering of open deze in een externe speler.',
+		playbackErrorSourceRejected: 'De audioserver wees het directe verzoek af (vaak door redirect, Referer, CORS of HTTPS-beperking). Download de aflevering of open deze in een externe speler.',
+		playbackErrorNetwork: 'De audio is niet bereikbaar. Controleer de verbinding en probeer opnieuw.',
+		playbackErrorDecode: 'Deze browser kon het audioformaat niet decoderen.',
+		playbackErrorUnknown: 'De aflevering kon om een onbekende reden niet worden afgespeeld.',
+		downloadAndPlay: 'Downloaden en afspelen',
+		shortcutsHint: 'Spatie/K afspelen, ←/→ -15/+30s, M dempen, [ / ] snelheid, B bookmark, ? hulp'
 	},
 	search: {
 		title: 'Transcript zoeken',
@@ -679,6 +700,21 @@ export const nl: Messages = {
 		semanticNotReady: 'Semantisch zoeken is nog niet gereed. Configureer embeddings en bouw de index opnieuw op in Instellingen.',
 		totalApprox: 'totaal (bij benadering)'
 	},
+	shortcuts: {
+		title: 'Sneltoetsen',
+		skipBack: 'Terug',
+		skipForward: 'Vooruit'
+	},
+	diagnostics: {
+		title: 'Diagnose',
+		description: 'Kopieer deze informatie bij het melden van een probleem',
+		serverVersion: 'Serverversie',
+		client: 'Client',
+		recentErrors: 'Recente fouten',
+		noErrors: 'Geen recente fouten',
+		copy: 'Diagnose kopiëren',
+		copied: 'Diagnose gekopieerd'
+	},
 	errors: {
 		UNAUTHORIZED: 'Authenticatie vereist',
 		FORBIDDEN: 'Je hebt geen toestemming voor deze actie',
@@ -692,6 +728,10 @@ export const nl: Messages = {
 		DOWNLOAD_REJECTED: 'Download van media is geweigerd',
 		SEARCH_FAILED: 'Kan de podcastcatalogus niet doorzoeken',
 		CHARTS_FAILED: 'Kan de podcasthitlijsten niet laden',
+		PODCASTINDEX_NOT_CONFIGURED: 'Podcast Index API-sleutels zijn niet geconfigureerd',
+		PODCASTINDEX_FAILED: 'Podcast Index-verzoek mislukt',
+		NO_HTTPS_UPGRADE: 'Geen werkende HTTPS-feed gevonden',
+		PODCAST_ALREADY_EXISTS: 'Er bestaat al een podcast met deze HTTPS-URL',
 		TRANSCRIPTION_NOT_CONFIGURED: 'Transcriptie is niet geconfigureerd',
 		TRANSCRIPTION_FAILED: 'Transcriptie mislukt',
 		TRANSCRIPT_FETCH_FAILED: 'Kan transcript niet laden',

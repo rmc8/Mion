@@ -76,6 +76,17 @@ export const pl: Messages = {
 
 		shareUpdated: 'Zaktualizowano udostępnianie',
 		tabPodcastIndex: 'Podcast Index',
+		tabTrending: 'Popularne',
+		trendingSubtitle: 'Popularne podcasty w Podcast Index',
+		trendingEmpty: 'Nie znaleziono popularnych podcastów',
+		allLanguages: 'Wszystkie języki',
+		allCategories: 'Wszystkie kategorie',
+		subscribeHttps: 'Subskrybuj przez HTTPS',
+		httpsUpgradeTitle: 'Dostępne feedy HTTPS',
+		httpsUpgradeDescription: 'Te subskrypcje można przełączyć na feed HTTPS:',
+		httpsUpgrade: 'Przełącz na HTTPS',
+		httpsUpgraded: 'Przełączono na HTTPS',
+		httpsUpgradeFailed: 'Nie udało się przełączyć na HTTPS',
 		youtubeHint: 'Obsługiwane są również adresy URL kanałów, playlist i filmów z YouTube',
 		chartsEmpty: 'Brak wyników rankingu dla tego regionu',
 		chartsSubtitle: 'Najpopularniejsze podcasty według kraju i gatunku',
@@ -149,6 +160,7 @@ export const pl: Messages = {
 		episodeNumber: 'Odcinek',
 		jumpToTimestamp: 'Przejdź do znacznika czasu',
 		moreActions: 'Więcej działań',
+		openExternal: 'Otwórz w zewnętrznym odtwarzaczu',
 
 		selectAll: 'Zaznacz wszystkie',
 
@@ -363,6 +375,8 @@ export const pl: Messages = {
 		keyNamePlaceholder: 'Nazwa urządzenia lub aplikacji',
 		createKey: 'Utwórz klucz',
 		copyOnceNotice: 'Skopiuj ten klucz teraz. Nie zostanie pokazany ponownie',
+		pairMobile: 'Połącz aplikację mobilną',
+		pairMobileDescription: 'W MionMobile otwórz Ustawienia → Synchronizacja → Skanuj kod QR i zeskanuj ten kod. Zawiera adres URL serwera i nowy klucz API.',
 		revoke: 'Odwołaj',
 		revoked: 'Odwołany',
 		currentKey: 'W użyciu',
@@ -510,7 +524,14 @@ export const pl: Messages = {
 		openEpisode: 'Szczegóły odcinka',
 		openShow: 'Strona programu',
 		offlineSource: 'Odtwarzanie offline',
-		shortcutsHint: 'Spacja/K odtwarzanie, ←/→ -15/+30 s, M wyciszenie, [ / ] prędkość'
+		playbackErrorTitle: 'Odtwarzanie nie powiodło się',
+		playbackErrorMixedContent: 'To audio jest serwowane przez HTTP na stronie HTTPS i zostało zablokowane przez przeglądarkę. Użyj feedu HTTPS, pobierz odcinek lub otwórz go w zewnętrznym odtwarzaczu.',
+		playbackErrorSourceRejected: 'Serwer audio odrzucił bezpośrednie żądanie (często z powodu przekierowania, Referer, CORS lub ograniczenia HTTPS). Pobierz odcinek lub otwórz go w zewnętrznym odtwarzaczu.',
+		playbackErrorNetwork: 'Nie można połączyć się z audio. Sprawdź połączenie i spróbuj ponownie.',
+		playbackErrorDecode: 'Ta przeglądarka nie mogła zdekodować formatu audio.',
+		playbackErrorUnknown: 'Nie udało się odtworzyć odcinka z nieznanego powodu.',
+		downloadAndPlay: 'Pobierz i odtwórz',
+		shortcutsHint: 'Spacja/K odtwarzanie, ←/→ -15/+30 s, M wyciszenie, [ / ] prędkość, B zakładka, ? pomoc'
 	},
 	search: {
 		title: 'Wyszukiwanie transkrypcji',
@@ -679,6 +700,21 @@ export const pl: Messages = {
 		semanticNotReady: 'Wyszukiwanie semantyczne nie jest gotowe. Skonfiguruj osadzenia i przebuduj indeks w Ustawieniach.',
 		totalApprox: 'łącznie (przybliżone)'
 	},
+	shortcuts: {
+		title: 'Skróty klawiszowe',
+		skipBack: 'Do tyłu',
+		skipForward: 'Do przodu'
+	},
+	diagnostics: {
+		title: 'Diagnostyka',
+		description: 'Skopiuj te informacje przy zgłaszaniu problemu',
+		serverVersion: 'Wersja serwera',
+		client: 'Klient',
+		recentErrors: 'Ostatnie błędy',
+		noErrors: 'Brak ostatnich błędów',
+		copy: 'Kopiuj diagnostykę',
+		copied: 'Skopiowano diagnostykę'
+	},
 	errors: {
 		UNAUTHORIZED: 'Wymagane uwierzytelnienie',
 		FORBIDDEN: 'Nie masz uprawnień do tego działania',
@@ -692,6 +728,10 @@ export const pl: Messages = {
 		DOWNLOAD_REJECTED: 'Pobieranie multimediów zostało odrzucone',
 		SEARCH_FAILED: 'Nie udało się wyszukać w katalogu podcastów',
 		CHARTS_FAILED: 'Nie udało się wczytać rankingów podcastów',
+		PODCASTINDEX_NOT_CONFIGURED: 'Klucze API Podcast Index nie są skonfigurowane',
+		PODCASTINDEX_FAILED: 'Żądanie do Podcast Index nie powiodło się',
+		NO_HTTPS_UPGRADE: 'Nie znaleziono działającego feedu HTTPS',
+		PODCAST_ALREADY_EXISTS: 'Podcast z tym adresem HTTPS już istnieje',
 		TRANSCRIPTION_NOT_CONFIGURED: 'Transkrypcja nie jest skonfigurowana',
 		TRANSCRIPTION_FAILED: 'Transkrypcja nie powiodła się',
 		TRANSCRIPT_FETCH_FAILED: 'Nie udało się wczytać transkrypcji',

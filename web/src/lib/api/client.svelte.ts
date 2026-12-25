@@ -1,4 +1,5 @@
 import { withBase } from './base';
+import { recordDiagnosticError } from '$lib/diagnostics.svelte';
 import type { User } from './types/user';
 
 export * from './types/user';
@@ -63,6 +64,11 @@ async function send(path: string, init: RequestInit = {}): Promise<Response> {
 		} catch {
 			// ignore non-json errors
 		}
+		recordDiagnosticError({
+			source: 'api',
+			code,
+			message: `${init.method ?? 'GET'} ${path}: HTTP ${res.status} ${message}`
+		});
 		throw new ApiClientError(res.status, code, message);
 	}
 	return res;

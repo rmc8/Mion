@@ -20,6 +20,7 @@
 	import SettingsNotificationsSection from './components/SettingsNotificationsSection.svelte';
 	import SettingsPlaybackSection from './components/SettingsPlaybackSection.svelte';
 	import SettingsStorageSection from './components/SettingsStorageSection.svelte';
+	import SettingsDiagnosticsSection from './components/SettingsDiagnosticsSection.svelte';
 
 	type SectionId = 'general' | 'playback' | 'account' | 'automation' | 'data' | 'about';
 
@@ -379,7 +380,10 @@
 			{:else if activeSection === 'data' && authStore.token}
 				<SettingsStorageSection />
 			{:else}
-				<SettingsAboutSection title={t.settings.sectionAbout} links={projectLinks} />
+				<div class="flex flex-col gap-4">
+					<SettingsDiagnosticsSection />
+					<SettingsAboutSection title={t.settings.sectionAbout} links={projectLinks} />
+				</div>
 			{/if}
 		</div>
 	</div>

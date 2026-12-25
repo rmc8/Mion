@@ -80,7 +80,9 @@ pub async fn fetch_feed(
             .map(ToOwned::to_owned);
 
         let body = read_limited_body(response).await?;
-        let feed = parse_feed_bytes(&body)?;
+        let mut feed = parse_feed_bytes(&body)?;
+        let final_url = current_url.to_string();
+        feed.website_url = crate::services::site_icon::website(feed.website_url.as_deref(), &final_url);
 
         return Ok(FetchOutcome::Fetched {
             feed: Box::new(feed),

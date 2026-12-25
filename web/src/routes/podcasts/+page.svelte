@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
+	import * as Card from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Skeleton } from '$lib/components/ui/skeleton';
@@ -14,10 +15,19 @@
 	import XIcon from '@lucide/svelte/icons/x';
 	import HeartIcon from '@lucide/svelte/icons/heart';
 
+	interface HttpsUpgrade {
+		podcast_id: number;
+		title: string;
+		http_url: string;
+		https_url: string;
+	}
+
 	const VIEW_KEY = 'mion-podcasts-view';
 	const t = $derived(messages());
 
 	let podcasts = $state<Podcast[]>([]);
+	let httpsUpgrades = $state<HttpsUpgrade[]>([]);
+	let upgradingUrls = $state(false);
 	let viewMode = $state<'list' | 'grid'>('list');
 	let selectedCategory = $state<string | null>(null);
 	let selectedTag = $state<string | null>(null);
@@ -62,6 +72,34 @@
 			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
 		} finally {
 			if (!silent) loading = false;
+		}
+	}
+
+	async function loadHttpsUpgrades() {
+		try {
+			const res = await apiRequest<{ upgrades: HttpsUpgrade[] }>('/api/v1/podcasts/https-upgrades');
+			httpsUpgrades = res.upgrades ?? [];
+		} catch {
+			httpsUpgrades = [];
+		}
+	}
+
+	async function upgradeHttpFeeds() {
+		if (upgradingUrls || httpsUpgrades.length === 0) return;
+		upgradingUrls = true;
+		try {
+			for (const upgrade of httpsUpgrades) {
+				await apiRequest(`/api/v1/podcasts/${upgrade.podcast_id}/upgrade-url`, { method: 'POST' });
+			}
+			toast(t.podcasts.httpsUpgraded);
+			await load(true);
+			await loadHttpsUpgrades();
+		} catch (err) {
+			toast.error(
+				err instanceof ApiClientError ? translateError(err.code) : t.podcasts.httpsUpgradeFailed
+			);
+		} finally {
+			upgradingUrls = false;
 		}
 	}
 
@@ -147,6 +185,7 @@
 			// ignore
 		}
 		void load();
+		void loadHttpsUpgrades();
 	});
 </script>
 
@@ -235,6 +274,23 @@
 
 	{#if error}
 		<p class="text-sm text-destructive">{error}</p>
+	{/if}
+
+	{#if httpsUpgrades.length > 0}
+		<Card.Root>
+			<Card.Content class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+				<div class="flex min-w-0 flex-col gap-0.5">
+					<span class="text-sm font-medium">{t.podcasts.httpsUpgradeTitle}</span>
+					<span class="truncate text-xs text-muted-foreground">
+						{t.podcasts.httpsUpgradeDescription}
+						{httpsUpgrades.map((item) => item.title).join(', ')}
+					</span>
+				</div>
+				<Button size="sm" variant="outline" disabled={upgradingUrls} onclick={() => void upgradeHttpFeeds()}>
+					{t.podcasts.httpsUpgrade}
+				</Button>
+			</Card.Content>
+		</Card.Root>
 	{/if}
 
 	{#if loading}

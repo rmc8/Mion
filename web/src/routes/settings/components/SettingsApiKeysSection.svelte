@@ -11,7 +11,12 @@
 		usesApiKeyHeader,
 		type ApiKeyInfo
 	} from '$lib/api/client.svelte';
-	import { withBase } from '$lib/api/base';
+	import { withBase, BASE_PATH } from '$lib/api/base';
+	import {
+		buildMobilePairingUrl,
+		createQrDataUrl,
+		pairingServerUrl
+	} from '$lib/mobile-pairing';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 
 	const t = $derived(messages());
@@ -19,6 +24,13 @@
 	let keyName = $state('');
 	let newPlaintextKey = $state<string | null>(null);
 	let keyError = $state<string | null>(null);
+
+	const pairingPayload = $derived(
+		newPlaintextKey
+			? buildMobilePairingUrl(pairingServerUrl(window.location.origin, BASE_PATH), newPlaintextKey)
+			: null
+	);
+	const pairingQrDataUrl = $derived(pairingPayload ? createQrDataUrl(pairingPayload) : null);
 
 	function isCurrentKey(key: ApiKeyInfo): boolean {
 		return Boolean(
@@ -89,6 +101,22 @@
 				<p class="mb-1 text-xs text-muted-foreground">{t.settings.copyOnceNotice}</p>
 				<code class="break-all font-mono text-xs">{newPlaintextKey}</code>
 			</div>
+			{#if pairingQrDataUrl}
+				<div class="flex flex-col gap-4 rounded-lg border border-border p-3 sm:flex-row sm:items-center">
+					<img
+						src={pairingQrDataUrl}
+						alt={t.settings.pairMobile}
+						class="mx-auto size-44 shrink-0 rounded-md bg-white p-1 sm:mx-0"
+					/>
+					<div class="flex min-w-0 flex-col gap-1">
+						<h4 class="text-sm font-medium">{t.settings.pairMobile}</h4>
+						<p class="text-xs text-muted-foreground">{t.settings.pairMobileDescription}</p>
+						<p class="mt-1 break-all font-mono text-[11px] text-muted-foreground">
+							{pairingServerUrl(window.location.origin, BASE_PATH)}
+						</p>
+					</div>
+				</div>
+			{/if}
 		{/if}
 		{#if keyError}
 			<p class="text-sm text-destructive">{keyError}</p>

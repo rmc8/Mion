@@ -76,6 +76,17 @@ export const de: Messages = {
 
 		shareUpdated: 'Freigabe aktualisiert',
 		tabPodcastIndex: 'Podcast Index',
+		tabTrending: 'Trends',
+		trendingSubtitle: 'Beliebte Podcasts auf Podcast Index',
+		trendingEmpty: 'Keine Trend-Podcasts gefunden',
+		allLanguages: 'Alle Sprachen',
+		allCategories: 'Alle Kategorien',
+		subscribeHttps: 'Über HTTPS abonnieren',
+		httpsUpgradeTitle: 'HTTPS-Feeds verfügbar',
+		httpsUpgradeDescription: 'Diese Abos können auf einen HTTPS-Feed umgestellt werden:',
+		httpsUpgrade: 'Auf HTTPS umstellen',
+		httpsUpgraded: 'Auf HTTPS umgestellt',
+		httpsUpgradeFailed: 'Umstellung auf HTTPS fehlgeschlagen',
 		youtubeHint: 'YouTube-Kanal-, Playlist- und Video-URLs werden ebenfalls unterstützt',
 		chartsEmpty: 'Keine Chart-Ergebnisse für diese Region verfügbar',
 		chartsSubtitle: 'Top-Podcasts nach Land und Genre',
@@ -149,6 +160,7 @@ export const de: Messages = {
 		episodeNumber: 'Folge',
 		jumpToTimestamp: 'Zur Zeitmarke springen',
 		moreActions: 'Weitere Aktionen',
+		openExternal: 'In externem Player öffnen',
 
 		selectAll: 'Alle auswählen',
 
@@ -363,6 +375,8 @@ export const de: Messages = {
 		keyNamePlaceholder: 'Geräte- oder App-Name',
 		createKey: 'Erstellen',
 		copyOnceNotice: 'Kopiere diesen Schlüssel jetzt. Er wird nicht erneut angezeigt',
+		pairMobile: 'Mit mobiler App verbinden',
+		pairMobileDescription: 'Öffne in MionMobile Einstellungen → Synchronisierung → QR-Code scannen und scanne diesen Code. Er enthält diese Server-URL und den neuen API-Schlüssel.',
 		revoke: 'Widerrufen',
 		revoked: 'Widerrufen',
 		currentKey: 'Aktiv',
@@ -510,7 +524,14 @@ export const de: Messages = {
 		openEpisode: 'Folgendetails',
 		openShow: 'Sendungsseite',
 		offlineSource: 'Offline-Wiedergabe',
-		shortcutsHint: 'Space/K Start, ←/→ -15/+30s, M Stumm, [ / ] Tempo'
+		playbackErrorTitle: 'Wiedergabe fehlgeschlagen',
+		playbackErrorMixedContent: 'Diese Audiodatei wird über HTTP auf einer HTTPS-Seite geladen und vom Browser blockiert. Nutze einen HTTPS-Feed, lade die Folge herunter oder öffne sie in einem externen Player.',
+		playbackErrorSourceRejected: 'Der Audioserver hat die direkte Anfrage abgelehnt (oft wegen Weiterleitung, Referer, CORS oder HTTPS-Beschränkung). Lade die Folge herunter oder öffne sie in einem externen Player.',
+		playbackErrorNetwork: 'Die Audiodatei war nicht erreichbar. Prüfe die Verbindung und versuche es erneut.',
+		playbackErrorDecode: 'Dieser Browser konnte das Audioformat nicht dekodieren.',
+		playbackErrorUnknown: 'Die Folge konnte aus unbekanntem Grund nicht abgespielt werden.',
+		downloadAndPlay: 'Herunterladen und abspielen',
+		shortcutsHint: 'Space/K Start, ←/→ -15/+30s, M Stumm, [ / ] Tempo, B Lesezeichen, ? Hilfe'
 	},
 	search: {
 		title: 'Transkriptsuche',
@@ -679,6 +700,21 @@ export const de: Messages = {
 		semanticNotReady: 'Die semantische Suche ist nicht bereit. Konfiguriere Embeddings und baue den Index in den Einstellungen neu auf.',
 		totalApprox: 'gesamt (ungefähr)'
 	},
+	shortcuts: {
+		title: 'Tastenkürzel',
+		skipBack: 'Zurückspulen',
+		skipForward: 'Vorspulen'
+	},
+	diagnostics: {
+		title: 'Diagnose',
+		description: 'Kopiere diese Angaben bei einer Fehlermeldung',
+		serverVersion: 'Serverversion',
+		client: 'Client',
+		recentErrors: 'Letzte Fehler',
+		noErrors: 'Keine kürzlichen Fehler',
+		copy: 'Diagnose kopieren',
+		copied: 'Diagnose kopiert'
+	},
 	errors: {
 		UNAUTHORIZED: 'Anmeldung erforderlich',
 		FORBIDDEN: 'Keine Berechtigung für diese Aktion',
@@ -692,6 +728,10 @@ export const de: Messages = {
 		DOWNLOAD_REJECTED: 'Download abgelehnt',
 		SEARCH_FAILED: 'Podcast-Suche fehlgeschlagen',
 		CHARTS_FAILED: 'Charts konnten nicht geladen werden',
+		PODCASTINDEX_NOT_CONFIGURED: 'Podcast-Index-API-Schlüssel sind nicht konfiguriert',
+		PODCASTINDEX_FAILED: 'Podcast-Index-Anfrage fehlgeschlagen',
+		NO_HTTPS_UPGRADE: 'Kein funktionierender HTTPS-Feed gefunden',
+		PODCAST_ALREADY_EXISTS: 'Ein Podcast mit dieser HTTPS-URL existiert bereits',
 		TRANSCRIPTION_NOT_CONFIGURED: 'Transkription ist nicht konfiguriert',
 		TRANSCRIPTION_FAILED: 'Transkription fehlgeschlagen',
 		TRANSCRIPT_FETCH_FAILED: 'Transkript konnte nicht geladen werden',

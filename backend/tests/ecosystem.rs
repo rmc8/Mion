@@ -342,3 +342,34 @@ async fn audiobookshelf_compatible_api_should_login_list_and_track_progress(app:
         .await
         .assert_status(204);
 }
+
+#[laravel::test(app = app_with_private_urls)]
+async fn external_player_url_should_stream_with_signed_token_only(app: Application) {
+    let (key, _podcast_id, episode_id) = setup_with_episode(&app).await;
+    let issued = app
+        .post(format!("/api/v1/episodes/{episode_id}/external-url"))
+        .header("X-API-Key", &key)
+        .await;
+    issued.assert_ok();
+    let body = issued.json();
+    assert_eq!(body["episode_id"].as_u64(), Some(episode_id));
+    assert_eq!(body["expires_in_seconds"].as_u64(), Some(3600));
+    let url = Url::parse(body["url"].as_str().expect("external url")).expect("valid url");
+    let path = format!("{}?{}", url.path(), url.query().unwrap_or_default());
+    let media = app.get(&path).header("Range", "bytes=0-3").await;
+    media.assert_status(206);
+    assert_eq!(media.text(), "0123");
+
+    app.get(format!("/api/v1/external/media/{episode_id}"))
+        .await
+        .assert_status(403);
+    app.get(format!("/api/v1/external/media/{episode_id}?token=invalid"))
+        .await
+        .assert_status(403);
+    let other_path = path.replace(&format!("/external/media/{episode_id}"), "/external/media/999999");
+    app.get(&other_path).await.assert_status(403);
+    app.post("/api/v1/episodes/999999/external-url")
+        .header("X-API-Key", &key)
+        .await
+        .assert_status(404);
+}

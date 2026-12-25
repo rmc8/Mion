@@ -153,6 +153,7 @@ pub async fn store(
             moved_to_url.as_deref(),
             etag.as_deref(),
             last_modified.as_deref(),
+            mion.allow_private_urls,
         )
         .await?
     };

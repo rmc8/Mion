@@ -12,7 +12,10 @@
 	import * as Sheet from '$lib/components/ui/sheet';
 	import { Toaster } from '$lib/components/ui/sonner';
 	import PlayerBar from '$lib/components/PlayerBar.svelte';
+	import ShortcutsDialog from '$lib/components/ShortcutsDialog.svelte';
+	import PlaybackErrorDialog from '$lib/components/PlaybackErrorDialog.svelte';
 	import { i18n, messages } from '$lib/i18n/index.svelte';
+	import { recordDiagnosticError } from '$lib/diagnostics.svelte';
 	import { applyTheme, themeState } from '$lib/theme.svelte';
 	import {
 		ApiClientError,
@@ -39,6 +42,7 @@
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import MenuIcon from '@lucide/svelte/icons/menu';
+	import KeyboardIcon from '@lucide/svelte/icons/keyboard';
 	import { withBase } from '$lib/api/base';
 	import { isVideoMediaType } from '$lib/media';
 	import { startRealtime } from '$lib/realtime.svelte';
@@ -48,6 +52,7 @@
 	let mediaEl = $state<HTMLVideoElement>();
 	let mobileNavOpen = $state(false);
 	let signOutOpen = $state(false);
+	let shortcutsOpen = $state(false);
 	const isVideoEpisode = $derived(player.current ? isVideoMediaType(player.current.media_type) : false);
 	const t = $derived(messages());
 
@@ -75,8 +80,19 @@
 	}
 
 	function handleGlobalKeydown(event: KeyboardEvent) {
-		if (!player.current || isTypingTarget(event.target)) return;
+		if (isTypingTarget(event.target)) return;
 		if (event.metaKey || event.ctrlKey || event.altKey) return;
+		if (event.key === '?') {
+			event.preventDefault();
+			shortcutsOpen = true;
+			return;
+		}
+		if (event.key === '/') {
+			event.preventDefault();
+			void goto(withBase('/discover'));
+			return;
+		}
+		if (!player.current) return;
 
 		switch (event.key) {
 			case ' ':
@@ -181,11 +197,28 @@
 		const onPageHide = () => {
 			void flushProgress(false);
 		};
+		const onWindowError = (event: ErrorEvent) => {
+			recordDiagnosticError({
+				source: 'window',
+				message: event.message || (event.error instanceof Error ? event.error.message : 'Unknown error')
+			});
+		};
+		const onUnhandledRejection = (event: PromiseRejectionEvent) => {
+			const reason = event.reason;
+			recordDiagnosticError({
+				source: 'promise',
+				message: reason instanceof Error ? reason.message : String(reason)
+			});
+		};
 		window.addEventListener('online', onOnline);
 		window.addEventListener('pagehide', onPageHide);
+		window.addEventListener('error', onWindowError);
+		window.addEventListener('unhandledrejection', onUnhandledRejection);
 		return () => {
 			window.removeEventListener('online', onOnline);
 			window.removeEventListener('pagehide', onPageHide);
+			window.removeEventListener('error', onWindowError);
+			window.removeEventListener('unhandledrejection', onUnhandledRejection);
 		};
 	});
 </script>
@@ -230,6 +263,17 @@
 						</a>
 					{/each}
 				</nav>
+
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					class="hidden sm:inline-flex"
+					onclick={() => (shortcutsOpen = true)}
+					aria-label={t.shortcuts.title}
+					title={t.shortcuts.title}
+				>
+					<KeyboardIcon />
+				</Button>
 
 				<Button
 					variant="ghost"
@@ -366,6 +410,9 @@
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>
+
+<ShortcutsDialog bind:open={shortcutsOpen} />
+<PlaybackErrorDialog />
 
 <Toaster />
 

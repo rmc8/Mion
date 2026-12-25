@@ -76,6 +76,17 @@ export const ru: Messages = {
 
 		shareUpdated: 'Общий доступ обновлён',
 		tabPodcastIndex: 'Podcast Index',
+		tabTrending: 'В тренде',
+		trendingSubtitle: 'Популярные подкасты на Podcast Index',
+		trendingEmpty: 'Популярные подкасты не найдены',
+		allLanguages: 'Все языки',
+		allCategories: 'Все категории',
+		subscribeHttps: 'Подписаться по HTTPS',
+		httpsUpgradeTitle: 'Доступны HTTPS-фиды',
+		httpsUpgradeDescription: 'Эти подписки можно перевести на HTTPS-фид:',
+		httpsUpgrade: 'Перейти на HTTPS',
+		httpsUpgraded: 'Переведено на HTTPS',
+		httpsUpgradeFailed: 'Не удалось перейти на HTTPS',
 		youtubeHint: 'Также поддерживаются URL каналов, плейлистов и видео YouTube',
 		chartsEmpty: 'Чарты для этого региона недоступны',
 		chartsSubtitle: 'Популярные подкасты по странам и жанрам',
@@ -149,6 +160,7 @@ export const ru: Messages = {
 		episodeNumber: 'Выпуск',
 		jumpToTimestamp: 'Перейти к этому моменту',
 		moreActions: 'Другие действия',
+		openExternal: 'Открыть во внешнем плеере',
 
 		selectAll: 'Выбрать все',
 
@@ -363,6 +375,8 @@ export const ru: Messages = {
 		keyNamePlaceholder: 'Устройство или приложение',
 		createKey: 'Создать ключ',
 		copyOnceNotice: 'Скопируйте этот ключ сейчас — повторно он показан не будет',
+		pairMobile: 'Подключить мобильное приложение',
+		pairMobileDescription: 'В MionMobile откройте «Настройки → Синхронизация → Сканировать QR-код» и отсканируйте этот код. В нём указаны URL сервера и новый API-ключ.',
 		revoke: 'Отозвать',
 		revoked: 'Отозван',
 		currentKey: 'Используется',
@@ -510,7 +524,14 @@ export const ru: Messages = {
 		openEpisode: 'О выпуске',
 		openShow: 'Страница шоу',
 		offlineSource: 'Офлайн-воспроизведение',
-		shortcutsHint: 'Space/K пауза, ←/→ -15/+30с, M без звука, [ / ] скорость'
+		playbackErrorTitle: 'Ошибка воспроизведения',
+		playbackErrorMixedContent: 'Аудио подаётся по HTTP на HTTPS-странице, поэтому браузер его заблокировал. Используйте HTTPS-фид, скачайте выпуск или откройте его во внешнем плеере.',
+		playbackErrorSourceRejected: 'Аудиосервер отклонил прямой запрос (часто из-за редиректа, Referer, CORS или ограничения HTTPS). Скачайте выпуск или откройте его во внешнем плеере.',
+		playbackErrorNetwork: 'Не удалось связаться с аудио. Проверьте соединение и повторите попытку.',
+		playbackErrorDecode: 'Браузер не смог декодировать формат аудио.',
+		playbackErrorUnknown: 'Не удалось воспроизвести выпуск по неизвестной причине.',
+		downloadAndPlay: 'Скачать и воспроизвести',
+		shortcutsHint: 'Space/K пауза, ←/→ -15/+30с, M без звука, [ / ] скорость, B закладка, ? справка'
 	},
 	search: {
 		title: 'Поиск по транскриптам',
@@ -679,6 +700,21 @@ export const ru: Messages = {
 		semanticNotReady: 'Семантический поиск не готов. Настройте эмбеддинги и пересоберите индекс в настройках.',
 		totalApprox: 'всего (приблизительно)'
 	},
+	shortcuts: {
+		title: 'Горячие клавиши',
+		skipBack: 'Назад',
+		skipForward: 'Вперёд'
+	},
+	diagnostics: {
+		title: 'Диагностика',
+		description: 'Скопируйте эту информацию при сообщении о проблеме',
+		serverVersion: 'Версия сервера',
+		client: 'Клиент',
+		recentErrors: 'Последние ошибки',
+		noErrors: 'Недавних ошибок нет',
+		copy: 'Скопировать диагностику',
+		copied: 'Диагностика скопирована'
+	},
 	errors: {
 		UNAUTHORIZED: 'Требуется авторизация',
 		FORBIDDEN: 'Недостаточно прав для этого действия',
@@ -692,6 +728,10 @@ export const ru: Messages = {
 		DOWNLOAD_REJECTED: 'Загрузка отклонена',
 		SEARCH_FAILED: 'Ошибка поиска подкастов',
 		CHARTS_FAILED: 'Не удалось загрузить чарты',
+		PODCASTINDEX_NOT_CONFIGURED: 'Ключи API Podcast Index не настроены',
+		PODCASTINDEX_FAILED: 'Запрос к Podcast Index не удался',
+		NO_HTTPS_UPGRADE: 'Рабочий HTTPS-фид не найден',
+		PODCAST_ALREADY_EXISTS: 'Подкаст с этим HTTPS URL уже существует',
 		TRANSCRIPTION_NOT_CONFIGURED: 'Транскрипция не настроена',
 		TRANSCRIPTION_FAILED: 'Не удалось выполнить транскрипцию',
 		TRANSCRIPT_FETCH_FAILED: 'Не удалось загрузить транскрипт',

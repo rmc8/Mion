@@ -76,6 +76,17 @@ export const vi: Messages = {
 
 		shareUpdated: 'Đã cập nhật chia sẻ',
 		tabPodcastIndex: 'Podcast Index',
+		tabTrending: 'Xu hướng',
+		trendingSubtitle: 'Podcast phổ biến trên Podcast Index',
+		trendingEmpty: 'Không tìm thấy podcast xu hướng',
+		allLanguages: 'Tất cả ngôn ngữ',
+		allCategories: 'Tất cả danh mục',
+		subscribeHttps: 'Đăng ký qua HTTPS',
+		httpsUpgradeTitle: 'Có feed HTTPS',
+		httpsUpgradeDescription: 'Các đăng ký này có thể chuyển sang feed HTTPS:',
+		httpsUpgrade: 'Chuyển sang HTTPS',
+		httpsUpgraded: 'Đã chuyển sang HTTPS',
+		httpsUpgradeFailed: 'Không thể chuyển sang HTTPS',
 		youtubeHint: 'Cũng hỗ trợ URL kênh, danh sách phát hoặc video YouTube',
 		chartsEmpty: 'Không có kết quả bảng xếp hạng cho khu vực này',
 		chartsSubtitle: 'Podcast hàng đầu theo quốc gia và thể loại',
@@ -149,6 +160,7 @@ export const vi: Messages = {
 		episodeNumber: 'Tập',
 		jumpToTimestamp: 'Chuyển đến mốc thời gian',
 		moreActions: 'Thêm hành động',
+		openExternal: 'Mở trong trình phát bên ngoài',
 
 		selectAll: 'Chọn tất cả',
 
@@ -363,6 +375,8 @@ export const vi: Messages = {
 		keyNamePlaceholder: 'Tên thiết bị hoặc ứng dụng',
 		createKey: 'Tạo khóa',
 		copyOnceNotice: 'Hãy sao chép khóa này ngay. Nó sẽ không được hiển thị lại',
+		pairMobile: 'Kết nối ứng dụng di động',
+		pairMobileDescription: 'Trong MionMobile, mở Cài đặt → Đồng bộ → Quét mã QR rồi quét mã này. Mã chứa URL máy chủ và khóa API mới.',
 		revoke: 'Thu hồi',
 		revoked: 'Đã thu hồi',
 		currentKey: 'Đang sử dụng',
@@ -510,7 +524,14 @@ export const vi: Messages = {
 		openEpisode: 'Chi tiết tập',
 		openShow: 'Trang chương trình',
 		offlineSource: 'Đang phát ngoại tuyến',
-		shortcutsHint: 'Space/K phát, ←/→ -15/+30 giây, M tắt tiếng, [ / ] tốc độ'
+		playbackErrorTitle: 'Phát thất bại',
+		playbackErrorMixedContent: 'Âm thanh này được phát qua HTTP trên trang HTTPS nên trình duyệt đã chặn. Hãy dùng feed HTTPS, tải tập xuống hoặc mở trong trình phát bên ngoài.',
+		playbackErrorSourceRejected: 'Máy chủ âm thanh từ chối yêu cầu trực tiếp (thường do chuyển hướng, Referer, CORS hoặc giới hạn HTTPS). Hãy tải tập xuống hoặc mở trong trình phát bên ngoài.',
+		playbackErrorNetwork: 'Không thể kết nối tới âm thanh. Kiểm tra kết nối và thử lại.',
+		playbackErrorDecode: 'Trình duyệt này không thể giải mã định dạng âm thanh.',
+		playbackErrorUnknown: 'Không thể phát tập này vì lý do không xác định.',
+		downloadAndPlay: 'Tải xuống và phát',
+		shortcutsHint: 'Space/K phát, ←/→ -15/+30 giây, M tắt tiếng, [ / ] tốc độ, B đánh dấu, ? trợ giúp'
 	},
 	search: {
 		title: 'Tìm kiếm bản ghi',
@@ -679,6 +700,21 @@ export const vi: Messages = {
 		semanticNotReady: 'Tìm kiếm ngữ nghĩa chưa sẵn sàng. Hãy cấu hình embedding và xây dựng lại chỉ mục trong Cài đặt.',
 		totalApprox: 'tổng (ước tính)'
 	},
+	shortcuts: {
+		title: 'Phím tắt',
+		skipBack: 'Lùi',
+		skipForward: 'Tiến'
+	},
+	diagnostics: {
+		title: 'Chẩn đoán',
+		description: 'Sao chép thông tin này khi báo lỗi',
+		serverVersion: 'Phiên bản máy chủ',
+		client: 'Máy khách',
+		recentErrors: 'Lỗi gần đây',
+		noErrors: 'Không có lỗi gần đây',
+		copy: 'Sao chép chẩn đoán',
+		copied: 'Đã sao chép chẩn đoán'
+	},
 	errors: {
 		UNAUTHORIZED: 'Cần xác thực',
 		FORBIDDEN: 'Bạn không có quyền thực hiện hành động này',
@@ -692,6 +728,10 @@ export const vi: Messages = {
 		DOWNLOAD_REJECTED: 'Yêu cầu tải phương tiện bị từ chối',
 		SEARCH_FAILED: 'Không thể tìm kiếm thư mục podcast',
 		CHARTS_FAILED: 'Không thể tải bảng xếp hạng podcast',
+		PODCASTINDEX_NOT_CONFIGURED: 'Chưa cấu hình khóa API Podcast Index',
+		PODCASTINDEX_FAILED: 'Yêu cầu Podcast Index thất bại',
+		NO_HTTPS_UPGRADE: 'Không tìm thấy feed HTTPS hoạt động',
+		PODCAST_ALREADY_EXISTS: 'Đã có podcast với URL HTTPS này',
 		TRANSCRIPTION_NOT_CONFIGURED: 'Chưa cấu hình chuyển văn bản',
 		TRANSCRIPTION_FAILED: 'Chuyển văn bản thất bại',
 		TRANSCRIPT_FETCH_FAILED: 'Không thể tải bản ghi',

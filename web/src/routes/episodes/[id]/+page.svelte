@@ -45,6 +45,8 @@
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import HeartIcon from '@lucide/svelte/icons/heart';
 	import CheckIcon from '@lucide/svelte/icons/check';
+	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
+	import { openEpisodeInExternalPlayer } from '$lib/external-player';
 
 	const t = $derived(messages());
 	const episodeId = $derived(Number(page.params.id));
@@ -159,6 +161,15 @@
 			toast(t.episode.offlineSavedToast);
 		} else {
 			toast.error(t.episode.offlineFailedToast);
+		}
+	}
+
+	async function openExternal() {
+		if (!episode) return;
+		try {
+			await openEpisodeInExternalPlayer(episode.id);
+		} catch (err) {
+			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
 		}
 	}
 
@@ -363,6 +374,10 @@
 					</Button>
 					<PlaylistPicker episodeId={episode.id} />
 					<ShareDialog episodeId={episode.id} />
+					<Button size="sm" variant="outline" onclick={() => void openExternal()}>
+						<ExternalLinkIcon data-icon="inline-start" />
+						{t.episode.openExternal}
+					</Button>
 					{#if canManageLibrary}
 						<EpisodeMetadataDialog episode={episode} onSaved={load} />
 						<EpisodeChaptersDialog episodeId={episode.id} />

@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Cover image fallback discovery from the podcast website (`apple-touch-icon`, JSON-LD logo, `og:image`, largest icon, `/favicon.ico`), limited to same-host or public hosts and retried at most daily per podcast; existing covers are kept when nothing is found
+- Podcast Index trending endpoint (`GET /api/v1/podcasts/podcastindex/trending`) with language/category filters and a Trending tab in Discover
+- HTTP→HTTPS feed upgrade detection: `GET /api/v1/podcasts/https-upgrades`, `POST /api/v1/podcasts/{id}/upgrade-url`, preview `https_url` suggestions, and an HTTPS switch action in Discover previews and the Podcasts list
+- External player handoff: `POST /api/v1/episodes/{id}/external-url` issues a short-lived signed media URL, `GET /api/v1/external/media/{episode_id}` streams it, and episode menus/pages offer "Open in external player"
+- Keyboard shortcut help dialog (`?` or the header keyboard button) listing playback, skip, bookmark, search (`/`), and help shortcuts
+- Settings diagnostics panel showing server version, client info, recent API/playback/window errors, and a copy-diagnostics action
+- Playback failure dialog that classifies mixed-content, redirect/CORS/Referer rejection, network, and decode failures and offers retry, download-and-play, and external-player actions
+
+### Changed
+
+- Feed `website_url` is normalized to the origin when a feed echoes its own URL, avoiding tokenized feed URLs in OPML export and site lookups
+- OPML import now accepts mixed text/fragments containing bare HTTP(S) feed URLs in addition to `xmlUrl` attributes
+- Shortcut hint strings include bookmark (`B`) and help (`?`) in all 20 locales
+
 ## [0.1.11] - 2026-12-25
 
 ### Added

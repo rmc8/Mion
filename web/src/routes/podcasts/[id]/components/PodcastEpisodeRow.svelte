@@ -1,5 +1,6 @@
 <script lang="ts">
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
+	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
 	import { Badge } from '$lib/components/ui/badge';
 	import { i18n, messages } from '$lib/i18n/index.svelte';
@@ -17,6 +18,8 @@
 	import InfoIcon from '@lucide/svelte/icons/info';
 	import HardDriveDownloadIcon from '@lucide/svelte/icons/hard-drive-download';
 	import CheckIcon from '@lucide/svelte/icons/check';
+	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
+	import { openEpisodeInExternalPlayer } from '$lib/external-player';
 
 	let {
 		episode,
@@ -39,6 +42,14 @@
 	} = $props();
 
 	const t = $derived(messages());
+
+	async function openExternal(episodeId: number) {
+		try {
+			await openEpisodeInExternalPlayer(episodeId);
+		} catch {
+			toast.error(t.errors.NETWORK_ERROR);
+		}
+	}
 </script>
 
 <li class="flex items-center justify-between gap-4 py-3 transition-colors hover:bg-muted/40">
@@ -162,6 +173,10 @@
 					<DropdownMenu.Item onSelect={() => void onDownload(episode.id)}>
 						<DownloadIcon />
 						{t.home.download}
+					</DropdownMenu.Item>
+					<DropdownMenu.Item onSelect={() => void openExternal(episode.id)}>
+						<ExternalLinkIcon />
+						{t.episode.openExternal}
 					</DropdownMenu.Item>
 					<DropdownMenu.Item>
 						{#snippet child({ props })}
