@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Bidirectional sync APIs for MionMobile: `GET /api/v1/listening-events`, `POST /api/v1/listening-events` with `client_event_id` deduplication, and `GET /api/v1/progress` snapshot with `server_time_ms` for clock-skew compensation
+- Passkeys (WebAuthn ES256): `passkey_credentials` table, `GET /api/v1/auth/passkeys`, `POST /api/v1/auth/passkeys/register/{start,finish}`, `DELETE /api/v1/auth/passkeys/{id}`, `POST /api/v1/auth/passkeys/login/{start,finish}` with `p256` signature verification, plus login and Settings security UI
+- Server settings secret encryption at rest using `APP_KEY` (`enc:v1:` Encrypt-then-MAC) for API keys, VAPID private key, webhook secret, and SMTP password; legacy plaintext values remain readable and responses stay masked
+- Webhook HMAC-SHA256 signing (`X-Mion-Timestamp` / `X-Mion-Signature`), custom `webhook_payload_template`, `download_failed` event notifications, and multi-target `apprise_urls` delivery with Settings UI
+- SMTP email support (pure-Rust async client with `AUTH PLAIN`), `POST /api/v1/settings/smtp/test`, and password reset flow (`POST /api/v1/auth/password/forgot`, `POST /api/v1/auth/password/reset`, `password_reset_tokens` table)
+- Prometheus metrics endpoint (`GET /metrics`) and admin feature/source status API (`GET /api/v1/system/features`) with a Feature Status card in Settings
+- Remaining MCP playlist and smart playlist tools: `update_playlist`, `reorder_playlist`, `list_smart_playlists`, `update_smart_playlist`, and `delete_smart_playlist`
+
+### Changed
+
+- Updated `backend/openapi.json` and regenerated `web/src/lib/api/schema.d.ts` to cover all new v0.1.13 API routes
+
 ## [0.1.12] - 2026-12-25
 
 ### Added
