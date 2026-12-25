@@ -127,6 +127,39 @@ pub async fn import(
     .into_response())
 }
 
+static URL_PATTERN: std::sync::LazyLock<regex::Regex> =
+    std::sync::LazyLock::new(|| regex::Regex::new(r#"https?://[^\s<>"']+"#).expect("valid URL regex"));
+
+fn attribute_spans(xml: &str, attribute: &str) -> Vec<(usize, usize)> {
+    let lower = xml.to_ascii_lowercase();
+    let mut spans = Vec::new();
+    let mut cursor = 0usize;
+    while let Some(rel) = lower[cursor..].find(attribute) {
+        let start = cursor + rel + attribute.len();
+        let rest = &xml[start..];
+        let mut chars = rest.chars();
+        let Some(quote) = chars.next() else { break };
+        if quote != '"' && quote != '\'' {
+            cursor = start;
+            continue;
+        }
+        let value_start = start + quote.len_utf8();
+        if let Some(end_rel) = xml[value_start..].find(quote) {
+            let value_end = value_start + end_rel;
+            spans.push((value_start, value_end));
+            cursor = value_end + quote.len_utf8();
+        } else {
+            break;
+        }
+    }
+    spans
+}
+
+/// Extracts feed URLs from an OPML document or a mixed text/OPML fragment.
+///
+/// `xmlUrl` attributes are authoritative; other http(s) URLs in the text (for example
+/// bare URLs pasted alongside an OPML fragment) are added as long as they are not the
+/// website value of an `htmlUrl` attribute.
 #[must_use]
 pub fn extract_opml_xml_urls(xml: &str) -> Vec<String> {
     let mut seen = HashSet::new();
@@ -153,6 +186,30 @@ pub fn extract_opml_xml_urls(xml: &str) -> Vec<String> {
             cursor = value_start + end_rel + quote.len_utf8();
         } else {
             break;
+        }
+    }
+
+    let html_spans = attribute_spans(xml, "htmlurl=");
+    for found in URL_PATTERN.find_iter(xml) {
+        if html_spans
+            .iter()
+            .any(|(start, end)| found.start() >= *start && found.start() < *end)
+        {
+            continue;
+        }
+        let decoded = unescape_xml(found.as_str())
+            .trim()
+            .trim_end_matches(['.', ',', ';', ':', '!', '?', ')', ']', '}'])
+            .to_string();
+        if decoded.is_empty() || seen.contains(&decoded) {
+            continue;
+        }
+        if url::Url::parse(&decoded)
+            .ok()
+            .is_some_and(|url| matches!(url.scheme(), "http" | "https") && url.host().is_some())
+        {
+            seen.insert(decoded.clone());
+            results.push(decoded);
         }
     }
 
@@ -204,5 +261,34 @@ mod tests {
     #[test]
     fn escape_xml_escapes_special_chars() {
         assert_eq!(escape_xml("A & <B> \"C\""), "A &amp; &lt;B&gt; &quot;C&quot;");
+    }
+
+    #[test]
+    fn extract_opml_urls_from_mixed_text_and_fragments() {
+        let pasted = "Show A: https://example.com/a.xml  Show B (https://example.com/b.xml). \
+            <outline text=\"Show C\" htmlUrl=\"https://example.com/site\" xmlUrl=\"https://example.com/c.xml\" /> \
+            https://example.com/a.xml";
+        assert_eq!(
+            extract_opml_xml_urls(pasted),
+            vec![
+                "https://example.com/c.xml".to_string(),
+                "https://example.com/a.xml".to_string(),
+                "https://example.com/b.xml".to_string(),
+            ]
+        );
+    }
+
+    #[test]
+    fn extract_opml_urls_ignores_html_url_attributes() {
+        let opml = r#"<outline text="Show" xmlUrl="https://example.com/feed.xml" htmlUrl="https://example.com/" />"#;
+        assert_eq!(
+            extract_opml_xml_urls(opml),
+            vec!["https://example.com/feed.xml".to_string()]
+        );
+    }
+
+    #[test]
+    fn extract_opml_returns_nothing_for_plain_text_without_urls() {
+        assert!(extract_opml_xml_urls("not an opml or url").is_empty());
     }
 }

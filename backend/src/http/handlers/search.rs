@@ -11,7 +11,6 @@ use url::Url;
 
 use crate::config::mion::Mion;
 use crate::models::User;
-use crate::services::podcast_index;
 use crate::services::rss::{self, FetchOutcome};
 use crate::support::api_error::ApiError;
 
@@ -90,38 +89,6 @@ struct ItunesRssLink {
 #[derive(Debug, Deserialize)]
 struct ItunesRssLinkAttrs {
     href: String,
-}
-
-#[laravel::query]
-pub struct PodcastIndexQuery {
-    pub q: Option<String>,
-    pub limit: Option<u64>,
-}
-
-pub async fn podcastindex_config(mion: Section<Mion>) -> Response {
-    Json(json!({ "enabled": podcast_index::is_configured(&mion) })).into_response()
-}
-
-pub async fn podcastindex_search(
-    Authenticated(_user): Authenticated<User>,
-    mion: Section<Mion>,
-    Query(query): Query<PodcastIndexQuery>,
-) -> laravel::Result<Response> {
-    let Some(term) = query.q.as_deref().map(str::trim).filter(|value| !value.is_empty()) else {
-        return Ok(ApiError::bad_request("Query parameter 'q' must not be empty.").into_response());
-    };
-    if !podcast_index::is_configured(&mion) {
-        return Ok(ApiError::new(
-            StatusCode::BAD_REQUEST,
-            "PODCASTINDEX_NOT_CONFIGURED",
-            "Podcast Index API keys are not configured.",
-        )
-        .into_response());
-    }
-    match podcast_index::search(&mion, term, query.limit.unwrap_or(20)).await {
-        Ok(results) => Ok(Json(results).into_response()),
-        Err(message) => Ok(ApiError::new(StatusCode::BAD_GATEWAY, "PODCASTINDEX_FAILED", message).into_response()),
-    }
 }
 
 #[laravel::query]
@@ -308,6 +275,14 @@ pub async fn preview(
 
     match rss::fetch_feed(rss_url, None, None, mion.allow_private_urls).await {
         Ok(FetchOutcome::Fetched { feed, final_url, .. }) => {
+            let image_url = match feed.image_url.clone() {
+                Some(url) => Some(url),
+                None => match feed.website_url.as_deref() {
+                    Some(site) => crate::services::site_icon::discover(site, &final_url, mion.allow_private_urls).await,
+                    None => None,
+                },
+            };
+            let https_url = crate::services::https_upgrade::probe_candidate(&final_url, mion.allow_private_urls).await;
             let episodes: Vec<serde_json::Value> = feed
                 .episodes
                 .iter()
@@ -326,9 +301,10 @@ pub async fn preview(
                 "title": feed.title,
                 "author": feed.author,
                 "description_plain": feed.description_plain,
-                "categories": feed.categories,
-                "image_url": feed.image_url,
-                "website_url": feed.website_url,
+                        "categories": feed.categories,
+                        "image_url": image_url,
+                        "website_url": feed.website_url,
+                "https_url": https_url,
                 "episode_count": feed.episodes.len(),
                 "episodes": episodes,
             }))

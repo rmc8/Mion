@@ -175,6 +175,7 @@ export interface PodcastPreviewResponse {
 	categories: string[];
 	image_url: string | null;
 	website_url: string | null;
+	https_url?: string | null;
 	episode_count: number;
 	episodes: {
 		title: string;

@@ -21,6 +21,7 @@ import {
 import { createSleepTimer, type SleepTimerMode } from './player-sleep';
 import { fetchChaptersForEpisode, fetchSkipSegmentsForEpisode } from './player-metadata';
 import { updateMediaSession } from './player-media-session';
+import { clearPlaybackError, playbackError, reportPlaybackError } from './playback-error.svelte';
 import { loadLastPlayed, loadPrefs, saveLastPlayed as persistLastPlayed, savePrefs as persistPrefs } from './player-storage';
 import {
 	applyVoiceBoostGraph,
@@ -185,6 +186,35 @@ export function attachAudio(element: HTMLMediaElement) {
 	audioEl.playbackRate = player.speed;
 	audioEl.volume = player.volume;
 	audioEl.muted = player.muted;
+	audioEl.addEventListener('error', () => {
+		const code = audioEl?.error?.code;
+		if (code === 1) return;
+		const url = audioEl?.currentSrc || audioEl?.src || player.current?.audio_url || '';
+		failPlayback(url, code, null);
+	});
+}
+
+function failPlayback(
+	url: string,
+	mediaErrorCode: number | null | undefined,
+	errorName: string | null
+): void {
+	if (!player.current) return;
+	player.playing = false;
+	reportPlaybackError(player.current, player.position, url, mediaErrorCode, errorName);
+}
+
+function playRejectionName(error: unknown): string | null {
+	if (error instanceof DOMException) return error.name;
+	if (error instanceof Error) return error.name;
+	return null;
+}
+
+export function retryPlayback(): void {
+	const error = playbackError.current;
+	if (!error) return;
+	clearPlaybackError();
+	playEpisode(error.episode, error.position);
 }
 
 export function toggleVoiceBoost(): boolean {
@@ -196,6 +226,7 @@ export function toggleVoiceBoost(): boolean {
 }
 
 export function playEpisode(episode: Episode, startAt?: number) {
+	clearPlaybackError();
 	if (isYoutubeMediaType(episode.media_type)) {
 		if (typeof window !== 'undefined') {
 			window.open(episode.audio_url, '_blank', 'noopener,noreferrer');
@@ -242,7 +273,19 @@ export function playEpisode(episode: Episode, startAt?: number) {
 		const remoteUrl = episode.audio_url.startsWith('local://')
 			? withBase(`/media/episodes/${episode.id}`)
 			: episode.audio_url;
-		audioEl.src = localUrl ?? remoteUrl;
+		const sourceUrl = localUrl ?? remoteUrl;
+		if (
+			!localUrl &&
+			remoteUrl.startsWith('http://') &&
+			typeof window !== 'undefined' &&
+			window.location.protocol === 'https:'
+		) {
+			audioEl.pause();
+			audioEl.removeAttribute('src');
+			failPlayback(remoteUrl, null, null);
+			return;
+		}
+		audioEl.src = sourceUrl;
 		if (resumeAt > 0) {
 			audioEl.currentTime = resumeAt;
 		}
@@ -255,8 +298,12 @@ export function playEpisode(episode: Episode, startAt?: number) {
 		saveLastPlayed();
 		try {
 			await audioEl.play();
-		} catch {
+		} catch (error) {
 			player.playing = false;
+			const name = playRejectionName(error);
+			if (name !== 'AbortError' && name !== 'NotAllowedError') {
+				failPlayback(sourceUrl, audioEl?.error?.code ?? null, name);
+			}
 		}
 	})();
 	updateMediaSession(episode, { togglePlay, skipBy, playNextInQueue });
@@ -277,7 +324,12 @@ export function togglePlay() {
 	}
 	if (audioEl.paused) {
 		lastTickMs = Date.now();
-		void audioEl.play();
+		void audioEl.play().catch((error) => {
+			const name = playRejectionName(error);
+			if (name !== 'AbortError' && name !== 'NotAllowedError') {
+				failPlayback(audioEl?.currentSrc || audioEl?.src || '', audioEl?.error?.code, name);
+			}
+		});
 	} else {
 		audioEl.pause();
 		saveLastPlayed();
@@ -302,8 +354,12 @@ export function seekEpisodeTo(episode: Episode, seconds: number) {
 		seekTo(seconds);
 		if (audioEl?.paused) {
 			lastTickMs = Date.now();
-			void audioEl.play().catch(() => {
+			void audioEl.play().catch((error) => {
 				player.playing = false;
+				const name = playRejectionName(error);
+				if (name !== 'AbortError' && name !== 'NotAllowedError') {
+					failPlayback(audioEl?.currentSrc || audioEl?.src || '', audioEl?.error?.code, name);
+				}
 			});
 		}
 		return;

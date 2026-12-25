@@ -622,6 +622,39 @@
         }
       }
     },
+    "/podcasts/podcastindex/trending": {
+      "get": {
+        "summary": "Fetch trending podcasts through the Podcast Index API",
+        "parameters": [
+          { "name": "lang", "in": "query", "schema": { "type": "string" } },
+          { "name": "cat", "in": "query", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "maximum": 50 } }
+        ],
+        "responses": {
+          "200": { "description": "Podcast Index trending results" },
+          "400": { "description": "Podcast Index is not configured" },
+          "502": { "description": "Upstream Podcast Index error" }
+        }
+      }
+    },
+    "/podcasts/https-upgrades": {
+      "get": {
+        "summary": "List subscribed podcasts that have a working HTTPS feed URL",
+        "responses": { "200": { "description": "{ upgrades: [{ podcast_id, title, http_url, https_url }] }" } }
+      }
+    },
+    "/podcasts/{id}/upgrade-url": {
+      "post": {
+        "summary": "Switch a subscribed podcast to its verified HTTPS feed URL",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "Updated podcast" },
+          "400": { "description": "No working HTTPS feed was found" },
+          "404": { "description": "Podcast not found" },
+          "409": { "description": "HTTPS feed URL is already used by another podcast" }
+        }
+      }
+    },
     "/podcasts/{id}": {
       "get": {
         "summary": "Get podcast details and settings",
@@ -1099,6 +1132,21 @@
         }
       }
     },
+    "/external/media/{episode_id}": {
+      "get": {
+        "summary": "Stream episode media for an external player using a signed query token",
+        "security": [],
+        "parameters": [
+          { "name": "episode_id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "token", "in": "query", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Audio stream with Range support" },
+          "403": { "description": "Invalid or expired external player token" },
+          "404": { "description": "Episode not found" }
+        }
+      }
+    },
     "/cast/media/{id}": {
       "get": {
         "summary": "Stream episode media to a Cast receiver using a signed query token (Range/HEAD supported)",
@@ -1196,6 +1244,19 @@
         ],
         "responses": {
           "200": { "description": "{ episode_id, url }" },
+          "404": { "description": "Episode not found" }
+        }
+      }
+    },
+    "/episodes/{id}/external-url": {
+      "post": {
+        "summary": "Issue a short-lived signed stream URL for an external player",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "{ episode_id, title, url, expires_in_seconds }" },
+          "400": { "description": "Episode cannot be opened in an external player" },
           "404": { "description": "Episode not found" }
         }
       }

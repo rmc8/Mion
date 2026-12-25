@@ -76,6 +76,17 @@ export const uk: Messages = {
 
 		shareUpdated: 'Налаштування доступу оновлено',
 		tabPodcastIndex: 'Podcast Index',
+		tabTrending: 'У тренді',
+		trendingSubtitle: 'Популярні подкасти на Podcast Index',
+		trendingEmpty: 'Популярних подкастів не знайдено',
+		allLanguages: 'Усі мови',
+		allCategories: 'Усі категорії',
+		subscribeHttps: 'Підписатися через HTTPS',
+		httpsUpgradeTitle: 'Доступні HTTPS-фіди',
+		httpsUpgradeDescription: 'Ці підписки можна перевести на HTTPS-фід:',
+		httpsUpgrade: 'Перейти на HTTPS',
+		httpsUpgraded: 'Переведено на HTTPS',
+		httpsUpgradeFailed: 'Не вдалося перейти на HTTPS',
 		youtubeHint: 'Також підтримуються URL каналів, плейлистів або відео YouTube',
 		chartsEmpty: 'Немає результатів чартів для цього регіону',
 		chartsSubtitle: 'Найпопулярніші подкасти за країною та жанром',
@@ -149,6 +160,7 @@ export const uk: Messages = {
 		episodeNumber: 'Епізод',
 		jumpToTimestamp: 'Перейти до часової мітки',
 		moreActions: 'Більше дій',
+		openExternal: 'Відкрити у зовнішньому плеєрі',
 
 		selectAll: 'Вибрати все',
 
@@ -363,6 +375,8 @@ export const uk: Messages = {
 		keyNamePlaceholder: 'Назва пристрою або застосунку',
 		createKey: 'Створити ключ',
 		copyOnceNotice: 'Скопіюйте цей ключ зараз. Він більше не буде показаний',
+		pairMobile: 'Підключити мобільний застосунок',
+		pairMobileDescription: 'У MionMobile відкрийте «Налаштування → Синхронізація → Сканувати QR-код» і відскануйте цей код. Він містить URL сервера та новий API-ключ.',
 		revoke: 'Відкликати',
 		revoked: 'Відкликано',
 		currentKey: 'Використовується',
@@ -510,7 +524,14 @@ export const uk: Messages = {
 		openEpisode: 'Деталі епізоду',
 		openShow: 'Сторінка шоу',
 		offlineSource: 'Відтворення офлайн',
-		shortcutsHint: 'Space/K — відтворення, ←/→ — -15/+30 с, M — без звуку, [ / ] — швидкість'
+		playbackErrorTitle: 'Помилка відтворення',
+		playbackErrorMixedContent: 'Аудіо подається через HTTP на HTTPS-сторінці, тому браузер його заблокував. Використайте HTTPS-фід, завантажте випуск або відкрийте його у зовнішньому плеєрі.',
+		playbackErrorSourceRejected: 'Аудіосервер відхилив прямий запит (часто через перенаправлення, Referer, CORS або обмеження HTTPS). Завантажте випуск або відкрийте його у зовнішньому плеєрі.',
+		playbackErrorNetwork: 'Не вдалося підключитися до аудіо. Перевірте з’єднання та повторіть спробу.',
+		playbackErrorDecode: 'Цей браузер не зміг декодувати формат аудіо.',
+		playbackErrorUnknown: 'Не вдалося відтворити випуск з невідомої причини.',
+		downloadAndPlay: 'Завантажити й відтворити',
+		shortcutsHint: 'Space/K — відтворення, ←/→ — -15/+30 с, M — без звуку, [ / ] — швидкість, B — закладка, ? — довідка'
 	},
 	search: {
 		title: 'Пошук за транскриптами',
@@ -679,6 +700,21 @@ export const uk: Messages = {
 		semanticNotReady: 'Семантичний пошук не готовий. Налаштуйте ембедінги та перебудуйте індекс у налаштуваннях.',
 		totalApprox: 'усього (приблизно)'
 	},
+	shortcuts: {
+		title: 'Клавіатурні скорочення',
+		skipBack: 'Назад',
+		skipForward: 'Вперед'
+	},
+	diagnostics: {
+		title: 'Діагностика',
+		description: 'Скопіюйте цю інформацію під час повідомлення про проблему',
+		serverVersion: 'Версія сервера',
+		client: 'Клієнт',
+		recentErrors: 'Останні помилки',
+		noErrors: 'Немає останніх помилок',
+		copy: 'Скопіювати діагностику',
+		copied: 'Діагностику скопійовано'
+	},
 	errors: {
 		UNAUTHORIZED: 'Потрібна автентифікація',
 		FORBIDDEN: 'У вас немає дозволу на цю дію',
@@ -692,6 +728,10 @@ export const uk: Messages = {
 		DOWNLOAD_REJECTED: 'Завантаження медіа відхилено',
 		SEARCH_FAILED: 'Не вдалося виконати пошук у каталозі подкастів',
 		CHARTS_FAILED: 'Не вдалося завантажити чарти подкастів',
+		PODCASTINDEX_NOT_CONFIGURED: 'Ключі API Podcast Index не налаштовані',
+		PODCASTINDEX_FAILED: 'Запит до Podcast Index не вдався',
+		NO_HTTPS_UPGRADE: 'Робочий HTTPS-фід не знайдено',
+		PODCAST_ALREADY_EXISTS: 'Подкаст із цим HTTPS URL уже існує',
 		TRANSCRIPTION_NOT_CONFIGURED: 'Транскрибування не налаштовано',
 		TRANSCRIPTION_FAILED: 'Транскрибування не вдалося',
 		TRANSCRIPT_FETCH_FAILED: 'Не вдалося завантажити транскрипт',

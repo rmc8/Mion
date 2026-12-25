@@ -76,6 +76,17 @@ export const zhHant: Messages = {
 
 		shareUpdated: '已更新分享設定',
 		tabPodcastIndex: 'Podcast Index',
+		tabTrending: '趨勢',
+		trendingSubtitle: 'Podcast Index 熱門節目',
+		trendingEmpty: '找不到熱門節目',
+		allLanguages: '所有語言',
+		allCategories: '所有分類',
+		subscribeHttps: '透過 HTTPS 訂閱',
+		httpsUpgradeTitle: '可用的 HTTPS 來源',
+		httpsUpgradeDescription: '這些訂閱可以切換到 HTTPS 來源：',
+		httpsUpgrade: '切換到 HTTPS',
+		httpsUpgraded: '已切換到 HTTPS',
+		httpsUpgradeFailed: '無法切換到 HTTPS',
 		youtubeHint: '也支援 YouTube 頻道、播放清單和影片網址',
 		chartsEmpty: '目前無法取得此地區的排行榜',
 		chartsSubtitle: '依國家／地區與分類瀏覽熱門節目',
@@ -149,6 +160,7 @@ export const zhHant: Messages = {
 		episodeNumber: '單集',
 		jumpToTimestamp: '跳至此時間播放',
 		moreActions: '更多操作',
+		openExternal: '在外部播放器中開啟',
 
 		selectAll: '全選',
 
@@ -363,6 +375,8 @@ export const zhHant: Messages = {
 		keyNamePlaceholder: '裝置或應用程式名稱',
 		createKey: '建立金鑰',
 		copyOnceNotice: '請立即複製此金鑰，之後將無法再次檢視',
+		pairMobile: '連接行動應用程式',
+		pairMobileDescription: '在 MionMobile 中開啟 設定 → 同步 → 掃描 QR 碼，然後掃描此碼。其中包含此伺服器 URL 與新的 API 金鑰。',
 		revoke: '撤銷',
 		revoked: '已撤銷',
 		currentKey: '使用中',
@@ -510,7 +524,14 @@ export const zhHant: Messages = {
 		openEpisode: '單集詳情',
 		openShow: '節目頁面',
 		offlineSource: '離線播放中',
-		shortcutsHint: 'Space/K 播放／暫停、←/→ -15/+30秒、M 靜音、[ / ] 速度'
+		playbackErrorTitle: '播放失敗',
+		playbackErrorMixedContent: '此音訊在 HTTPS 頁面上透過 HTTP 提供，已被瀏覽器阻擋。請使用 HTTPS 來源、下載該單集或在外部播放器中開啟。',
+		playbackErrorSourceRejected: '音訊伺服器拒絕了直接請求（通常是重新導向、Referer、CORS 或 HTTPS 限制）。請下載該單集或在外部播放器中開啟。',
+		playbackErrorNetwork: '無法連線至音訊。請檢查網路連線後重試。',
+		playbackErrorDecode: '此瀏覽器無法解碼該音訊格式。',
+		playbackErrorUnknown: '因未知原因無法播放該單集。',
+		downloadAndPlay: '下載並播放',
+		shortcutsHint: 'Space/K 播放／暫停、←/→ -15/+30秒、M 靜音、[ / ] 速度、B 書籤、? 說明'
 	},
 	search: {
 		title: '逐字稿搜尋',
@@ -679,6 +700,21 @@ export const zhHant: Messages = {
 		semanticNotReady: '語意搜尋尚未就緒。請在設定中設定嵌入並重建索引。',
 		totalApprox: '總計（約略）'
 	},
+	shortcuts: {
+		title: '鍵盤快速鍵',
+		skipBack: '後退',
+		skipForward: '前進'
+	},
+	diagnostics: {
+		title: '診斷',
+		description: '回報問題時複製此資訊',
+		serverVersion: '伺服器版本',
+		client: '用戶端',
+		recentErrors: '最近錯誤',
+		noErrors: '沒有最近錯誤',
+		copy: '複製診斷資訊',
+		copied: '已複製診斷資訊'
+	},
 	errors: {
 		UNAUTHORIZED: '需要驗證身分',
 		FORBIDDEN: '沒有權限執行此操作',
@@ -692,6 +728,10 @@ export const zhHant: Messages = {
 		DOWNLOAD_REJECTED: '下載請求遭拒',
 		SEARCH_FAILED: '搜尋節目目錄失敗',
 		CHARTS_FAILED: '載入排行榜失敗',
+		PODCASTINDEX_NOT_CONFIGURED: '尚未設定 Podcast Index API 金鑰',
+		PODCASTINDEX_FAILED: 'Podcast Index 請求失敗',
+		NO_HTTPS_UPGRADE: '找不到可用的 HTTPS 來源',
+		PODCAST_ALREADY_EXISTS: '已存在使用此 HTTPS URL 的節目',
 		TRANSCRIPTION_NOT_CONFIGURED: '尚未設定語音轉錄',
 		TRANSCRIPTION_FAILED: '語音轉錄失敗',
 		TRANSCRIPT_FETCH_FAILED: '無法載入逐字稿',

@@ -76,6 +76,17 @@ export const ptBR: Messages = {
 
 		shareUpdated: 'Compartilhamento atualizado',
 		tabPodcastIndex: 'Podcast Index',
+		tabTrending: 'Tendências',
+		trendingSubtitle: 'Podcasts populares no Podcast Index',
+		trendingEmpty: 'Nenhum podcast em tendência encontrado',
+		allLanguages: 'Todos os idiomas',
+		allCategories: 'Todas as categorias',
+		subscribeHttps: 'Assinar via HTTPS',
+		httpsUpgradeTitle: 'Feeds HTTPS disponíveis',
+		httpsUpgradeDescription: 'Estas assinaturas podem mudar para um feed HTTPS:',
+		httpsUpgrade: 'Mudar para HTTPS',
+		httpsUpgraded: 'Mudado para HTTPS',
+		httpsUpgradeFailed: 'Não foi possível mudar para HTTPS',
 		youtubeHint: 'URLs de canais, playlists ou vídeos do YouTube também são aceitas',
 		chartsEmpty: 'Nenhum ranking disponível para esta região',
 		chartsSubtitle: 'Principais podcasts por país e gênero',
@@ -149,6 +160,7 @@ export const ptBR: Messages = {
 		episodeNumber: 'Episódio',
 		jumpToTimestamp: 'Ir para este tempo',
 		moreActions: 'Mais ações',
+		openExternal: 'Abrir em player externo',
 
 		selectAll: 'Selecionar tudo',
 
@@ -363,6 +375,8 @@ export const ptBR: Messages = {
 		keyNamePlaceholder: 'Nome do dispositivo ou app',
 		createKey: 'Criar chave',
 		copyOnceNotice: 'Copie esta chave agora. Ela não será exibida novamente',
+		pairMobile: 'Conectar app móvel',
+		pairMobileDescription: 'No MionMobile, abra Ajustes → Sincronização → Ler código QR e escaneie este código. Ele contém a URL deste servidor e a nova chave de API.',
 		revoke: 'Revogar',
 		revoked: 'Revogada',
 		currentKey: 'Em uso',
@@ -510,7 +524,14 @@ export const ptBR: Messages = {
 		openEpisode: 'Detalhes do episódio',
 		openShow: 'Página do programa',
 		offlineSource: 'Reproduzindo offline',
-		shortcutsHint: 'Espaço/K reproduzir, ←/→ -15/+30s, M silenciar, [ / ] velocidade'
+		playbackErrorTitle: 'Falha na reprodução',
+		playbackErrorMixedContent: 'Este áudio é servido via HTTP em uma página HTTPS e foi bloqueado pelo navegador. Use um feed HTTPS, baixe o episódio ou abra em um player externo.',
+		playbackErrorSourceRejected: 'O servidor de áudio rejeitou a solicitação direta (geralmente redirecionamento, Referer, CORS ou restrição HTTPS). Baixe o episódio ou abra em um player externo.',
+		playbackErrorNetwork: 'Não foi possível alcançar o áudio. Verifique a conexão e tente novamente.',
+		playbackErrorDecode: 'Este navegador não conseguiu decodificar o formato de áudio.',
+		playbackErrorUnknown: 'Não foi possível reproduzir o episódio por um motivo desconhecido.',
+		downloadAndPlay: 'Baixar e reproduzir',
+		shortcutsHint: 'Espaço/K reproduzir, ←/→ -15/+30s, M silenciar, [ / ] velocidade, B marcador, ? ajuda'
 	},
 	search: {
 		title: 'Busca em transcrições',
@@ -679,6 +700,21 @@ export const ptBR: Messages = {
 		semanticNotReady: 'A busca semântica não está pronta. Configure os embeddings e reconstrua o índice nas Configurações.',
 		totalApprox: 'total (aproximado)'
 	},
+	shortcuts: {
+		title: 'Atalhos de teclado',
+		skipBack: 'Voltar',
+		skipForward: 'Avançar'
+	},
+	diagnostics: {
+		title: 'Diagnóstico',
+		description: 'Copie estas informações ao relatar um problema',
+		serverVersion: 'Versão do servidor',
+		client: 'Cliente',
+		recentErrors: 'Erros recentes',
+		noErrors: 'Nenhum erro recente',
+		copy: 'Copiar diagnóstico',
+		copied: 'Diagnóstico copiado'
+	},
 	errors: {
 		UNAUTHORIZED: 'Autenticação necessária',
 		FORBIDDEN: 'Você não tem permissão para esta ação',
@@ -692,6 +728,10 @@ export const ptBR: Messages = {
 		DOWNLOAD_REJECTED: 'Download rejeitado',
 		SEARCH_FAILED: 'Falha ao buscar no diretório de podcasts',
 		CHARTS_FAILED: 'Falha ao carregar os rankings',
+		PODCASTINDEX_NOT_CONFIGURED: 'As chaves de API do Podcast Index não estão configuradas',
+		PODCASTINDEX_FAILED: 'A solicitação ao Podcast Index falhou',
+		NO_HTTPS_UPGRADE: 'Nenhum feed HTTPS funcional encontrado',
+		PODCAST_ALREADY_EXISTS: 'Já existe um podcast com esta URL HTTPS',
 		TRANSCRIPTION_NOT_CONFIGURED: 'A transcrição não está configurada',
 		TRANSCRIPTION_FAILED: 'Falha na transcrição',
 		TRANSCRIPT_FETCH_FAILED: 'Não foi possível carregar a transcrição',

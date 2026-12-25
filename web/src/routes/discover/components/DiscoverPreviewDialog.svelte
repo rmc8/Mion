@@ -7,6 +7,7 @@
 	import { i18n, messages } from '$lib/i18n/index.svelte';
 	import { formatDate, formatDuration } from '$lib/utils/format';
 	import PlusIcon from '@lucide/svelte/icons/plus';
+	import LockIcon from '@lucide/svelte/icons/lock';
 
 	interface PreviewSeed {
 		title: string;
@@ -86,6 +87,16 @@
 									<PlusIcon data-icon="inline-start" />
 									{t.podcasts.addButton}
 								</Button>
+								{#if previewData?.https_url}
+									<Button
+										size="sm"
+										variant="outline"
+										onclick={() => previewData?.https_url && void onSubscribe(previewData.https_url)}
+									>
+										<LockIcon data-icon="inline-start" />
+										{t.podcasts.subscribeHttps}
+									</Button>
+								{/if}
 							{/if}
 						</div>
 					{/if}
