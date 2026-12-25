@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.11] - 2026-12-25
+
 ### Added
 
 - MCP host tools: `list_hosts`, `list_host_suggestions`, `follow_host`, and `unfollow_host`; `list_podcasts` and `get_episode` now include Podcasting 2.0 `persons`
