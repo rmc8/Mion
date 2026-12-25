@@ -4,6 +4,7 @@
 	import * as Select from '$lib/components/ui/select';
 	import { Switch } from '$lib/components/ui/switch';
 	import ModelPicker from './ModelPicker.svelte';
+	import SettingsFeatureStatusCard from './SettingsFeatureStatusCard.svelte';
 	import { messages } from '$lib/i18n/index.svelte';
 
 	export interface ServerSettingsForm {
@@ -15,7 +16,19 @@
 		download_filename_template: string;
 		webhook_enabled: boolean;
 		webhook_url: string;
+		webhook_secret: string;
+		webhook_secret_set: boolean;
+		webhook_payload_template: string;
 		webhook_events: string[];
+		apprise_urls: string[];
+		smtp_enabled: boolean;
+		smtp_host: string;
+		smtp_port: number;
+		smtp_username: string;
+		smtp_password: string;
+		smtp_password_set: boolean;
+		smtp_from: string;
+		app_public_url: string;
 		transcription_provider: string;
 		transcription_api_key: string;
 		transcription_api_key_set: boolean;
@@ -46,6 +59,9 @@
 
 	let {
 		serverSettings = $bindable(),
+		webhookClearSecret = $bindable(),
+		smtpClearPassword = $bindable(),
+		appriseUrlsText = $bindable(),
 		transcriptionClearKey = $bindable(),
 		embeddingClearKey = $bindable(),
 		ragClearKey = $bindable(),
@@ -53,17 +69,22 @@
 		embeddingProviders,
 		semanticStatus,
 		testingWebhook,
+		testingSmtp,
 		testingTranscription,
 		testingEmbedding,
 		semanticBusy,
 		savingServer,
 		onSave,
 		onTestWebhook,
+		onTestSmtp,
 		onTestTranscription,
 		onTestEmbedding,
 		onReindexSemantic
 	}: {
 		serverSettings: ServerSettingsForm;
+		webhookClearSecret: boolean;
+		smtpClearPassword: boolean;
+		appriseUrlsText: string;
 		transcriptionClearKey: boolean;
 		embeddingClearKey: boolean;
 		ragClearKey: boolean;
@@ -71,22 +92,35 @@
 		embeddingProviders: readonly string[];
 		semanticStatus: SemanticStatusSummary | null;
 		testingWebhook: boolean;
+		testingSmtp: boolean;
 		testingTranscription: boolean;
 		testingEmbedding: boolean;
 		semanticBusy: boolean;
 		savingServer: boolean;
 		onSave: (event: SubmitEvent) => void | Promise<void>;
 		onTestWebhook: () => void | Promise<void>;
+		onTestSmtp: () => void | Promise<void>;
 		onTestTranscription: () => void | Promise<void>;
 		onTestEmbedding: () => void | Promise<void>;
 		onReindexSemantic: () => void | Promise<void>;
 	} = $props();
 
 	const t = $derived(messages());
+
+	const allWebhookEvents = ['new_episode', 'feed_error', 'download_failed'] as const;
+
+	function toggleWebhookEvent(eventName: string) {
+		if (serverSettings.webhook_events.includes(eventName)) {
+			serverSettings.webhook_events = serverSettings.webhook_events.filter((e) => e !== eventName);
+		} else {
+			serverSettings.webhook_events = [...serverSettings.webhook_events, eventName];
+		}
+	}
 </script>
 
 <section class="flex flex-col gap-4">
 	<h2 class="text-base font-medium">{t.settings.sectionAutomation}</h2>
+	<SettingsFeatureStatusCard />
 	<form class="flex flex-col gap-4" onsubmit={onSave}>
 		<div class="rounded-xl border border-border bg-card">
 			<div class="border-b border-border px-4 py-3">
@@ -172,6 +206,123 @@
 						{t.settings.testWebhook}
 					</Button>
 				</div>
+			</div>
+			<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+				<span class="text-sm font-medium">Webhook Secret (HMAC-SHA256)</span>
+				<div class="flex w-full items-center gap-2 sm:w-96">
+					<Input
+						type="password"
+						autocomplete="off"
+						bind:value={serverSettings.webhook_secret}
+						placeholder={serverSettings.webhook_secret_set ? '•••••••• (set)' : 'Optional signing secret'}
+					/>
+					{#if serverSettings.webhook_secret_set}
+						<Button
+							type="button"
+							variant={webhookClearSecret ? 'destructive' : 'outline'}
+							class="shrink-0"
+							onclick={() => (webhookClearSecret = !webhookClearSecret)}
+						>
+							Clear
+						</Button>
+					{/if}
+				</div>
+			</div>
+			<div class="flex flex-col gap-2 px-4 py-3">
+				<span class="text-sm font-medium">Webhook Events</span>
+				<div class="flex flex-wrap gap-3 text-xs">
+					{#each allWebhookEvents as ev (ev)}
+						<label class="flex items-center gap-1.5">
+							<input
+								type="checkbox"
+								checked={serverSettings.webhook_events.includes(ev)}
+								onchange={() => toggleWebhookEvent(ev)}
+							/>
+							<span class="font-mono">{ev}</span>
+						</label>
+					{/each}
+				</div>
+			</div>
+			<div class="flex flex-col gap-1.5 px-4 py-3">
+				<span class="text-sm font-medium">Webhook Payload Template</span>
+				<span class="font-mono text-[11px] text-muted-foreground">
+					{'Optional JSON/text template using {{event}}, {{message}}, {{timestamp}}, {{source}}'}
+				</span>
+				<textarea
+					rows="2"
+					class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs"
+					bind:value={serverSettings.webhook_payload_template}
+					placeholder={'{"event":"{{event}}","text":"{{message}}"}'}
+				></textarea>
+			</div>
+			<div class="flex flex-col gap-1.5 px-4 py-3">
+				<span class="text-sm font-medium">Apprise / Additional Webhook URLs</span>
+				<span class="text-[11px] text-muted-foreground">One URL per line (Discord, Slack, ntfy, Gotify, Telegram).</span>
+				<textarea
+					rows="2"
+					class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs"
+					bind:value={appriseUrlsText}
+					placeholder="https://ntfy.sh/mion-alerts"
+				></textarea>
+			</div>
+		</div>
+
+		<div class="rounded-xl border border-border bg-card">
+			<div class="flex items-center justify-between border-b border-border px-4 py-3">
+				<h3 class="text-sm font-medium">SMTP Email (Password Reset &amp; Alerts)</h3>
+				<Switch bind:checked={serverSettings.smtp_enabled} />
+			</div>
+			<div class="divide-y divide-border">
+				<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+					<span class="text-sm font-medium">SMTP Host / Port</span>
+					<div class="flex w-full items-center gap-2 sm:w-80">
+						<Input class="flex-1" bind:value={serverSettings.smtp_host} placeholder="smtp.example.com" />
+						<Input type="number" min="1" max="65535" class="w-24 font-mono" bind:value={serverSettings.smtp_port} />
+					</div>
+				</div>
+				<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+					<span class="text-sm font-medium">SMTP Username</span>
+					<Input class="w-full sm:w-80" bind:value={serverSettings.smtp_username} />
+				</div>
+				<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+					<span class="text-sm font-medium">SMTP Password</span>
+					<div class="flex w-full items-center gap-2 sm:w-80">
+						<Input
+							type="password"
+							autocomplete="off"
+							bind:value={serverSettings.smtp_password}
+							placeholder={serverSettings.smtp_password_set ? '•••••••• (set)' : 'Optional SMTP password'}
+						/>
+						{#if serverSettings.smtp_password_set}
+							<Button
+								type="button"
+								variant={smtpClearPassword ? 'destructive' : 'outline'}
+								class="shrink-0"
+								onclick={() => (smtpClearPassword = !smtpClearPassword)}
+							>
+								Clear
+							</Button>
+						{/if}
+					</div>
+				</div>
+				<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+					<span class="text-sm font-medium">From Address</span>
+					<Input class="w-full sm:w-80" bind:value={serverSettings.smtp_from} placeholder="mion@example.com" />
+				</div>
+				<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+					<span class="text-sm font-medium">Public App URL</span>
+					<Input class="w-full sm:w-80" bind:value={serverSettings.app_public_url} placeholder="https://mion.example.com" />
+				</div>
+			</div>
+			<div class="flex justify-end border-t border-border px-4 py-3">
+				<Button
+					type="button"
+					variant="outline"
+					disabled={testingSmtp}
+					onclick={() => void onTestSmtp()}
+				>
+					Test SMTP
+				</Button>
 			</div>
 		</div>
 

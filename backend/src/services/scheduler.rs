@@ -252,9 +252,11 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
                     }
                     let _ = fs::remove_dir_all(&scratch_dir).await;
                 }
-                Err(_) => {
+                Err(err) => {
                     let _ = fs::remove_dir_all(&scratch_dir).await;
                     report.errors += 1;
+                    let msg = format!("Auto-download failed for {}: {}", episode.title, err);
+                    server_settings::notify_webhook(mion, &settings, "download_failed", &msg).await;
                 }
             }
         }

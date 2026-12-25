@@ -13,7 +13,8 @@ use crate::support::api_error::ApiError;
 use crate::support::ssrf;
 
 use super::{
-    UpdateServerSettingsRequest, embedding_config, load_settings, save_settings, settings_payload, transcription_config,
+    SmtpTestRequest, UpdateServerSettingsRequest, embedding_config, load_settings, save_settings, settings_payload,
+    transcription_config,
 };
 
 pub async fn show(Authenticated(user): Authenticated<User>, mion: Section<Mion>) -> laravel::Result<Response> {
@@ -64,11 +65,52 @@ pub async fn update(
         }
         current.webhook_url = trimmed;
     }
+    if let Some(secret) = input.webhook_secret {
+        current.webhook_secret = secret.trim().to_string();
+    }
+    if let Some(template) = input.webhook_payload_template {
+        current.webhook_payload_template = template.trim().chars().take(2000).collect();
+    }
     if let Some(events) = input.webhook_events {
         current.webhook_events = events
             .into_iter()
-            .filter(|e| matches!(e.as_str(), "new_episode" | "feed_error"))
+            .filter(|e| matches!(e.as_str(), "new_episode" | "feed_error" | "download_failed"))
             .collect();
+    }
+    if let Some(urls) = input.apprise_urls {
+        let mut cleaned = Vec::new();
+        for url in urls.into_iter().take(20) {
+            let trimmed = url.trim().to_string();
+            if trimmed.is_empty() {
+                continue;
+            }
+            if let Err(err) = ssrf::validate_outbound_url(&trimmed, mion.allow_private_urls).await {
+                return Ok(ApiError::bad_request(err.to_string()).into_response());
+            }
+            cleaned.push(trimmed);
+        }
+        current.apprise_urls = cleaned;
+    }
+    if let Some(v) = input.smtp_enabled {
+        current.smtp_enabled = v;
+    }
+    if let Some(v) = input.smtp_host {
+        current.smtp_host = v.trim().to_string();
+    }
+    if let Some(v) = input.smtp_port {
+        current.smtp_port = v.clamp(1, 65535);
+    }
+    if let Some(v) = input.smtp_username {
+        current.smtp_username = v.trim().to_string();
+    }
+    if let Some(v) = input.smtp_password {
+        current.smtp_password = v;
+    }
+    if let Some(v) = input.smtp_from {
+        current.smtp_from = v.trim().to_string();
+    }
+    if let Some(v) = input.app_public_url {
+        current.app_public_url = v.trim().trim_end_matches('/').to_string();
     }
     if let Some(provider) = input.transcription_provider {
         let trimmed = provider.trim().to_ascii_lowercase();
@@ -151,6 +193,37 @@ pub async fn update(
     }
 
     Ok(Json(settings_payload(&current)).into_response())
+}
+
+pub async fn test_smtp(
+    Authenticated(user): Authenticated<User>,
+    mion: Section<Mion>,
+    Valid(input): Valid<SmtpTestRequest>,
+) -> laravel::Result<Response> {
+    if !user.is_admin() {
+        return Ok(ApiError::forbidden("Administrator privileges are required.").into_response());
+    }
+    let settings = load_settings(&mion).await;
+    let Some(config) = crate::services::smtp::SmtpConfig::from_settings(&settings) else {
+        return Ok(ApiError::bad_request("SMTP is not enabled or configured.").into_response());
+    };
+    let recipient = input
+        .to
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .unwrap_or(&user.email);
+    match crate::services::smtp::send_email(
+        &config,
+        recipient,
+        "Mion SMTP test",
+        "This is a test notification from Mion.",
+    )
+    .await
+    {
+        Ok(()) => Ok(Json(json!({ "ok": true, "to": recipient })).into_response()),
+        Err(err) => Ok(ApiError::new(StatusCode::BAD_GATEWAY, "SMTP_FAILED", err).into_response()),
+    }
 }
 
 pub async fn test_transcription(

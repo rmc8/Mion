@@ -239,6 +239,60 @@ pub(super) fn tool_definitions() -> Value {
             }
         },
         {
+            "name": "update_playlist",
+            "description": "Rename or update the description of a playlist.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["playlist_id", "name"],
+                "properties": {
+                    "playlist_id": { "type": "integer" },
+                    "name": { "type": "string" },
+                    "description": { "type": "string" }
+                }
+            }
+        },
+        {
+            "name": "reorder_playlist",
+            "description": "Reorder episodes within a playlist.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["playlist_id", "episode_ids"],
+                "properties": {
+                    "playlist_id": { "type": "integer" },
+                    "episode_ids": { "type": "array", "items": { "type": "integer" } }
+                }
+            }
+        },
+        {
+            "name": "list_smart_playlists",
+            "description": "List saved smart playlists.",
+            "inputSchema": { "type": "object", "properties": {} }
+        },
+        {
+            "name": "update_smart_playlist",
+            "description": "Update a smart playlist name and/or filters.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["smart_playlist_id"],
+                "properties": {
+                    "smart_playlist_id": { "type": "integer" },
+                    "name": { "type": "string" },
+                    "filters": { "type": "object" }
+                }
+            }
+        },
+        {
+            "name": "delete_smart_playlist",
+            "description": "Delete a smart playlist.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["smart_playlist_id"],
+                "properties": {
+                    "smart_playlist_id": { "type": "integer" }
+                }
+            }
+        },
+        {
             "name": "archive_inbox",
             "description": "Archive or restore episodes in the user's inbox.",
             "inputSchema": {

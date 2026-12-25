@@ -6,9 +6,10 @@ use serde_json::json;
 use crate::http::guards::ApiKeyGuard;
 use crate::http::handlers::{
     api_keys, auth, cast, ecosystem, episode_bookmarks, episodes, external_player, favorite_categories, favorites,
-    feeds, history, inbox, invites, jobs, library, local, mcp, media, nfo, oidc, opml, person_follows, playlists,
-    podcast_covers, podcast_index, podcasts, progress, push, queue, saved_searches, search, semantic, server_settings,
-    setup, shares, smart_playlists, stats, sync, tags, transcripts, users,
+    feeds, history, inbox, invites, jobs, library, listening_events, local, mcp, media, metrics, nfo, oidc, opml,
+    passkeys, person_follows, playlists, podcast_covers, podcast_index, podcasts, progress, push, queue,
+    saved_searches, search, semantic, server_settings, setup, shares, smart_playlists, stats, sync, tags, transcripts,
+    users,
 };
 use crate::services::scheduler;
 use crate::support::api_error::ApiError;
@@ -28,6 +29,10 @@ pub fn routes(route: &mut Router) {
     route.post("/setup", setup::store);
     route.post("/auth/login", auth::login);
     route.post("/auth/logout", auth::logout);
+    route.post("/auth/password/forgot", auth::forgot_password);
+    route.post("/auth/password/reset", auth::reset_password);
+    route.post("/auth/passkeys/login/start", passkeys::login_start);
+    route.post("/auth/passkeys/login/finish", passkeys::login_finish);
     route.get("/auth/oidc/config", oidc::config);
     route.get("/auth/oidc/login", oidc::login);
     route.get("/auth/oidc/callback", oidc::callback);
@@ -56,6 +61,10 @@ pub fn routes(route: &mut Router) {
         route.post("/auth/mfa/setup", auth::mfa_setup);
         route.post("/auth/mfa/enable", auth::mfa_enable);
         route.post("/auth/mfa/disable", auth::mfa_disable);
+        route.get("/auth/passkeys", passkeys::index);
+        route.post("/auth/passkeys/register/start", passkeys::register_start);
+        route.post("/auth/passkeys/register/finish", passkeys::register_finish);
+        route.delete("/auth/passkeys/{id}", passkeys::destroy);
         route.post("/feeds/downloaded/token", feeds::issue_token);
 
         route.get("/push/config", push::config);
@@ -159,7 +168,10 @@ pub fn routes(route: &mut Router) {
         route.post("/episodes/{id}/download", media::download);
         route.delete("/episodes/{id}/download", media::delete_download);
 
+        route.get("/progress", progress::index);
         route.post("/progress", progress::store);
+        route.get("/listening-events", listening_events::index);
+        route.post("/listening-events", listening_events::store);
         route.get("/stats/overview", stats::overview);
 
         route.get("/queue", queue::index);
@@ -193,10 +205,12 @@ pub fn routes(route: &mut Router) {
         route.get("/settings/server", server_settings::show);
         route.patch("/settings/server", server_settings::update);
         route.post("/settings/webhook/test", server_settings::test_webhook);
+        route.post("/settings/smtp/test", server_settings::test_smtp);
         route.post("/settings/transcription/test", server_settings::test_transcription);
         route.post("/settings/embedding/test", server_settings::test_embedding);
         route.get("/settings/models", server_settings::list_models);
         route.get("/system/info", server_settings::system_info);
+        route.get("/system/features", metrics::features);
         route.get("/system/backup", server_settings::backup);
 
         route.get("/mcp", mcp::info);

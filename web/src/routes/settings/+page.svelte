@@ -33,7 +33,19 @@
 		download_filename_template: string;
 		webhook_enabled: boolean;
 		webhook_url: string;
+		webhook_secret: string;
+		webhook_secret_set: boolean;
+		webhook_payload_template: string;
 		webhook_events: string[];
+		apprise_urls: string[];
+		smtp_enabled: boolean;
+		smtp_host: string;
+		smtp_port: number;
+		smtp_username: string;
+		smtp_password: string;
+		smtp_password_set: boolean;
+		smtp_from: string;
+		app_public_url: string;
 		transcription_provider: string;
 		transcription_api_key: string;
 		transcription_api_key_set: boolean;
@@ -90,7 +102,19 @@
 		download_filename_template: 'ep-{episode_id}',
 		webhook_enabled: false,
 		webhook_url: '',
-		webhook_events: ['new_episode', 'feed_error'],
+		webhook_secret: '',
+		webhook_secret_set: false,
+		webhook_payload_template: '',
+		webhook_events: ['new_episode', 'feed_error', 'download_failed'],
+		apprise_urls: [],
+		smtp_enabled: false,
+		smtp_host: '',
+		smtp_port: 587,
+		smtp_username: '',
+		smtp_password: '',
+		smtp_password_set: false,
+		smtp_from: '',
+		app_public_url: '',
 		transcription_provider: '',
 		transcription_api_key: '',
 		transcription_api_key_set: false,
@@ -112,6 +136,10 @@
 	});
 	let savingServer = $state(false);
 	let testingWebhook = $state(false);
+	let testingSmtp = $state(false);
+	let webhookClearSecret = $state(false);
+	let smtpClearPassword = $state(false);
+	let appriseUrlsText = $state('');
 	let testingTranscription = $state(false);
 	let transcriptionClearKey = $state(false);
 	let testingEmbedding = $state(false);
@@ -163,6 +191,7 @@
 		if (authStore.user?.role === 'admin') {
 			try {
 				serverSettings = await apiRequest<ServerSettings>('/api/v1/settings/server');
+				appriseUrlsText = (serverSettings.apprise_urls ?? []).join('\n');
 				try {
 					semanticStatus = await apiRequest<SemanticStatus>('/api/v1/semantic/status');
 				} catch {
@@ -178,7 +207,25 @@
 		event.preventDefault();
 		savingServer = true;
 		try {
-			const payload: Record<string, unknown> = { ...serverSettings };
+			const payload: Record<string, unknown> = {
+				...serverSettings,
+				apprise_urls: appriseUrlsText
+					.split('\n')
+					.map((line) => line.trim())
+					.filter((line) => line.length > 0)
+			};
+			delete payload.webhook_secret_set;
+			if (webhookClearSecret) {
+				payload.webhook_secret = '';
+			} else if (!serverSettings.webhook_secret) {
+				delete payload.webhook_secret;
+			}
+			delete payload.smtp_password_set;
+			if (smtpClearPassword) {
+				payload.smtp_password = '';
+			} else if (!serverSettings.smtp_password) {
+				delete payload.smtp_password;
+			}
 			delete payload.transcription_api_key_set;
 			if (transcriptionClearKey) {
 				payload.transcription_api_key = '';
@@ -201,6 +248,9 @@
 				method: 'PATCH',
 				body: JSON.stringify(payload)
 			});
+			appriseUrlsText = (serverSettings.apprise_urls ?? []).join('\n');
+			webhookClearSecret = false;
+			smtpClearPassword = false;
 			transcriptionClearKey = false;
 			embeddingClearKey = false;
 			ragClearKey = false;
@@ -250,6 +300,21 @@
 			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
 		} finally {
 			testingWebhook = false;
+		}
+	}
+
+	async function testSmtp() {
+		testingSmtp = true;
+		try {
+			await apiRequest('/api/v1/settings/smtp/test', {
+				method: 'POST',
+				body: JSON.stringify({})
+			});
+			toast('SMTP test succeeded');
+		} catch (err) {
+			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
+		} finally {
+			testingSmtp = false;
 		}
 	}
 
@@ -360,6 +425,9 @@
 			{:else if activeSection === 'automation' && authStore.token && isAdmin}
 				<SettingsAutomationSection
 					bind:serverSettings
+					bind:webhookClearSecret
+					bind:smtpClearPassword
+					bind:appriseUrlsText
 					bind:transcriptionClearKey
 					bind:embeddingClearKey
 					bind:ragClearKey
@@ -367,12 +435,14 @@
 					{embeddingProviders}
 					{semanticStatus}
 					{testingWebhook}
+					{testingSmtp}
 					{testingTranscription}
 					{testingEmbedding}
 					{semanticBusy}
 					{savingServer}
 					onSave={saveServerSettings}
 					onTestWebhook={testWebhook}
+					onTestSmtp={testSmtp}
 					onTestTranscription={testTranscription}
 					onTestEmbedding={testEmbedding}
 					onReindexSemantic={reindexSemantic}

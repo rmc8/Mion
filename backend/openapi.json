@@ -874,9 +874,27 @@
       }
     },
     "/progress": {
+      "get": {
+        "summary": "List playback positions for cross-device sync",
+        "responses": { "200": { "description": "Playback positions with server_time_ms" } }
+      },
       "post": {
         "summary": "Report playback progress and listening delta",
         "responses": { "200": { "description": "Progress saved" } }
+      }
+    },
+    "/listening-events": {
+      "get": {
+        "summary": "List listening log entries after a cursor",
+        "parameters": [
+          { "name": "after_id", "in": "query", "schema": { "type": "integer" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "Paged listening events" } }
+      },
+      "post": {
+        "summary": "Import listening log entries idempotently by client_event_id",
+        "responses": { "200": { "description": "Imported event results" } }
       }
     },
     "/stats/overview": {
@@ -1033,6 +1051,16 @@
       "post": {
         "summary": "Send a test webhook notification (admin only)",
         "responses": { "200": { "description": "Webhook test result" } }
+      }
+    },
+    "/settings/smtp/test": {
+      "post": {
+        "summary": "Send a test email using the stored SMTP configuration (admin only)",
+        "responses": {
+          "200": { "description": "SMTP test succeeded" },
+          "400": { "description": "SMTP not configured" },
+          "502": { "description": "SMTP delivery failed" }
+        }
       }
     },
     "/settings/transcription/test": {
@@ -1278,6 +1306,74 @@
         "summary": "Clear the web authentication cookie",
         "security": [],
         "responses": { "204": { "description": "Logged out" } }
+      }
+    },
+    "/auth/password/forgot": {
+      "post": {
+        "summary": "Request a password reset email when SMTP is configured",
+        "security": [],
+        "responses": { "200": { "description": "Request accepted" } }
+      }
+    },
+    "/auth/password/reset": {
+      "post": {
+        "summary": "Reset account password using a one-time reset token",
+        "security": [],
+        "responses": {
+          "200": { "description": "Password reset and new session key issued" },
+          "400": { "description": "Invalid or expired reset token" }
+        }
+      }
+    },
+    "/auth/passkeys": {
+      "get": {
+        "summary": "List registered WebAuthn passkeys for the current user",
+        "responses": { "200": { "description": "List of passkey credentials" } }
+      }
+    },
+    "/auth/passkeys/register/start": {
+      "post": {
+        "summary": "Issue WebAuthn registration challenge and options",
+        "responses": { "200": { "description": "Challenge token and PublicKeyCredentialCreationOptions" } }
+      }
+    },
+    "/auth/passkeys/register/finish": {
+      "post": {
+        "summary": "Store a newly registered ES256 WebAuthn passkey",
+        "responses": {
+          "201": { "description": "Passkey registered" },
+          "400": { "description": "Invalid challenge or public key" },
+          "409": { "description": "Passkey already registered" }
+        }
+      }
+    },
+    "/auth/passkeys/{id}": {
+      "delete": {
+        "summary": "Delete an owned passkey credential",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "204": { "description": "Passkey deleted" },
+          "404": { "description": "Passkey not found" }
+        }
+      }
+    },
+    "/auth/passkeys/login/start": {
+      "post": {
+        "summary": "Issue WebAuthn authentication challenge and options",
+        "security": [],
+        "responses": { "200": { "description": "Challenge token and PublicKeyCredentialRequestOptions" } }
+      }
+    },
+    "/auth/passkeys/login/finish": {
+      "post": {
+        "summary": "Verify an ES256 WebAuthn assertion and issue a session key",
+        "security": [],
+        "responses": {
+          "200": { "description": "Authenticated user and API key" },
+          "401": { "description": "Invalid challenge, credential, or signature" }
+        }
       }
     },
     "/auth/mfa": {
@@ -1842,6 +1938,15 @@
       "get": {
         "summary": "Get server system information (admin only)",
         "responses": { "200": { "description": "System info" } }
+      }
+    },
+    "/system/features": {
+      "get": {
+        "summary": "Get feature and source health status overview (admin only)",
+        "responses": {
+          "200": { "description": "Feature status overview" },
+          "503": { "description": "Database check failed" }
+        }
       }
     },
     "/system/backup": {

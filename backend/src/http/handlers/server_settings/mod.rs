@@ -10,9 +10,12 @@ use tokio::fs;
 use crate::config::mion::Mion;
 use crate::services::embeddings::EmbeddingConfig;
 use crate::services::transcript::TranscriptionConfig;
+use crate::support::secret_box;
 use crate::support::storage::{TempFileGuard, resolve_path};
 
-pub use handlers::{ModelsQuery, backup, list_models, show, system_info, test_embedding, test_transcription, update};
+pub use handlers::{
+    ModelsQuery, backup, list_models, show, system_info, test_embedding, test_smtp, test_transcription, update,
+};
 pub use webhook::{notify_webhook, test_webhook};
 
 const SETTINGS_FILE: &str = "server_settings.json";
@@ -28,7 +31,17 @@ pub struct ServerSettings {
     pub download_filename_template: String,
     pub webhook_enabled: bool,
     pub webhook_url: String,
+    pub webhook_secret: String,
+    pub webhook_payload_template: String,
     pub webhook_events: Vec<String>,
+    pub apprise_urls: Vec<String>,
+    pub smtp_enabled: bool,
+    pub smtp_host: String,
+    pub smtp_port: u16,
+    pub smtp_username: String,
+    pub smtp_password: String,
+    pub smtp_from: String,
+    pub app_public_url: String,
     pub transcription_provider: String,
     pub transcription_api_key: String,
     pub transcription_base_url: String,
@@ -58,7 +71,21 @@ impl Default for ServerSettings {
             download_filename_template: crate::support::download_naming::DEFAULT_DOWNLOAD_FILENAME_TEMPLATE.to_string(),
             webhook_enabled: false,
             webhook_url: String::new(),
-            webhook_events: vec!["new_episode".to_string(), "feed_error".to_string()],
+            webhook_secret: String::new(),
+            webhook_payload_template: String::new(),
+            webhook_events: vec![
+                "new_episode".to_string(),
+                "feed_error".to_string(),
+                "download_failed".to_string(),
+            ],
+            apprise_urls: Vec::new(),
+            smtp_enabled: false,
+            smtp_host: String::new(),
+            smtp_port: 587,
+            smtp_username: String::new(),
+            smtp_password: String::new(),
+            smtp_from: String::new(),
+            app_public_url: String::new(),
             transcription_provider: String::new(),
             transcription_api_key: String::new(),
             transcription_base_url: String::new(),
@@ -90,7 +117,17 @@ pub struct UpdateServerSettingsRequest {
     pub download_filename_template: Option<String>,
     pub webhook_enabled: Option<bool>,
     pub webhook_url: Option<String>,
+    pub webhook_secret: Option<String>,
+    pub webhook_payload_template: Option<String>,
     pub webhook_events: Option<Vec<String>>,
+    pub apprise_urls: Option<Vec<String>>,
+    pub smtp_enabled: Option<bool>,
+    pub smtp_host: Option<String>,
+    pub smtp_port: Option<u16>,
+    pub smtp_username: Option<String>,
+    pub smtp_password: Option<String>,
+    pub smtp_from: Option<String>,
+    pub app_public_url: Option<String>,
     pub transcription_provider: Option<String>,
     pub transcription_api_key: Option<String>,
     pub transcription_base_url: Option<String>,
@@ -112,6 +149,12 @@ pub struct UpdateServerSettingsRequest {
 #[validate(authenticated)]
 pub struct WebhookTestRequest {
     pub url: Option<String>,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct SmtpTestRequest {
+    pub to: Option<String>,
 }
 
 /// Builds the transcription configuration from persisted server settings.
@@ -143,6 +186,16 @@ pub(super) fn settings_payload(settings: &ServerSettings) -> Value {
     let mut value = serde_json::to_value(settings).unwrap_or_else(|_| json!({}));
     if let Some(obj) = value.as_object_mut() {
         obj.remove("vapid_private_key");
+        obj.insert("webhook_secret".to_string(), json!(""));
+        obj.insert(
+            "webhook_secret_set".to_string(),
+            json!(!settings.webhook_secret.trim().is_empty()),
+        );
+        obj.insert("smtp_password".to_string(), json!(""));
+        obj.insert(
+            "smtp_password_set".to_string(),
+            json!(!settings.smtp_password.trim().is_empty()),
+        );
         obj.insert("transcription_api_key".to_string(), json!(""));
         obj.insert(
             "transcription_api_key_set".to_string(),
@@ -167,11 +220,48 @@ fn settings_path(mion: &Mion) -> PathBuf {
     resolve_path(&base, &mion.data_dir).join(SETTINGS_FILE)
 }
 
+fn decrypt_field(name: &str, value: &mut String) {
+    if value.is_empty() || !secret_box::is_encrypted(value) {
+        return;
+    }
+    match secret_box::decrypt_if_configured(value) {
+        Some(plain) => *value = plain,
+        None => {
+            tracing::warn!(
+                field = name,
+                "Failed to decrypt server setting secret; check APP_KEY configuration"
+            );
+            value.clear();
+        }
+    }
+}
+
+fn encrypt_secrets(settings: &mut ServerSettings) {
+    settings.webhook_secret = secret_box::encrypt_if_configured(&settings.webhook_secret);
+    settings.smtp_password = secret_box::encrypt_if_configured(&settings.smtp_password);
+    settings.transcription_api_key = secret_box::encrypt_if_configured(&settings.transcription_api_key);
+    settings.embedding_api_key = secret_box::encrypt_if_configured(&settings.embedding_api_key);
+    settings.rag_api_key = secret_box::encrypt_if_configured(&settings.rag_api_key);
+    settings.vapid_private_key = secret_box::encrypt_if_configured(&settings.vapid_private_key);
+}
+
+fn decrypt_secrets(settings: &mut ServerSettings) {
+    decrypt_field("webhook_secret", &mut settings.webhook_secret);
+    decrypt_field("smtp_password", &mut settings.smtp_password);
+    decrypt_field("transcription_api_key", &mut settings.transcription_api_key);
+    decrypt_field("embedding_api_key", &mut settings.embedding_api_key);
+    decrypt_field("rag_api_key", &mut settings.rag_api_key);
+    decrypt_field("vapid_private_key", &mut settings.vapid_private_key);
+}
+
 pub async fn load_settings(mion: &Mion) -> ServerSettings {
     let path = settings_path(mion);
     match fs::read(&path).await {
-        Ok(bytes) => match serde_json::from_slice(&bytes) {
-            Ok(settings) => settings,
+        Ok(bytes) => match serde_json::from_slice::<ServerSettings>(&bytes) {
+            Ok(mut settings) => {
+                decrypt_secrets(&mut settings);
+                settings
+            }
             Err(err) => {
                 tracing::error!(error = %err, path = %path.display(), "Failed to parse server settings; using defaults");
                 let backup = path.with_extension(format!("json.corrupt-{}", chrono::Utc::now().timestamp()));
@@ -196,8 +286,10 @@ pub(crate) async fn save_settings(mion: &Mion, settings: &ServerSettings) -> std
     }
     let tmp = path.with_extension("json.part");
     let mut guard = TempFileGuard::new(tmp.clone());
+    let mut persisted = settings.clone();
+    encrypt_secrets(&mut persisted);
     let encoded =
-        serde_json::to_vec_pretty(settings).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+        serde_json::to_vec_pretty(&persisted).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
     fs::write(&tmp, encoded).await?;
     #[cfg(unix)]
     {

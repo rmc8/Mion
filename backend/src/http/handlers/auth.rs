@@ -11,9 +11,9 @@ use laravel::validation::ValidRequest;
 use serde_json::json;
 
 use crate::config::mion::Mion;
-use crate::models::{ApiKey, User};
+use crate::models::{ApiKey, PasswordResetToken, User};
 use crate::support::api_error::ApiError;
-use crate::support::auth::{API_KEY_PREFIX, DUMMY_BCRYPT_HASH, generate_token};
+use crate::support::auth::{API_KEY_PREFIX, DUMMY_BCRYPT_HASH, generate_token, hash_token};
 use crate::support::media_storage::MediaStorage;
 use crate::support::totp;
 
@@ -68,6 +68,23 @@ pub struct ChangePasswordRequest {
 pub struct UpdateProfileRequest {
     #[validate(max_length(400000))]
     pub avatar: Option<String>,
+}
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct ForgotPasswordRequest {
+    #[transform(lowercase)]
+    #[validate(required, email)]
+    pub email: String,
+}
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct ResetPasswordRequest {
+    #[validate(required)]
+    pub token: String,
+    #[validate(required, password)]
+    pub new_password: Password,
 }
 
 pub async fn login(mion: Section<Mion>, input: ValidRequest<LoginRequest>) -> laravel::Result<Response> {
@@ -468,4 +485,122 @@ pub async fn update_password(
     }))
     .into_response();
     Ok(with_auth_cookie(response, &token.plaintext, &mion))
+}
+
+/// Requests a password reset email (`POST /api/v1/auth/password/forgot`).
+///
+/// Always returns 200 to avoid leaking whether an email address is registered.
+pub async fn forgot_password(
+    mion: Section<Mion>,
+    input: ValidRequest<ForgotPasswordRequest>,
+) -> laravel::Result<Response> {
+    let limit = Limit::per(5, 10.minutes());
+    let key = format!(
+        "pw-reset:{}|{}",
+        input.email.trim().to_ascii_lowercase(),
+        input.request().ip()
+    );
+    rate_limit::check(&key, limit).await??;
+    rate_limit::hit(&key, limit).await?;
+
+    let settings = crate::http::handlers::server_settings::load_settings(&mion).await;
+    let Some(smtp_config) = crate::services::smtp::SmtpConfig::from_settings(&settings) else {
+        return Ok(Json(json!({
+            "status": "accepted",
+            "message": "If the account exists and SMTP is configured, a reset email has been sent."
+        }))
+        .into_response());
+    };
+
+    if let Some(user) = User::first_where(User::email.eq(&input.email)).await?
+        && !user.is_disabled()
+    {
+        let token = generate_token("mion_rst_");
+        let expires_at = laravel::now()
+            .checked_add(3600.seconds())
+            .unwrap_or_else(|_| laravel::now());
+        let _ = create!(PasswordResetToken {
+            user_id: user.id,
+            token_hash: &token.hash,
+            expires_at,
+        })
+        .await?;
+        let base_url = settings.app_public_url.trim().trim_end_matches('/');
+        let reset_line = if base_url.is_empty() {
+            format!("Reset token: {}", token.plaintext)
+        } else {
+            format!("{base_url}/reset-password?token={}", token.plaintext)
+        };
+        let body = format!(
+            "A password reset was requested for your Mion account.\n\n{reset_line}\n\nThis token expires in 1 hour. If you did not request this, you can safely ignore this email.\n"
+        );
+        if let Err(err) =
+            crate::services::smtp::send_email(&smtp_config, &user.email, "Mion password reset", &body).await
+        {
+            tracing::warn!(error = %err, "Failed to send password reset email");
+        }
+    }
+
+    Ok(Json(json!({
+        "status": "accepted",
+        "message": "If the account exists and SMTP is configured, a reset email has been sent."
+    }))
+    .into_response())
+}
+
+/// Completes a password reset using a one-time token (`POST /api/v1/auth/password/reset`).
+pub async fn reset_password(
+    mion: Section<Mion>,
+    Valid(input): Valid<ResetPasswordRequest>,
+) -> laravel::Result<Response> {
+    let raw_token = input.token.trim();
+    if raw_token.is_empty() {
+        return Ok(ApiError::bad_request("Reset token is required.").into_response());
+    }
+    let token_hash = hash_token(raw_token);
+    let Some(mut record) = PasswordResetToken::first_where(PasswordResetToken::token_hash.eq(&token_hash)).await?
+    else {
+        return Ok(ApiError::bad_request("Invalid or expired reset token.").into_response());
+    };
+    let now = laravel::now();
+    if record.used_at.is_some() || record.expires_at < now.timestamp() {
+        return Ok(ApiError::bad_request("Invalid or expired reset token.").into_response());
+    }
+    let Some(mut user) = User::find(record.user_id).await? else {
+        return Ok(ApiError::bad_request("Invalid or expired reset token.").into_response());
+    };
+    if user.is_disabled() {
+        return Ok(ApiError::forbidden("This account is disabled.").into_response());
+    }
+
+    let password = hash::make(&input.new_password).await?;
+    let api_token = generate_token(API_KEY_PREFIX);
+    let user_id = user.id;
+
+    let api_key = db::transaction(async |_| {
+        update!(record {
+            used_at: Some(now.clone())
+        })
+        .await?;
+        update!(user { password }).await?;
+        db::query!("UPDATE api_keys SET revoked_at = {now} WHERE user_id = {user_id} AND revoked_at IS NULL")
+            .update()
+            .await?;
+        create!(ApiKey {
+            user_id,
+            name: PASSWORD_ROTATION_KEY_NAME,
+            key_prefix: &api_token.prefix,
+            key_hash: &api_token.hash,
+        })
+        .await
+    })
+    .await?;
+
+    let response = Json(json!({
+        "status": "password_reset",
+        "api_key": api_key,
+        "plaintext_key": api_token.plaintext,
+    }))
+    .into_response();
+    Ok(with_auth_cookie(response, &api_token.plaintext, &mion))
 }
