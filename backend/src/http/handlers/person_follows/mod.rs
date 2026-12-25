@@ -14,7 +14,10 @@ use keys::follow_json;
 
 pub use episodes::episodes;
 pub use keys::person_key;
-pub(crate) use keys::{episode_matches_keys, followed_keys, podcast_matches_keys, podcast_person_keys};
+pub(crate) use keys::{
+    PersonSummary, episode_matches_keys, episode_persons_for_podcasts, followed_keys, merge_person, parse_persons,
+    podcast_matches_keys, podcast_person_keys,
+};
 pub use suggestions::suggestions;
 
 const MAX_NAME_CHARS: usize = 200;

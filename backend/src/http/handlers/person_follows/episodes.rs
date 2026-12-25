@@ -1,14 +1,13 @@
 use std::cmp::Reverse;
 use std::collections::{HashMap, HashSet};
 
-use laravel::db;
 use laravel::prelude::*;
 use serde_json::json;
 
 use crate::models::{Episode, PersonFollow, Podcast, User};
 use crate::support::api_error::ApiError;
 
-use super::keys::{follow_json, parse_persons, person_matches};
+use super::keys::{episode_persons_for_podcasts, follow_json, parse_persons, person_matches};
 
 const MAX_EPISODES: u64 = 100;
 
@@ -59,22 +58,11 @@ fn matched_podcast_ids(podcasts: &[Podcast], key: &str) -> HashSet<u64> {
         .collect()
 }
 
-#[derive(db::FromRow)]
-struct EpisodePersonsRow {
-    id: u64,
-    podcast_id: u64,
-    persons: Option<String>,
-}
-
 async fn matched_episode_ids(allowed_podcast_ids: &[u64], key: &str) -> laravel::Result<HashSet<u64>> {
-    let allowed: HashSet<u64> = allowed_podcast_ids.iter().copied().collect();
-    let rows: Vec<EpisodePersonsRow> =
-        db::query!("SELECT id, podcast_id, persons FROM episodes WHERE persons IS NOT NULL")
-            .select_as()
-            .await?;
+    let rows = episode_persons_for_podcasts(allowed_podcast_ids).await?;
     Ok(rows
         .into_iter()
-        .filter(|row| allowed.contains(&row.podcast_id) && person_matches(&parse_persons(row.persons.as_deref()), key))
+        .filter(|row| person_matches(&parse_persons(Some(&row.persons)), key))
         .map(|row| row.id)
         .collect())
 }

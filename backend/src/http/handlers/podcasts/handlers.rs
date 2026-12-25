@@ -19,7 +19,10 @@ use super::sync::{
     RefreshResult, active_subscription, auto_queue_new_episodes, decode_json_list, encode_categories, encode_list,
     encode_optional, ensure_podcast_setting, ensure_subscription, refresh_podcast_record, upsert_episodes,
 };
-use super::{CreatePodcastRequest, UpdatePodcastMetadataRequest, UpdatePodcastSettingsRequest, UpdateSharingRequest};
+use super::{
+    CreatePodcastRequest, RefreshQuery, UpdatePodcastMetadataRequest, UpdatePodcastSettingsRequest,
+    UpdateSharingRequest,
+};
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Vec<serde_json::Value>>> {
     let podcast_ids: Vec<u64> = crate::services::access::accessible_podcast_ids(user.id).await?;
@@ -406,7 +409,7 @@ pub async fn reset_metadata(
         image_url_overridden: false,
     })
     .await?;
-    let refreshed = match refresh_podcast_record(&mut podcast, mion.allow_private_urls).await? {
+    let refreshed = match refresh_podcast_record(&mut podcast, mion.allow_private_urls, false).await? {
         RefreshResult::NotModified | RefreshResult::Updated { .. } => true,
         RefreshResult::Failed(_) => false,
     };
@@ -417,6 +420,7 @@ pub async fn refresh(
     Authenticated(user): Authenticated<User>,
     mion: Section<Mion>,
     Params(id): Params<u64>,
+    Query(query): Query<RefreshQuery>,
 ) -> laravel::Result<Response> {
     if !crate::services::access::can_access_podcast(user.id, id).await? {
         return Ok(ApiError::not_found("Podcast not found.").into_response());
@@ -432,7 +436,7 @@ pub async fn refresh(
         return Ok(ApiError::bad_request("Local podcasts are not refreshed from a feed.").into_response());
     }
 
-    match refresh_podcast_record(&mut podcast, mion.allow_private_urls).await? {
+    match refresh_podcast_record(&mut podcast, mion.allow_private_urls, query.force.unwrap_or(false)).await? {
         RefreshResult::NotModified => {
             Ok(Json(json!({ "status": "not_modified", "added_episodes": 0 })).into_response())
         }

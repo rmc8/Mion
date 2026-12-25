@@ -1,10 +1,14 @@
 mod bookmarks;
+mod hosts;
 mod inbox;
 mod library;
 mod playlists;
 mod util;
 
+pub(super) use util::response_payload;
+
 pub(super) use bookmarks::{tool_add_bookmark, tool_delete_bookmark, tool_list_bookmarks};
+pub(super) use hosts::{tool_follow_host, tool_list_host_suggestions, tool_list_hosts, tool_unfollow_host};
 pub(super) use inbox::{tool_archive_inbox, tool_mark_episode_played};
 pub(super) use library::{
     tool_add_to_queue, tool_ask_library, tool_get_episode, tool_get_episode_transcript, tool_list_episodes,

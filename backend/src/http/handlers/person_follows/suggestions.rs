@@ -1,13 +1,11 @@
 use std::collections::{HashMap, HashSet};
 
-use laravel::db;
 use laravel::prelude::*;
 use serde_json::json;
 
 use crate::models::{PersonFollow, Podcast, User};
-use crate::services::rss;
 
-use super::keys::{collect_suggestion, parse_persons};
+use super::keys::{PersonSummary, episode_persons_for_podcasts, merge_person, parse_persons};
 
 const MAX_SUGGESTIONS: usize = 200;
 
@@ -29,33 +27,31 @@ pub async fn suggestions(Authenticated(user): Authenticated<User>) -> laravel::R
         .map(|follow| follow.person_key)
         .collect();
 
-    let mut candidates: HashMap<String, rss::Person> = HashMap::new();
+    let mut candidates: HashMap<String, PersonSummary> = HashMap::new();
     let podcasts = Podcast::query()
         .filter(Podcast::id.is_in(allowed_podcast_ids.clone()))
+        .order_by(Podcast::id.asc())
         .get()
         .await?;
     for podcast in &podcasts {
         for person in parse_persons(podcast.persons.as_deref()) {
-            collect_suggestion(&mut candidates, &followed, person);
+            merge_person(&mut candidates, person, Some(podcast.id));
         }
     }
 
-    let allowed: HashSet<u64> = allowed_podcast_ids.into_iter().collect();
-    let rows: Vec<EpisodePersonsRow> =
-        db::query!("SELECT id, podcast_id, persons FROM episodes WHERE persons IS NOT NULL")
-            .select_as()
-            .await?;
-    for row in rows.into_iter().filter(|row| allowed.contains(&row.podcast_id)) {
-        for person in parse_persons(row.persons.as_deref()) {
-            collect_suggestion(&mut candidates, &followed, person);
+    for row in episode_persons_for_podcasts(&allowed_podcast_ids).await? {
+        for person in parse_persons(Some(&row.persons)) {
+            merge_person(&mut candidates, person, Some(row.podcast_id));
         }
     }
 
-    let mut entries: Vec<(String, rss::Person)> = candidates.into_iter().collect();
+    let mut entries: Vec<(String, PersonSummary)> = candidates
+        .into_iter()
+        .filter(|(key, _)| !followed.contains(key))
+        .collect();
     entries.sort_by(|(left_key, left), (right_key, right)| {
-        left.name
-            .to_lowercase()
-            .cmp(&right.name.to_lowercase())
+        left.name_lower
+            .cmp(&right.name_lower)
             .then_with(|| left_key.cmp(right_key))
     });
     entries.truncate(MAX_SUGGESTIONS);
@@ -75,12 +71,4 @@ pub async fn suggestions(Authenticated(user): Authenticated<User>) -> laravel::R
             })
             .collect(),
     ))
-}
-
-#[derive(db::FromRow)]
-struct EpisodePersonsRow {
-    #[allow(dead_code)]
-    id: u64,
-    podcast_id: u64,
-    persons: Option<String>,
 }

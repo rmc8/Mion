@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- MCP host tools: `list_hosts`, `list_host_suggestions`, `follow_host`, and `unfollow_host`; `list_podcasts` and `get_episode` now include Podcasting 2.0 `persons`
+- `POST /api/v1/podcasts/{id}/refresh?force=true` and the MCP `refresh_podcast` tool accept `force` to ignore `ETag` / `Last-Modified` and backfill Podcasting 2.0 metadata such as persons
+
 ## [0.1.10] - 2026-12-24
 
 ### Added

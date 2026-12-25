@@ -88,11 +88,12 @@ pub(crate) async fn subscribe_url_for_user(
 pub(crate) async fn refresh_podcast_record(
     podcast: &mut Podcast,
     allow_private_urls: bool,
+    force: bool,
 ) -> laravel::Result<RefreshResult> {
     let outcome = rss::fetch_feed(
         &podcast.rss_url,
-        podcast.etag.as_deref(),
-        podcast.last_modified.as_deref(),
+        if force { None } else { podcast.etag.as_deref() },
+        if force { None } else { podcast.last_modified.as_deref() },
         allow_private_urls,
     )
     .await;

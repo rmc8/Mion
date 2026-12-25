@@ -954,7 +954,10 @@ export interface paths {
         /** Refresh a podcast RSS feed immediately */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Ignore ETag and Last-Modified and re-fetch the feed */
+                    force?: boolean;
+                };
                 header?: never;
                 path: {
                     id: number;

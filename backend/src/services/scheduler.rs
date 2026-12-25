@@ -100,7 +100,7 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
             .await?;
 
         for podcast in &mut podcasts {
-            match podcasts::refresh_podcast_record(podcast, mion.allow_private_urls).await? {
+            match podcasts::refresh_podcast_record(podcast, mion.allow_private_urls, false).await? {
                 RefreshResult::NotModified => {
                     report.refreshed += 1;
                 }

@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use serde_json::json;
 
@@ -18,9 +18,43 @@ pub fn person_key(name: &str, href: Option<&str>) -> String {
     format!("name:{}", name.trim().to_lowercase())
 }
 
-pub(super) fn parse_persons(raw: Option<&str>) -> Vec<rss::Person> {
+pub(crate) fn parse_persons(raw: Option<&str>) -> Vec<rss::Person> {
     raw.and_then(|text| serde_json::from_str::<Vec<rss::Person>>(text).ok())
         .unwrap_or_default()
+}
+
+/// Episode rows that carry Podcasting 2.0 person metadata for the given podcasts.
+pub(crate) struct EpisodePersonRow {
+    pub id: u64,
+    pub podcast_id: u64,
+    pub persons: String,
+}
+
+/// Loads episode person metadata for the given podcasts in a stable order.
+///
+/// # Errors
+///
+/// Returns a database error when the episodes cannot be loaded.
+pub(crate) async fn episode_persons_for_podcasts(podcast_ids: &[u64]) -> laravel::Result<Vec<EpisodePersonRow>> {
+    if podcast_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let episodes = Episode::query()
+        .filter(Episode::podcast_id.is_in(podcast_ids.to_vec()))
+        .filter(Episode::persons.is_not_null())
+        .order_by(Episode::id.asc())
+        .get()
+        .await?;
+    Ok(episodes
+        .into_iter()
+        .filter_map(|episode| {
+            episode.persons.map(|persons| EpisodePersonRow {
+                id: episode.id,
+                podcast_id: episode.podcast_id,
+                persons,
+            })
+        })
+        .collect())
 }
 
 pub(super) fn person_matches(persons: &[rss::Person], key: &str) -> bool {
@@ -65,41 +99,59 @@ pub(crate) fn episode_matches_keys(episode: &Episode, keys: &HashSet<String>) ->
     persons_match_keys(episode.persons.as_deref(), keys)
 }
 
-pub(super) fn collect_suggestion(
-    candidates: &mut HashMap<String, rss::Person>,
-    followed: &HashSet<String>,
+/// Aggregated Podcasting 2.0 person metadata across shows.
+#[derive(Default)]
+pub(crate) struct PersonSummary {
+    pub name: String,
+    pub name_lower: String,
+    pub role: Option<String>,
+    pub roles: BTreeSet<String>,
+    pub group: Option<String>,
+    pub href: Option<String>,
+    pub img: Option<String>,
+    pub podcast_ids: BTreeSet<u64>,
+}
+
+fn clean_optional(value: Option<String>) -> Option<String> {
+    value
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+}
+
+fn set_first(target: &mut Option<String>, candidate: Option<String>) {
+    if target.is_none() {
+        *target = clean_optional(candidate);
+    }
+}
+
+/// Merges one person entry into the aggregated map, preserving every role seen.
+pub(crate) fn merge_person(
+    summaries: &mut HashMap<String, PersonSummary>,
     person: rss::Person,
+    podcast_id: Option<u64>,
 ) {
     let name = person.name.trim().to_string();
     if name.is_empty() {
         return;
     }
     let key = person_key(&name, person.href.as_deref());
-    if followed.contains(&key) {
-        return;
+    let entry = summaries.entry(key).or_insert_with(|| PersonSummary {
+        name_lower: name.to_lowercase(),
+        name,
+        ..PersonSummary::default()
+    });
+    if let Some(podcast_id) = podcast_id {
+        entry.podcast_ids.insert(podcast_id);
     }
-    match candidates.entry(key) {
-        std::collections::hash_map::Entry::Occupied(mut entry) => {
-            let existing = entry.get_mut();
-            if existing.role.is_none() {
-                existing.role = person.role;
-            }
-            if existing.group.is_none() {
-                existing.group = person.group;
-            }
-            if existing.img.is_none() {
-                existing.img = person.img;
-            }
-            if existing.href.is_none() {
-                existing.href = person.href;
-            }
+    if let Some(role) = clean_optional(person.role) {
+        if entry.role.is_none() {
+            entry.role = Some(role.clone());
         }
-        std::collections::hash_map::Entry::Vacant(entry) => {
-            let mut person = person;
-            person.name = name;
-            entry.insert(person);
-        }
+        entry.roles.insert(role);
     }
+    set_first(&mut entry.group, person.group);
+    set_first(&mut entry.href, person.href);
+    set_first(&mut entry.img, person.img);
 }
 
 pub(super) fn follow_json(follow: &PersonFollow) -> serde_json::Value {

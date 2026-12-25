@@ -140,7 +140,7 @@ The main environment variables are listed below. See `.env.example` for every va
 | gPodder | Server URL `https://<host>/api/2/`, username is the login email, password is an API key or the account password |
 | REST API | `/api/v1/*`, authenticated with `Authorization: Bearer <API_KEY>` or `X-API-Key` |
 | OpenAPI | `/api/v1/openapi.json` |
-| MCP | `POST /api/v1/mcp` (JSON-RPC 2.0). Tools for subscriptions, search, queue, playlists, and stats |
+| MCP | `POST /api/v1/mcp` (JSON-RPC 2.0). Tools for subscriptions, search, queue, playlists, hosts, bookmarks, and stats |
 | Webhook | Set the URL and events (`new_episode` / `feed_error`) in the admin screen |
 | Podcast Index | `GET /api/v1/podcasts/podcastindex/config` and `/search` when API keys are configured |
 | SponsorBlock | `GET /api/v1/episodes/{id}/skip-segments` merges chapter ads with SponsorBlock segments |

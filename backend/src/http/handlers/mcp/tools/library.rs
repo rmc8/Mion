@@ -166,6 +166,7 @@ pub(in crate::http::handlers::mcp) async fn tool_list_podcasts(user: &User, args
                 "author": p.author,
                 "rss_url": p.rss_url,
                 "is_favorited": fav_ids.contains(&p.id),
+                "persons": podcasts::decode_json_list(p.persons.as_deref()),
             })
         })
         .collect();
@@ -317,6 +318,7 @@ pub(in crate::http::handlers::mcp) async fn tool_get_episode(user: &User, args: 
             "position_seconds": pos.as_ref().map_or(0, |p| p.position_seconds),
             "completed": pos.as_ref().is_some_and(|p| p.completed),
             "published_at": ep.published_at.map(laravel::time::Timestamp::as_second),
+            "persons": podcasts::decode_json_list(ep.persons.as_deref()),
         }),
         false,
     ))

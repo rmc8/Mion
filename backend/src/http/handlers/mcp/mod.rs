@@ -16,12 +16,12 @@ use crate::models::User;
 
 use schema::tool_definitions;
 use tools::{
-    tool_add_bookmark, tool_add_to_playlist, tool_add_to_queue, tool_archive_inbox, tool_ask_library,
+    response_payload, tool_add_bookmark, tool_add_to_playlist, tool_add_to_queue, tool_archive_inbox, tool_ask_library,
     tool_create_playlist, tool_create_smart_playlist, tool_delete_bookmark, tool_delete_playlist,
-    tool_enqueue_smart_playlist, tool_get_episode, tool_get_episode_transcript, tool_get_playlist, tool_list_bookmarks,
-    tool_list_episodes, tool_list_playlists, tool_list_podcasts, tool_mark_episode_played, tool_remove_from_playlist,
-    tool_remove_from_queue, tool_search_transcripts, tool_semantic_search, tool_subscribe_podcast,
-    tool_toggle_favorite,
+    tool_enqueue_smart_playlist, tool_follow_host, tool_get_episode, tool_get_episode_transcript, tool_get_playlist,
+    tool_list_bookmarks, tool_list_episodes, tool_list_host_suggestions, tool_list_hosts, tool_list_playlists,
+    tool_list_podcasts, tool_mark_episode_played, tool_remove_from_playlist, tool_remove_from_queue,
+    tool_search_transcripts, tool_semantic_search, tool_subscribe_podcast, tool_toggle_favorite, tool_unfollow_host,
 };
 
 const PROTOCOL_VERSION: &str = "2024-11-05";
@@ -165,13 +165,21 @@ async fn call_tool(user: User, mion: Section<Mion>, name: &str, args: &Value) ->
                 .get("podcast_id")
                 .and_then(Value::as_u64)
                 .ok_or_else(|| "Missing required integer parameter: podcast_id".to_string())?;
-            let _ = podcasts::refresh(Authenticated(user), mion, Params(podcast_id))
-                .await
-                .map_err(|e| e.to_string())?;
-            Ok(tool_text(
-                &json!({ "refreshed": true, "podcast_id": podcast_id }),
-                false,
-            ))
+            let force = args.get("force").and_then(Value::as_bool).unwrap_or(false);
+            let response = podcasts::refresh(
+                Authenticated(user),
+                mion,
+                Params(podcast_id),
+                Query(podcasts::RefreshQuery { force: Some(force) }),
+            )
+            .await
+            .map_err(|e| e.to_string())?;
+            let result = response_payload(response).await?;
+            let mut payload = result.as_object().cloned().unwrap_or_default();
+            payload.insert("refreshed".to_string(), Value::Bool(true));
+            payload.insert("podcast_id".to_string(), json!(podcast_id));
+            payload.insert("force".to_string(), json!(force));
+            Ok(tool_text(&Value::Object(payload), false))
         }
         "remove_from_queue" => tool_remove_from_queue(user, args).await,
         "clear_queue" => {
@@ -195,6 +203,10 @@ async fn call_tool(user: User, mion: Section<Mion>, name: &str, args: &Value) ->
         "semantic_search" => tool_semantic_search(&user, mion, args).await,
         "ask_library" => tool_ask_library(&user, mion, args).await,
         "get_episode_transcript" => tool_get_episode_transcript(&user, mion, args).await,
+        "list_hosts" => tool_list_hosts(&user, args).await,
+        "list_host_suggestions" => tool_list_host_suggestions(&user).await,
+        "follow_host" => tool_follow_host(user, args).await,
+        "unfollow_host" => tool_unfollow_host(user, args).await,
         other => Err(format!("Unknown tool: {other}")),
     }
 }
