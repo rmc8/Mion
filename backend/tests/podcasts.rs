@@ -425,3 +425,58 @@ async fn force_refresh_should_bypass_etag_and_backfill_person_metadata(app: Appl
     assert_eq!(persons[0]["name"].as_str(), Some("Alice"));
     assert_eq!(persons[0]["href"].as_str(), Some("https://example.com/alice"));
 }
+
+#[laravel::test(app = app_with_private_urls)]
+async fn adaptive_refresh_should_schedule_and_stale_show_should_refetch(app: Application) {
+    const XML: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0">
+      <channel>
+        <title>Weekly Radio</title>
+        <item>
+          <guid>weekly-2</guid>
+          <title>Second Episode</title>
+          <pubDate>Mon, 15 Jan 2024 00:00:00 GMT</pubDate>
+          <enclosure url="https://cdn.example.com/weekly-2.mp3" length="1000" type="audio/mpeg" />
+        </item>
+        <item>
+          <guid>weekly-1</guid>
+          <title>First Episode</title>
+          <pubDate>Mon, 08 Jan 2024 00:00:00 GMT</pubDate>
+          <enclosure url="https://cdn.example.com/weekly-1.mp3" length="1000" type="audio/mpeg" />
+        </item>
+      </channel>
+    </rss>"#;
+
+    let (feed_url, hits) = spawn_rss_server(XML).await;
+    let key = setup_admin(&app).await;
+    let created = app
+        .post("/api/v1/podcasts")
+        .header("X-API-Key", &key)
+        .json(json!({ "rss_url": feed_url }))
+        .await;
+    created.assert_status(201);
+    let podcast_id = created.json()["id"].as_u64().expect("podcast id");
+    assert_eq!(created.json()["fetch_interval_seconds"].as_i64(), Some(86_400));
+    assert!(created.json()["next_fetch_at"].is_string());
+    assert_eq!(hits.load(Ordering::SeqCst), 1);
+
+    // A fresh podcast is not re-fetched when opened.
+    let show = app
+        .get(format!("/api/v1/podcasts/{podcast_id}"))
+        .header("X-API-Key", &key)
+        .await;
+    show.assert_ok();
+    assert_eq!(show.json()["refreshing"].as_bool(), Some(false));
+    assert_eq!(hits.load(Ordering::SeqCst), 1);
+
+    // More than an hour after the last fetch, opening the podcast triggers a refresh.
+    app.travel(std::time::Duration::from_secs(7_200));
+    let show = app
+        .get(format!("/api/v1/podcasts/{podcast_id}"))
+        .header("X-API-Key", &key)
+        .await;
+    show.assert_ok();
+    assert_eq!(show.json()["refreshing"].as_bool(), Some(false));
+    assert_eq!(show.json()["podcast"]["fetch_interval_seconds"].as_i64(), Some(86_400));
+    assert_eq!(hits.load(Ordering::SeqCst), 2);
+}

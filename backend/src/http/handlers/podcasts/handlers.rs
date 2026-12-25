@@ -1,9 +1,8 @@
 use std::collections::{HashMap, HashSet};
 
 use laravel::config::Section;
-use laravel::db;
 use laravel::http::StatusCode;
-use laravel::model::{create, update};
+use laravel::model::update;
 use laravel::prelude::*;
 use serde_json::json;
 
@@ -16,8 +15,8 @@ use crate::services::rss::{self, FeedError, FetchOutcome};
 use crate::support::api_error::ApiError;
 
 use super::sync::{
-    RefreshResult, active_subscription, auto_queue_new_episodes, decode_json_list, encode_categories, encode_list,
-    encode_optional, ensure_podcast_setting, ensure_subscription, refresh_podcast_record, upsert_episodes,
+    RefreshResult, StaleRefreshOutcome, active_subscription, create_podcast_from_feed, decode_json_list,
+    ensure_podcast_setting, ensure_subscription, notify_and_auto_queue, refresh_podcast_record, refresh_stale_podcast,
 };
 use super::{
     CreatePodcastRequest, RefreshQuery, UpdatePodcastMetadataRequest, UpdatePodcastSettingsRequest,
@@ -148,40 +147,13 @@ pub async fn store(
         };
 
         let (feed, final_url, moved_to_url, etag, last_modified) = fetched;
-        let stored_url = moved_to_url.as_deref().unwrap_or(&final_url);
-        let categories = encode_categories(&feed.categories);
-
-        let persons = encode_list(&feed.persons);
-        let funding = encode_list(&feed.funding);
-        let value = encode_optional(&feed.value);
-        let live_items = encode_list(&feed.live_items);
-        db::transaction(async |_| {
-            let podcast = create!(Podcast {
-                rss_url: stored_url,
-                title: &feed.title,
-                author: feed.author.as_deref(),
-                description: feed.description.as_deref(),
-                description_plain: feed.description_plain.as_deref(),
-                categories: categories.as_deref(),
-                website_url: feed.website_url.as_deref(),
-                image_url: feed.image_url.as_deref(),
-                persons: persons.as_deref(),
-                funding: funding.as_deref(),
-                value: value.as_deref(),
-                live_items: live_items.as_deref(),
-                language: feed.language.as_deref(),
-                explicit: feed.explicit,
-                is_shared: false,
-                moved_to_url: moved_to_url.as_deref(),
-                etag: etag.as_deref(),
-                last_modified: last_modified.as_deref(),
-                last_fetched_at: laravel::now(),
-            })
-            .await?;
-
-            let _ = upsert_episodes(podcast.id, &feed).await?;
-            Ok(podcast)
-        })
+        create_podcast_from_feed(
+            &feed,
+            &final_url,
+            moved_to_url.as_deref(),
+            etag.as_deref(),
+            last_modified.as_deref(),
+        )
         .await?
     };
 
@@ -191,14 +163,34 @@ pub async fn store(
     Ok((StatusCode::CREATED, Json(podcast)).into_response())
 }
 
-pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<u64>) -> laravel::Result<Response> {
+pub async fn show(
+    Authenticated(user): Authenticated<User>,
+    mion: Section<Mion>,
+    Params(id): Params<u64>,
+) -> laravel::Result<Response> {
     if !crate::services::access::can_access_podcast(user.id, id).await? {
         return Ok(ApiError::not_found("Podcast not found.").into_response());
     }
 
-    let Some(podcast) = Podcast::find(id).await? else {
+    let Some(mut podcast) = Podcast::find(id).await? else {
         return Ok(ApiError::not_found("Podcast not found.").into_response());
     };
+    let mut refreshing = false;
+    match refresh_stale_podcast(&mion, &mut podcast).await {
+        Ok(StaleRefreshOutcome::Skipped) => {}
+        Ok(StaleRefreshOutcome::Refreshed { added_episode_ids }) => {
+            if let Err(err) = notify_and_auto_queue(&mion, &podcast, &added_episode_ids).await {
+                tracing::warn!(podcast_id = id, error = %err, "failed to apply new episode side effects");
+            }
+            if let Some(updated) = Podcast::find(id).await? {
+                podcast = updated;
+            }
+        }
+        Ok(StaleRefreshOutcome::InProgress) => refreshing = true,
+        Err(err) => {
+            tracing::warn!(podcast_id = id, error = %err, "stale podcast refresh failed");
+        }
+    }
     let is_subscribed = crate::services::access::is_subscribed(user.id, id).await?;
 
     let settings = ensure_podcast_setting(user.id, id).await?;
@@ -234,6 +226,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<u
         "podcast": podcast_value,
         "settings": settings,
         "is_favorited": is_favorited,
+        "refreshing": refreshing,
     }))
     .into_response())
 }
@@ -444,10 +437,7 @@ pub async fn refresh(
             added_episodes,
             added_episode_ids,
         } => {
-            auto_queue_new_episodes(id, &added_episode_ids).await?;
-            if added_episodes > 0 {
-                crate::services::push::notify_new_episodes(&mion, &podcast, &added_episode_ids).await;
-            }
+            notify_and_auto_queue(&mion, &podcast, &added_episode_ids).await?;
             Ok(Json(json!({ "status": "updated", "added_episodes": added_episodes })).into_response())
         }
         RefreshResult::Failed(err) => Ok(map_feed_error(err).into_response()),

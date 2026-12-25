@@ -37,6 +37,7 @@ pub struct Podcast {
     pub last_modified: Option<String>,
     pub last_fetched_at: Option<Timestamp>,
     pub next_fetch_at: Option<Timestamp>,
+    pub fetch_interval_seconds: Option<i64>,
     #[default]
     pub consecutive_failures: i64,
     pub last_error: Option<String>,

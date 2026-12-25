@@ -11,6 +11,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - MCP host tools: `list_hosts`, `list_host_suggestions`, `follow_host`, and `unfollow_host`; `list_podcasts` and `get_episode` now include Podcasting 2.0 `persons`
 - `POST /api/v1/podcasts/{id}/refresh?force=true` and the MCP `refresh_podcast` tool accept `force` to ignore `ETag` / `Last-Modified` and backfill Podcasting 2.0 metadata such as persons
+- In-player search tab: search transcripts/semantic results from the expanded player, jump to matching chapters or transcript timestamps, and add results to the queue
+- Adaptive feed refresh: `podcasts.fetch_interval_seconds` and `next_fetch_at` derive a 1–24 hour schedule from recent publish cadence, skip feeds that are not due in the scheduler, and refresh feeds older than one hour when a podcast page is opened (`refreshing` in the response)
+- OIDC hardening: verified ID token signatures via JWKS with `iss` / `aud` / `exp` / `nonce` checks, and accounts bound by `users.oidc_sub`; email-only matching to existing accounts is no longer allowed
+- Queue and playlist drag reordering now shows an insertion line at the drop gap
+
+### Fixed
+
+- MCP `refresh_podcast` now propagates feed refresh failures and returns the handler's `status` / `added_episodes` instead of always reporting success
+- CI release builds vendor OpenSSL for macOS so cross-compiled binaries link reliably
+
+### Changed
+
+- Existing OIDC accounts without an `oidc_sub` are not linked automatically by email; sign in with OIDC auto-registration to create a subject-bound account
 
 ## [0.1.10] - 2026-12-24
 

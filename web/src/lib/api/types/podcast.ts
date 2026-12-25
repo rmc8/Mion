@@ -18,6 +18,7 @@ export interface PodcastDetailResponse {
 	podcast: Podcast;
 	settings: PodcastSetting;
 	is_favorited?: boolean;
+	refreshing?: boolean;
 }
 
 export interface PodcastPerson {
@@ -80,6 +81,8 @@ export interface Podcast {
 	consecutive_failures: number;
 	last_error: string | null;
 	last_fetched_at: string | null;
+	next_fetch_at?: string | null;
+	fetch_interval_seconds?: number | null;
 }
 
 export interface PersonFollow {

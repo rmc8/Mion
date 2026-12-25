@@ -99,7 +99,11 @@ pub async fn run_maintenance_cycle(mion: &Mion) -> laravel::Result<MaintenanceRe
             .get()
             .await?;
 
+        let now_seconds = laravel::now().timestamp().as_second();
         for podcast in &mut podcasts {
+            if podcast.next_fetch_at.is_some_and(|next| next.as_second() > now_seconds) {
+                continue;
+            }
             match podcasts::refresh_podcast_record(podcast, mion.allow_private_urls, false).await? {
                 RefreshResult::NotModified => {
                     report.refreshed += 1;
