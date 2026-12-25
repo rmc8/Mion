@@ -7,7 +7,7 @@ pub(super) fn required_u64(args: &Value, name: &str) -> Result<u64, String> {
         .ok_or_else(|| format!("Missing required integer parameter: {name}"))
 }
 
-pub(super) async fn response_payload(response: Response) -> Result<Value, String> {
+pub(crate) async fn response_payload(response: Response) -> Result<Value, String> {
     let status = response.status();
     let (_, body) = response.into_http().into_parts();
     let bytes = axum::body::to_bytes(body, 1024 * 1024)

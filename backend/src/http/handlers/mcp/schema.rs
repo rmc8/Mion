@@ -4,7 +4,7 @@ pub(super) fn tool_definitions() -> Value {
     json!([
         {
             "name": "list_podcasts",
-            "description": "List podcasts the authenticated user is subscribed to.",
+            "description": "List podcasts the authenticated user is subscribed to, including Podcasting 2.0 persons from the feed metadata.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -101,12 +101,13 @@ pub(super) fn tool_definitions() -> Value {
         },
         {
             "name": "refresh_podcast",
-            "description": "Refresh a subscribed podcast feed to fetch new episodes.",
+            "description": "Refresh a subscribed podcast feed to fetch new episodes. Use force to ignore ETag/Last-Modified and backfill Podcasting 2.0 metadata such as persons.",
             "inputSchema": {
                 "type": "object",
                 "required": ["podcast_id"],
                 "properties": {
-                    "podcast_id": { "type": "integer" }
+                    "podcast_id": { "type": "integer" },
+                    "force": { "type": "boolean", "default": false, "description": "Ignore ETag and Last-Modified and re-fetch the feed." }
                 }
             }
         },
@@ -317,6 +318,52 @@ pub(super) fn tool_definitions() -> Value {
                 "properties": {
                     "episode_id": { "type": "integer" },
                     "bookmark_id": { "type": "integer" }
+                }
+            }
+        },
+        {
+            "name": "list_hosts",
+            "description": "List Podcasting 2.0 persons (hosts, guests, producers) found in the feeds of accessible podcasts, aggregated across shows. Each entry returns the primary role plus all roles seen.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "podcast_id": { "type": "integer", "description": "Restrict to one accessible podcast." },
+                    "role": { "type": "string", "description": "Case-insensitive role filter; matches any role the person has across shows." },
+                    "q": { "type": "string", "description": "Case-insensitive name filter." },
+                    "followed": { "type": "boolean", "description": "Filter by followed state." },
+                    "limit": { "type": "integer", "minimum": 1, "maximum": 500, "default": 200 }
+                }
+            }
+        },
+        {
+            "name": "list_host_suggestions",
+            "description": "List persons found in accessible shows that the user does not follow yet.",
+            "inputSchema": { "type": "object", "properties": {} }
+        },
+        {
+            "name": "follow_host",
+            "description": "Follow a Podcasting 2.0 person so their episodes are matched by the followed_hosts smart playlist filter.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["name"],
+                "properties": {
+                    "name": { "type": "string" },
+                    "role": { "type": "string" },
+                    "group": { "type": "string" },
+                    "href": { "type": "string", "format": "uri" },
+                    "img": { "type": "string", "format": "uri" }
+                }
+            }
+        },
+        {
+            "name": "unfollow_host",
+            "description": "Unfollow a previously followed person, identified by id, key, or name.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "id": { "type": "integer", "description": "Follow id from list_hosts or follow_host." },
+                    "key": { "type": "string", "description": "Person key, e.g. href:https://example.com/alice." },
+                    "name": { "type": "string", "description": "Person name (must match exactly one follow)." }
                 }
             }
         }

@@ -639,7 +639,10 @@
     "/podcasts/{id}/refresh": {
       "post": {
         "summary": "Refresh a podcast RSS feed immediately",
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "force", "in": "query", "required": false, "schema": { "type": "boolean" }, "description": "Ignore ETag and Last-Modified and re-fetch the feed" }
+        ],
         "responses": { "200": { "description": "Feed refreshed" } }
       }
     },

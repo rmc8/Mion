@@ -31,6 +31,8 @@ pub struct User {
     #[serde(skip)]
     pub totp_last_used_step: Option<i64>,
     pub avatar: Option<String>,
+    #[serde(skip)]
+    pub oidc_sub: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

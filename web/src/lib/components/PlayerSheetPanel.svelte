@@ -2,6 +2,7 @@
 	import * as Tabs from '$lib/components/ui/tabs';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
+	import PlayerSearchTab from '$lib/components/PlayerSearchTab.svelte';
 	import { messages } from '$lib/i18n/index.svelte';
 	import {
 		apiRequest,
@@ -61,10 +62,8 @@
 	let queueLoading = $state(false);
 	let notesCache = $state<Record<number, string>>({});
 	let notesLoading = $state(false);
-
 	const activeNotesText = $derived(player.current ? (notesCache[player.current.id] ?? '') : '');
 	const noteSegments = $derived(tokenizeShowNotes(activeNotesText));
-
 	async function loadQueuePreview() {
 		if (!authStore.token) {
 			queueItems = [];
@@ -152,8 +151,9 @@
 <div class="flex h-full max-h-[65vh] min-h-72 flex-col lg:col-span-6 lg:max-h-[70vh]">
 	<Tabs.Root value={activeSheetTab} onValueChange={handleSheetTabChange} class="flex min-h-0 flex-1 flex-col gap-4">
 		<div class="border-b border-border/60 pb-3">
-			<Tabs.List class="grid w-full shrink-0 grid-cols-2 sm:inline-flex sm:w-fit">
+			<Tabs.List class="flex w-full shrink-0 flex-wrap sm:inline-flex sm:w-fit">
 				<Tabs.Trigger value="queue">{t.player.tabQueue}</Tabs.Trigger>
+				<Tabs.Trigger value="search">{t.nav.search}</Tabs.Trigger>
 				<Tabs.Trigger value="notes">{t.player.tabNotes}</Tabs.Trigger>
 				<Tabs.Trigger value="chapters">{t.player.tabChapters}</Tabs.Trigger>
 				<Tabs.Trigger value="bookmarks">{t.bookmarks.title}</Tabs.Trigger>
@@ -229,6 +229,10 @@
 						{/each}
 					</ul>
 				{/if}
+			</Tabs.Content>
+
+			<Tabs.Content value="search" class="mt-0 flex flex-col gap-3">
+				<PlayerSearchTab onQueued={() => void loadQueuePreview()} />
 			</Tabs.Content>
 
 			<Tabs.Content value="notes" class="mt-0">

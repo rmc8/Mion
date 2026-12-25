@@ -1,11 +1,180 @@
 use std::collections::HashMap;
+use std::time::Duration;
 
 use laravel::db;
 use laravel::model::{create, update};
+use laravel::time::Timestamp;
 use serde_json::json;
 
+use crate::config::mion::Mion;
 use crate::models::{AUTO_QUEUE_NONE, AUTO_QUEUE_PLAY_NEXT, Episode, Podcast, PodcastSetting, Subscription};
 use crate::services::rss::{self, FeedError, FetchOutcome, ParsedEpisode, ParsedFeed};
+
+const FETCH_INTERVAL_MIN_SECONDS: i64 = 3600;
+const FETCH_INTERVAL_MAX_SECONDS: i64 = 86400;
+const FETCH_INTERVAL_DEFAULT_SECONDS: i64 = 21600;
+const RECENT_EPISODE_SAMPLE: u64 = 10;
+const STALE_FETCH_THRESHOLD_SECONDS: i64 = 3600;
+const STALE_REFRESH_TIMEOUT: Duration = Duration::from_secs(2);
+const REFRESH_LOCK_TTL: Duration = Duration::from_secs(120);
+
+/// Derives the next fetch interval from recent publish dates: one quarter of the median
+/// interval between episodes, clamped to 1..=24 hours.
+#[must_use]
+pub(crate) fn derive_fetch_interval_seconds(published_at_desc: &[i64]) -> i64 {
+    let mut intervals: Vec<i64> = published_at_desc
+        .windows(2)
+        .filter_map(|pair| {
+            let delta = pair[0].saturating_sub(pair[1]);
+            (delta > 0).then_some(delta)
+        })
+        .collect();
+    if intervals.is_empty() {
+        return FETCH_INTERVAL_DEFAULT_SECONDS;
+    }
+    intervals.sort_unstable();
+    let median = intervals[intervals.len() / 2];
+    (median / 4).clamp(FETCH_INTERVAL_MIN_SECONDS, FETCH_INTERVAL_MAX_SECONDS)
+}
+
+/// Returns true when the podcast has not been fetched for more than one hour.
+#[must_use]
+pub(crate) fn fetch_is_stale(last_fetched_at: Option<Timestamp>, now_seconds: i64) -> bool {
+    last_fetched_at.is_none_or(|last| now_seconds.saturating_sub(last.as_second()) > STALE_FETCH_THRESHOLD_SECONDS)
+}
+
+/// Current wall clock in Unix seconds.
+#[must_use]
+pub(crate) fn current_timestamp_seconds() -> i64 {
+    laravel::now().timestamp().as_second()
+}
+
+/// Result of checking a podcast for a stale on-demand refresh.
+pub(crate) enum StaleRefreshOutcome {
+    Skipped,
+    Refreshed { added_episode_ids: Vec<u64> },
+    InProgress,
+}
+
+pub(crate) async fn refresh_stale_podcast(mion: &Mion, podcast: &mut Podcast) -> laravel::Result<StaleRefreshOutcome> {
+    if podcast.is_local || !fetch_is_stale(podcast.last_fetched_at, current_timestamp_seconds()) {
+        return Ok(StaleRefreshOutcome::Skipped);
+    }
+
+    let lock_key = format!("podcast_refresh:{}", podcast.id);
+    if !laravel::cache::add(&lock_key, true, REFRESH_LOCK_TTL).await? {
+        return Ok(StaleRefreshOutcome::InProgress);
+    }
+
+    let outcome = tokio::time::timeout(
+        STALE_REFRESH_TIMEOUT,
+        refresh_podcast_record(podcast, mion.allow_private_urls, false),
+    )
+    .await;
+    match outcome {
+        Ok(Ok(RefreshResult::Updated { added_episode_ids, .. })) => {
+            release_refresh_lock(&lock_key).await;
+            Ok(StaleRefreshOutcome::Refreshed { added_episode_ids })
+        }
+        Ok(Ok(RefreshResult::NotModified | RefreshResult::Failed(_))) => {
+            release_refresh_lock(&lock_key).await;
+            Ok(StaleRefreshOutcome::Refreshed {
+                added_episode_ids: Vec::new(),
+            })
+        }
+        Ok(Err(err)) => {
+            release_refresh_lock(&lock_key).await;
+            Err(err)
+        }
+        Err(_) => {
+            let mion = mion.clone();
+            let podcast_id = podcast.id;
+            tokio::spawn(async move {
+                if let Ok(Some(mut podcast)) = Podcast::find(podcast_id).await {
+                    let _ = refresh_podcast_record(&mut podcast, mion.allow_private_urls, false).await;
+                }
+                release_refresh_lock(&lock_key).await;
+            });
+            Ok(StaleRefreshOutcome::InProgress)
+        }
+    }
+}
+
+async fn release_refresh_lock(lock_key: &str) {
+    if let Err(err) = laravel::cache::forget(lock_key).await {
+        tracing::warn!(error = %err, key = lock_key, "failed to release podcast refresh lock");
+    }
+}
+
+pub(crate) async fn update_fetch_schedule(podcast: &mut Podcast) -> laravel::Result<()> {
+    let episodes = Episode::query()
+        .filter(Episode::podcast_id.eq(podcast.id) & Episode::published_at.is_not_null())
+        .order_by(Episode::published_at.desc())
+        .order_by(Episode::id.desc())
+        .limit(RECENT_EPISODE_SAMPLE)
+        .get()
+        .await?;
+    let published_at: Vec<i64> = episodes
+        .into_iter()
+        .filter_map(|episode| episode.published_at.map(|value| value.as_second()))
+        .collect();
+    let interval = derive_fetch_interval_seconds(&published_at);
+    let next_fetch_at = Timestamp::from_second(current_timestamp_seconds().saturating_add(interval)).ok();
+    update!(podcast {
+        fetch_interval_seconds: Some(interval),
+        next_fetch_at,
+    })
+    .await?;
+    Ok(())
+}
+
+/// Creates a podcast from a freshly fetched feed, stores its episodes, and schedules its
+/// next adaptive fetch.
+pub(crate) async fn create_podcast_from_feed(
+    feed: &ParsedFeed,
+    final_url: &str,
+    moved_to_url: Option<&str>,
+    etag: Option<&str>,
+    last_modified: Option<&str>,
+) -> laravel::Result<Podcast> {
+    let stored_url = moved_to_url.unwrap_or(final_url);
+    let categories = encode_categories(&feed.categories);
+    let persons = encode_list(&feed.persons);
+    let funding = encode_list(&feed.funding);
+    let value = encode_optional(&feed.value);
+    let live_items = encode_list(&feed.live_items);
+
+    let mut podcast = db::transaction(async |_| {
+        let podcast = create!(Podcast {
+            rss_url: stored_url,
+            title: &feed.title,
+            author: feed.author.as_deref(),
+            description: feed.description.as_deref(),
+            description_plain: feed.description_plain.as_deref(),
+            categories: categories.as_deref(),
+            website_url: feed.website_url.as_deref(),
+            image_url: feed.image_url.as_deref(),
+            persons: persons.as_deref(),
+            funding: funding.as_deref(),
+            value: value.as_deref(),
+            live_items: live_items.as_deref(),
+            language: feed.language.as_deref(),
+            explicit: feed.explicit,
+            is_shared: false,
+            moved_to_url,
+            etag,
+            last_modified,
+            last_fetched_at: laravel::now(),
+        })
+        .await?;
+        let _ = upsert_episodes(podcast.id, feed).await?;
+        Ok(podcast)
+    })
+    .await?;
+
+    update_fetch_schedule(&mut podcast).await?;
+    Ok(podcast)
+}
 
 pub(crate) enum RefreshResult {
     NotModified,
@@ -40,42 +209,14 @@ pub(crate) async fn subscribe_url_for_user(
         };
 
         let (feed, final_url, moved_to_url, etag, last_modified) = fetched;
-        let stored_url = moved_to_url.as_deref().unwrap_or(&final_url);
-        let categories = encode_categories(&feed.categories);
-
-        let persons = encode_list(&feed.persons);
-        let funding = encode_list(&feed.funding);
-        let value = encode_optional(&feed.value);
-        let live_items = encode_list(&feed.live_items);
-        let podcast = db::transaction(async |_| {
-            let podcast = create!(Podcast {
-                rss_url: stored_url,
-                title: &feed.title,
-                author: feed.author.as_deref(),
-                description: feed.description.as_deref(),
-                description_plain: feed.description_plain.as_deref(),
-                categories: categories.as_deref(),
-                website_url: feed.website_url.as_deref(),
-                image_url: feed.image_url.as_deref(),
-                persons: persons.as_deref(),
-                funding: funding.as_deref(),
-                value: value.as_deref(),
-                live_items: live_items.as_deref(),
-                language: feed.language.as_deref(),
-                explicit: feed.explicit,
-                is_shared: false,
-                moved_to_url: moved_to_url.as_deref(),
-                etag: etag.as_deref(),
-                last_modified: last_modified.as_deref(),
-                last_fetched_at: laravel::now(),
-            })
-            .await?;
-
-            let _ = upsert_episodes(podcast.id, &feed).await?;
-            Ok(podcast)
-        })
+        let podcast = create_podcast_from_feed(
+            &feed,
+            &final_url,
+            moved_to_url.as_deref(),
+            etag.as_deref(),
+            last_modified.as_deref(),
+        )
         .await?;
-
         (podcast, true)
     };
 
@@ -88,11 +229,12 @@ pub(crate) async fn subscribe_url_for_user(
 pub(crate) async fn refresh_podcast_record(
     podcast: &mut Podcast,
     allow_private_urls: bool,
+    force: bool,
 ) -> laravel::Result<RefreshResult> {
     let outcome = rss::fetch_feed(
         &podcast.rss_url,
-        podcast.etag.as_deref(),
-        podcast.last_modified.as_deref(),
+        if force { None } else { podcast.etag.as_deref() },
+        if force { None } else { podcast.last_modified.as_deref() },
         allow_private_urls,
     )
     .await;
@@ -105,6 +247,7 @@ pub(crate) async fn refresh_podcast_record(
                 last_error: None::<String>,
             })
             .await?;
+            update_fetch_schedule(podcast).await?;
 
             Ok(RefreshResult::NotModified)
         }
@@ -173,6 +316,7 @@ pub(crate) async fn refresh_podcast_record(
                 Ok(added)
             })
             .await?;
+            update_fetch_schedule(podcast).await?;
 
             Ok(RefreshResult::Updated {
                 added_episodes: added.len(),
@@ -182,10 +326,16 @@ pub(crate) async fn refresh_podcast_record(
         Err(err) => {
             let message = err.to_string();
             let failures = podcast.consecutive_failures.saturating_add(1);
+            let retry_interval = podcast
+                .fetch_interval_seconds
+                .unwrap_or(FETCH_INTERVAL_MIN_SECONDS)
+                .max(FETCH_INTERVAL_MIN_SECONDS);
+            let next_fetch_at = Timestamp::from_second(current_timestamp_seconds().saturating_add(retry_interval)).ok();
             let _ = update!(podcast {
                 consecutive_failures: failures,
                 last_error: Some(message),
                 last_fetched_at: laravel::now(),
+                next_fetch_at,
             })
             .await;
 
@@ -295,6 +445,20 @@ pub(crate) async fn auto_queue_new_episodes(podcast_id: u64, episode_ids: &[u64]
     Ok(queued)
 }
 
+/// Auto-queues new episodes according to subscriber settings and sends push notifications.
+pub(crate) async fn notify_and_auto_queue(
+    mion: &Mion,
+    podcast: &Podcast,
+    added_episode_ids: &[u64],
+) -> laravel::Result<()> {
+    if added_episode_ids.is_empty() {
+        return Ok(());
+    }
+    auto_queue_new_episodes(podcast.id, added_episode_ids).await?;
+    crate::services::push::notify_new_episodes(mion, podcast, added_episode_ids).await;
+    Ok(())
+}
+
 async fn insert_episode_if_missing(podcast_id: u64, ep: &ParsedEpisode) -> laravel::Result<Option<u64>> {
     if let Some(mut existing) =
         Episode::first_where(Episode::podcast_id.eq(podcast_id) & Episode::guid.eq(&ep.guid)).await?
@@ -371,4 +535,30 @@ pub(crate) fn encode_optional<T: serde::Serialize>(item: &Option<T>) -> Option<S
 pub(crate) fn decode_json_list(raw: Option<&str>) -> serde_json::Value {
     raw.and_then(|text| serde_json::from_str::<serde_json::Value>(text).ok())
         .unwrap_or_else(|| json!([]))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn derive_fetch_interval_uses_quarter_of_median_with_clamps() {
+        assert_eq!(derive_fetch_interval_seconds(&[]), FETCH_INTERVAL_DEFAULT_SECONDS);
+        assert_eq!(derive_fetch_interval_seconds(&[1_000]), FETCH_INTERVAL_DEFAULT_SECONDS);
+        assert_eq!(derive_fetch_interval_seconds(&[10_000, 6_400]), 3_600);
+        assert_eq!(derive_fetch_interval_seconds(&[1_000_000, 1_000_000 - 86_400]), 21_600);
+        assert_eq!(
+            derive_fetch_interval_seconds(&[1_000_000, 1_000_000 - 7 * 86_400]),
+            FETCH_INTERVAL_MAX_SECONDS
+        );
+    }
+
+    #[test]
+    fn fetch_is_stale_requires_more_than_one_hour_since_last_fetch() {
+        let now = 10_000_000;
+        assert!(fetch_is_stale(None, now));
+        assert!(!fetch_is_stale(Timestamp::from_second(now).ok(), now));
+        assert!(!fetch_is_stale(Timestamp::from_second(now - 3_600).ok(), now));
+        assert!(fetch_is_stale(Timestamp::from_second(now - 3_601).ok(), now));
+    }
 }

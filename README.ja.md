@@ -139,7 +139,7 @@ pnpm dev
 | gPodder | サーバーURL `https://<host>/api/2/`、ユーザー名はログインメール、パスワードはAPIキーまたはアカウントパスワード |
 | REST API | `/api/v1/*`。`Authorization: Bearer <API_KEY>`または`X-API-Key`で認証 |
 | OpenAPI | `/api/v1/openapi.json` |
-| MCP | `POST /api/v1/mcp`（JSON-RPC 2.0）。購読管理、検索、キュー操作、プレイリスト、統計ツールを提供 |
+| MCP | `POST /api/v1/mcp`（JSON-RPC 2.0）。購読管理、検索、キュー操作、プレイリスト、出演者、ブックマーク、統計ツールを提供 |
 | Webhook | 管理画面でURLと通知イベント（`new_episode` / `feed_error`）を設定 |
 | Podcast Index | APIキー設定時に`GET /api/v1/podcasts/podcastindex/config`と`/search`を利用可能 |
 | SponsorBlock | `GET /api/v1/episodes/{id}/skip-segments`がチャプター由来の広告区間とSponsorBlock区間を統合して返す |

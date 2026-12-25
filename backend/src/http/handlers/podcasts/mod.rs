@@ -9,6 +9,12 @@ pub(crate) use sync::{
     podcast_speeds_for_user, refresh_podcast_record, subscribe_url_for_user,
 };
 
+#[derive(Debug, Default)]
+#[laravel::query]
+pub struct RefreshQuery {
+    pub force: Option<bool>,
+}
+
 #[laravel::input]
 #[validate(authenticated)]
 pub struct CreatePodcastRequest {

@@ -319,3 +319,164 @@ async fn youtube_atom_feed_should_store_video_episodes_and_reject_downloads(app:
         Some("Transcription is not supported for video episodes.")
     );
 }
+
+async fn spawn_etag_mutable_rss_server() -> (String, Arc<Mutex<String>>) {
+    let listener = TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("loopback listener should bind");
+    let addr = listener.local_addr().expect("listener should have local addr");
+    let xml = Arc::new(Mutex::new(String::new()));
+    let shared = Arc::clone(&xml);
+
+    tokio::spawn(async move {
+        loop {
+            let Ok((mut socket, _)) = listener.accept().await else {
+                break;
+            };
+            let xml = Arc::clone(&shared);
+            tokio::spawn(async move {
+                let mut buf = [0u8; 4096];
+                let n = socket.read(&mut buf).await.unwrap_or(0);
+                let req = String::from_utf8_lossy(&buf[..n]).to_ascii_lowercase();
+                let response = if req.contains("if-none-match: \"v1\"") {
+                    "HTTP/1.1 304 Not Modified\r\nContent-Length: 0\r\n\r\n".to_string()
+                } else {
+                    let body = xml.lock().map(|value| value.clone()).unwrap_or_default();
+                    format!(
+                        "HTTP/1.1 200 OK\r\nContent-Type: application/rss+xml\r\nETag: \"v1\"\r\nContent-Length: {}\r\n\r\n{body}",
+                        body.len()
+                    )
+                };
+                let _ = socket.write_all(response.as_bytes()).await;
+            });
+        }
+    });
+
+    (format!("http://{addr}/feed.xml"), xml)
+}
+
+#[laravel::test(app = app_with_private_urls)]
+async fn force_refresh_should_bypass_etag_and_backfill_person_metadata(app: Application) {
+    const BEFORE: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0">
+      <channel>
+        <title>Backfill Radio</title>
+        <item>
+          <guid>bf-1</guid>
+          <title>Episode One</title>
+          <enclosure url="https://cdn.example.com/bf-1.mp3" length="1000" type="audio/mpeg" />
+        </item>
+      </channel>
+    </rss>"#;
+    const AFTER: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0" xmlns:podcast="https://podcastindex.org/namespace/1.0">
+      <channel>
+        <title>Backfill Radio</title>
+        <podcast:person role="host" href="https://example.com/alice">Alice</podcast:person>
+        <item>
+          <guid>bf-1</guid>
+          <title>Episode One</title>
+          <enclosure url="https://cdn.example.com/bf-1.mp3" length="1000" type="audio/mpeg" />
+        </item>
+      </channel>
+    </rss>"#;
+
+    let (feed_url, body) = spawn_etag_mutable_rss_server().await;
+    *body.lock().expect("body lock") = BEFORE.to_string();
+    let key = setup_admin(&app).await;
+
+    let created = app
+        .post("/api/v1/podcasts")
+        .header("X-API-Key", &key)
+        .json(json!({ "rss_url": feed_url }))
+        .await;
+    created.assert_status(201);
+    let podcast_id = created.json()["id"].as_u64().expect("podcast id");
+
+    *body.lock().expect("body lock") = AFTER.to_string();
+
+    app.post(format!("/api/v1/podcasts/{podcast_id}/refresh"))
+        .header("X-API-Key", &key)
+        .await
+        .assert_ok()
+        .assert_json(json!({ "status": "not_modified", "added_episodes": 0 }));
+    let podcast = app
+        .get(format!("/api/v1/podcasts/{podcast_id}"))
+        .header("X-API-Key", &key)
+        .await;
+    podcast.assert_ok();
+    assert_eq!(podcast.json()["podcast"]["persons"].as_array().map(Vec::len), Some(0));
+
+    app.post(format!("/api/v1/podcasts/{podcast_id}/refresh?force=true"))
+        .header("X-API-Key", &key)
+        .await
+        .assert_ok()
+        .assert_json(json!({ "status": "updated", "added_episodes": 0 }));
+    let podcast = app
+        .get(format!("/api/v1/podcasts/{podcast_id}"))
+        .header("X-API-Key", &key)
+        .await;
+    podcast.assert_ok();
+    let persons = podcast.json()["podcast"]["persons"]
+        .as_array()
+        .expect("persons array")
+        .clone();
+    assert_eq!(persons.len(), 1);
+    assert_eq!(persons[0]["name"].as_str(), Some("Alice"));
+    assert_eq!(persons[0]["href"].as_str(), Some("https://example.com/alice"));
+}
+
+#[laravel::test(app = app_with_private_urls)]
+async fn adaptive_refresh_should_schedule_and_stale_show_should_refetch(app: Application) {
+    const XML: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0">
+      <channel>
+        <title>Weekly Radio</title>
+        <item>
+          <guid>weekly-2</guid>
+          <title>Second Episode</title>
+          <pubDate>Mon, 15 Jan 2024 00:00:00 GMT</pubDate>
+          <enclosure url="https://cdn.example.com/weekly-2.mp3" length="1000" type="audio/mpeg" />
+        </item>
+        <item>
+          <guid>weekly-1</guid>
+          <title>First Episode</title>
+          <pubDate>Mon, 08 Jan 2024 00:00:00 GMT</pubDate>
+          <enclosure url="https://cdn.example.com/weekly-1.mp3" length="1000" type="audio/mpeg" />
+        </item>
+      </channel>
+    </rss>"#;
+
+    let (feed_url, hits) = spawn_rss_server(XML).await;
+    let key = setup_admin(&app).await;
+    let created = app
+        .post("/api/v1/podcasts")
+        .header("X-API-Key", &key)
+        .json(json!({ "rss_url": feed_url }))
+        .await;
+    created.assert_status(201);
+    let podcast_id = created.json()["id"].as_u64().expect("podcast id");
+    assert_eq!(created.json()["fetch_interval_seconds"].as_i64(), Some(86_400));
+    assert!(created.json()["next_fetch_at"].is_string());
+    assert_eq!(hits.load(Ordering::SeqCst), 1);
+
+    // A fresh podcast is not re-fetched when opened.
+    let show = app
+        .get(format!("/api/v1/podcasts/{podcast_id}"))
+        .header("X-API-Key", &key)
+        .await;
+    show.assert_ok();
+    assert_eq!(show.json()["refreshing"].as_bool(), Some(false));
+    assert_eq!(hits.load(Ordering::SeqCst), 1);
+
+    // More than an hour after the last fetch, opening the podcast triggers a refresh.
+    app.travel(std::time::Duration::from_secs(7_200));
+    let show = app
+        .get(format!("/api/v1/podcasts/{podcast_id}"))
+        .header("X-API-Key", &key)
+        .await;
+    show.assert_ok();
+    assert_eq!(show.json()["refreshing"].as_bool(), Some(false));
+    assert_eq!(show.json()["podcast"]["fetch_interval_seconds"].as_i64(), Some(86_400));
+    assert_eq!(hits.load(Ordering::SeqCst), 2);
+}
