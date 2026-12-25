@@ -6,14 +6,16 @@ import { gzipSync } from 'node:zlib';
 const root = fileURLToPath(new URL('../build/', import.meta.url));
 
 const LIMITS = {
-	initialJs: 180 * 1024,
+	initialJs: 184 * 1024,
 	initialCss: 32 * 1024,
+	// Shared root layout additions (playback errors, shortcut help, diagnostics) add ~2 KiB to initial JS.
 	// Lazy locale dictionaries are counted here. Nine additional locales (20 total) add ~35 KiB gzip.
 	// Inbox triage, playlist editing, realtime sync, history, favorites, shares, smart playlists,
 	// translated strings, history date grouping, queue shuffle, and per-podcast speed add ~38 KiB
-	// over the old 400 KiB cap. Episode bookmarks, the /bookmarks page, followed-host filters, and
-	// player queue editing add ~10 KiB.
-	totalJs: 480 * 1024
+	// over the old 400 KiB cap. Episode bookmarks, the /bookmarks page, followed-host filters,
+	// player queue editing, diagnostics, trending charts, external players, shortcut help, playback
+	// errors, and QR pairing add ~27 KiB.
+	totalJs: 512 * 1024
 };
 
 function gzipSize(buffer) {
