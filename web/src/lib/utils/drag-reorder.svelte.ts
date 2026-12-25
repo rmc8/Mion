@@ -1,12 +1,15 @@
+import { dropGapForPointer, targetIndexForGap } from './drag-reorder-logic';
+
 export class DragReorder {
 	dragIndex = $state<number | null>(null);
+	/** Insertion gap in the original list: 0 before the first row, length after the last. */
 	dropIndex = $state<number | null>(null);
 
 	constructor(private readonly onMove: (from: number, to: number) => void) {}
 
 	start(event: DragEvent, index: number) {
 		this.dragIndex = index;
-		this.dropIndex = index;
+		this.dropIndex = null;
 		if (!event.dataTransfer) return;
 		event.dataTransfer.effectAllowed = 'move';
 		event.dataTransfer.setData('text/plain', String(index));
@@ -19,15 +22,17 @@ export class DragReorder {
 		if (this.dragIndex === null) return;
 		event.preventDefault();
 		if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
-		this.dropIndex = index;
+		this.dropIndex = this.gapFor(event, index);
 	}
 
 	drop(event: DragEvent, index: number) {
 		event.preventDefault();
 		const from = this.dragIndex;
+		const gap = this.dropIndex ?? this.gapFor(event, index);
 		this.end();
 		if (from === null) return;
-		this.onMove(from, index);
+		const target = targetIndexForGap(from, gap);
+		if (target !== null) this.onMove(from, target);
 	}
 
 	end() {
@@ -36,13 +41,21 @@ export class DragReorder {
 	}
 
 	rowClass(index: number) {
-		return [
-			this.dragIndex === index ? 'opacity-50' : '',
-			this.dragIndex !== null && this.dropIndex === index && this.dragIndex !== index
-				? 'ring-2 ring-primary/60'
-				: ''
-		]
-			.filter(Boolean)
-			.join(' ');
+		return this.dragIndex === index ? 'opacity-50' : '';
+	}
+
+	/** True when the insertion line should be drawn at `gap` (0..length). */
+	isDropGap(gap: number) {
+		if (this.dragIndex === null || this.dropIndex === null) return false;
+		return this.dropIndex === gap && targetIndexForGap(this.dragIndex, gap) !== null;
+	}
+
+	private gapFor(event: DragEvent, index: number) {
+		const target = event.currentTarget;
+		if (target instanceof HTMLElement) {
+			const rect = target.getBoundingClientRect();
+			return dropGapForPointer(event.clientY, rect.top, rect.height, index);
+		}
+		return index;
 	}
 }

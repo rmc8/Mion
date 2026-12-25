@@ -165,13 +165,17 @@
 		{:else}
 			<div class="flex flex-col gap-2">
 				{#each items as item, index (item.id)}
-					<Card.Root
-						class="py-3 transition-[background-color,border-color,box-shadow,opacity] duration-150 {drag.rowClass(index)}"
-						ondragstart={(event) => drag.start(event, index)}
-						ondragover={(event) => drag.over(event, index)}
-						ondrop={(event) => drag.drop(event, index)}
-						ondragend={() => drag.end()}
-					>
+					<div class="relative">
+						{#if drag.isDropGap(index)}
+							<div class="pointer-events-none absolute inset-x-0 -top-1 z-10 h-0.5 rounded-full bg-primary" aria-hidden="true"></div>
+						{/if}
+						<Card.Root
+							class="py-3 transition-[background-color,border-color,box-shadow,opacity] duration-150 {drag.rowClass(index)}"
+							ondragstart={(event) => drag.start(event, index)}
+							ondragover={(event) => drag.over(event, index)}
+							ondrop={(event) => drag.drop(event, index)}
+							ondragend={() => drag.end()}
+						>
 						<Card.Content class="flex items-center justify-between gap-4 px-4">
 							<div class="flex min-w-0 items-center gap-3">
 								{#if items.length > 1}
@@ -223,7 +227,11 @@
 								</Button>
 							</div>
 						</Card.Content>
-					</Card.Root>
+						</Card.Root>
+						{#if index === items.length - 1 && drag.isDropGap(items.length)}
+							<div class="pointer-events-none absolute inset-x-0 -bottom-1 z-10 h-0.5 rounded-full bg-primary" aria-hidden="true"></div>
+						{/if}
+					</div>
 				{/each}
 			</div>
 		{/if}
