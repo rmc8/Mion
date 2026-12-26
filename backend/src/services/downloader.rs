@@ -57,6 +57,14 @@ pub enum DownloadError {
     InsufficientSpace,
     #[error("filesystem error while saving media: {0}")]
     Io(#[from] std::io::Error),
+    #[error("yt-dlp is disabled")]
+    YtDlpDisabled,
+    #[error("yt-dlp is not available: {0}")]
+    YtDlpUnavailable(String),
+    #[error("yt-dlp failed: {0}")]
+    YtDlpFailed(String),
+    #[error("yt-dlp timed out")]
+    YtDlpTimeout,
 }
 
 #[derive(Debug, Clone)]
@@ -204,6 +212,147 @@ pub async fn download_audio_file_with_progress(
     Err(DownloadError::TooManyRedirects)
 }
 
+/// Downloads YouTube audio using an optional external `yt-dlp` binary.
+///
+/// # Errors
+///
+/// Returns a `DownloadError` when the URL is blocked, `yt-dlp` is missing or fails, or the
+/// produced file cannot be moved into place.
+pub struct YtDlpOptions<'a> {
+    pub binary: &'a str,
+    pub cookies_file: &'a str,
+    pub audio_quality: &'a str,
+    pub extra_args: &'a str,
+    pub allow_private: bool,
+}
+
+/// Splits a user-supplied argument string into argv entries, honoring single and double quotes.
+#[must_use]
+pub fn split_extra_args(raw: &str) -> Vec<String> {
+    let mut args = Vec::new();
+    let mut current = String::new();
+    let mut quote: Option<char> = None;
+    let mut pushed = false;
+    for ch in raw.chars() {
+        match quote {
+            Some(q) if ch == q => {
+                quote = None;
+                pushed = true;
+            }
+            Some(_) => current.push(ch),
+            None if ch == '\'' || ch == '"' => {
+                quote = Some(ch);
+                pushed = true;
+            }
+            None if ch.is_whitespace() => {
+                if pushed || !current.is_empty() {
+                    args.push(std::mem::take(&mut current));
+                    pushed = false;
+                }
+            }
+            None => current.push(ch),
+        }
+    }
+    if pushed || !current.is_empty() {
+        args.push(current);
+    }
+    args
+}
+
+pub async fn download_youtube_audio(
+    raw_url: &str,
+    dest_dir: &Path,
+    tmp_dir: &Path,
+    filename: &str,
+    options: YtDlpOptions<'_>,
+) -> Result<DownloadedFile, DownloadError> {
+    validate_outbound_url(raw_url, options.allow_private).await?;
+    fs::create_dir_all(tmp_dir).await?;
+    fs::create_dir_all(dest_dir).await?;
+    let token = generate_token(API_KEY_PREFIX);
+    let work_dir = tmp_dir.join(format!("ytdlp-{}", &token.hash[..24]));
+    fs::create_dir_all(&work_dir).await?;
+    let output_template = work_dir.join("audio.%(ext)s");
+    let binary = if options.binary.trim().is_empty() {
+        "yt-dlp"
+    } else {
+        options.binary.trim()
+    };
+    let quality = if options.audio_quality.trim().is_empty() {
+        "5"
+    } else {
+        options.audio_quality.trim()
+    };
+    let mut command = tokio::process::Command::new(binary);
+    command
+        .arg("-x")
+        .arg("--audio-format")
+        .arg("mp3")
+        .arg("--audio-quality")
+        .arg(quality)
+        .arg("--no-playlist")
+        .arg("--force-overwrites");
+    if !options.cookies_file.trim().is_empty() {
+        command.arg("--cookies").arg(options.cookies_file.trim());
+    }
+    command.args(split_extra_args(options.extra_args));
+    command
+        .arg("-o")
+        .arg(&output_template)
+        .arg(raw_url)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::piped())
+        .kill_on_drop(true);
+
+    let result = tokio::time::timeout(Duration::from_secs(900), command.output()).await;
+    let output = match result {
+        Ok(Ok(output)) => output,
+        Ok(Err(err)) => {
+            let _ = fs::remove_dir_all(&work_dir).await;
+            return Err(DownloadError::YtDlpUnavailable(err.to_string()));
+        }
+        Err(_) => {
+            let _ = fs::remove_dir_all(&work_dir).await;
+            return Err(DownloadError::YtDlpTimeout);
+        }
+    };
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let mut lines: Vec<&str> = stderr.lines().rev().take(5).collect();
+        lines.reverse();
+        let _ = fs::remove_dir_all(&work_dir).await;
+        return Err(DownloadError::YtDlpFailed(format!(
+            "yt-dlp exited with {}: {}",
+            output.status,
+            lines.join("\n")
+        )));
+    }
+
+    let mut produced: Option<PathBuf> = None;
+    let mut entries = fs::read_dir(&work_dir).await?;
+    while let Some(entry) = entries.next_entry().await? {
+        if entry.file_type().await?.is_file() {
+            produced = Some(entry.path());
+            break;
+        }
+    }
+    let Some(produced_path) = produced else {
+        let _ = fs::remove_dir_all(&work_dir).await;
+        return Err(DownloadError::YtDlpFailed("yt-dlp produced no output file".to_string()));
+    };
+    let size = fs::metadata(&produced_path).await?.len();
+    let dest_path = dest_dir.join(filename);
+    fs::rename(&produced_path, &dest_path).await?;
+    let _ = fs::remove_dir_all(&work_dir).await;
+    Ok(DownloadedFile {
+        path: dest_path,
+        file_size_bytes: size,
+        mime_type: Some("audio/mpeg".to_string()),
+        etag: None,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -212,5 +361,22 @@ mod tests {
     fn available_space_is_positive_for_temp_dir() {
         let free = available_space(&std::env::temp_dir()).expect("statvfs temp dir");
         assert!(free > 0);
+    }
+
+    #[test]
+    fn split_extra_args_honors_quotes_and_whitespace() {
+        assert_eq!(
+            split_extra_args(
+                "--no-warnings --format 'bestaudio[ext=m4a]' --header \"Referer: https://example.com/a b\""
+            ),
+            vec![
+                "--no-warnings".to_string(),
+                "--format".to_string(),
+                "bestaudio[ext=m4a]".to_string(),
+                "--header".to_string(),
+                "Referer: https://example.com/a b".to_string(),
+            ]
+        );
+        assert!(split_extra_args("   ").is_empty());
     }
 }

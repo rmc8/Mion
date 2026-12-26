@@ -74,6 +74,14 @@ export interface Podcast {
 	subscribed?: boolean;
 	is_local?: boolean;
 	image_url: string | null;
+	processing_mode?: 'pass_through' | 'mark_as_ad_chapters' | 'cut';
+	processed_feed_only?: boolean;
+	skip_segments_enabled?: boolean;
+	has_unplayed?: boolean;
+	include_title_regex?: string | null;
+	include_description_regex?: string | null;
+	min_age_days?: number | null;
+	max_age_days?: number | null;
 	persons?: PodcastPerson[];
 	funding?: PodcastFunding[];
 	value?: PodcastValue | null;

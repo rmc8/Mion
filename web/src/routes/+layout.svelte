@@ -5,15 +5,16 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { Separator } from '$lib/components/ui/separator';
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog';
-	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as Sheet from '$lib/components/ui/sheet';
 	import { Toaster } from '$lib/components/ui/sonner';
-	import PlayerBar from '$lib/components/PlayerBar.svelte';
+	import type { Component } from 'svelte';
 	import ShortcutsDialog from '$lib/components/ShortcutsDialog.svelte';
 	import PlaybackErrorDialog from '$lib/components/PlaybackErrorDialog.svelte';
+	import AppSidebar from '$lib/components/layout/AppSidebar.svelte';
+	import AppHeader from '$lib/components/layout/AppHeader.svelte';
+	import MobileBottomNav from '$lib/components/layout/MobileBottomNav.svelte';
 	import { i18n, messages } from '$lib/i18n/index.svelte';
 	import { recordDiagnosticError } from '$lib/diagnostics.svelte';
 	import { applyTheme, themeState } from '$lib/theme.svelte';
@@ -36,15 +37,11 @@
 		toggleMute,
 		togglePlay
 	} from '$lib/stores/player.svelte';
-	import SunIcon from '@lucide/svelte/icons/sun';
-	import MoonIcon from '@lucide/svelte/icons/moon';
-	import UserIcon from '@lucide/svelte/icons/circle-user';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
-	import SettingsIcon from '@lucide/svelte/icons/settings';
-	import MenuIcon from '@lucide/svelte/icons/menu';
-	import KeyboardIcon from '@lucide/svelte/icons/keyboard';
 	import { withBase } from '$lib/api/base';
 	import { isVideoMediaType } from '$lib/media';
+	import { buildNavItems, isNavActive } from '$lib/navigation';
+	import type { InstallPromptEvent } from '$lib/pwa';
 	import { startRealtime } from '$lib/realtime.svelte';
 	import { requestQuickBookmark } from '$lib/stores/bookmarkQuickAdd.svelte';
 
@@ -53,24 +50,42 @@
 	let mobileNavOpen = $state(false);
 	let signOutOpen = $state(false);
 	let shortcutsOpen = $state(false);
+	let sidebarCollapsed = $state(false);
+	let compactHeader = $state(false);
+	let PlayerBarComponent = $state<Component | null>(null);
+
+	$effect(() => {
+		if (typeof document === 'undefined') return;
+		document.documentElement.style.setProperty(
+			'--mion-sidebar-width',
+			sidebarCollapsed ? '3.5rem' : '14rem'
+		);
+	});
+
+	let installPrompt = $state<InstallPromptEvent | null>(null);
+
+	async function installApp() {
+		const prompt = installPrompt;
+		if (!prompt) return;
+		await prompt.prompt();
+		try {
+			await prompt.userChoice;
+		} finally {
+			installPrompt = null;
+		}
+	}
+
 	const isVideoEpisode = $derived(player.current ? isVideoMediaType(player.current.media_type) : false);
 	const t = $derived(messages());
+	const navItems = $derived(buildNavItems(t));
 
-	const navItems = $derived([
-		{ href: '/podcasts', label: t.nav.podcasts },
-		{ href: '/discover', label: t.nav.discover },
-		{ href: '/history', label: t.nav.history },
-		{ href: '/hosts', label: t.nav.hosts },
-		{ href: '/bookmarks', label: t.nav.bookmarks },
-		{ href: '/queue', label: t.nav.queue },
-		{ href: '/playlists', label: t.nav.playlists },
-		{ href: '/stats', label: t.nav.stats }
-	]);
-
-	function isActive(href: string): boolean {
-		const path = page.url.pathname;
-		const target = withBase(href);
-		return href === '/' ? path === target || path === `${target}/` : path.startsWith(target);
+	function toggleSidebar() {
+		sidebarCollapsed = !sidebarCollapsed;
+		try {
+			localStorage.setItem('mion-sidebar-collapsed', sidebarCollapsed ? '1' : '0');
+		} catch {
+			// ignore storage errors
+		}
 	}
 
 	function isTypingTarget(target: EventTarget | null): boolean {
@@ -139,9 +154,6 @@
 		}
 	}
 
-	function avatarSrc(value?: string | null): string | null {
-		return value ? (value.startsWith('/') ? withBase(value) : value) : null;
-	}
 
 	function toggleTheme() {
 		const currentlyDark =
@@ -172,7 +184,20 @@
 
 	onMount(() => {
 		document.documentElement.lang = i18n.locale;
+		void import('$lib/components/PlayerBar.svelte').then((module) => {
+			PlayerBarComponent = module.default;
+		});
 		if (mediaEl) attachAudio(mediaEl);
+		try {
+			sidebarCollapsed = localStorage.getItem('mion-sidebar-collapsed') === '1';
+		} catch {
+			sidebarCollapsed = false;
+		}
+		compactHeader = window.scrollY > 24;
+		const onScroll = () => {
+			compactHeader = window.scrollY > 24;
+		};
+		window.addEventListener('scroll', onScroll, { passive: true });
 
 		if ('serviceWorker' in navigator && window.isSecureContext) {
 			void navigator.serviceWorker.register(withBase('/service-worker.js')).catch(() => {
@@ -215,11 +240,23 @@
 				message: reason instanceof Error ? reason.message : String(reason)
 			});
 		};
+		const onBeforeInstall = (event: Event) => {
+			event.preventDefault();
+			installPrompt = event as InstallPromptEvent;
+		};
+		const onInstalled = () => {
+			installPrompt = null;
+		};
+		window.addEventListener('beforeinstallprompt', onBeforeInstall);
+		window.addEventListener('appinstalled', onInstalled);
 		window.addEventListener('online', onOnline);
 		window.addEventListener('pagehide', onPageHide);
 		window.addEventListener('error', onWindowError);
 		window.addEventListener('unhandledrejection', onUnhandledRejection);
 		return () => {
+			window.removeEventListener('scroll', onScroll);
+			window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+			window.removeEventListener('appinstalled', onInstalled);
 			window.removeEventListener('online', onOnline);
 			window.removeEventListener('pagehide', onPageHide);
 			window.removeEventListener('error', onWindowError);
@@ -247,130 +284,37 @@
 	></video>
 </div>
 
-<div class="flex min-h-screen flex-col">
-	<header class="sticky top-0 z-10 bg-background">
-		<div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-			<a class="inline-flex shrink-0 items-center gap-2 font-semibold tracking-tight" href={withBase('/')}>
-				<img class="brand-logo size-6" src={withBase('/mion.svg')} alt="" width="24" height="24" />
-				<span>Mion</span>
-			</a>
+{#if authStore.token}
+	<AppSidebar collapsed={sidebarCollapsed} {compactHeader} onToggle={toggleSidebar} />
+{/if}
 
-			<div class="flex min-w-0 items-center gap-3 sm:gap-5">
-				<nav class="hidden items-center gap-5 text-sm sm:flex">
-					{#each navItems as item (item.href)}
-						<a
-							class="whitespace-nowrap transition-colors {isActive(item.href)
-								? 'font-medium text-foreground'
-								: 'text-muted-foreground hover:text-foreground'}"
-							href={withBase(item.href)}
-						>
-							{item.label}
-						</a>
-					{/each}
-				</nav>
+<div
+	class="flex min-h-screen flex-col transition-[padding] duration-200 {authStore.token
+		? sidebarCollapsed
+			? 'lg:ps-14'
+			: 'lg:ps-56'
+		: ''}"
+>
+	<AppHeader
+		{compactHeader}
+		{installPrompt}
+		onInstall={() => void installApp()}
+		onShortcuts={() => (shortcutsOpen = true)}
+		onMobileMenu={() => (mobileNavOpen = true)}
+		onSignOut={() => (signOutOpen = true)}
+		onToggleTheme={toggleTheme}
+	/>
 
-				<Button
-					variant="ghost"
-					size="icon-sm"
-					class="hidden sm:inline-flex"
-					onclick={() => (shortcutsOpen = true)}
-					aria-label={t.shortcuts.title}
-					title={t.shortcuts.title}
-				>
-					<KeyboardIcon />
-				</Button>
-
-				<Button
-					variant="ghost"
-					size="icon-sm"
-					onclick={toggleTheme}
-					aria-label={t.settings.toggleTheme}
-				>
-					<SunIcon class="hidden dark:block" />
-					<MoonIcon class="block dark:hidden" />
-				</Button>
-
-				{#if authStore.token}
-					<DropdownMenu.Root>
-						<DropdownMenu.Trigger>
-							<Button
-								variant="ghost"
-								size="icon-sm"
-								aria-label={authStore.user?.name ?? t.settings.sectionAccount}
-								class="overflow-hidden rounded-full"
-							>
-								{#if authStore.user?.avatar}
-									<img
-										src={avatarSrc(authStore.user.avatar)}
-										alt=""
-										class="size-full rounded-full object-cover"
-									/>
-								{:else}
-									<UserIcon />
-								{/if}
-							</Button>
-						</DropdownMenu.Trigger>
-						<DropdownMenu.Content align="end" class="w-56">
-							{#if authStore.user}
-								<DropdownMenu.Label>
-									<div class="flex items-center gap-2 py-1">
-										<span
-											class="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-xs font-medium text-secondary-foreground"
-										>
-											{#if authStore.user.avatar}
-												<img
-													src={avatarSrc(authStore.user.avatar)}
-													alt=""
-													class="size-full object-cover"
-												/>
-											{:else}
-												{(authStore.user.name || authStore.user.email || '?')
-													.slice(0, 1)
-													.toUpperCase()}
-											{/if}
-										</span>
-										<span class="min-w-0">
-											<span class="block truncate text-sm font-medium text-foreground">
-												{authStore.user.name}
-											</span>
-											<span class="block truncate">{authStore.user.email}</span>
-										</span>
-									</div>
-								</DropdownMenu.Label>
-								<DropdownMenu.Separator />
-							{/if}
-							<DropdownMenu.Item class="min-h-10 gap-2.5 px-3 py-2.5" onSelect={() => goto(withBase('/settings'))}>
-								<SettingsIcon />
-								{t.nav.settings}
-							</DropdownMenu.Item>
-							<DropdownMenu.Separator class="my-1" />
-							<DropdownMenu.Item variant="destructive" class="min-h-10 gap-2.5 px-3 py-2.5" onSelect={() => (signOutOpen = true)}>
-								<LogOutIcon />
-								{t.auth.signOut}
-							</DropdownMenu.Item>
-						</DropdownMenu.Content>
-					</DropdownMenu.Root>
-				{/if}
-
-				<Button
-					variant="ghost"
-					size="icon-sm"
-					class="sm:hidden"
-					aria-label={t.nav.menu}
-					onclick={() => (mobileNavOpen = true)}
-				>
-					<MenuIcon />
-				</Button>
-			</div>
-		</div>
-		<Separator />
-	</header>
-
-	<main class="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-28 sm:px-6">
+	<main class="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-40 sm:px-6 sm:pb-28">
 		{@render children()}
 	</main>
 
-	<PlayerBar />
+	{#if PlayerBarComponent}
+		<PlayerBarComponent />
+	{/if}
+	{#if authStore.token}
+		<MobileBottomNav />
+	{/if}
 </div>
 
 <Sheet.Root bind:open={mobileNavOpen}>
@@ -385,7 +329,7 @@
 		<nav class="flex flex-col gap-1 px-3 pb-4">
 			{#each navItems as item (item.href)}
 				<a
-					class="rounded-md px-3 py-2 text-sm transition-colors {isActive(item.href)
+					class="rounded-md px-3 py-2 text-sm transition-colors {isNavActive(page.url.pathname, withBase(item.href))
 						? 'bg-secondary font-medium text-foreground'
 						: 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'}"
 					href={withBase(item.href)}

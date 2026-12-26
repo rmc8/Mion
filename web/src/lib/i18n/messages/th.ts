@@ -2,6 +2,10 @@ import type { Messages } from './en';
 
 export const th: Messages = {
 	nav: {
+		stash: 'Stash',
+		collapseSidebar: 'Collapse sidebar',
+		expandSidebar: 'Expand sidebar',
+		installApp: 'Install app',
 		home: 'หน้าแรก',
 		podcasts: 'พอดแคสต์',
 		discover: 'ค้นพบ',
@@ -61,6 +65,11 @@ export const th: Messages = {
 		queuedTodayToast: 'ตอนถูกเพิ่มลงคิวและกำลังเล่น'
 	},
 	podcasts: {
+		backfillTitle: 'YouTube history backfill',
+		backfillDescription: 'Fetch older channel or playlist videos with yt-dlp',
+		backfillButton: 'Import history',
+		backfillFetching: 'Fetching...',
+		backfillResult: 'YouTube history checked',
 		title: 'พอดแคสต์',
 		subtitle: 'รายการที่คุณสมัครรับ หมวดหมู่ และแท็กส่วนตัว',
 		discoverTitle: 'ค้นพบ',
@@ -329,6 +338,12 @@ export const th: Messages = {
 		saveStatusSaved: 'บันทึกแล้ว',
 		advanced: 'ตั้งค่าขั้นสูง',
 		sectionPlayback: 'การเล่น',
+		audioQuality: 'คุณภาพเสียง',
+		audioQualityOriginal: 'ต้นฉบับ',
+		audioQualitySmooth: 'นุ่มนวล (48 kbps โมโน)',
+		audioQualityStandard: 'มาตรฐาน (96 kbps)',
+		audioQualityHigh: 'สูง (128 kbps)',
+		audioQualityServerDisabled: 'การแปลงเสียงถูกปิดใช้งานบนเซิร์ฟเวอร์',
 		sectionAccount: 'บัญชีและคีย์ API',
 		sectionStorage: 'พื้นที่จัดเก็บ',
 		appearance: 'รูปลักษณ์',

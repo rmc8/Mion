@@ -233,3 +233,101 @@ fn app_with_sponsorblock() -> Application {
         .with_env("SPONSORBLOCK_CATEGORIES", "sponsor,selfpromo")
         .create()
 }
+
+#[laravel::test(app = app_with_private_urls)]
+async fn skip_segments_detect_persists_transcript_segments_and_reports_disable(
+    app: Application,
+) -> laravel::Result<()> {
+    use app::models::EpisodeTranscript;
+    use laravel::model::create;
+
+    let feed_url = spawn_chapters_server().await;
+    let setup = app
+        .post("/api/v1/setup")
+        .json(json!({
+            "name": "Admin",
+            "email": "admin@example.com",
+            "password": "StrongPassword123!"
+        }))
+        .await;
+    setup.assert_status(201);
+    let key = setup.json()["plaintext_key"].as_str().expect("key").to_string();
+
+    let podcast = app
+        .post("/api/v1/podcasts")
+        .header("X-API-Key", &key)
+        .json(json!({ "rss_url": feed_url }))
+        .await;
+    podcast.assert_status(201);
+    let podcast_id = podcast.json()["id"].as_u64().expect("podcast id");
+    let episodes = app
+        .get(format!("/api/v1/episodes?podcast_id={podcast_id}"))
+        .header("X-API-Key", &key)
+        .await;
+    episodes.assert_ok();
+    let episode_id = episodes.json()[0]["id"].as_u64().expect("episode id");
+
+    let repeated = "This is a repeated jingle message that appears twice in the episode transcript.";
+    let segments = json!([
+        { "start_time": 5.0, "end_time": 12.0, "text": repeated },
+        { "start_time": 95.0, "end_time": 102.0, "text": repeated },
+        { "start_time": 105.0, "end_time": 112.0, "text": "Sign up with promo code SAVE20 at our sponsor today." }
+    ]);
+    create!(EpisodeTranscript {
+        episode_id,
+        source: "test",
+        content: repeated,
+        segments: segments.to_string(),
+    })
+    .await?;
+
+    let detected = app
+        .post(format!("/api/v1/episodes/{episode_id}/skip-segments/detect"))
+        .header("X-API-Key", &key)
+        .await;
+    detected.assert_ok();
+    let report = detected.json();
+    assert_eq!(report["processed"], json!(true));
+    assert_eq!(report["chapters"], json!(1));
+    assert_eq!(report["repeats"], json!(2));
+    assert_eq!(report["keywords"], json!(1));
+
+    let listed = app
+        .get(format!("/api/v1/episodes/{episode_id}/skip-segments"))
+        .header("X-API-Key", &key)
+        .await;
+    listed.assert_ok();
+    let list = listed.json()["segments"].as_array().cloned().unwrap_or_default();
+    let stored: Vec<&serde_json::Value> = list.iter().filter(|item| item["id"].as_u64().is_some()).collect();
+    assert!(stored.len() >= 3, "{list:?}");
+    let repeat_segment = stored
+        .iter()
+        .find(|item| item["source"].as_str() == Some("transcript_repeat"))
+        .expect("transcript repeat segment");
+    let segment_id = repeat_segment["id"].as_u64().expect("segment id");
+
+    let reported = app
+        .post(format!(
+            "/api/v1/episodes/{episode_id}/skip-segments/{segment_id}/report"
+        ))
+        .header("X-API-Key", &key)
+        .await;
+    reported.assert_ok();
+    assert_eq!(reported.json()["disabled"], json!(true));
+    assert_eq!(reported.json()["reports"], json!(1));
+
+    let after = app
+        .get(format!("/api/v1/episodes/{episode_id}/skip-segments"))
+        .header("X-API-Key", &key)
+        .await;
+    after.assert_ok();
+    assert!(
+        !after.json()["segments"]
+            .as_array()
+            .unwrap_or(&Vec::new())
+            .iter()
+            .any(|item| item["id"].as_u64() == Some(segment_id)),
+        "disabled segment should disappear"
+    );
+    Ok(())
+}

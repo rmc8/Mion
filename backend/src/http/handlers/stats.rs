@@ -1,17 +1,182 @@
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap};
 
-use chrono::{Datelike, Duration, NaiveDate, Utc, Weekday};
+use chrono::{DateTime, Datelike, Duration, NaiveDate, Utc, Weekday};
 use laravel::db;
 use laravel::prelude::*;
 use laravel::time::Timestamp;
-use serde_json::json;
+use serde_json::{Value, json};
 
-use crate::models::{Episode, Podcast, User};
+use crate::models::{DownloadEvent, Episode, Podcast, User};
 
 #[laravel::query]
 pub struct StatsQuery {
     pub year: Option<String>,
+}
+
+#[laravel::query]
+pub struct DownloadStatsQuery {
+    pub days: Option<i64>,
+}
+
+fn day_label(timestamp: Timestamp) -> String {
+    DateTime::<Utc>::from_timestamp(timestamp.as_second(), 0)
+        .map(|value| value.format("%Y-%m-%d").to_string())
+        .unwrap_or_default()
+}
+
+pub async fn downloads(
+    Authenticated(user): Authenticated<User>,
+    Query(query): Query<DownloadStatsQuery>,
+) -> laravel::Result<Json<Value>> {
+    let days = query.days.unwrap_or(30).clamp(1, 365);
+    let accessible = crate::services::access::accessible_podcast_ids(user.id).await?;
+    if accessible.is_empty() {
+        return Ok(Json(json!({
+            "days": days,
+            "total": 0,
+            "completed": 0,
+            "failed": 0,
+            "total_bytes": 0,
+            "by_day": [],
+            "by_podcast": [],
+            "by_client": [],
+            "by_feed": [],
+            "recent": [],
+        })));
+    }
+
+    let cutoff = laravel::now().timestamp().as_second() - days * 86_400;
+    let events: Vec<DownloadEvent> = DownloadEvent::query()
+        .filter(DownloadEvent::podcast_id.is_in(accessible.clone()))
+        .order_by(DownloadEvent::created_at.desc())
+        .order_by(DownloadEvent::id.desc())
+        .get()
+        .await?
+        .into_iter()
+        .filter(|event| event.created_at.as_second() >= cutoff)
+        .collect();
+
+    let podcasts: HashMap<u64, String> = Podcast::query()
+        .filter(Podcast::id.is_in(accessible))
+        .get()
+        .await?
+        .into_iter()
+        .map(|podcast| (podcast.id, podcast.title))
+        .collect();
+
+    let recent_ids: Vec<u64> = events.iter().take(50).map(|event| event.episode_id).collect();
+    let episode_titles: HashMap<u64, String> = if recent_ids.is_empty() {
+        HashMap::new()
+    } else {
+        Episode::query()
+            .filter(Episode::id.is_in(recent_ids))
+            .get()
+            .await?
+            .into_iter()
+            .map(|episode| (episode.id, episode.title))
+            .collect()
+    };
+
+    let mut by_day: BTreeMap<String, (usize, i64)> = BTreeMap::new();
+    let mut by_podcast: HashMap<u64, (usize, i64)> = HashMap::new();
+    let mut by_client: HashMap<String, (usize, i64)> = HashMap::new();
+    let mut by_feed: HashMap<String, (usize, i64)> = HashMap::new();
+    let mut completed = 0usize;
+    let mut failed = 0usize;
+    let mut total_bytes = 0i64;
+
+    for event in &events {
+        if event.status == "completed" {
+            completed += 1;
+        } else {
+            failed += 1;
+        }
+        total_bytes = total_bytes.saturating_add(event.bytes);
+        let day = by_day.entry(day_label(event.created_at)).or_insert((0, 0));
+        day.0 += 1;
+        day.1 = day.1.saturating_add(event.bytes);
+        let podcast = by_podcast.entry(event.podcast_id).or_insert((0, 0));
+        podcast.0 += 1;
+        podcast.1 = podcast.1.saturating_add(event.bytes);
+        let client = by_client.entry(event.client.clone()).or_insert((0, 0));
+        client.0 += 1;
+        client.1 = client.1.saturating_add(event.bytes);
+        let feed = by_feed
+            .entry(
+                event
+                    .feed_key
+                    .clone()
+                    .unwrap_or_else(|| format!("podcast:{}", event.podcast_id)),
+            )
+            .or_insert((0, 0));
+        feed.0 += 1;
+        feed.1 = feed.1.saturating_add(event.bytes);
+    }
+
+    let mut day_rows: Vec<Value> = by_day
+        .into_iter()
+        .map(|(date, (count, bytes))| json!({ "date": date, "count": count, "bytes": bytes }))
+        .collect();
+    day_rows.sort_by(|left, right| right["date"].as_str().cmp(&left["date"].as_str()));
+
+    let mut podcast_rows: Vec<Value> = by_podcast
+        .into_iter()
+        .map(|(podcast_id, (count, bytes))| {
+            json!({
+                "podcast_id": podcast_id,
+                "title": podcasts.get(&podcast_id).cloned().unwrap_or_default(),
+                "count": count,
+                "bytes": bytes,
+            })
+        })
+        .collect();
+    podcast_rows.sort_by(|left, right| right["count"].as_u64().cmp(&left["count"].as_u64()));
+
+    let mut client_rows: Vec<Value> = by_client
+        .into_iter()
+        .map(|(client, (count, bytes))| json!({ "client": client, "count": count, "bytes": bytes }))
+        .collect();
+    client_rows.sort_by(|left, right| right["count"].as_u64().cmp(&left["count"].as_u64()));
+
+    let mut feed_rows: Vec<Value> = by_feed
+        .into_iter()
+        .map(|(feed_key, (count, bytes))| json!({ "feed_key": feed_key, "count": count, "bytes": bytes }))
+        .collect();
+    feed_rows.sort_by(|left, right| right["count"].as_u64().cmp(&left["count"].as_u64()));
+
+    let recent: Vec<Value> = events
+        .iter()
+        .take(50)
+        .map(|event| {
+            json!({
+                "id": event.id,
+                "episode_id": event.episode_id,
+                "episode_title": episode_titles.get(&event.episode_id),
+                "podcast_id": event.podcast_id,
+                "podcast_title": podcasts.get(&event.podcast_id),
+                "user_id": event.user_id,
+                "client": event.client,
+                "status": event.status,
+                "bytes": event.bytes,
+                "error_message": event.error_message,
+                "created_at": event.created_at,
+            })
+        })
+        .collect();
+
+    Ok(Json(json!({
+        "days": days,
+        "total": events.len(),
+        "completed": completed,
+        "failed": failed,
+        "total_bytes": total_bytes,
+        "by_day": day_rows,
+        "by_podcast": podcast_rows,
+        "by_client": client_rows,
+        "by_feed": feed_rows,
+        "recent": recent,
+    })))
 }
 
 #[derive(db::FromRow)]

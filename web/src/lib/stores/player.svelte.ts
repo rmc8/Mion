@@ -9,6 +9,7 @@ import {
 	type QueuedProgressUpdate
 } from '$lib/offline/progress-queue';
 import {
+	AUDIO_QUALITIES,
 	PLAYBACK_SPEEDS,
 	calculateSpeedSaved,
 	listenedIncrement,
@@ -16,7 +17,9 @@ import {
 	resolvePlaybackSpeed,
 	normalizeVolume,
 	resumePosition,
-	stepSpeedValue
+	stepSpeedValue,
+	type AudioQuality,
+	evaluateTrimSilence
 } from './player-logic';
 import { createSleepTimer, type SleepTimerMode } from './player-sleep';
 import { fetchChaptersForEpisode, fetchSkipSegmentsForEpisode } from './player-metadata';
@@ -26,6 +29,7 @@ import { loadLastPlayed, loadPrefs, saveLastPlayed as persistLastPlayed, savePre
 import {
 	applyVoiceBoostGraph,
 	attachVoiceBoostAudio,
+	sampleRms,
 	toggleVoiceBoostState
 } from './player-voice-boost';
 
@@ -49,12 +53,69 @@ function savePrefs() {
 		showRemaining: player.showRemaining,
 		voiceBoost: player.voiceBoost,
 		skipAds: player.skipAds,
+		trimSilence: player.trimSilence,
 		skipBackSeconds: player.skipBackSeconds,
 		skipForwardSeconds: player.skipForwardSeconds,
 		autoCompleteRemainingSeconds: player.autoCompleteRemainingSeconds,
 		defaultSkipIntroSeconds: player.defaultSkipIntroSeconds,
-		defaultSkipOutroSeconds: player.defaultSkipOutroSeconds
+		defaultSkipOutroSeconds: player.defaultSkipOutroSeconds,
+		audioQuality: player.audioQuality
 	});
+}
+
+let trimTimer: number | null = null;
+let silentMs = 0;
+let trimBoosting = false;
+
+function restorePlaybackRate() {
+	if (audioEl && trimBoosting) {
+		audioEl.playbackRate = player.speed;
+	}
+	trimBoosting = false;
+	silentMs = 0;
+}
+
+function trimTick() {
+	if (!player.trimSilence || !audioEl || audioEl.paused) {
+		restorePlaybackRate();
+		return;
+	}
+	const next = evaluateTrimSilence(sampleRms(), silentMs, trimBoosting, player.speed);
+	silentMs = next.silentMs;
+	trimBoosting = next.boosting;
+	if (next.playbackRate !== null && audioEl) {
+		audioEl.playbackRate = next.playbackRate;
+	}
+}
+
+function ensureTrimLoop() {
+	if (trimTimer !== null || typeof window === 'undefined') return;
+	trimTimer = window.setInterval(trimTick, 50);
+}
+
+function stopTrimLoop() {
+	if (trimTimer !== null) {
+		window.clearInterval(trimTimer);
+		trimTimer = null;
+	}
+	restorePlaybackRate();
+}
+
+export function toggleTrimSilence() {
+	player.trimSilence = !player.trimSilence;
+	if (player.trimSilence) {
+		if (audioEl && audioEl.src) applyVoiceBoostGraph(player.voiceBoost, true);
+		ensureTrimLoop();
+	} else {
+		stopTrimLoop();
+	}
+	savePrefs();
+}
+
+export function setAudioQuality(quality: AudioQuality) {
+	if (!AUDIO_QUALITIES.includes(quality)) return;
+	player.audioQuality = quality;
+	savePrefs();
 }
 
 export function setSkipSeconds(back: number, forward: number) {
@@ -94,11 +155,13 @@ export const player = $state<{
 	showRemaining: boolean;
 	voiceBoost: boolean;
 	skipAds: boolean;
+	trimSilence: boolean;
 	skipBackSeconds: number;
 	skipForwardSeconds: number;
 	autoCompleteRemainingSeconds: number;
 	defaultSkipIntroSeconds: number;
 	defaultSkipOutroSeconds: number;
+	audioQuality: AudioQuality;
 	playingFromOffline: boolean;
 	chapters: ChapterItem[];
 	skipSegments: SkipSegment[];
@@ -117,11 +180,13 @@ export const player = $state<{
 	showRemaining: initialPrefs.showRemaining,
 	voiceBoost: initialPrefs.voiceBoost,
 	skipAds: initialPrefs.skipAds,
+	trimSilence: initialPrefs.trimSilence,
 	skipBackSeconds: initialPrefs.skipBackSeconds,
 	skipForwardSeconds: initialPrefs.skipForwardSeconds,
 	autoCompleteRemainingSeconds: initialPrefs.autoCompleteRemainingSeconds,
 	defaultSkipIntroSeconds: initialPrefs.defaultSkipIntroSeconds,
 	defaultSkipOutroSeconds: initialPrefs.defaultSkipOutroSeconds,
+	audioQuality: initialPrefs.audioQuality,
 	playingFromOffline: false,
 	chapters: [],
 	skipSegments: [],
@@ -183,6 +248,7 @@ if (typeof window !== 'undefined') {
 export function attachAudio(element: HTMLMediaElement) {
 	audioEl = element;
 	attachVoiceBoostAudio(element);
+	if (player.trimSilence) ensureTrimLoop();
 	audioEl.playbackRate = player.speed;
 	audioEl.volume = player.volume;
 	audioEl.muted = player.muted;
@@ -270,9 +336,11 @@ export function playEpisode(episode: Episode, startAt?: number) {
 		}
 
 		// Reuse the same <audio> element so iOS Safari keeps playback context across track switches.
-		const remoteUrl = episode.audio_url.startsWith('local://')
-			? withBase(`/media/episodes/${episode.id}`)
-			: episode.audio_url;
+		const qualityQuery =
+			player.audioQuality !== 'original'
+				? `?quality=${encodeURIComponent(player.audioQuality)}`
+				: '';
+		const remoteUrl = `${withBase(`/media/episodes/${episode.id}`)}${qualityQuery}`;
 		const sourceUrl = localUrl ?? remoteUrl;
 		if (
 			!localUrl &&
@@ -292,8 +360,8 @@ export function playEpisode(episode: Episode, startAt?: number) {
 		audioEl.playbackRate = player.speed;
 		audioEl.volume = player.volume;
 		audioEl.muted = player.muted;
-		if (player.voiceBoost) {
-			applyVoiceBoostGraph(player.voiceBoost);
+		if (player.voiceBoost || player.trimSilence) {
+			applyVoiceBoostGraph(player.voiceBoost, player.trimSilence);
 		}
 		saveLastPlayed();
 		try {
@@ -376,6 +444,7 @@ export function setSpeed(rate: number) {
 	defaultSpeed = clamped;
 	player.speed = clamped;
 	if (audioEl) audioEl.playbackRate = clamped;
+	trimBoosting = false;
 	savePrefs();
 }
 

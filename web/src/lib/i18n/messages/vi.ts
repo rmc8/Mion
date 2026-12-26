@@ -2,6 +2,10 @@ import type { Messages } from './en';
 
 export const vi: Messages = {
 	nav: {
+		stash: 'Stash',
+		collapseSidebar: 'Collapse sidebar',
+		expandSidebar: 'Expand sidebar',
+		installApp: 'Install app',
 		home: 'Trang chủ',
 		podcasts: 'Podcast',
 		discover: 'Khám phá',
@@ -61,6 +65,11 @@ export const vi: Messages = {
 		queuedTodayToast: 'tập đã vào hàng đợi và đang phát'
 	},
 	podcasts: {
+		backfillTitle: 'YouTube history backfill',
+		backfillDescription: 'Fetch older channel or playlist videos with yt-dlp',
+		backfillButton: 'Import history',
+		backfillFetching: 'Fetching...',
+		backfillResult: 'YouTube history checked',
 		title: 'Podcast',
 		subtitle: 'Các chương trình bạn đã đăng ký, danh mục và thẻ cá nhân',
 		discoverTitle: 'Khám phá',
@@ -329,6 +338,12 @@ export const vi: Messages = {
 		saveStatusSaved: 'Đã lưu',
 		advanced: 'Cài đặt nâng cao',
 		sectionPlayback: 'Phát lại',
+		audioQuality: 'Chất lượng âm thanh',
+		audioQualityOriginal: 'Gốc',
+		audioQualitySmooth: 'Mượt (48 kbps mono)',
+		audioQualityStandard: 'Tiêu chuẩn (96 kbps)',
+		audioQualityHigh: 'Cao (128 kbps)',
+		audioQualityServerDisabled: 'Chuyển mã âm thanh đang tắt trên máy chủ.',
 		sectionAccount: 'Tài khoản và khóa API',
 		sectionStorage: 'Lưu trữ',
 		appearance: 'Giao diện',

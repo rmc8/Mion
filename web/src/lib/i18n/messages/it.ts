@@ -2,6 +2,10 @@ import type { Messages } from './en';
 
 export const it: Messages = {
 	nav: {
+		stash: 'Stash',
+		collapseSidebar: 'Collapse sidebar',
+		expandSidebar: 'Expand sidebar',
+		installApp: 'Install app',
 		home: 'Home',
 		podcasts: 'Podcast',
 		discover: 'Esplora',
@@ -61,6 +65,11 @@ export const it: Messages = {
 		queuedTodayToast: 'episodi in coda e in riproduzione'
 	},
 	podcasts: {
+		backfillTitle: 'YouTube history backfill',
+		backfillDescription: 'Fetch older channel or playlist videos with yt-dlp',
+		backfillButton: 'Import history',
+		backfillFetching: 'Fetching...',
+		backfillResult: 'YouTube history checked',
 		title: 'Podcast',
 		subtitle: 'I tuoi programmi seguiti, categorie e tag personali',
 		discoverTitle: 'Esplora',
@@ -329,6 +338,12 @@ export const it: Messages = {
 		saveStatusSaved: 'Salvato',
 		advanced: 'Impostazioni avanzate',
 		sectionPlayback: 'Riproduzione',
+		audioQuality: 'Qualità audio',
+		audioQualityOriginal: 'Originale',
+		audioQualitySmooth: 'Fluida (48 kbps mono)',
+		audioQualityStandard: 'Standard (96 kbps)',
+		audioQualityHigh: 'Alta (128 kbps)',
+		audioQualityServerDisabled: 'La transcodifica audio è disattivata sul server.',
 		sectionAccount: 'Account e chiavi API',
 		sectionStorage: 'Spazio di archiviazione',
 		appearance: 'Aspetto',

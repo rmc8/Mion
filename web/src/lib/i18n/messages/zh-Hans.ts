@@ -2,6 +2,10 @@ import type { Messages } from './en';
 
 export const zhHans: Messages = {
 	nav: {
+		stash: 'Stash',
+		collapseSidebar: 'Collapse sidebar',
+		expandSidebar: 'Expand sidebar',
+		installApp: 'Install app',
 		home: '首页',
 		podcasts: '播客',
 		discover: '发现',
@@ -61,6 +65,11 @@ export const zhHans: Messages = {
 		queuedTodayToast: '集已加入队列并开始播放'
 	},
 	podcasts: {
+		backfillTitle: 'YouTube history backfill',
+		backfillDescription: 'Fetch older channel or playlist videos with yt-dlp',
+		backfillButton: 'Import history',
+		backfillFetching: 'Fetching...',
+		backfillResult: 'YouTube history checked',
 		title: '播客',
 		subtitle: '已订阅的节目、分类与个人标签',
 		discoverTitle: '发现',
@@ -329,6 +338,12 @@ export const zhHans: Messages = {
 		saveStatusSaved: '已保存',
 		advanced: '高级设置',
 		sectionPlayback: '播放',
+		audioQuality: '音质',
+		audioQualityOriginal: '原始',
+		audioQualitySmooth: '流畅（48 kbps 单声道）',
+		audioQualityStandard: '标准（96 kbps）',
+		audioQualityHigh: '高（128 kbps）',
+		audioQualityServerDisabled: '服务器已禁用音频转码。',
 		sectionAccount: '账号与 API 密钥',
 		sectionStorage: '数据与存储',
 		appearance: '外观主题',

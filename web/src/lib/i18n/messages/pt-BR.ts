@@ -2,6 +2,10 @@ import type { Messages } from './en';
 
 export const ptBR: Messages = {
 	nav: {
+		stash: 'Stash',
+		collapseSidebar: 'Collapse sidebar',
+		expandSidebar: 'Expand sidebar',
+		installApp: 'Install app',
 		home: 'Início',
 		podcasts: 'Podcasts',
 		discover: 'Descobrir',
@@ -61,6 +65,11 @@ export const ptBR: Messages = {
 		queuedTodayToast: 'episódios adicionados à fila e reproduzindo'
 	},
 	podcasts: {
+		backfillTitle: 'YouTube history backfill',
+		backfillDescription: 'Fetch older channel or playlist videos with yt-dlp',
+		backfillButton: 'Import history',
+		backfillFetching: 'Fetching...',
+		backfillResult: 'YouTube history checked',
 		title: 'Podcasts',
 		subtitle: 'Seus programas assinados, categorias e tags pessoais',
 		discoverTitle: 'Descobrir',
@@ -329,6 +338,12 @@ export const ptBR: Messages = {
 		saveStatusSaved: 'Salvo',
 		advanced: 'Configurações avançadas',
 		sectionPlayback: 'Reprodução',
+		audioQuality: 'Qualidade do áudio',
+		audioQualityOriginal: 'Original',
+		audioQualitySmooth: 'Suave (48 kbps mono)',
+		audioQualityStandard: 'Padrão (96 kbps)',
+		audioQualityHigh: 'Alta (128 kbps)',
+		audioQualityServerDisabled: 'A transcodificação de áudio está desativada no servidor.',
 		sectionAccount: 'Conta e chaves de API',
 		sectionStorage: 'Armazenamento',
 		appearance: 'Aparência',

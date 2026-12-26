@@ -2,6 +2,10 @@ import type { Messages } from './en';
 
 export const ko: Messages = {
 	nav: {
+		stash: 'Stash',
+		collapseSidebar: 'Collapse sidebar',
+		expandSidebar: 'Expand sidebar',
+		installApp: 'Install app',
 		home: '홈',
 		podcasts: '팟캐스트',
 		discover: '탐색',
@@ -61,6 +65,11 @@ export const ko: Messages = {
 		queuedTodayToast: '건을 대기열에 넣고 재생합니다'
 	},
 	podcasts: {
+		backfillTitle: 'YouTube history backfill',
+		backfillDescription: 'Fetch older channel or playlist videos with yt-dlp',
+		backfillButton: 'Import history',
+		backfillFetching: 'Fetching...',
+		backfillResult: 'YouTube history checked',
 		title: '팟캐스트',
 		subtitle: '구독 중인 프로그램, 카테고리 및 개인 태그',
 		discoverTitle: '탐색',
@@ -329,6 +338,12 @@ export const ko: Messages = {
 		saveStatusSaved: '저장됨',
 		advanced: '고급 설정',
 		sectionPlayback: '재생',
+		audioQuality: '오디오 품질',
+		audioQualityOriginal: '원본',
+		audioQualitySmooth: '부드러움 (48 kbps 모노)',
+		audioQualityStandard: '표준 (96 kbps)',
+		audioQualityHigh: '고음질 (128 kbps)',
+		audioQualityServerDisabled: '서버에서 오디오 트랜스코딩이 비활성화되어 있습니다.',
 		sectionAccount: '계정 및 API 키',
 		sectionStorage: '데이터 및 저장소',
 		appearance: '테마',

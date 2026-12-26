@@ -92,7 +92,7 @@ export interface DownloadJob {
 	id: number;
 	episode_id: number;
 	title: string;
-	status: 'running' | 'completed' | 'failed';
+	status: 'running' | 'completed' | 'failed' | 'cancelled';
 	received_bytes: number;
 	total_bytes: number;
 	error: string | null;

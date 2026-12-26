@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { Badge } from '$lib/components/ui/badge';
+	import { Button } from '$lib/components/ui/button';
 	import type { DownloadJob } from '$lib/api/client.svelte';
+	import { i18n } from '$lib/i18n/index.svelte';
 	import { formatBytes } from '$lib/utils/format';
 
 	let {
@@ -9,7 +11,9 @@
 		emptyLabel,
 		runningLabel,
 		completedLabel,
-		failedLabel
+		failedLabel,
+		onCancel,
+		onClear
 	}: {
 		jobs: DownloadJob[];
 		title: string;
@@ -17,12 +21,20 @@
 		runningLabel: string;
 		completedLabel: string;
 		failedLabel: string;
+		onCancel?: (job: DownloadJob) => void;
+		onClear?: () => void;
 	} = $props();
+
+	const cancelLabel = $derived(i18n.locale === 'ja' ? 'キャンセル' : 'Cancel');
+	const clearLabel = $derived(i18n.locale === 'ja' ? '完了分をクリア' : 'Clear finished');
 </script>
 
 <section class="rounded-xl border border-border bg-card">
-	<div class="border-b border-border px-4 py-3">
+	<div class="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
 		<h3 class="text-sm font-medium">{title}</h3>
+		{#if onClear && jobs.length > 0}
+			<Button variant="ghost" size="sm" onclick={onClear}>{clearLabel}</Button>
+		{/if}
 	</div>
 	{#if jobs.length === 0}
 		<p class="px-4 py-3 text-sm text-muted-foreground">{emptyLabel}</p>
@@ -32,9 +44,26 @@
 				<li class="flex flex-col gap-1.5 px-4 py-2.5 text-sm">
 					<div class="flex items-center justify-between gap-3">
 						<span class="truncate font-medium">{job.title}</span>
-						<Badge variant={job.status === 'failed' ? 'destructive' : 'secondary'}>
-							{job.status === 'running' ? runningLabel : job.status === 'completed' ? completedLabel : failedLabel}
-						</Badge>
+						<div class="flex shrink-0 items-center gap-1.5">
+							<Badge
+								variant={job.status === 'failed' || job.status === 'cancelled'
+									? 'destructive'
+									: 'secondary'}
+							>
+								{job.status === 'running'
+									? runningLabel
+									: job.status === 'completed'
+										? completedLabel
+										: job.status === 'cancelled'
+											? cancelLabel
+											: failedLabel}
+							</Badge>
+							{#if job.status === 'running' && onCancel}
+								<Button size="sm" variant="ghost" onclick={() => onCancel(job)}>
+									{cancelLabel}
+								</Button>
+							{/if}
+						</div>
 					</div>
 					{#if job.status === 'running' && job.total_bytes > 0}
 						<div class="h-1.5 overflow-hidden rounded-full bg-secondary">

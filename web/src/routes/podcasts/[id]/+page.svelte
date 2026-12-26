@@ -5,8 +5,11 @@
 	import * as Dialog from '$lib/components/ui/dialog';
 	import * as Tabs from '$lib/components/ui/tabs';
 	import { Button } from '$lib/components/ui/button';
+	import { Input } from '$lib/components/ui/input';
 	import PodcastSettingsTab from './components/PodcastSettingsTab.svelte';
 	import PodcastEpisodesTab from './components/PodcastEpisodesTab.svelte';
+	import PodcastDetails from './components/PodcastDetails.svelte';
+	import PodcastProcessingSection from './components/PodcastProcessingSection.svelte';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { i18n, messages, translateError } from '$lib/i18n/index.svelte';
@@ -19,18 +22,13 @@
 		type PodcastPerson,
 		type PodcastSetting
 	} from '$lib/api/client.svelte';
-	import {
-		followPerson,
-		isPersonFollowed,
-		loadPersonFollows,
-		unfollowPersonKey
-	} from '$lib/stores/personFollows.svelte';
-	import { personKey } from '$lib/utils/persons';
+	import { loadPersonFollows } from '$lib/stores/personFollows.svelte';
 	import { withBase } from '$lib/api/base';
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import HeartIcon from '@lucide/svelte/icons/heart';
 	import PodcastMetadataDialog from '$lib/components/PodcastMetadataDialog.svelte';
+	import { extractCoverAccent } from '$lib/utils/coverColor';
 
 	const t = $derived(messages());
 	const podcastId = $derived(Number(page.params.id));
@@ -59,6 +57,7 @@
 	let savedNotice = $state(false);
 	let error = $state<string | null>(null);
 	let descriptionExpanded = $state(false);
+	let coverAccent = $state<string | null>(null);
 
 	const canManageLibrary = $derived(
 		authStore.user?.role === 'admin' || authStore.user?.role === 'manager'
@@ -91,6 +90,7 @@
 			podcast = detail.podcast;
 			setting = detail.settings;
 			podcastFavorited = Boolean(detail.is_favorited);
+			void loadCoverAccent(detail.podcast.image_url);
 		} catch (err) {
 			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
 		} finally {
@@ -113,6 +113,14 @@
 			rescanning = false;
 		}
 	}
+
+	async function loadCoverAccent(url: string | null) {
+		coverAccent = null;
+		if (!url) return;
+		const accent = await extractCoverAccent(url);
+		if (podcast?.image_url === url) coverAccent = accent;
+	}
+
 
 	async function refreshFeed() {
 		refreshing = true;
@@ -212,20 +220,6 @@
 		}
 	}
 
-	async function togglePersonFollow(person: PodcastPerson) {
-		try {
-			if (isPersonFollowed(person)) {
-				await unfollowPersonKey(personKey(person.name, person.href));
-				toast(t.hosts.unfollowed);
-			} else {
-				await followPerson(person);
-				toast(t.hosts.followed);
-			}
-		} catch (err) {
-			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
-		}
-	}
-
 	onMount(() => {
 		void load();
 		void loadPersonFollows();
@@ -263,7 +257,12 @@
 	{:else if error && !podcast}
 		<p class="text-sm text-destructive">{error}</p>
 	{:else if podcast}
-		<div class="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-start">
+		<div
+			class="flex flex-col gap-4 rounded-xl border-b border-border px-3 py-4 transition-colors sm:flex-row sm:items-start sm:px-4"
+			style={coverAccent
+				? `background: radial-gradient(120% 140% at 0% 0%, rgb(${coverAccent} / 0.22), transparent 68%);`
+				: undefined}
+		>
 			{#if podcast.image_url}
 				<img
 					src={podcast.image_url}
@@ -359,85 +358,7 @@
 						{/if}
 					</div>
 				{/if}
-				{#if (podcast.live_items?.length ?? 0) > 0 || (podcast.persons?.length ?? 0) > 0 || (podcast.funding?.length ?? 0) > 0 || (podcast.value?.recipients.length ?? 0) > 0}
-					<div class="flex max-w-2xl flex-col gap-3 text-xs text-muted-foreground">
-						{#each podcast.live_items ?? [] as live (live.guid + (live.start ?? ''))}
-							{#if live.status === 'live'}
-								<div class="flex flex-wrap items-center gap-2 text-sm">
-									<span class="size-2 shrink-0 rounded-full bg-destructive" aria-hidden="true"></span>
-									<span class="font-medium text-foreground">{live.title ?? live.guid}</span>
-									{#if live.content_link}
-										<a
-											href={live.content_link}
-											target="_blank"
-											rel="noopener noreferrer"
-											class="text-xs underline decoration-primary/40 underline-offset-2 hover:text-foreground"
-										>
-											{t.common.play}
-										</a>
-									{/if}
-								</div>
-							{/if}
-						{/each}
-						{#if (podcast.persons?.length ?? 0) > 0}
-							<div class="flex flex-col gap-1.5">
-								<span>{t.local.hosts}</span>
-								<ul class="flex max-w-sm flex-col gap-1">
-									{#each podcast.persons ?? [] as person (person.name + (person.href ?? ''))}
-										<li class="flex items-center gap-2">
-											{#if person.href}
-												<a
-													href={person.href}
-													target="_blank"
-													rel="noopener noreferrer"
-													class="truncate text-sm font-medium text-foreground hover:underline"
-												>
-													{person.name}
-												</a>
-											{:else}
-												<span class="truncate text-sm font-medium text-foreground">{person.name}</span>
-											{/if}
-											{#if person.role}
-												<span class="font-mono text-xs">{person.role}</span>
-											{/if}
-											<Button
-												size="xs"
-												variant={isPersonFollowed(person) ? 'ghost' : 'outline'}
-												class="ms-auto"
-												aria-pressed={isPersonFollowed(person)}
-												onclick={() => void togglePersonFollow(person)}
-											>
-												{isPersonFollowed(person) ? t.hosts.following : t.hosts.follow}
-											</Button>
-										</li>
-									{/each}
-								</ul>
-							</div>
-						{/if}
-						{#if (podcast.funding?.length ?? 0) > 0 || (podcast.value?.recipients.length ?? 0) > 0}
-							<div class="flex flex-col gap-1.5">
-								<span>{t.local.funding}</span>
-								<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-									{#each podcast.funding ?? [] as item}
-										<a
-											href={item.url}
-											target="_blank"
-											rel="noopener noreferrer"
-											class="underline decoration-primary/40 underline-offset-2 hover:text-foreground"
-										>
-											{item.message || item.url}
-										</a>
-									{/each}
-									{#each podcast.value?.recipients ?? [] as recipient}
-										<span class="text-muted-foreground" title={recipient.address ?? undefined}>
-											{recipient.name ?? recipient.address ?? ''}
-										</span>
-									{/each}
-								</div>
-							</div>
-						{/if}
-					</div>
-				{/if}
+				<PodcastDetails {podcast} />
 			</div>
 		</div>
 
@@ -465,7 +386,7 @@
 				/>
 			</Tabs.Content>
 
-			<Tabs.Content value="settings">
+			<Tabs.Content value="settings" class="flex flex-col gap-6">
 				<PodcastSettingsTab
 					bind:setting
 					{autoQueueOptions}
@@ -473,6 +394,15 @@
 					{savedNotice}
 					onSave={saveSettings}
 				/>
+				{#if canManageLibrary}
+					<PodcastProcessingSection
+						bind:podcast
+						onBackfillDone={async () => {
+							episodesRefreshKey += 1;
+							await load(true);
+						}}
+					/>
+				{/if}
 			</Tabs.Content>
 		</Tabs.Root>
 	{/if}

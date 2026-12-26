@@ -13,6 +13,7 @@
 		type StorageUsage
 	} from '$lib/api/client.svelte';
 	import { formatBytes } from '$lib/utils/format';
+	import { onSync } from '$lib/realtime.svelte';
 	import SettingsJobsCard from './SettingsJobsCard.svelte';
 
 	interface SystemInfoSummary {
@@ -59,6 +60,24 @@
 		if (!authStore.token) return;
 		try {
 			downloadJobs = await apiRequest<DownloadJob[]>('/api/v1/jobs');
+		} catch {
+			// ignore transient errors
+		}
+	}
+
+	async function cancelJob(job: DownloadJob) {
+		try {
+			await apiRequest(`/api/v1/jobs/${job.id}/cancel`, { method: 'POST' });
+			await loadJobs();
+		} catch {
+			// ignore transient errors
+		}
+	}
+
+	async function clearJobs() {
+		try {
+			await apiRequest('/api/v1/jobs', { method: 'DELETE' });
+			await loadJobs();
 		} catch {
 			// ignore transient errors
 		}
@@ -170,10 +189,16 @@
 	onMount(() => {
 		void loadStorage();
 		void loadJobs();
+		const stopJobsSync = onSync((kind) => {
+			if (kind === 'jobs') void loadJobs();
+		});
 		const timer = setInterval(() => {
 			if (downloadJobs.some((job) => job.status === 'running')) void loadJobs();
-		}, 2000);
-		return () => clearInterval(timer);
+		}, 3000);
+		return () => {
+			clearInterval(timer);
+			stopJobsSync();
+		};
 	});
 </script>
 
@@ -314,5 +339,7 @@
 		runningLabel={t.jobs.running}
 		completedLabel={t.jobs.completed}
 		failedLabel={t.jobs.failed}
+		onCancel={(job) => void cancelJob(job)}
+		onClear={() => void clearJobs()}
 	/>
 </div>

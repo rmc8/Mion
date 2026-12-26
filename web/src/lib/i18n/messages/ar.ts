@@ -2,6 +2,10 @@ import type { Messages } from './en';
 
 export const ar: Messages = {
 	nav: {
+		stash: 'Stash',
+		collapseSidebar: 'Collapse sidebar',
+		expandSidebar: 'Expand sidebar',
+		installApp: 'Install app',
 		home: 'الرئيسية',
 		podcasts: 'البودكاست',
 		discover: 'اكتشف',
@@ -61,6 +65,11 @@ export const ar: Messages = {
 		queuedTodayToast: 'حلقات في قائمة الانتظار وتُشغَّل الآن'
 	},
 	podcasts: {
+		backfillTitle: 'YouTube history backfill',
+		backfillDescription: 'Fetch older channel or playlist videos with yt-dlp',
+		backfillButton: 'Import history',
+		backfillFetching: 'Fetching...',
+		backfillResult: 'YouTube history checked',
 		title: 'البودكاست',
 		subtitle: 'البرامج المشترك بها، والتصنيفات، والوسوم الشخصية',
 		discoverTitle: 'اكتشف',
@@ -329,6 +338,12 @@ export const ar: Messages = {
 		saveStatusSaved: 'تم الحفظ',
 		advanced: 'إعدادات متقدمة',
 		sectionPlayback: 'التشغيل',
+		audioQuality: 'جودة الصوت',
+		audioQualityOriginal: 'الأصلي',
+		audioQualitySmooth: 'سلس (48 كيلوبت/ث أحادي)',
+		audioQualityStandard: 'قياسي (96 كيلوبت/ث)',
+		audioQualityHigh: 'عالي (128 كيلوبت/ث)',
+		audioQualityServerDisabled: 'تحويل الصوت معطّل على الخادم.',
 		sectionAccount: 'الحساب ومفاتيح API',
 		sectionStorage: 'التخزين',
 		appearance: 'المظهر',

@@ -2,6 +2,10 @@ import type { Messages } from './en';
 
 export const ja: Messages = {
 	nav: {
+		stash: 'あとで聴く',
+		collapseSidebar: 'サイドバーを折りたたむ',
+		expandSidebar: 'サイドバーを展開',
+		installApp: 'アプリをインストール',
 		home: 'ホーム',
 		podcasts: '番組',
 		discover: '探す',
@@ -61,6 +65,11 @@ export const ja: Messages = {
 		queuedTodayToast: '件をキューに入れて再生します'
 	},
 	podcasts: {
+		backfillTitle: 'YouTube履歴バックフィル',
+		backfillDescription: 'yt-dlpでチャンネル / プレイリストの過去動画を取得します',
+		backfillButton: '過去動画を取得',
+		backfillFetching: '取得中...',
+		backfillResult: 'YouTube履歴を確認しました',
 		title: '番組',
 		subtitle: '購読中のポッドキャスト・カテゴリー・マイタグ',
 		discoverTitle: '番組を探す',
@@ -329,6 +338,12 @@ export const ja: Messages = {
 		saveStatusSaved: '保存しました',
 		advanced: '詳細設定',
 		sectionPlayback: '再生',
+		audioQuality: '音声品質',
+		audioQualityOriginal: 'オリジナル',
+		audioQualitySmooth: 'スムーズ (48 kbps モノラル)',
+		audioQualityStandard: '標準 (96 kbps)',
+		audioQualityHigh: '高音質 (128 kbps)',
+		audioQualityServerDisabled: '音声トランスコードはサーバーで無効になっています。',
 		sectionAccount: 'アカウント・APIキー',
 		sectionStorage: 'ストレージ',
 		appearance: '外観テーマ',

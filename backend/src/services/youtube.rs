@@ -189,6 +189,143 @@ fn is_video_id(value: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
 }
 
+/// Returns the YouTube video ID when `raw_url` points at a single video (no playlist).
+#[must_use]
+pub fn single_video_id(raw_url: &str) -> Option<String> {
+    let url = Url::parse(raw_url.trim()).ok()?;
+    if !youtube_host(&url) {
+        return None;
+    }
+    if url.query_pairs().any(|(key, _)| key == "list") {
+        return None;
+    }
+    video_id_from_youtube_url(raw_url)
+}
+
+#[derive(Debug, Clone)]
+pub struct BackfillVideo {
+    pub id: String,
+    pub title: String,
+    pub duration_seconds: Option<i64>,
+    pub published_at: Option<laravel::time::Timestamp>,
+}
+
+/// Uses `yt-dlp` to list older videos from a YouTube channel or playlist feed.
+///
+/// # Errors
+///
+/// Returns an error message when the podcast is not a backfillable YouTube feed, yt-dlp fails
+/// or times out, or its JSON output cannot be parsed.
+pub async fn backfill_videos(
+    rss_url: &str,
+    single_video_id: Option<&str>,
+    binary: &str,
+    cookies_file: &str,
+    extra_args: &str,
+    limit: u32,
+    timeout: std::time::Duration,
+) -> Result<Vec<BackfillVideo>, String> {
+    if single_video_id.is_some() {
+        return Err("Single-video podcasts have no backfill source.".to_string());
+    }
+    let parsed = Url::parse(rss_url).map_err(|_| "Podcast feed URL is not a YouTube feed.".to_string())?;
+    if !youtube_host(&parsed) && parsed.host_str() != Some("www.youtube.com") {
+        return Err("Podcast feed URL is not a YouTube feed.".to_string());
+    }
+    let target = if let Some((_, channel_id)) = parsed.query_pairs().find(|(key, _)| key == "channel_id") {
+        if !is_channel_id(&channel_id) {
+            return Err("Invalid YouTube channel_id in feed URL.".to_string());
+        }
+        format!("https://www.youtube.com/channel/{channel_id}/videos")
+    } else if let Some((_, playlist_id)) = parsed.query_pairs().find(|(key, _)| key == "playlist_id") {
+        if !is_feed_token(&playlist_id) {
+            return Err("Invalid YouTube playlist_id in feed URL.".to_string());
+        }
+        format!("https://www.youtube.com/playlist?list={playlist_id}")
+    } else {
+        return Err("Podcast feed URL is not a YouTube channel or playlist feed.".to_string());
+    };
+
+    let binary = if binary.trim().is_empty() {
+        "yt-dlp"
+    } else {
+        binary.trim()
+    };
+    let mut command = tokio::process::Command::new(binary);
+    command
+        .arg("--flat-playlist")
+        .arg("--dump-single-json")
+        .arg("--playlist-end")
+        .arg(limit.clamp(1, 500).to_string())
+        .arg("--no-warnings");
+    if !cookies_file.trim().is_empty() {
+        command.arg("--cookies").arg(cookies_file.trim());
+    }
+    command.args(crate::services::downloader::split_extra_args(extra_args));
+    command
+        .arg(&target)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .kill_on_drop(true);
+    let output = tokio::time::timeout(timeout, command.output())
+        .await
+        .map_err(|_| "yt-dlp backfill timed out.".to_string())?
+        .map_err(|err| format!("yt-dlp is not available: {err}"))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let mut lines: Vec<&str> = stderr.lines().rev().take(5).collect();
+        lines.reverse();
+        return Err(format!("yt-dlp exited with {}: {}", output.status, lines.join("\n")));
+    }
+    let value: serde_json::Value =
+        serde_json::from_slice(&output.stdout).map_err(|err| format!("Invalid yt-dlp JSON: {err}"))?;
+    let entries = value
+        .get("entries")
+        .and_then(serde_json::Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let mut videos = Vec::new();
+    for entry in entries {
+        let Some(id) = entry.get("id").and_then(serde_json::Value::as_str) else {
+            continue;
+        };
+        if !is_video_id(id) {
+            continue;
+        }
+        let title = entry
+            .get("title")
+            .and_then(serde_json::Value::as_str)
+            .map(str::trim)
+            .filter(|title| !title.is_empty())
+            .map_or_else(|| format!("YouTube video {id}"), ToOwned::to_owned);
+        let duration_seconds = entry
+            .get("duration")
+            .and_then(serde_json::Value::as_f64)
+            .filter(|duration| duration.is_finite() && *duration >= 0.0)
+            .map(|duration| duration.round() as i64);
+        let published_at = entry
+            .get("timestamp")
+            .and_then(serde_json::Value::as_i64)
+            .or_else(|| {
+                entry
+                    .get("upload_date")
+                    .and_then(serde_json::Value::as_str)
+                    .and_then(|date| chrono::NaiveDate::parse_from_str(date, "%Y%m%d").ok())
+                    .and_then(|date| date.and_hms_opt(0, 0, 0))
+                    .map(|datetime| datetime.and_utc().timestamp())
+            })
+            .and_then(|seconds| laravel::time::Timestamp::from_second(seconds).ok());
+        videos.push(BackfillVideo {
+            id: id.to_string(),
+            title,
+            duration_seconds,
+            published_at,
+        });
+    }
+    Ok(videos)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

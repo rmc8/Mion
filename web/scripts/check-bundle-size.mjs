@@ -16,7 +16,9 @@ const LIMITS = {
 	// player queue editing, diagnostics, trending charts, external players, shortcut help, playback
 	// errors, and QR pairing add ~27 KiB. v0.1.14 push preferences/history, followed-host
 	// feed, onboarding checklist, and grouped settings add ~13 KiB across lazy locales/assets.
-	totalJs: 544 * 1024
+	// v0.1.15 adds sidebar/mobile-nav/backfill strings across 20 lazy locales plus player/layout
+	// components (+3 KiB gzip).
+	totalJs: 552 * 1024
 };
 
 function gzipSize(buffer) {

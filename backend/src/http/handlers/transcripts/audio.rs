@@ -59,6 +59,13 @@ fn map_download_error(err: DownloadError) -> ApiError {
         DownloadError::ClientBuild(_) | DownloadError::Io(_) => {
             ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", err.to_string())
         }
+        DownloadError::YtDlpDisabled => ApiError::new(StatusCode::BAD_REQUEST, "YTDLP_DISABLED", err.to_string()),
+        DownloadError::YtDlpUnavailable(_) => {
+            ApiError::new(StatusCode::BAD_REQUEST, "YTDLP_UNAVAILABLE", err.to_string())
+        }
+        DownloadError::YtDlpFailed(_) | DownloadError::YtDlpTimeout => {
+            ApiError::new(StatusCode::BAD_GATEWAY, "YTDLP_FAILED", err.to_string())
+        }
     }
 }
 

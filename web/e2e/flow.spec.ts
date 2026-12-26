@@ -284,3 +284,68 @@ test('onboarding, notifications UI, settings, playlists, mobile markers and deep
 	});
 	expect(serviceWorkerActive).toBe(true);
 });
+
+test('sidebar rail, mobile nav, landscape player and YouTube backfill', async ({ page }) => {
+	await page.addInitScript(() => {
+		try {
+			localStorage.setItem('mion-locale', 'en');
+		} catch {
+			// ignore
+		}
+	});
+	await page.goto('/');
+	await page.getByLabel('Email').fill('admin@example.com');
+	await page.getByLabel('Password').fill('StrongPassword123!');
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+	await expect(page.getByRole('heading', { name: 'Recent episodes' })).toBeVisible();
+
+	// Desktop sidebar collapses and persists the state.
+	await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+	await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
+	expect(await page.evaluate(() => localStorage.getItem('mion-sidebar-collapsed'))).toBe('1');
+	await page.reload();
+	await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
+	await page.getByRole('button', { name: 'Expand sidebar' }).click();
+	await expect(page.getByRole('button', { name: 'Collapse sidebar' })).toBeVisible();
+
+	// YouTube backfill button is shown on YouTube podcasts and reports results.
+	const created = await page.request.post('http://127.0.0.1:8123/api/v1/podcasts', {
+		data: { rss_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' }
+	});
+	expect(created.status()).toBe(201);
+	const podcast = (await created.json()) as { id: number };
+	await page.route('**/api/v1/podcasts/*/youtube/backfill*', (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify({ podcast_id: podcast.id, fetched: 2, added: 1 })
+		})
+	);
+	await page.goto(`/podcasts/${podcast.id}`);
+	await page.getByRole('tab', { name: 'Settings' }).click();
+	const backfill = page.getByRole('button', { name: 'Import history' });
+	await expect(backfill).toBeVisible();
+	await backfill.click();
+	await expect(page.getByText('YouTube history checked (2 / 1)')).toBeVisible();
+
+	// Mobile bottom navigation appears on narrow screens.
+	await page.setViewportSize({ width: 390, height: 844 });
+	const mobileNav = page.locator('.mobile-bottom-nav');
+	await expect(mobileNav).toBeVisible();
+	await expect(mobileNav.getByRole('link', { name: 'Home' })).toBeVisible();
+	await expect(mobileNav.getByRole('link', { name: 'Queue' })).toBeVisible();
+
+	// Landscape phone expands Now Playing into a two-column layout.
+	const episodeResponse = await page.request.get('http://127.0.0.1:8123/api/v1/episodes?limit=20');
+	const episodes = (await episodeResponse.json()) as { id: number; title: string }[];
+	const e2eEpisode = episodes.find((episode) => episode.title === 'E2E Episode');
+	expect(e2eEpisode).toBeDefined();
+	await page.setViewportSize({ width: 844, height: 390 });
+	await page.goto(`/episodes/${e2eEpisode!.id}?play=1`);
+	await expect(page.locator('footer').getByText('E2E Episode')).toBeVisible();
+	await page.locator('footer button[aria-label="Expand player"]').first().click();
+	const grid = page.locator('.player-sheet-grid');
+	await expect(grid).toBeVisible();
+	const columns = await grid.evaluate((element) => getComputedStyle(element).gridTemplateColumns);
+	expect(columns.trim().split(/\s+/).length).toBe(2);
+});

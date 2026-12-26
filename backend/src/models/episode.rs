@@ -28,6 +28,8 @@ pub struct Episode {
     pub transcript_type: Option<String>,
     pub transcript_language: Option<String>,
     pub published_at: Option<Timestamp>,
+    #[default]
+    pub processed_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

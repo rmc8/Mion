@@ -35,6 +35,40 @@
 	let startingBatch = $state(false);
 	let onboarding = $state<OnboardingStatus | null>(null);
 	let onboardingDismissed = $state(false);
+	let continueEpisode = $state<Episode | null>(null);
+	let queueCount = $state(0);
+
+	const priorityLabels = $derived(
+		i18n.locale === 'ja'
+			? {
+					continue: '続きから',
+					newEpisodes: '新着エピソード',
+					queue: '再生キュー',
+					nothing: '再生中のエピソードはありません'
+				}
+			: {
+					continue: 'Continue listening',
+					newEpisodes: 'New episodes',
+					queue: 'Playback queue',
+					nothing: 'Nothing in progress'
+				}
+	);
+
+	async function loadPriority() {
+		if (!authStore.token) return;
+		try {
+			const inProgress = await apiRequest<Episode[]>('/api/v1/episodes?status=in_progress&limit=1');
+			continueEpisode = inProgress[0] ?? null;
+		} catch {
+			continueEpisode = null;
+		}
+		try {
+			const queue = await apiRequest<{ items: { episode: Episode }[] }>('/api/v1/queue');
+			queueCount = queue.items.length;
+		} catch {
+			queueCount = 0;
+		}
+	}
 
 	async function loadOnboarding() {
 		if (!authStore.token) {
@@ -60,6 +94,7 @@
 	async function handleAuthenticated() {
 		await loadEpisodes();
 		await loadOnboarding();
+		await loadPriority();
 	}
 
 	const todayEpisodes = $derived.by(() => {
@@ -139,6 +174,7 @@
 				})();
 
 		await Promise.all([versionTask, episodesTask]);
+		if (authStore.token) await loadPriority();
 	}
 
 	async function toggleFavorite(episode: Episode) {
@@ -265,6 +301,40 @@
 		{#if onboarding && !onboarding.completed && !onboardingDismissed}
 			<OnboardingChecklist status={onboarding} onDismiss={dismissOnboarding} />
 		{/if}
+
+		<section class="grid gap-3 sm:grid-cols-3">
+			<div class="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
+				<span class="text-xs font-medium text-muted-foreground">{priorityLabels.continue}</span>
+				{#if continueEpisode}
+					<button
+						type="button"
+						class="text-start text-sm font-medium hover:underline"
+						onclick={() => continueEpisode && playEpisode(continueEpisode)}
+					>
+						{continueEpisode.title}
+					</button>
+					<span class="truncate text-xs text-muted-foreground">
+						{continueEpisode.podcast_title ?? ''}
+					</span>
+				{:else}
+					<span class="text-xs text-muted-foreground">{priorityLabels.nothing}</span>
+				{/if}
+			</div>
+			<a
+				href={withBase('/podcasts')}
+				class="flex flex-col gap-2 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-secondary/40"
+			>
+				<span class="text-xs font-medium text-muted-foreground">{priorityLabels.newEpisodes}</span>
+				<span class="text-lg font-semibold tabular-nums">{episodes.length}</span>
+			</a>
+			<a
+				href={withBase('/queue')}
+				class="flex flex-col gap-2 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-secondary/40"
+			>
+				<span class="text-xs font-medium text-muted-foreground">{priorityLabels.queue}</span>
+				<span class="text-lg font-semibold tabular-nums">{queueCount}</span>
+			</a>
+		</section>
 
 		<section class="flex flex-col gap-3">
 			<div class="flex flex-wrap items-center justify-between gap-2">

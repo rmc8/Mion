@@ -2,6 +2,10 @@ import type { Messages } from './en';
 
 export const uk: Messages = {
 	nav: {
+		stash: 'Stash',
+		collapseSidebar: 'Collapse sidebar',
+		expandSidebar: 'Expand sidebar',
+		installApp: 'Install app',
 		home: 'Головна',
 		podcasts: 'Подкасти',
 		discover: 'Огляд',
@@ -61,6 +65,11 @@ export const uk: Messages = {
 		queuedTodayToast: 'епізодів у черзі та відтворюються'
 	},
 	podcasts: {
+		backfillTitle: 'YouTube history backfill',
+		backfillDescription: 'Fetch older channel or playlist videos with yt-dlp',
+		backfillButton: 'Import history',
+		backfillFetching: 'Fetching...',
+		backfillResult: 'YouTube history checked',
 		title: 'Подкасти',
 		subtitle: 'Ваші підписки, категорії та особисті теги',
 		discoverTitle: 'Огляд',
@@ -329,6 +338,12 @@ export const uk: Messages = {
 		saveStatusSaved: 'Збережено',
 		advanced: 'Розширені налаштування',
 		sectionPlayback: 'Відтворення',
+		audioQuality: 'Якість звуку',
+		audioQualityOriginal: 'Оригінал',
+		audioQualitySmooth: 'Плавна (48 кбіт/с моно)',
+		audioQualityStandard: 'Стандартна (96 кбіт/с)',
+		audioQualityHigh: 'Висока (128 кбіт/с)',
+		audioQualityServerDisabled: 'Транскодування звуку вимкнено на сервері.',
 		sectionAccount: 'Обліковий запис та API-ключі',
 		sectionStorage: 'Сховище',
 		appearance: 'Зовнішній вигляд',

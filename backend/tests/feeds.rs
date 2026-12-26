@@ -155,3 +155,102 @@ async fn downloaded_feed_should_issue_token_and_stream_items(app: Application) {
         .await
         .assert_status(404);
 }
+
+#[laravel::test(app = app_with_temp_media)]
+async fn processing_mode_and_processed_feed_filter_should_hide_unprocessed_episodes(app: Application) {
+    let feed_url = spawn_media_server(b"0123456789").await;
+    let key = setup_admin(&app).await;
+
+    let podcast = app
+        .post("/api/v1/podcasts")
+        .header("X-API-Key", &key)
+        .json(json!({ "rss_url": feed_url }))
+        .await;
+    podcast.assert_status(201);
+    let podcast_id = podcast.json()["id"].as_u64().expect("podcast id");
+    let episodes = app
+        .get(format!("/api/v1/episodes?podcast_id={podcast_id}"))
+        .header("X-API-Key", &key)
+        .await;
+    let episode_id = episodes.json()[0]["id"].as_u64().expect("episode id");
+
+    app.post(format!("/api/v1/episodes/{episode_id}/download"))
+        .header("X-API-Key", &key)
+        .await
+        .assert_status(201);
+
+    let updated = app
+        .patch(format!("/api/v1/podcasts/{podcast_id}/processing"))
+        .header("X-API-Key", &key)
+        .json(json!({
+            "processing_mode": "mark_as_ad_chapters",
+            "processed_feed_only": true,
+            "skip_segments_enabled": false
+        }))
+        .await;
+    updated.assert_ok();
+    assert_eq!(updated.json()["processing_mode"], json!("mark_as_ad_chapters"));
+    assert_eq!(updated.json()["processed_feed_only"], json!(true));
+    assert_eq!(updated.json()["skip_segments_enabled"], json!(false));
+
+    let invalid = app
+        .patch(format!("/api/v1/podcasts/{podcast_id}/processing"))
+        .header("X-API-Key", &key)
+        .json(json!({ "processing_mode": "nonsense" }))
+        .await;
+    invalid.assert_status(400);
+
+    let invalid_regex = app
+        .patch(format!("/api/v1/podcasts/{podcast_id}/processing"))
+        .header("X-API-Key", &key)
+        .json(json!({ "include_title_regex": "(unclosed" }))
+        .await;
+    invalid_regex.assert_status(400);
+
+    let filters = app
+        .patch(format!("/api/v1/podcasts/{podcast_id}/processing"))
+        .header("X-API-Key", &key)
+        .json(json!({
+            "include_title_regex": "Episode",
+            "include_description_regex": "body",
+            "min_age_days": 1,
+            "max_age_days": 36500
+        }))
+        .await;
+    filters.assert_ok();
+    assert_eq!(filters.json()["include_title_regex"], json!("Episode"));
+    assert_eq!(filters.json()["include_description_regex"], json!("body"));
+    assert_eq!(filters.json()["min_age_days"], json!(1));
+    assert_eq!(filters.json()["max_age_days"], json!(36500));
+
+    let issued = app
+        .post("/api/v1/feeds/downloaded/token")
+        .header("X-API-Key", &key)
+        .await;
+    issued.assert_ok();
+    let feed_url = issued.json()["feed_url"]
+        .as_str()
+        .expect("feed_url should exist")
+        .to_string();
+    let feed_path = path_from_url(&feed_url);
+
+    let before = app.get(&feed_path).await;
+    before.assert_ok();
+    assert!(!before.text().contains("Downloaded Episode"));
+
+    let skip = app
+        .get(format!("/api/v1/episodes/{episode_id}/skip-segments"))
+        .header("X-API-Key", &key)
+        .await;
+    skip.assert_ok();
+    assert_eq!(skip.json()["segments"].as_array().map(Vec::len), Some(0));
+
+    app.post(format!("/api/v1/episodes/{episode_id}/skip-segments/detect"))
+        .header("X-API-Key", &key)
+        .await
+        .assert_ok();
+
+    let after = app.get(&feed_path).await;
+    after.assert_ok();
+    assert!(after.text().contains("Downloaded Episode"));
+}

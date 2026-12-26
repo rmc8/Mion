@@ -128,6 +128,11 @@ pnpm dev
 | `MAX_PARALLEL_DOWNLOADS` | `2` | 同時ダウンロードの上限。超過分は待機し、空き容量不足時は`507 INSUFFICIENT_STORAGE`で拒否 |
 | `COOKIE_SECURE` | `false` | HTTPS配備で`true`にしてCookieに`Secure`を付与 |
 | `ALLOW_PRIVATE_URLS` | `false` | プライベート / ループバックURLの取得と購読を許可 |
+| `MEDIA_PROXY_ENABLED` / `MEDIA_PROXY_REFERER` / `MEDIA_PROXY_TIMEOUT_SECONDS` | `true` / 空 / `30` | 未ダウンロード音声をMion経由でプロキシ配信（`Range` / `HEAD` / `If-Range`透過、SSRF検証）。`MEDIA_PROXY_REFERER`で上流へ送る`Referer`を任意指定 |
+| `AUDIO_TRANSCODE_ENABLED` / `FFMPEG_BINARY` / `AUDIO_TRANSCODE_CACHE_ENABLED` | `false` / `ffmpeg` / `true` | 任意のオンデマンド音声トランスコード（`smooth` 32 kHz/48 kbps モノラル、`standard` 44.1 kHz/96 kbps、`high` 44.1 kHz/128 kbps）。`ffmpeg`は同梱しないため有効化時は別途導入が必要で、Raspberry PiなどではCPU負荷を事前に確認 |
+| `AUDIO_CUT_ENABLED` | `false` | 任意の広告カット再配信ジョブ（`FFMPEG_BINARY`を使用）。`POST /api/v1/episodes/{id}/cut`でキャッシュを作成し、`processing_mode=cut`の番組で配信 |
+| `YTDLP_ENABLED` / `YTDLP_BINARY` / `YTDLP_COOKIES_FILE` / `YTDLP_AUDIO_QUALITY` / `YTDLP_EXTRA_ARGS` | `false` / `yt-dlp` / 空 / `5` / 空 | 任意のYouTube／スタッシュ向けダウンロード（`yt-dlp`非同梱。無効時はYouTubeエピソードと直接音声URL以外のスタッシュを取得不可）。Cookieファイル、音声品質、追加引数を指定可能 |
+| `YTDLP_REDOWNLOAD_DAYS` / `YTDLP_RETRY_MAX` | `0` / `2` | N日経過したYouTubeメディアを再取得して品質とSponsorBlock区間を更新（`0`で無効）。失敗したyt-dlpダウンロードを最大N回リトライし、保守サイクルごとに失敗を1通のダイジェストWebhookへ集約 |
 | `OIDC_ENABLED`ほか`OIDC_*` | 無効 | 外部IdPによるSSO設定 |
 | `BASE_PATH` | 空 | サブパス配備時のベースパス（フロントエンドのビルド時のみ） |
 | `SPONSORBLOCK_ENABLED` / `SPONSORBLOCK_API_URL` / `SPONSORBLOCK_CATEGORIES` | `true` / `https://sponsor.ajay.app` / `sponsor,selfpromo` | SponsorBlockのスキップ区間取得（`skip`アクションのみ使用） |

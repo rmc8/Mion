@@ -5,11 +5,11 @@ use serde_json::json;
 
 use crate::http::guards::ApiKeyGuard;
 use crate::http::handlers::{
-    api_keys, auth, cast, ecosystem, episode_bookmarks, episodes, external_player, favorite_categories, favorites,
-    feeds, history, inbox, invites, jobs, library, listening_events, local, mcp, media, metrics, nfo, oidc, onboarding,
-    opml, passkeys, person_follows, playlists, podcast_covers, podcast_index, podcasts, progress, push, queue,
-    saved_searches, search, semantic, server_settings, setup, shares, smart_playlists, stats, sync, tags, transcripts,
-    users,
+    api_keys, auth, cast, ecosystem, episode_bookmarks, episode_summary, episodes, external_player,
+    favorite_categories, favorites, feeds, history, inbox, invites, jobs, library, listening_events, local, mcp, media,
+    metrics, nfo, oidc, onboarding, opml, passkeys, person_follows, playlists, podcast_covers, podcast_index, podcasts,
+    progress, push, queue, saved_searches, search, semantic, server_settings, setup, shares, smart_playlists, stash,
+    stats, sync, tags, transcripts, users,
 };
 use crate::services::scheduler;
 use crate::support::api_error::ApiError;
@@ -44,6 +44,7 @@ pub fn routes(route: &mut Router) {
     route.get("/external/media/{episode_id}", external_player::external_media);
     route.get("/shares/{token}", shares::public_show);
     route.get("/shares/{token}/media", shares::public_media);
+    route.get("/feeds/downloaded/{filename}/stash/{item_id}", feeds::stash_media);
 
     route.middleware(Authenticate::via::<ApiKeyGuard>()).group(|route| {
         route.get("/auth/me", auth::me);
@@ -51,6 +52,8 @@ pub fn routes(route: &mut Router) {
         route.get("/users/{id}/avatar", auth::user_avatar);
         route.get("/onboarding", onboarding::status);
         route.get("/jobs", jobs::index);
+        route.delete("/jobs", jobs::clear);
+        route.post("/jobs/{id}/cancel", jobs::cancel);
         route.get("/sync/events", sync::events);
         route.get("/history", history::index);
         route.get("/inbox", inbox::index);
@@ -67,6 +70,11 @@ pub fn routes(route: &mut Router) {
         route.post("/auth/passkeys/register/finish", passkeys::register_finish);
         route.delete("/auth/passkeys/{id}", passkeys::destroy);
         route.post("/feeds/downloaded/token", feeds::issue_token);
+        route.get("/stash", stash::index);
+        route.post("/stash", stash::store);
+        route.get("/stash/{id}/media", stash::media_stream);
+        route.post("/stash/{id}/retry", stash::retry);
+        route.delete("/stash/{id}", stash::destroy);
 
         route.get("/push/config", push::config);
         route.get("/push/preferences", push::preferences);
@@ -113,10 +121,12 @@ pub fn routes(route: &mut Router) {
         route.get("/podcasts/{id}/m3u", ecosystem::podcast_m3u);
         route.get("/podcasts/{id}/nfo", nfo::podcast);
         route.patch("/podcasts/{id}/settings", podcasts::update_settings);
+        route.patch("/podcasts/{id}/processing", podcasts::update_processing);
         route.patch("/podcasts/{id}/sharing", podcasts::update_sharing);
         route.patch("/podcasts/{id}/metadata", podcasts::update_metadata);
         route.delete("/podcasts/{id}/metadata", podcasts::reset_metadata);
         route.post("/podcasts/{id}/refresh", podcasts::refresh);
+        route.post("/podcasts/{id}/youtube/backfill", podcasts::youtube_backfill);
         route.post("/podcasts/{podcast_id}/tags", tags::attach);
         route.delete("/podcasts/{podcast_id}/tags/{tag_id}", tags::detach);
         route.post("/podcasts/{id}/favorite", favorites::favorite_podcast);
@@ -152,6 +162,14 @@ pub fn routes(route: &mut Router) {
         route.put("/episodes/{id}/chapters", episodes::update_chapters);
         route.delete("/episodes/{id}/chapters", episodes::reset_chapters);
         route.get("/episodes/{id}/skip-segments", episodes::skip_segments);
+        route.post("/episodes/{id}/cut", episodes::generate_cut);
+        route.get("/episodes/{id}/summary", episode_summary::show);
+        route.post("/episodes/{id}/summary", episode_summary::generate);
+        route.post("/episodes/{id}/skip-segments/detect", episodes::detect_skip_segments);
+        route.post(
+            "/episodes/{id}/skip-segments/{segment_id}/report",
+            episodes::report_skip_segment,
+        );
         route.get("/episodes/{id}/transcript", transcripts::show);
         route.post("/episodes/{id}/transcribe", transcripts::transcribe);
         route.get("/transcripts/search", transcripts::search);
@@ -172,12 +190,14 @@ pub fn routes(route: &mut Router) {
         route.delete("/episodes/{id}/favorite", favorites::unfavorite_episode);
         route.post("/episodes/{id}/download", media::download);
         route.delete("/episodes/{id}/download", media::delete_download);
+        route.get("/media/capabilities", media::capabilities);
 
         route.get("/progress", progress::index);
         route.post("/progress", progress::store);
         route.get("/listening-events", listening_events::index);
         route.post("/listening-events", listening_events::store);
         route.get("/stats/overview", stats::overview);
+        route.get("/stats/downloads", stats::downloads);
 
         route.get("/queue", queue::index);
         route.get("/queue/m3u", ecosystem::queue_m3u);

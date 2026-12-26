@@ -2,6 +2,10 @@ import type { Messages } from './en';
 
 export const zhHant: Messages = {
 	nav: {
+		stash: 'Stash',
+		collapseSidebar: 'Collapse sidebar',
+		expandSidebar: 'Expand sidebar',
+		installApp: 'Install app',
 		home: '首頁',
 		podcasts: '節目',
 		discover: '探索',
@@ -61,6 +65,11 @@ export const zhHant: Messages = {
 		queuedTodayToast: '集已加入佇列並開始播放'
 	},
 	podcasts: {
+		backfillTitle: 'YouTube history backfill',
+		backfillDescription: 'Fetch older channel or playlist videos with yt-dlp',
+		backfillButton: 'Import history',
+		backfillFetching: 'Fetching...',
+		backfillResult: 'YouTube history checked',
 		title: '節目',
 		subtitle: '已訂閱的 Podcast、分類與自訂標籤',
 		discoverTitle: '探索',
@@ -329,6 +338,12 @@ export const zhHant: Messages = {
 		saveStatusSaved: '已儲存',
 		advanced: '進階設定',
 		sectionPlayback: '播放',
+		audioQuality: '音質',
+		audioQualityOriginal: '原始',
+		audioQualitySmooth: '流暢（48 kbps 單聲道）',
+		audioQualityStandard: '標準（96 kbps）',
+		audioQualityHigh: '高（128 kbps）',
+		audioQualityServerDisabled: '伺服器已停用音訊轉碼。',
 		sectionAccount: '帳號與 API 金鑰',
 		sectionStorage: '資料與儲存空間',
 		appearance: '外觀主題',

@@ -240,6 +240,9 @@ pub(crate) async fn refresh_podcast_record(
     allow_private_urls: bool,
     force: bool,
 ) -> laravel::Result<RefreshResult> {
+    if podcast.youtube_single_video_id.is_some() {
+        return Ok(RefreshResult::NotModified);
+    }
     let outcome = rss::fetch_feed(
         &podcast.rss_url,
         if force { None } else { podcast.etag.as_deref() },
@@ -425,8 +428,45 @@ pub(crate) async fn ensure_podcast_setting(user_id: u64, podcast_id: u64) -> lar
 
 pub(super) async fn upsert_episodes(podcast_id: u64, feed: &ParsedFeed) -> laravel::Result<Vec<u64>> {
     let mut added = Vec::new();
+    let podcast = Podcast::find(podcast_id).await?;
+    let title_regex = podcast
+        .as_ref()
+        .and_then(|podcast| podcast.include_title_regex.as_deref())
+        .and_then(|pattern| regex::Regex::new(pattern).ok());
+    let description_regex = podcast
+        .as_ref()
+        .and_then(|podcast| podcast.include_description_regex.as_deref())
+        .and_then(|pattern| regex::Regex::new(pattern).ok());
+    let min_age_days = podcast.as_ref().and_then(|podcast| podcast.min_age_days);
+    let max_age_days = podcast.as_ref().and_then(|podcast| podcast.max_age_days);
+    let now_seconds = laravel::now().timestamp().as_second();
 
     for ep in &feed.episodes {
+        if let Some(regex) = &title_regex
+            && !regex.is_match(&ep.title)
+        {
+            continue;
+        }
+        if let Some(regex) = &description_regex {
+            let description = ep
+                .description_plain
+                .as_deref()
+                .or(ep.description.as_deref())
+                .unwrap_or_default();
+            if !regex.is_match(description) {
+                continue;
+            }
+        }
+        if (min_age_days.is_some() || max_age_days.is_some())
+            && let Some(published_at) = ep.published_at
+        {
+            let age_days = (now_seconds - published_at.as_second()).max(0) / 86_400;
+            if min_age_days.is_some_and(|min| min > 0 && age_days < min)
+                || max_age_days.is_some_and(|max| max > 0 && age_days > max)
+            {
+                continue;
+            }
+        }
         if let Some(episode_id) = insert_episode_if_missing(podcast_id, ep).await? {
             added.push(episode_id);
         }
