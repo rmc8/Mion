@@ -2,7 +2,8 @@
 	import { onMount } from 'svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
-	import { Label } from '$lib/components/ui/label';
+	import * as Field from '$lib/components/ui/field';
+	import * as Alert from '$lib/components/ui/alert';
 	import { messages, translateError } from '$lib/i18n/index.svelte';
 	import {
 		ApiClientError,
@@ -145,34 +146,44 @@
 	</div>
 
 	<form class="flex flex-col gap-4" onsubmit={handleSubmit}>
-		{#if needsSetup}
-			<div class="flex flex-col gap-1.5">
-				<Label for="setup-name">{t.auth.name}</Label>
-				<Input id="setup-name" bind:value={name} required />
-			</div>
-		{/if}
-		<div class="flex flex-col gap-1.5">
-			<Label for="auth-email">{t.auth.email}</Label>
-			<Input id="auth-email" type="email" bind:value={email} required />
-		</div>
-		<div class="flex flex-col gap-1.5">
-			<Label for="auth-password">{t.auth.password}</Label>
-			<Input id="auth-password" type="password" autocomplete="current-password" bind:value={password} required />
-		</div>
-		{#if mfaRequired}
-			<div class="flex flex-col gap-1.5">
-				<Label for="auth-mfa">{t.auth.mfaCode}</Label>
+		<Field.FieldGroup>
+			{#if needsSetup}
+				<Field.Field>
+					<Field.FieldLabel for="setup-name">{t.auth.name}</Field.FieldLabel>
+					<Input id="setup-name" bind:value={name} required />
+				</Field.Field>
+			{/if}
+			<Field.Field>
+				<Field.FieldLabel for="auth-email">{t.auth.email}</Field.FieldLabel>
+				<Input id="auth-email" type="email" bind:value={email} required />
+			</Field.Field>
+			<Field.Field>
+				<Field.FieldLabel for="auth-password">{t.auth.password}</Field.FieldLabel>
 				<Input
-					id="auth-mfa"
-					inputmode="numeric"
-					autocomplete="one-time-code"
-					bind:value={totpCode}
+					id="auth-password"
+					type="password"
+					autocomplete="current-password"
+					bind:value={password}
 					required
 				/>
-			</div>
-		{/if}
+			</Field.Field>
+			{#if mfaRequired}
+				<Field.Field>
+					<Field.FieldLabel for="auth-mfa">{t.auth.mfaCode}</Field.FieldLabel>
+					<Input
+						id="auth-mfa"
+						inputmode="numeric"
+						autocomplete="one-time-code"
+						bind:value={totpCode}
+						required
+					/>
+				</Field.Field>
+			{/if}
+		</Field.FieldGroup>
 		{#if authError}
-			<p class="text-sm text-destructive">{authError}</p>
+			<Alert.Root variant="destructive">
+				<Alert.Description>{authError}</Alert.Description>
+			</Alert.Root>
 		{/if}
 		<Button type="submit" disabled={submitting || passkeyBusy}>
 			{needsSetup ? t.auth.createAdmin : t.auth.signIn}
@@ -188,14 +199,7 @@
 			</Button>
 		{/if}
 		{#if !needsSetup && oidcConfig.enabled && oidcConfig.login_url}
-			<div class="relative py-1 text-center">
-				<div class="absolute inset-0 flex items-center">
-					<span class="w-full border-t border-border"></span>
-				</div>
-				<span class="relative bg-background px-2 text-xs text-muted-foreground">
-					{oidcConfig.provider_name}
-				</span>
-			</div>
+			<Field.Separator class="py-1 text-xs">{oidcConfig.provider_name}</Field.Separator>
 			<Button variant="outline" href={oidcConfig.login_url}>
 				{t.auth.signIn} ({oidcConfig.provider_name})
 			</Button>

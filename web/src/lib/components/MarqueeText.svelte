@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { cn } from '$lib/utils';
 
 	let {
 		text,
@@ -35,11 +36,11 @@
 
 <div
 	bind:this={containerEl}
-	class="marquee-viewport w-full overflow-hidden {overflowPx > 0 ? 'marquee-fade' : ''} {className}"
+	class={cn('marquee-viewport w-full overflow-hidden', overflowPx > 0 && 'marquee-fade', className)}
 >
 	<span
 		bind:this={textEl}
-		class="inline-block whitespace-nowrap {overflowPx > 0 ? 'marquee-animate' : ''}"
+		class={cn('inline-block whitespace-nowrap', overflowPx > 0 && 'marquee-animate')}
 		style={overflowPx > 0
 			? `--marquee-offset: -${overflowPx}px; --marquee-duration: ${durationSec}s;`
 			: undefined}

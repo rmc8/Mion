@@ -101,7 +101,7 @@ function stopTrimLoop() {
 	restorePlaybackRate();
 }
 
-export function toggleTrimSilence() {
+export function toggleTrimSilence(): void {
 	player.trimSilence = !player.trimSilence;
 	if (player.trimSilence) {
 		if (audioEl && audioEl.src) applyVoiceBoostGraph(player.voiceBoost, true);
@@ -112,24 +112,24 @@ export function toggleTrimSilence() {
 	savePrefs();
 }
 
-export function setAudioQuality(quality: AudioQuality) {
+export function setAudioQuality(quality: AudioQuality): void {
 	if (!AUDIO_QUALITIES.includes(quality)) return;
 	player.audioQuality = quality;
 	savePrefs();
 }
 
-export function setSkipSeconds(back: number, forward: number) {
+export function setSkipSeconds(back: number, forward: number): void {
 	player.skipBackSeconds = Math.max(5, Math.min(120, back));
 	player.skipForwardSeconds = Math.max(5, Math.min(120, forward));
 	savePrefs();
 }
 
-export function setAutoCompleteRemaining(seconds: number) {
+export function setAutoCompleteRemaining(seconds: number): void {
 	player.autoCompleteRemainingSeconds = Math.max(0, Math.min(300, seconds));
 	savePrefs();
 }
 
-export function setDefaultSkipIntroOutro(intro: number, outro: number) {
+export function setDefaultSkipIntroOutro(intro: number, outro: number): void {
 	player.defaultSkipIntroSeconds = Math.max(0, Math.min(600, intro));
 	player.defaultSkipOutroSeconds = Math.max(0, Math.min(600, outro));
 	savePrefs();
@@ -206,15 +206,15 @@ export interface CastController {
 
 let castController: CastController | null = null;
 
-export function registerCastController(controller: CastController | null) {
+export function registerCastController(controller: CastController | null): void {
 	castController = controller;
 }
 
-export function setCasting(value: boolean) {
+export function setCasting(value: boolean): void {
 	player.casting = value;
 }
 
-export function pauseLocalAudio() {
+export function pauseLocalAudio(): void {
 	audioEl?.pause();
 }
 let activeBlobUrl: string | null = null;
@@ -245,7 +245,7 @@ if (typeof window !== 'undefined') {
 	});
 }
 
-export function attachAudio(element: HTMLMediaElement) {
+export function attachAudio(element: HTMLMediaElement): void {
 	audioEl = element;
 	attachVoiceBoostAudio(element);
 	if (player.trimSilence) ensureTrimLoop();
@@ -291,7 +291,7 @@ export function toggleVoiceBoost(): boolean {
 	return true;
 }
 
-export function playEpisode(episode: Episode, startAt?: number) {
+export function playEpisode(episode: Episode, startAt?: number): void {
 	clearPlaybackError();
 	if (isYtdlpMediaType(episode.media_type)) {
 		if (typeof window !== 'undefined') {
@@ -377,7 +377,7 @@ export function playEpisode(episode: Episode, startAt?: number) {
 	updateMediaSession(episode, { togglePlay, skipBy, playNextInQueue });
 }
 
-export function togglePlay() {
+export function togglePlay(): void {
 	if (player.casting) {
 		if (!castController) return;
 		if (player.playing) castController.pause();
@@ -405,7 +405,7 @@ export function togglePlay() {
 	}
 }
 
-export function seekTo(seconds: number) {
+export function seekTo(seconds: number): void {
 	const clamped = Math.max(0, Math.min(seconds, player.duration || seconds));
 	if (player.casting) {
 		castController?.seek(clamped);
@@ -417,7 +417,7 @@ export function seekTo(seconds: number) {
 	player.position = clamped;
 }
 
-export function seekEpisodeTo(episode: Episode, seconds: number) {
+export function seekEpisodeTo(episode: Episode, seconds: number): void {
 	if (player.current?.id === episode.id) {
 		seekTo(seconds);
 		if (audioEl?.paused) {
@@ -435,11 +435,11 @@ export function seekEpisodeTo(episode: Episode, seconds: number) {
 	playEpisode(episode, seconds);
 }
 
-export function skipBy(deltaSeconds: number) {
+export function skipBy(deltaSeconds: number): void {
 	seekTo(player.position + deltaSeconds);
 }
 
-export function setSpeed(rate: number) {
+export function setSpeed(rate: number): void {
 	const clamped = normalizeSpeed(rate);
 	defaultSpeed = clamped;
 	player.speed = clamped;
@@ -448,11 +448,11 @@ export function setSpeed(rate: number) {
 	savePrefs();
 }
 
-export function stepSpeed(direction: -1 | 1) {
+export function stepSpeed(direction: -1 | 1): void {
 	setSpeed(stepSpeedValue(player.speed, direction));
 }
 
-export function setVolume(value: number) {
+export function setVolume(value: number): void {
 	const clamped = normalizeVolume(value);
 	player.volume = clamped;
 	if (clamped > 0 && player.muted) {
@@ -465,23 +465,23 @@ export function setVolume(value: number) {
 	savePrefs();
 }
 
-export function toggleMute() {
+export function toggleMute(): void {
 	player.muted = !player.muted;
 	if (audioEl) audioEl.muted = player.muted;
 	savePrefs();
 }
 
-export function toggleAutoPlay() {
+export function toggleAutoPlay(): void {
 	player.autoPlay = !player.autoPlay;
 	savePrefs();
 }
 
-export function toggleShowRemaining() {
+export function toggleShowRemaining(): void {
 	player.showRemaining = !player.showRemaining;
 	savePrefs();
 }
 
-export function toggleSkipAds() {
+export function toggleSkipAds(): void {
 	player.skipAds = !player.skipAds;
 	if (player.skipAds && player.current && player.skipSegments.length === 0) {
 		void fetchSkipSegmentsForEpisode(player, player.current.id);
@@ -489,15 +489,15 @@ export function toggleSkipAds() {
 	savePrefs();
 }
 
-export function setSleepTimerMinutes(minutes: number) {
+export function setSleepTimerMinutes(minutes: number): void {
 	sleepTimer.setMinutes(minutes);
 }
 
-export function setSleepEndOfEpisode() {
+export function setSleepEndOfEpisode(): void {
 	sleepTimer.setEndOfEpisode();
 }
 
-export function clearSleepTimer() {
+export function clearSleepTimer(): void {
 	sleepTimer.clear();
 }
 
@@ -515,7 +515,7 @@ export async function playNextInQueue(): Promise<boolean> {
 	}
 }
 
-export function handleTimeUpdate() {
+export function handleTimeUpdate(): void {
 	if (!audioEl) return;
 	player.position = audioEl.currentTime;
 	if (Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
@@ -545,7 +545,7 @@ export function handleTimeUpdate() {
 	}
 }
 
-export async function handleEnded() {
+export async function handleEnded(): Promise<void> {
 	player.playing = false;
 	await flushProgress(true);
 
@@ -577,7 +577,7 @@ export async function syncOfflineProgress(): Promise<number> {
 	return flushQueuedProgress(sendProgressBatch);
 }
 
-export async function flushProgress(finished: boolean) {
+export async function flushProgress(finished: boolean): Promise<void> {
 	if (!player.current) return;
 	const now = Date.now();
 	lastFlushedAt = now;

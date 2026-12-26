@@ -2,8 +2,10 @@
 	import * as Tabs from '$lib/components/ui/tabs';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
+	import * as Empty from '$lib/components/ui/empty';
 	import PlayerSearchTab from '$lib/components/PlayerSearchTab.svelte';
 	import { messages } from '$lib/i18n/index.svelte';
+	import { cn } from '$lib/utils';
 	import {
 		apiRequest,
 		authStore,
@@ -47,18 +49,20 @@
 			.filter(Boolean)
 			.map((part) => {
 				const match = part.match(/^([A-Za-z←→[\]?-]+(?:\s*\/\s*[A-Za-z←→[\]?-]+)*)\s+(.+)$/);
-				if (!match) return { keys: [] as string[], label: part };
-				const keys = match[1]
+				const rawKeys = match?.[1];
+				const rawLabel = match?.[2];
+				if (!rawKeys || !rawLabel) return { keys: [] as string[], label: part };
+				const keys = rawKeys
 					.replace(/\s*\/\s*/g, '/')
 					.split('/')
 					.map((k) => k.trim())
 					.filter(Boolean);
-				return { keys, label: match[2].trim() };
+				return { keys, label: rawLabel.trim() };
 			})
 	);
 
 	let activeSheetTab = $state('queue');
-	let queueItems = $state<QueueItemView[]>([]);
+	let queueItems = $state.raw<QueueItemView[]>([]);
 	let queueLoading = $state(false);
 	let notesCache = $state<Record<number, string>>({});
 	let notesLoading = $state(false);
@@ -99,6 +103,7 @@
 		if (target < 0 || target >= queueItems.length) return;
 		const next = [...queueItems];
 		const [moved] = next.splice(index, 1);
+		if (moved === undefined) return;
 		next.splice(target, 0, moved);
 		queueItems = next;
 		try {
@@ -276,7 +281,11 @@
 				{#if bookmarksLoading}
 					<p class="text-sm text-muted-foreground">{t.common.loading}</p>
 				{:else if bookmarks.length === 0}
-					<p class="py-6 text-sm text-muted-foreground">{t.bookmarks.empty}</p>
+					<Empty.Root class="border-0 p-4">
+						<Empty.Header>
+							<Empty.Title>{t.bookmarks.empty}</Empty.Title>
+						</Empty.Header>
+					</Empty.Root>
 				{:else}
 					<ul class="divide-y divide-border border-y border-border">
 						{#each bookmarks as bookmark (bookmark.id)}
@@ -325,12 +334,20 @@
 								>
 									<span class="flex min-w-0 items-center gap-2.5">
 										<span
-											class="size-2 shrink-0 rounded-full {index === activeChapterIndex
-												? 'bg-primary'
-												: 'bg-transparent'}"
+											class={cn(
+												'size-2 shrink-0 rounded-full',
+												index === activeChapterIndex ? 'bg-primary' : 'bg-transparent'
+											)}
 											aria-hidden="true"
 										></span>
-										<span class="truncate {index === activeChapterIndex ? 'font-medium text-foreground' : 'text-muted-foreground'}">
+										<span
+											class={cn(
+												'truncate',
+												index === activeChapterIndex
+													? 'font-medium text-foreground'
+													: 'text-muted-foreground'
+											)}
+										>
 											{chapter.title}
 										</span>
 									</span>

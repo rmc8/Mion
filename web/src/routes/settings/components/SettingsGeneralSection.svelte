@@ -3,8 +3,12 @@
 	import * as Select from '$lib/components/ui/select';
 	import * as ToggleGroup from '$lib/components/ui/toggle-group';
 	import { Button } from '$lib/components/ui/button';
+	import * as Card from '$lib/components/ui/card';
+	import * as Field from '$lib/components/ui/field';
 	import { Input } from '$lib/components/ui/input';
-	import { i18n, LOCALES, messages, setLocale, type Locale } from '$lib/i18n/index.svelte';
+	import { cn } from '$lib/utils';
+	import { i18n, LOCALES, messages, setLocale } from '$lib/i18n/index.svelte';
+	import { parseDensity, parseFont, parseRadius, parseScale, parseThemeMode } from '$lib/theme-logic';
 	import {
 		applyAccent,
 		applyCustomAccent,
@@ -105,7 +109,7 @@
 
 <section class="flex flex-col gap-4">
 	<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]">
-		<div class="divide-y divide-border rounded-xl border border-border bg-card">
+		<Card.Root class="gap-0 divide-y divide-border py-0">
 			<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
 				<span class="text-sm font-medium">{t.settings.appearance}</span>
 				<ToggleGroup.Root
@@ -114,7 +118,7 @@
 					size="sm"
 					value={themeState.mode}
 					onValueChange={(value) => {
-						if (value) applyTheme(value as ThemeMode);
+						if (value) applyTheme(parseThemeMode(value));
 					}}
 					aria-label={t.settings.appearance}
 				>
@@ -131,10 +135,12 @@
 						{#each accents as item (item.accent)}
 							<button
 								type="button"
-								class="relative flex size-7 items-center justify-center rounded-full border border-border transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background {themeState.accent ===
-								item.accent
-									? 'ring-2 ring-foreground ring-offset-2 ring-offset-background'
-									: 'hover:ring-2 hover:ring-ring/40 hover:ring-offset-2 hover:ring-offset-background'}"
+								class={cn(
+									'relative flex size-7 items-center justify-center rounded-full border border-border transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+									themeState.accent === item.accent
+										? 'ring-2 ring-foreground ring-offset-2 ring-offset-background'
+										: 'hover:ring-2 hover:ring-ring/40 hover:ring-offset-2 hover:ring-offset-background'
+								)}
 								style={`background-color: ${item.color}`}
 								aria-label={item.label}
 								title={item.label}
@@ -169,7 +175,7 @@
 					size="sm"
 					value={themeState.density}
 					onValueChange={(value) => {
-						if (value) applyDensity(value as ThemeDensity);
+						if (value) applyDensity(parseDensity(value));
 					}}
 					aria-label={t.settings.density}
 				>
@@ -187,7 +193,7 @@
 					size="sm"
 					value={themeState.font}
 					onValueChange={(value) => {
-						if (value) applyFont(value as ThemeFont);
+						if (value) applyFont(parseFont(value));
 					}}
 					aria-label={t.settings.fontFamily}
 				>
@@ -205,7 +211,7 @@
 					size="sm"
 					value={themeState.radius}
 					onValueChange={(value) => {
-						if (value) applyRadius(value as ThemeRadius);
+						if (value) applyRadius(parseRadius(value));
 					}}
 					aria-label={t.settings.cornerRadius}
 				>
@@ -223,7 +229,7 @@
 					size="sm"
 					value={themeState.scale}
 					onValueChange={(value) => {
-						if (value) applyScale(value as ThemeScale);
+						if (value) applyScale(parseScale(value));
 					}}
 					aria-label={t.settings.fontScale}
 				>
@@ -232,10 +238,10 @@
 					{/each}
 				</ToggleGroup.Root>
 			</div>
-		</div>
+		</Card.Root>
 
-		<aside
-			class="flex flex-col gap-3 self-start rounded-xl border border-border bg-card p-4 lg:sticky lg:top-20"
+		<Card.Root
+			class="gap-3 self-start p-4 lg:sticky lg:top-20"
 			aria-hidden="true"
 		>
 			<span class="text-xs text-muted-foreground">{t.player.preview}</span>
@@ -253,7 +259,10 @@
 			<div class="flex h-6 items-center gap-1">
 				{#each [8, 12, 16, 24, 16, 12, 8, 12, 8] as height, index (index)}
 					<span
-						class="w-1 rounded-full {index === 3 ? 'bg-primary' : 'bg-muted-foreground/25'}"
+						class={cn(
+							'w-1 rounded-full',
+							index === 3 ? 'bg-primary' : 'bg-muted-foreground/25'
+						)}
 						style={`height: ${height}px`}
 					></span>
 				{/each}
@@ -274,16 +283,15 @@
 					</span>
 				</div>
 			</div>
-		</aside>
+		</Card.Root>
 	</div>
 
-	<div class="rounded-xl border border-border bg-card">
-		<div class="border-b border-border px-4 py-3">
-			<h3 class="text-sm font-medium">{t.settings.themePresets}</h3>
-		</div>
-		<div class="flex flex-col gap-3 p-4">
+	<Card.Root class="gap-0 py-0">
+		<Card.Header class="border-b px-4 py-3">
+			<Card.Title class="text-sm">{t.settings.themePresets}</Card.Title>
+		</Card.Header>
+		<Card.Content class="flex flex-col gap-3 p-4">
 			<form
-				class="flex flex-wrap items-center gap-2"
 				onsubmit={(event) => {
 					event.preventDefault();
 					if (!saveThemePreset(presetName)) return;
@@ -291,14 +299,22 @@
 					toast(t.settings.presetSaved);
 				}}
 			>
-				<Input
-					value={presetName}
-					oninput={(event) => (presetName = event.currentTarget.value)}
-					placeholder={t.settings.presetNamePlaceholder}
-					class="w-52"
-					maxlength={40}
-				/>
-				<Button type="submit" size="sm" variant="outline">{t.settings.savePreset}</Button>
+				<Field.FieldGroup>
+					<Field.Field orientation="horizontal" class="gap-2">
+						<Field.FieldLabel for="preset-name" class="sr-only">
+							{t.settings.presetNamePlaceholder}
+						</Field.FieldLabel>
+						<Input
+							id="preset-name"
+							value={presetName}
+							oninput={(event) => (presetName = event.currentTarget.value)}
+							placeholder={t.settings.presetNamePlaceholder}
+							class="w-52"
+							maxlength={40}
+						/>
+						<Button type="submit" size="sm" variant="outline">{t.settings.savePreset}</Button>
+					</Field.Field>
+				</Field.FieldGroup>
 			</form>
 			{#if themePresets.length === 0}
 				<p class="text-xs text-muted-foreground">{t.settings.presetEmpty}</p>
@@ -319,15 +335,18 @@
 					{/each}
 				</ul>
 			{/if}
-		</div>
-	</div>
+		</Card.Content>
+	</Card.Root>
 
-	<div class="flex items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-3">
+	<Card.Root class="flex-row items-center justify-between gap-4 px-4 py-3">
 		<span class="text-sm font-medium">{t.settings.language}</span>
 		<Select.Root
 			type="single"
 			value={i18n.locale}
-			onValueChange={(value) => void setLocale(value as Locale)}
+			onValueChange={(value) => {
+				const locale = LOCALES.find((item) => item.code === value);
+				if (locale) void setLocale(locale.code);
+			}}
 		>
 			<Select.Trigger class="w-52" aria-label={t.settings.language}>
 				{currentLocaleLabel}
@@ -340,5 +359,5 @@
 				</Select.Group>
 			</Select.Content>
 		</Select.Root>
-	</div>
+	</Card.Root>
 </section>

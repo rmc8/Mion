@@ -386,7 +386,7 @@ export const th: LocaleMessages = {
 		sectionGeneral: 'ทั่วไป',
 		groupBasic: 'ทั่วไป',
 		groupPlayback: 'การเล่น',
-		groupDelivery: 'การส่งและการแจ้งเตือน',
+		groupNotifications: 'การส่งและการแจ้งเตือน',
 		groupSystem: 'ที่เก็บข้อมูลและระบบ',
 		groupUsers: 'การจัดการผู้ใช้',
 		searchPlaceholder: 'ค้นหาการตั้งค่า…',
@@ -817,7 +817,7 @@ export const th: LocaleMessages = {
 		stepAutoDownload: 'Enable auto-download',
 		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
 		stepNotifications: 'Turn on notifications',
-		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		stepNotificationsHint: 'Enable browser push in Settings → Notifications.',
 		completed: 'Setup complete'
 	},
 	errors: {

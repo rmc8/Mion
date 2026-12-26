@@ -6,6 +6,7 @@
 	import { i18n, messages } from '$lib/i18n/index.svelte';
 	import { apiRequest, type StatsOverview } from '$lib/api/client.svelte';
 	import { formatHumanDuration } from '$lib/utils/format';
+	import { cn } from '$lib/utils';
 	import { withBase } from '$lib/api/base';
 	import { untrack } from 'svelte';
 
@@ -277,9 +278,10 @@
 				{#each [0, 1, 2, 3] as idx (idx)}
 					<button
 						type="button"
-						class="h-1.5 rounded-full transition-[width,background-color] duration-200 {reviewSlide === idx
-							? 'w-5 bg-primary'
-							: 'w-1.5 bg-muted-foreground/30'}"
+						class={cn(
+							'h-1.5 rounded-full transition-[width,background-color] duration-200',
+							reviewSlide === idx ? 'w-5 bg-primary' : 'w-1.5 bg-muted-foreground/30'
+						)}
 						aria-label={`${t.stats.slide} ${idx + 1}`}
 						onclick={() => (reviewSlide = idx)}
 					></button>

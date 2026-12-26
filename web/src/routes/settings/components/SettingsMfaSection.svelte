@@ -2,6 +2,8 @@
 	import { onMount } from 'svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
+	import * as Alert from '$lib/components/ui/alert';
+	import * as Field from '$lib/components/ui/field';
 	import { messages, translateError } from '$lib/i18n/index.svelte';
 	import { ApiClientError, apiRequest, authStore } from '$lib/api/client.svelte';
 	import SettingsConfirmDialog from './SettingsConfirmDialog.svelte';
@@ -91,22 +93,29 @@
 	{#if mfaEnabled}
 		<p class="text-sm">{t.settings.mfaEnabled}</p>
 		<form
-			class="flex max-w-md flex-col gap-2 sm:flex-row"
 			onsubmit={(event) => {
 				event.preventDefault();
 				confirmDisableOpen = true;
 			}}
 		>
-			<Input
-				type="password"
-				autocomplete="current-password"
-				bind:value={mfaDisablePassword}
-				placeholder={t.settings.mfaDisablePassword}
-				required
-			/>
-			<Button type="submit" variant="outline" disabled={mfaBusy}>
-				{t.settings.mfaDisable}
-			</Button>
+			<Field.FieldGroup class="max-w-md">
+				<Field.Field orientation="responsive" class="gap-2">
+					<Field.FieldLabel for="mfa-disable-password" class="sr-only">
+						{t.settings.mfaDisablePassword}
+					</Field.FieldLabel>
+					<Input
+						id="mfa-disable-password"
+						type="password"
+						autocomplete="current-password"
+						bind:value={mfaDisablePassword}
+						placeholder={t.settings.mfaDisablePassword}
+						required
+					/>
+					<Button type="submit" variant="outline" disabled={mfaBusy}>
+						{t.settings.mfaDisable}
+					</Button>
+				</Field.Field>
+			</Field.FieldGroup>
 		</form>
 	{:else}
 		<p class="text-sm text-muted-foreground">{t.settings.mfaNotEnabled}</p>
@@ -121,15 +130,23 @@
 				<span class="text-xs text-muted-foreground">{t.settings.mfaScanHint}</span>
 				<span class="text-xs font-medium">{t.settings.mfaSecret}</span>
 				<code class="break-all font-mono text-sm">{mfaSetupSecret}</code>
-				<form class="flex flex-col gap-2 sm:flex-row" onsubmit={enableMfa}>
-					<Input
-						inputmode="numeric"
-						autocomplete="one-time-code"
-						placeholder={t.settings.mfaCode}
-						bind:value={mfaCodeInput}
-						required
-					/>
-					<Button type="submit" disabled={mfaBusy}>{t.settings.mfaEnable}</Button>
+				<form onsubmit={enableMfa}>
+					<Field.FieldGroup>
+						<Field.Field orientation="responsive" class="gap-2">
+							<Field.FieldLabel for="mfa-code" class="sr-only">
+								{t.settings.mfaCode}
+							</Field.FieldLabel>
+							<Input
+								id="mfa-code"
+								inputmode="numeric"
+								autocomplete="one-time-code"
+								placeholder={t.settings.mfaCode}
+								bind:value={mfaCodeInput}
+								required
+							/>
+							<Button type="submit" disabled={mfaBusy}>{t.settings.mfaEnable}</Button>
+						</Field.Field>
+					</Field.FieldGroup>
 				</form>
 			</div>
 		{/if}
@@ -145,7 +162,9 @@
 		</div>
 	{/if}
 	{#if mfaError}
-		<p class="text-sm text-destructive">{mfaError}</p>
+		<Alert.Root variant="destructive">
+			<Alert.Description>{mfaError}</Alert.Description>
+		</Alert.Root>
 	{/if}
 </div>
 

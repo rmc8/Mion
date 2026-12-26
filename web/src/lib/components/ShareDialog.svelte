@@ -2,6 +2,7 @@
 	import { toast } from 'svelte-sonner';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
+	import * as Empty from '$lib/components/ui/empty';
 	import { apiRequest, authStore, type EpisodeShare } from '$lib/api/client.svelte';
 	import { ensureActiveShare, isActiveShare } from '$lib/api/shares';
 	import { i18n, messages } from '$lib/i18n/index.svelte';
@@ -24,7 +25,7 @@
 	);
 
 	let open = $state(false);
-	let shares = $state<EpisodeShare[]>([]);
+	let shares = $state.raw<EpisodeShare[]>([]);
 	let loading = $state(false);
 	let creating = $state(false);
 
@@ -116,7 +117,11 @@
 			{#if loading}
 				<p class="text-sm text-muted-foreground">{t.common.loading}</p>
 			{:else if shares.length === 0}
-				<p class="text-sm text-muted-foreground">{t.share.empty}</p>
+				<Empty.Root class="border-0 p-4">
+					<Empty.Header>
+						<Empty.Title>{t.share.empty}</Empty.Title>
+					</Empty.Header>
+				</Empty.Root>
 			{:else}
 				<div class="flex min-w-0 flex-col gap-2">
 					{#each shares as share (share.id)}

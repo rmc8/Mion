@@ -45,6 +45,6 @@ describe('offline metadata', () => {
 	});
 
 	it('clamps negative byte counts', () => {
-		expect(addOfflineMeta({}, 1, -10, 5)[1].bytes).toBe(0);
+		expect(addOfflineMeta({}, 1, -10, 5)[1]?.bytes).toBe(0);
 	});
 });

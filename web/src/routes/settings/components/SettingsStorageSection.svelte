@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
+	import * as Card from '$lib/components/ui/card';
 	import { messages, translateError } from '$lib/i18n/index.svelte';
 	import { withBase } from '$lib/api/base';
 	import {
@@ -207,7 +208,7 @@
 <div class="flex flex-col gap-4">
 	<h2 class="text-base font-medium">{t.settings.sectionStorage}</h2>
 
-	<div class="divide-y divide-border rounded-xl border border-border bg-card">
+	<Card.Root class="gap-0 divide-y divide-border py-0">
 		<div class="flex items-center justify-between gap-4 px-4 py-3">
 			<span class="text-sm font-medium">{t.settings.opml}</span>
 			<div class="flex items-center gap-2">
@@ -305,33 +306,35 @@
 				{/if}
 			{/if}
 		{/if}
-	</div>
+	</Card.Root>
 
 	{#if storage}
-		<section class="rounded-xl border border-border bg-card">
-			<div class="flex items-baseline justify-between border-b border-border px-4 py-3">
-				<h3 class="text-sm font-medium">{t.settings.storage}</h3>
-				<span class="font-mono text-xs text-muted-foreground tabular-nums">
+		<Card.Root class="gap-0 py-0">
+			<Card.Header class="flex-row items-baseline justify-between border-b px-4 py-3">
+				<Card.Title class="text-sm">{t.settings.storage}</Card.Title>
+				<Card.Action class="font-mono text-xs text-muted-foreground tabular-nums">
 					{t.settings.totalUsed}: {formatBytes(storage.total_bytes)}
-				</span>
-			</div>
-			{#if storage.podcasts.length === 0}
-				<p class="px-4 py-3 font-mono text-sm text-muted-foreground">0 B</p>
-			{:else}
-				<ul class="divide-y divide-border">
-					{#each storage.podcasts as item (item.podcast_id)}
-						<li class="flex items-center justify-between gap-4 px-4 py-2.5 text-sm">
-							<a href={withBase(`/podcasts/${item.podcast_id}`)} class="truncate font-medium hover:underline">
-								{item.title}
-							</a>
-							<span class="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
-								{item.episode_count} {t.common.episodes} · {formatBytes(item.bytes)}
-							</span>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</section>
+				</Card.Action>
+			</Card.Header>
+			<Card.Content class="p-0">
+				{#if storage.podcasts.length === 0}
+					<p class="px-4 py-3 font-mono text-sm text-muted-foreground">0 B</p>
+				{:else}
+					<ul class="divide-y divide-border">
+						{#each storage.podcasts as item (item.podcast_id)}
+							<li class="flex items-center justify-between gap-4 px-4 py-2.5 text-sm">
+								<a href={withBase(`/podcasts/${item.podcast_id}`)} class="truncate font-medium hover:underline">
+									{item.title}
+								</a>
+								<span class="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+									{item.episode_count} {t.common.episodes} · {formatBytes(item.bytes)}
+								</span>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</Card.Content>
+		</Card.Root>
 	{/if}
 
 	<SettingsJobsCard

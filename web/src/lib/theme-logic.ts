@@ -5,6 +5,19 @@ export type ThemeFont = 'sans' | 'system' | 'serif' | 'mono';
 export type ThemeRadius = 'default' | 'rounded' | 'square';
 export type ThemeScale = 'small' | 'default' | 'large';
 
+export const THEME_ACCENTS = [
+	'neutral',
+	'rose',
+	'orange',
+	'yellow',
+	'lime',
+	'green',
+	'teal',
+	'blue',
+	'indigo',
+	'purple',
+	'custom'
+] as const satisfies readonly ThemeAccent[];
 export const THEME_DENSITIES: readonly ThemeDensity[] = ['comfortable', 'compact'];
 export const THEME_FONTS: readonly ThemeFont[] = ['sans', 'system', 'serif', 'mono'];
 export const THEME_RADII: readonly ThemeRadius[] = ['default', 'rounded', 'square'];
@@ -29,6 +42,10 @@ export function normalizeHex(value: string): string | null {
 	return /^#[0-9a-f]{6}$/.test(trimmed) ? trimmed : null;
 }
 
+export function parseThemeMode(raw: string | null | undefined): ThemeMode {
+	return raw === 'light' || raw === 'dark' ? raw : 'system';
+}
+
 export function parseDensity(raw: string | null | undefined): ThemeDensity {
 	return raw === 'compact' ? 'compact' : 'comfortable';
 }
@@ -49,8 +66,8 @@ function isMode(value: unknown): value is ThemeMode {
 	return value === 'light' || value === 'dark' || value === 'system';
 }
 
-function isAccent(value: unknown): value is ThemeAccent {
-	return ['neutral', 'blue', 'green', 'purple', 'orange', 'rose', 'custom'].includes(value as string);
+export function isThemeAccent(value: unknown): value is ThemeAccent {
+	return typeof value === 'string' && THEME_ACCENTS.some((accent) => accent === value);
 }
 
 export function parseThemePresets(raw: string | null | undefined): ThemePreset[] {
@@ -66,7 +83,7 @@ export function parseThemePresets(raw: string | null | undefined): ThemePreset[]
 			const id = typeof record.id === 'string' ? record.id.trim() : '';
 			const name = typeof record.name === 'string' ? record.name.trim() : '';
 			if (!id || !name || seen.has(id)) continue;
-			if (!isMode(record.mode) || !isAccent(record.accent)) continue;
+			if (!isMode(record.mode) || !isThemeAccent(record.accent)) continue;
 			seen.add(id);
 			presets.push({
 				id,

@@ -40,7 +40,7 @@
 	const PAGE_SIZE = 20;
 	const t = $derived(messages());
 
-	let episodes = $state<Episode[]>([]);
+	let episodes = $state.raw<Episode[]>([]);
 	let searchInput = $state('');
 	let appliedQuery = $state('');
 	let sortOrder = $state<'newest' | 'oldest' | 'longest' | 'shortest' | 'title'>('newest');

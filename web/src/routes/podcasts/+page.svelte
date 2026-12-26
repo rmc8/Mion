@@ -3,12 +3,15 @@
 	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
+	import * as Empty from '$lib/components/ui/empty';
 	import { Input } from '$lib/components/ui/input';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Skeleton } from '$lib/components/ui/skeleton';
-	import { i18n, messages, translateError } from '$lib/i18n/index.svelte';
+	import { Spinner } from '$lib/components/ui/spinner';
+	import { messages, translateError } from '$lib/i18n/index.svelte';
 	import { ApiClientError, apiRequest, authStore, type Podcast, type Tag } from '$lib/api/client.svelte';
 	import { withBase } from '$lib/api/base';
+	import { cn } from '$lib/utils';
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
 	import LayoutGridIcon from '@lucide/svelte/icons/layout-grid';
 	import ListIcon from '@lucide/svelte/icons/list';
@@ -25,8 +28,8 @@
 	const VIEW_KEY = 'mion-podcasts-view';
 	const t = $derived(messages());
 
-	let podcasts = $state<Podcast[]>([]);
-	let httpsUpgrades = $state<HttpsUpgrade[]>([]);
+	let podcasts = $state.raw<Podcast[]>([]);
+	let httpsUpgrades = $state.raw<HttpsUpgrade[]>([]);
 	let upgradingUrls = $state(false);
 	let viewMode = $state<'list' | 'grid'>('list');
 	let selectedCategory = $state<string | null>(null);
@@ -306,15 +309,17 @@
 			{/each}
 		</div>
 	{:else if filteredPodcasts.length === 0}
-		<div class="flex flex-col items-start gap-3 border-t border-border py-8">
-			<p class="text-sm text-muted-foreground">{t.podcasts.empty}</p>
-			<div class="flex flex-wrap gap-2">
+		<Empty.Root class="border-0 p-4">
+			<Empty.Header>
+				<Empty.Title>{t.podcasts.empty}</Empty.Title>
+			</Empty.Header>
+			<Empty.Content class="flex-row justify-center gap-2">
 				<Button href={withBase('/discover')} size="sm" variant="outline">{t.nav.discover}</Button>
-				<Button href={withBase('/settings?section=system')} size="sm" variant="ghost">
+				<Button href={withBase('/settings?section=storage')} size="sm" variant="ghost">
 					{t.settings.opmlImport}
 				</Button>
-			</div>
-		</div>
+			</Empty.Content>
+		</Empty.Root>
 	{:else if viewMode === 'list'}
 		<ul class="divide-y divide-border border-y border-border">
 			{#each filteredPodcasts as podcast (podcast.id)}
@@ -385,7 +390,11 @@
 							disabled={Boolean(refreshingIds[podcast.id])}
 							onclick={() => void refresh(podcast.id)}
 						>
-							<RefreshCwIcon data-icon="inline-start" class={refreshingIds[podcast.id] ? 'animate-spin' : ''} />
+							{#if refreshingIds[podcast.id]}
+								<Spinner data-icon="inline-start" />
+							{:else}
+								<RefreshCwIcon data-icon="inline-start" />
+							{/if}
 							{t.podcasts.refreshAll}
 						</Button>
 						{#if podcast.subscribed !== false}
@@ -443,7 +452,7 @@
 								aria-pressed={Boolean(podcast.is_favorited)}
 								class="shrink-0 p-0.5 text-muted-foreground hover:text-foreground"
 							>
-								<HeartIcon class="size-4 {podcast.is_favorited ? 'fill-current text-foreground' : ''}" />
+								<HeartIcon class={cn('size-4', podcast.is_favorited && 'fill-current text-foreground')} />
 							</button>
 						</div>
 					</a>

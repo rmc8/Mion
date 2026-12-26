@@ -34,7 +34,14 @@ export function classifyPlaybackError(input: PlaybackErrorInput): PlaybackErrorK
 	return 'unknown';
 }
 
-export function playbackErrorKey(kind: PlaybackErrorKind): string {
+export type PlaybackErrorMessageKey =
+	| 'playbackErrorMixedContent'
+	| 'playbackErrorSourceRejected'
+	| 'playbackErrorNetwork'
+	| 'playbackErrorDecode'
+	| 'playbackErrorUnknown';
+
+export function playbackErrorKey(kind: PlaybackErrorKind): PlaybackErrorMessageKey {
 	switch (kind) {
 		case 'mixed_content':
 			return 'playbackErrorMixedContent';

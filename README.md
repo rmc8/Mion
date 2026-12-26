@@ -194,7 +194,7 @@ Object keys are stored in `episode_files.local_path` (for example `podcasts/3/ep
 
 ### Releases
 
-Pushing a tag such as `v0.2.0` runs the test suite and publishes:
+Pushing a tag such as `v0.2.1` runs the test suite and publishes:
 
 - a multi-architecture Docker image (`linux/amd64`, `linux/arm64`) to `ghcr.io/<owner>/<repo>`
 - a GitHub Release with Linux and macOS binary archives plus SHA-256 checksums

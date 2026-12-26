@@ -386,7 +386,7 @@ export const de: LocaleMessages = {
 		sectionGeneral: 'Allgemein',
 		groupBasic: 'Grundlagen',
 		groupPlayback: 'Wiedergabe',
-		groupDelivery: 'Versand & Benachrichtigungen',
+		groupNotifications: 'Versand & Benachrichtigungen',
 		groupSystem: 'Speicher & System',
 		groupUsers: 'Benutzerverwaltung',
 		searchPlaceholder: 'Einstellungen durchsuchen…',
@@ -817,7 +817,7 @@ export const de: LocaleMessages = {
 		stepAutoDownload: 'Enable auto-download',
 		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
 		stepNotifications: 'Turn on notifications',
-		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		stepNotificationsHint: 'Enable browser push in Settings → Notifications.',
 		completed: 'Setup complete'
 	},
 	errors: {

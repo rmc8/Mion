@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { i18n, messages } from '$lib/i18n/index.svelte';
+	import * as Empty from '$lib/components/ui/empty';
 	import type { PushHistoryItem } from '$lib/api/client.svelte';
 
 	let { history, loading }: { history: PushHistoryItem[]; loading: boolean } = $props();
@@ -35,7 +36,11 @@
 	{#if loading}
 		<p class="text-xs text-muted-foreground">{t.common.loading}</p>
 	{:else if history.length === 0}
-		<p class="text-xs text-muted-foreground">{t.notifications.historyEmpty}</p>
+		<Empty.Root class="border-0 p-4">
+			<Empty.Header>
+				<Empty.Title>{t.notifications.historyEmpty}</Empty.Title>
+			</Empty.Header>
+		</Empty.Root>
 	{:else}
 		<ul class="flex flex-col gap-3">
 			{#each history as item (item.id)}

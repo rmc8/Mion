@@ -4,6 +4,7 @@
 	import { messages } from '$lib/i18n/index.svelte';
 	import { player, seekTo } from '$lib/stores/player.svelte';
 	import { formatDuration } from '$lib/utils/format';
+	import { cn } from '$lib/utils';
 	import { onSync } from '$lib/realtime.svelte';
 	import { authStore } from '$lib/api/client.svelte';
 	import { bookmarkQuickAdd, consumeQuickBookmark } from '$lib/stores/bookmarkQuickAdd.svelte';
@@ -17,6 +18,7 @@
 	let scrubPosition = $state(0);
 	let bookmarkDialogOpen = $state(false);
 	let bookmarkPosition = $state(0);
+	let bookmarkDialog = $state<ReturnType<typeof BookmarkDialog> | null>(null);
 	const t = $derived(messages());
 
 	const displayedPosition = $derived(scrubbing ? scrubPosition : player.position);
@@ -74,6 +76,7 @@
 		if (!player.current) return;
 		bookmarkPosition = Math.floor(player.position);
 		bookmarkDialogOpen = true;
+		bookmarkDialog?.resetForm(bookmarkPosition);
 	}
 
 	function refreshBookmarks() {
@@ -108,7 +111,10 @@
 
 {#if player.current}
 <footer
-	class="fixed inset-x-0 z-20 {authStore.token ? 'bottom-14 sm:bottom-0 lg:ps-[var(--mion-sidebar-width,14rem)]' : 'bottom-0'} bg-background"
+	class={cn(
+		'fixed inset-x-0 z-20 bg-background',
+		authStore.token ? 'bottom-14 sm:bottom-0 lg:ps-[var(--mion-sidebar-width,14rem)]' : 'bottom-0'
+	)}
 >
 	<Separator />
 
@@ -168,6 +174,7 @@
 
 {#if player.current}
 	<BookmarkDialog
+		bind:this={bookmarkDialog}
 		bind:open={bookmarkDialogOpen}
 		episodeId={player.current.id}
 		defaultPosition={bookmarkPosition}

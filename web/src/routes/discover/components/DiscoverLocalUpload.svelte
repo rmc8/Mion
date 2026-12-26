@@ -21,7 +21,7 @@
 	let localTitle = $state('');
 	let localAuthor = $state('');
 	let localDescription = $state('');
-	let localFiles = $state<File[]>([]);
+	let localFiles = $state.raw<File[]>([]);
 	let localUploading = $state(false);
 	let localError = $state<string | null>(null);
 	let localUploadedId = $state<number | null>(null);

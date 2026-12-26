@@ -49,6 +49,7 @@
           "key_prefix": { "type": "string" },
           "last_used_at": { "type": ["string", "null"] },
           "revoked_at": { "type": ["string", "null"] },
+          "expires_at": { "type": ["string", "null"] },
           "created_at": { "type": "string" }
         }
       },
@@ -586,7 +587,8 @@
                 "required": ["name"],
                 "properties": {
                   "name": { "type": "string", "maxLength": 120 },
-                  "scope": { "type": "string", "enum": ["full", "mobile"], "default": "full" }
+                  "scope": { "type": "string", "enum": ["full", "mobile"], "default": "full" },
+                  "expires_in_days": { "type": "integer", "minimum": 0, "maximum": 3650, "default": 0, "description": "Key lifetime in days. 0 or omitted = unlimited." }
                 }
               }
             }
@@ -607,7 +609,7 @@
     },
     "/api-keys/{id}/rotate": {
       "post": {
-        "summary": "Rotate an API key (returns a replacement plaintext key and revokes the old one)",
+        "summary": "Rotate an API key (returns a replacement plaintext key with the same expiry and revokes the old one)",
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
         "responses": {
           "200": { "description": "Replacement API key (plaintext shown once)" },

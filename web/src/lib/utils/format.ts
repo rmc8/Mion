@@ -21,7 +21,9 @@ export function parseDurationInput(value: string): number | null {
 	if (parts.length < 2 || parts.length > 3) return null;
 	let total = 0;
 	for (let index = 0; index < parts.length; index += 1) {
-		const part = parts[index].trim();
+		const rawPart = parts[index];
+		if (rawPart === undefined) return null;
+		const part = rawPart.trim();
 		if (!/^\d+$/.test(part)) return null;
 		const partSeconds = Number(part);
 		if (index > 0 && partSeconds >= 60) return null;

@@ -2,6 +2,7 @@ use laravel::db;
 use laravel::http::StatusCode;
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::time::Timestamp;
 use laravel::validation::ValidRequest;
 use serde_json::json;
 
@@ -10,12 +11,31 @@ use crate::models::{API_KEY_SCOPE_FULL, API_KEY_SCOPES, ApiKey, User};
 use crate::support::api_error::ApiError;
 use crate::support::auth::{API_KEY_PREFIX, generate_token, hash_token};
 
+const REVOKED_KEY_RETENTION_SECS: i64 = 24 * 60 * 60;
+const MAX_KEY_EXPIRY_DAYS: i64 = 3650;
+
 #[laravel::input]
 #[validate(authenticated)]
 pub struct CreateApiKeyRequest {
     #[validate(required, max_length(120))]
     pub name: String,
     pub scope: Option<String>,
+    pub expires_in_days: Option<i64>,
+}
+
+fn resolve_expiry(expires_in_days: Option<i64>) -> Result<Option<Timestamp>, ApiError> {
+    match expires_in_days {
+        None | Some(0) => Ok(None),
+        Some(days) if (1..=MAX_KEY_EXPIRY_DAYS).contains(&days) => {
+            let now: Timestamp = laravel::now().into();
+            Timestamp::from_second(now.as_second().saturating_add(days * 86_400))
+                .map(Some)
+                .map_err(|_| ApiError::bad_request("Invalid API key expiry."))
+        }
+        Some(_) => Err(ApiError::bad_request(format!(
+            "expires_in_days must be between 1 and {MAX_KEY_EXPIRY_DAYS} (0 = unlimited)."
+        ))),
+    }
 }
 
 /// `GET /api/v1/api-keys` — list API keys for the current user.
@@ -27,11 +47,15 @@ pub async fn index(Authenticated(user): Authenticated<User>, request: Request) -
     if let Err(error) = require_full_api_scope(&request) {
         return Ok(error.into_response());
     }
-    let keys = ApiKey::query()
+    let cutoff = laravel::now().timestamp().as_second() - REVOKED_KEY_RETENTION_SECS;
+    let keys: Vec<ApiKey> = ApiKey::query()
         .filter(ApiKey::user_id.eq(user.id))
         .order_by(ApiKey::created_at.desc())
         .get()
-        .await?;
+        .await?
+        .into_iter()
+        .filter(|key| key.revoked_at.is_none_or(|revoked_at| revoked_at.as_second() > cutoff))
+        .collect();
 
     Ok(Json(keys).into_response())
 }
@@ -61,6 +85,10 @@ pub async fn store(
     if !API_KEY_SCOPES.contains(&scope) {
         return Ok(ApiError::bad_request("scope must be one of: full, mobile.").into_response());
     }
+    let expires_at = match resolve_expiry(input.expires_in_days) {
+        Ok(expires_at) => expires_at,
+        Err(error) => return Ok(error.into_response()),
+    };
 
     let token = generate_token(API_KEY_PREFIX);
     let api_key = create!(ApiKey {
@@ -69,6 +97,7 @@ pub async fn store(
         scope: scope.to_string(),
         key_prefix: &token.prefix,
         key_hash: &token.hash,
+        expires_at,
     })
     .await?;
 
@@ -106,6 +135,14 @@ pub async fn rotate(
         )
         .into_response());
     }
+    if existing.is_expired(laravel::now().timestamp().as_second()) {
+        return Ok(ApiError::new(
+            StatusCode::BAD_REQUEST,
+            "API_KEY_EXPIRED",
+            "Expired API keys cannot be rotated.",
+        )
+        .into_response());
+    }
 
     let token = generate_token(API_KEY_PREFIX);
     let Some(api_key) = db::transaction(async |_| {
@@ -113,7 +150,7 @@ pub async fn rotate(
         else {
             return Ok(None);
         };
-        if current.is_revoked() {
+        if current.is_revoked() || current.is_expired(laravel::now().timestamp().as_second()) {
             return Ok(None);
         }
         let api_key = create!(ApiKey {
@@ -122,6 +159,7 @@ pub async fn rotate(
             scope: current.scope.clone(),
             key_prefix: &token.prefix,
             key_hash: &token.hash,
+            expires_at: current.expires_at,
         })
         .await?;
         update!(current {
@@ -167,12 +205,16 @@ pub async fn rotate_current(Authenticated(user): Authenticated<User>, request: R
         else {
             return Ok(None);
         };
+        if current.is_expired(laravel::now().timestamp().as_second()) {
+            return Ok(None);
+        }
         let api_key = create!(ApiKey {
             user_id: user.id,
             name: current.name.clone(),
             scope: current.scope.clone(),
             key_prefix: &token.prefix,
             key_hash: &token.hash,
+            expires_at: current.expires_at,
         })
         .await?;
         update!(current {

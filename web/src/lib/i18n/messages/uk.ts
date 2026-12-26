@@ -386,7 +386,7 @@ export const uk: LocaleMessages = {
 		sectionGeneral: 'Загальні',
 		groupBasic: 'Основні',
 		groupPlayback: 'Відтворення',
-		groupDelivery: 'Доставка та сповіщення',
+		groupNotifications: 'Доставка та сповіщення',
 		groupSystem: 'Сховище та система',
 		groupUsers: 'Керування користувачами',
 		searchPlaceholder: 'Пошук налаштувань…',
@@ -817,7 +817,7 @@ export const uk: LocaleMessages = {
 		stepAutoDownload: 'Enable auto-download',
 		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
 		stepNotifications: 'Turn on notifications',
-		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		stepNotificationsHint: 'Enable browser push in Settings → Notifications.',
 		completed: 'Setup complete'
 	},
 	errors: {

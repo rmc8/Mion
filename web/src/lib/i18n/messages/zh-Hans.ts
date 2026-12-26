@@ -386,7 +386,7 @@ export const zhHans: LocaleMessages = {
 		sectionGeneral: '常规',
 		groupBasic: '基本',
 		groupPlayback: '播放',
-		groupDelivery: '分发与通知',
+		groupNotifications: '分发与通知',
 		groupSystem: '存储与系统',
 		groupUsers: '用户管理',
 		searchPlaceholder: '搜索设置…',
@@ -817,7 +817,7 @@ export const zhHans: LocaleMessages = {
 		stepAutoDownload: 'Enable auto-download',
 		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
 		stepNotifications: 'Turn on notifications',
-		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		stepNotificationsHint: 'Enable browser push in Settings → Notifications.',
 		completed: 'Setup complete'
 	},
 	errors: {

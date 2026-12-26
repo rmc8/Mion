@@ -3,6 +3,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Skeleton } from '$lib/components/ui/skeleton';
+	import * as Empty from '$lib/components/ui/empty';
 	import { i18n, messages, translateError } from '$lib/i18n/index.svelte';
 	import { PODCAST_CATEGORIES } from '$lib/podcast-categories';
 	import {
@@ -40,7 +41,7 @@
 	const t = $derived(messages());
 	const CHART_LIMITS = ['20', '50', '100'];
 
-	let charts = $state<PodcastChartItem[]>([]);
+	let charts = $state.raw<PodcastChartItem[]>([]);
 	let chartsLoading = $state(false);
 	let chartsKey = $state<string | null>(null);
 	let chartsError = $state<string | null>(null);
@@ -154,7 +155,11 @@
 			{/each}
 		</div>
 	{:else if charts.length === 0 && !chartsError}
-		<p class="border-t border-border py-8 text-sm text-muted-foreground">{t.podcasts.chartsEmpty}</p>
+		<Empty.Root class="border-0 p-4">
+			<Empty.Header>
+				<Empty.Title>{t.podcasts.chartsEmpty}</Empty.Title>
+			</Empty.Header>
+		</Empty.Root>
 	{:else if charts.length > 0}
 		<ul class="divide-y divide-border border-y border-border">
 			{#each charts as item (item.id)}

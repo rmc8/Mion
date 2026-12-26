@@ -30,7 +30,7 @@ export function loadLastPlayed(): LastPlayedSnapshot | null {
 	}
 }
 
-export function saveLastPlayed(snapshot: LastPlayedSnapshot) {
+export function saveLastPlayed(snapshot: LastPlayedSnapshot): void {
 	if (typeof window === 'undefined') return;
 	try {
 		localStorage.setItem(LAST_PLAYED_KEY, JSON.stringify(snapshot));
@@ -48,7 +48,7 @@ export function loadPrefs(): PlayerPrefs {
 	}
 }
 
-export function savePrefs(prefs: PlayerPrefs) {
+export function savePrefs(prefs: PlayerPrefs): void {
 	if (typeof window === 'undefined') return;
 	try {
 		localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));

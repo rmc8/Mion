@@ -3,6 +3,7 @@
 	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
 	import { Badge } from '$lib/components/ui/badge';
+	import * as Empty from '$lib/components/ui/empty';
 	import { apiRequest, authStore, type InboxResponse, type Episode } from '$lib/api/client.svelte';
 	import { messages } from '$lib/i18n/index.svelte';
 	import { broadcastSync, onSync } from '$lib/realtime.svelte';
@@ -18,7 +19,7 @@
 
 	const t = $derived(messages());
 	let view = $state<'inbox' | 'archived' | 'followed'>('inbox');
-	let items = $state<(Episode & { archived_at?: number | null })[]>([]);
+	let items = $state.raw<(Episode & { archived_at?: number | null })[]>([]);
 	let total = $state(0);
 	let loading = $state(true);
 
@@ -117,14 +118,16 @@
 	{#if loading}
 		<p class="text-sm text-muted-foreground">{t.common.loading}</p>
 	{:else if items.length === 0}
-		<div class="flex flex-wrap items-center gap-3">
-			<p class="text-sm text-muted-foreground">
-				{view === 'archived' ? t.inbox.archivedEmpty : t.inbox.empty}
-			</p>
+		<Empty.Root class="border-0 p-4">
+			<Empty.Header>
+				<Empty.Title>{view === 'archived' ? t.inbox.archivedEmpty : t.inbox.empty}</Empty.Title>
+			</Empty.Header>
 			{#if view !== 'archived'}
-				<Button href={withBase('/discover')} size="sm" variant="outline">{t.nav.discover}</Button>
+				<Empty.Content>
+					<Button href={withBase('/discover')} size="sm" variant="outline">{t.nav.discover}</Button>
+				</Empty.Content>
 			{/if}
-		</div>
+		</Empty.Root>
 	{:else}
 		<p class="text-sm text-muted-foreground">{total} {t.common.episodes}</p>
 		<div class="flex flex-col divide-y divide-border border-y border-border">

@@ -8,7 +8,90 @@ import {
 } from '$lib/stores/player.svelte';
 import { castMetadataPayload, isCastBrowserSupported } from './cast-logic';
 
-type AnyCast = Record<string, any>;
+interface CastMediaMetadata {
+	title?: string;
+	subtitle?: string;
+	images?: unknown[];
+}
+
+interface CastMediaInfo {
+	streamType: string;
+	metadata?: CastMediaMetadata;
+}
+
+interface CastLoadRequest {
+	autoplay: boolean;
+	currentTime: number;
+}
+
+interface CastDevice {
+	friendlyName?: string;
+}
+
+interface CastSession {
+	getCastDevice(): CastDevice | null;
+	loadMedia(request: CastLoadRequest): Promise<void>;
+}
+
+interface CastContext {
+	setOptions(options: { receiverApplicationId: string; autoJoinPolicy: string }): void;
+	addEventListener(event: string, handler: () => void): void;
+	getCurrentSession(): CastSession | null;
+	requestSession(): Promise<void>;
+	endCurrentSession(stopCasting: boolean): void;
+}
+
+interface RemotePlayer {
+	isMediaLoaded: boolean;
+	isPaused: boolean;
+	currentTime: number;
+	duration: number;
+}
+
+interface RemotePlayerController {
+	playOrPause(): void;
+	seek(): void;
+	addEventListener(event: string | undefined, handler: () => void): void;
+}
+
+interface CastFramework {
+	CastContext: { getInstance(): CastContext };
+	CastContextEventType: { CAST_STATE_CHANGED: string; SESSION_STATE_CHANGED: string };
+	RemotePlayer: new () => RemotePlayer;
+	RemotePlayerController: new (player: RemotePlayer) => RemotePlayerController;
+	RemotePlayerEventType: {
+		CURRENT_TIME_CHANGED?: string;
+		IS_PAUSED_CHANGED?: string;
+		DURATION_CHANGED?: string;
+		IS_MEDIA_LOADED_CHANGED?: string;
+	};
+}
+
+interface CastNamespace {
+	framework: CastFramework;
+}
+
+interface ChromeCastMedia {
+	DEFAULT_MEDIA_RECEIVER_APP_ID: string;
+	MediaInfo: new (contentId: string, contentType: string) => CastMediaInfo;
+	StreamType: { BUFFERED: string };
+	GenericMediaMetadata: new () => CastMediaMetadata;
+	Image: new (url: string, width?: number | undefined) => unknown;
+	LoadRequest: new (mediaInfo: CastMediaInfo) => CastLoadRequest;
+}
+
+interface ChromeCastNamespace {
+	media: ChromeCastMedia;
+	AutoJoinPolicy: { ORIGIN_SCOPED: string };
+}
+
+declare global {
+	interface Window {
+		cast?: CastNamespace;
+		__onGCastApiAvailable?: (available: boolean) => void;
+		chrome?: { cast?: ChromeCastNamespace };
+	}
+}
 
 export const castState = $state<{
 	loading: boolean;
@@ -21,9 +104,9 @@ export const castState = $state<{
 });
 
 let sdkPromise: Promise<void> | null = null;
-let castContext: AnyCast | null = null;
-let remotePlayer: AnyCast | null = null;
-let remoteController: AnyCast | null = null;
+let castContext: CastContext | null = null;
+let remotePlayer: RemotePlayer | null = null;
+let remoteController: RemotePlayerController | null = null;
 let controllerRegistered = false;
 let contextListenersAttached = false;
 let flushTimer: ReturnType<typeof setInterval> | null = null;
@@ -34,30 +117,26 @@ export function castAvailable(): boolean {
 
 function loadCastSdk(): Promise<void> {
 	if (sdkPromise) return sdkPromise;
-	sdkPromise = new Promise<void>((resolve, reject) => {
-		const w = window as unknown as {
-			cast?: AnyCast;
-			__onGCastApiAvailable?: (available: boolean) => void;
-		};
-		if (w.cast?.framework) {
-			resolve();
-			return;
-		}
-		const timeout = setTimeout(() => reject(new Error('timeout')), 8000);
-		w.__onGCastApiAvailable = (available: boolean) => {
-			clearTimeout(timeout);
-			if (available && w.cast?.framework) resolve();
-			else reject(new Error('unavailable'));
-		};
-		const script = document.createElement('script');
-		script.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
-		script.async = true;
-		script.onerror = () => {
-			clearTimeout(timeout);
-			reject(new Error('script'));
-		};
-		document.head.appendChild(script);
-	}).catch((error) => {
+	if (window.cast?.framework) {
+		sdkPromise = Promise.resolve();
+		return sdkPromise;
+	}
+	const { promise, resolve, reject } = Promise.withResolvers<void>();
+	const timeout = setTimeout(() => reject(new Error('timeout')), 8000);
+	window.__onGCastApiAvailable = (available: boolean) => {
+		clearTimeout(timeout);
+		if (available && window.cast?.framework) resolve();
+		else reject(new Error('unavailable'));
+	};
+	const script = document.createElement('script');
+	script.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
+	script.async = true;
+	script.onerror = () => {
+		clearTimeout(timeout);
+		reject(new Error('script'));
+	};
+	document.head.appendChild(script);
+	sdkPromise = promise.catch((error: unknown) => {
 		sdkPromise = null;
 		throw error;
 	});
@@ -103,12 +182,11 @@ function finishCastLocally() {
 	void flushProgress(false);
 }
 
-function getChromeCast(): AnyCast | null {
-	const w = window as unknown as { chrome?: { cast?: AnyCast } };
-	return w.chrome?.cast ?? null;
+function getChromeCast(): ChromeCastNamespace | null {
+	return window.chrome?.cast ?? null;
 }
 
-function setupCastContext(cast: AnyCast, chromeCast: AnyCast) {
+function setupCastContext(cast: CastNamespace, chromeCast: ChromeCastNamespace) {
 	if (castContext) return;
 	castContext = cast.framework.CastContext.getInstance();
 	castContext?.setOptions({
@@ -117,7 +195,7 @@ function setupCastContext(cast: AnyCast, chromeCast: AnyCast) {
 	});
 }
 
-function attachContextListeners(cast: AnyCast) {
+function attachContextListeners(cast: CastNamespace) {
 	if (contextListenersAttached || !castContext) return;
 	contextListenersAttached = true;
 	const onSessionState = () => {
@@ -132,7 +210,7 @@ function attachContextListeners(cast: AnyCast) {
 	castContext.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED, onSessionState);
 }
 
-function setupRemotePlayer(cast: AnyCast) {
+function setupRemotePlayer(cast: CastNamespace) {
 	if (remoteController) return;
 	remotePlayer = new cast.framework.RemotePlayer();
 	remoteController = new cast.framework.RemotePlayerController(remotePlayer);
@@ -175,7 +253,7 @@ function ensureController() {
 	});
 }
 
-export function stopCast() {
+export function stopCast(): void {
 	const wasCasting = player.casting;
 	if (wasCasting) void flushProgress(false);
 	setCasting(false);
@@ -202,10 +280,9 @@ export async function startCast(episode: Episode): Promise<boolean> {
 			{ method: 'POST' }
 		);
 		await loadCastSdk();
-		const w = window as unknown as { cast: AnyCast };
-		const cast = w.cast;
 		const chromeCast = getChromeCast();
-		if (!chromeCast) {
+		const cast = window.cast;
+		if (!chromeCast || !cast) {
 			console.error('Chromecast SDK loaded without chrome.cast namespace');
 			return false;
 		}
@@ -234,7 +311,7 @@ export async function startCast(episode: Episode): Promise<boolean> {
 		metadata.title = payload.title;
 		if (payload.subtitle) metadata.subtitle = payload.subtitle;
 		if (payload.images.length > 0) {
-			metadata.images = payload.images.map((url) => new chromeCast.media.Image(url, undefined));
+			metadata.images = payload.images.map((url) => new chromeCast.media.Image(url));
 		}
 		mediaInfo.metadata = metadata;
 		const request = new chromeCast.media.LoadRequest(mediaInfo);

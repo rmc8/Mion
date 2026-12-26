@@ -5,10 +5,10 @@ export function averageColor(data: Uint8ClampedArray): string | null {
 	let total = 0;
 	for (let i = 0; i < data.length; i += 4) {
 		const alpha = data[i + 3];
-		if (alpha < 128) continue;
-		const rr = data[i];
-		const gg = data[i + 1];
-		const bb = data[i + 2];
+		if (alpha === undefined || alpha < 128) continue;
+		const rr = data[i] ?? 0;
+		const gg = data[i + 1] ?? 0;
+		const bb = data[i + 2] ?? 0;
 		const max = Math.max(rr, gg, bb);
 		const min = Math.min(rr, gg, bb);
 		const weight = 1 + (max - min) / 64;

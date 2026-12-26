@@ -16,12 +16,14 @@
 	import SettingsPlaybackSection from './components/SettingsPlaybackSection.svelte';
 	import SettingsSearch from './components/SettingsSearch.svelte';
 	import SettingsStorageSection from './components/SettingsStorageSection.svelte';
+	import SettingsApiKeysSection from './components/SettingsApiKeysSection.svelte';
+	import SettingsUsersSection from './components/SettingsUsersSection.svelte';
 	import { serverSettings } from './server-settings.svelte';
 	import { buildSettingsSections, resolveSectionParam, type SectionId } from './settings-sections';
 
 	const t = $derived(messages());
 	const isAdmin = $derived(authStore.user?.role === 'admin');
-	const sections = $derived(buildSettingsSections(t, Boolean(authStore.token)));
+	const sections = $derived(buildSettingsSections(t, Boolean(authStore.token), isAdmin));
 
 	let activeSection = $state<SectionId>('basic');
 
@@ -53,8 +55,6 @@
 	}
 
 	onMount(() => {
-		const requested = resolveSectionParam(page.url.searchParams.get('section'), Boolean(authStore.token));
-		if (requested) activeSection = requested;
 		void (async () => {
 			if (authStore.token && !authStore.user) {
 				try {
@@ -63,6 +63,12 @@
 					// ignore
 				}
 			}
+			const requested = resolveSectionParam(
+				page.url.searchParams.get('section'),
+				Boolean(authStore.token),
+				authStore.user?.role === 'admin'
+			);
+			if (requested) activeSection = requested;
 			if (authStore.token && authStore.user?.role === 'admin') {
 				await serverSettings.loadAccountData();
 			}
@@ -94,29 +100,33 @@
 					<SettingsGeneralSection />
 				{:else if activeSection === 'playback'}
 					<SettingsPlaybackSection />
-				{:else if activeSection === 'delivery'}
-					<div class="flex flex-col gap-4">
-						<SettingsNotificationsSection />
-						{#if authStore.token && isAdmin}
-							<SettingsAdvancedDetails>
-								<SettingsAutomationSection />
-							</SettingsAdvancedDetails>
-						{/if}
-					</div>
+				{:else if activeSection === 'notifications'}
+					<SettingsNotificationsSection />
+				{:else if activeSection === 'automation' && isAdmin}
+					<SettingsAutomationSection />
+				{:else if activeSection === 'storage' && authStore.token}
+					<SettingsStorageSection />
 				{:else if activeSection === 'system'}
 					<div class="flex flex-col gap-4">
-						{#if authStore.token}
-							<SettingsStorageSection />
+						{#if authStore.token && isAdmin}
 							<SettingsAdvancedDetails>
 								<SettingsDiagnosticsSection />
-								<SettingsAboutSection title={t.settings.sectionAbout} links={projectLinks} />
 							</SettingsAdvancedDetails>
-						{:else}
-							<SettingsAboutSection title={t.settings.sectionAbout} links={projectLinks} />
 						{/if}
+						<SettingsAboutSection title={t.settings.sectionAbout} links={projectLinks} />
 					</div>
-				{:else if activeSection === 'users' && authStore.token}
+				{:else if activeSection === 'account' && authStore.token}
 					<SettingsAccountSection onSignOut={signOut} />
+				{:else if activeSection === 'api' && authStore.token}
+					<div class="flex flex-col gap-4">
+						<h2 class="text-base font-medium">{t.settings.groupApi}</h2>
+						<SettingsApiKeysSection />
+					</div>
+				{:else if activeSection === 'users' && authStore.token && isAdmin}
+					<div class="flex flex-col gap-4">
+						<h2 class="text-base font-medium">{t.settings.groupUsers}</h2>
+						<SettingsUsersSection />
+					</div>
 				{:else}
 					<SettingsGeneralSection />
 				{/if}

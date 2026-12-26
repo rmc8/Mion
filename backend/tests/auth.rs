@@ -1,7 +1,7 @@
 use app::models::{ApiKey, User};
 use app::support::auth::{API_KEY_PREFIX, generate_token};
 use app::support::totp;
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -405,4 +405,103 @@ async fn api_key_rotation_should_issue_a_replacement_and_revoke_the_old_key(app:
         .await;
     rotate_revoked.assert_status(400);
     assert_eq!(rotate_revoked.json()["error_code"], json!("CANNOT_ROTATE_REVOKED_KEY"));
+}
+
+#[laravel::test]
+async fn api_keys_should_support_expiry_and_hide_old_revoked_keys(app: Application) {
+    let (_admin_key_id, admin_key) = run_initial_setup(&app).await;
+
+    let created = app
+        .post("/api/v1/api-keys")
+        .header("X-API-Key", &admin_key)
+        .json(json!({ "name": "Temporary", "expires_in_days": 30 }))
+        .await;
+    created.assert_status(201);
+    let body = created.json();
+    assert!(body["api_key"]["created_at"].is_string());
+    assert!(body["api_key"]["expires_at"].is_string());
+    let temp_key = body["plaintext_key"].as_str().expect("plaintext_key").to_string();
+    let temp_id = body["api_key"]["id"].as_u64().expect("api_key.id");
+
+    let unlimited = app
+        .post("/api/v1/api-keys")
+        .header("X-API-Key", &admin_key)
+        .json(json!({ "name": "Unlimited" }))
+        .await;
+    unlimited.assert_status(201);
+    assert!(unlimited.json()["api_key"]["expires_at"].is_null());
+
+    let invalid = app
+        .post("/api/v1/api-keys")
+        .header("X-API-Key", &admin_key)
+        .json(json!({ "name": "Too long", "expires_in_days": 4000 }))
+        .await;
+    invalid.assert_status(400);
+
+    let Some(mut row) = ApiKey::find(temp_id).await.expect("query api key") else {
+        panic!("api key should exist");
+    };
+    let now: laravel::time::Timestamp = laravel::now().into();
+    let expired_at = laravel::time::Timestamp::from_second(now.as_second() - 60).expect("past timestamp");
+    update!(row {
+        expires_at: Some(expired_at)
+    })
+    .await
+    .expect("expire key");
+
+    app.get("/api/v1/auth/me")
+        .header("X-API-Key", &temp_key)
+        .await
+        .assert_status(401);
+    let rotate_expired = app
+        .post(format!("/api/v1/api-keys/{temp_id}/rotate"))
+        .header("X-API-Key", &admin_key)
+        .await;
+    rotate_expired.assert_status(400);
+    assert_eq!(rotate_expired.json()["error_code"], json!("API_KEY_EXPIRED"));
+
+    let revoked = app
+        .post("/api/v1/api-keys")
+        .header("X-API-Key", &admin_key)
+        .json(json!({ "name": "Recent revoked" }))
+        .await;
+    revoked.assert_status(201);
+    let revoked_id = revoked.json()["api_key"]["id"].as_u64().expect("revoked key id");
+    app.delete(format!("/api/v1/api-keys/{revoked_id}"))
+        .header("X-API-Key", &admin_key)
+        .await
+        .assert_status(204);
+
+    let listed = app.get("/api/v1/api-keys").header("X-API-Key", &admin_key).await;
+    listed.assert_ok();
+    assert!(
+        listed
+            .json()
+            .as_array()
+            .expect("keys")
+            .iter()
+            .any(|key| key["id"].as_u64() == Some(revoked_id))
+    );
+
+    let Some(mut row) = ApiKey::find(revoked_id).await.expect("query revoked key") else {
+        panic!("revoked key should exist");
+    };
+    let old_revoked_at =
+        laravel::time::Timestamp::from_second(now.as_second() - 2 * 24 * 60 * 60).expect("old timestamp");
+    update!(row {
+        revoked_at: Some(old_revoked_at)
+    })
+    .await
+    .expect("age revoked key");
+
+    let listed_after = app.get("/api/v1/api-keys").header("X-API-Key", &admin_key).await;
+    listed_after.assert_ok();
+    assert!(
+        !listed_after
+            .json()
+            .as_array()
+            .expect("keys")
+            .iter()
+            .any(|key| key["id"].as_u64() == Some(revoked_id))
+    );
 }

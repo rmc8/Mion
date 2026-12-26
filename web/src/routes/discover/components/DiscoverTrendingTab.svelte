@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import * as Select from '$lib/components/ui/select';
 	import { Skeleton } from '$lib/components/ui/skeleton';
+	import * as Empty from '$lib/components/ui/empty';
 	import { i18n, messages, translateError } from '$lib/i18n/index.svelte';
 	import { ApiClientError, apiRequest, type PodcastSearchResult } from '$lib/api/client.svelte';
 	import { PODCAST_CATEGORIES } from '$lib/podcast-categories';
@@ -50,7 +51,7 @@
 		{ code: 'ar', label: 'العربية' }
 	];
 
-	let items = $state<PodcastSearchResult[]>([]);
+	let items = $state.raw<PodcastSearchResult[]>([]);
 	let loading = $state(false);
 	let error = $state<string | null>(null);
 	let lang = $state('ja');
@@ -159,7 +160,11 @@
 			{/each}
 		</div>
 	{:else if items.length === 0 && !error}
-		<p class="border-t border-border py-8 text-sm text-muted-foreground">{t.podcasts.trendingEmpty}</p>
+		<Empty.Root class="border-0 p-4">
+			<Empty.Header>
+				<Empty.Title>{t.podcasts.trendingEmpty}</Empty.Title>
+			</Empty.Header>
+		</Empty.Root>
 	{:else if items.length > 0}
 		<ul class="divide-y divide-border border-y border-border">
 			{#each items as item (item.rss_url)}

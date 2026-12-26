@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { Button } from '$lib/components/ui/button';
 	import { Badge } from '$lib/components/ui/badge';
+	import * as Empty from '$lib/components/ui/empty';
 	import {
 		apiRequest,
 		authStore,
@@ -23,7 +24,7 @@
 	const smartId = $derived(Number(page.params.id));
 
 	let playlist = $state<SmartPlaylist | null>(null);
-	let episodes = $state<Episode[]>([]);
+	let episodes = $state.raw<Episode[]>([]);
 	let total = $state(0);
 	let loading = $state(true);
 	let failed = $state(false);
@@ -88,7 +89,11 @@
 		</header>
 
 		{#if episodes.length === 0}
-			<p class="text-sm text-muted-foreground">{t.podcasts.noMatchingEpisodes}</p>
+			<Empty.Root class="p-4">
+				<Empty.Header>
+					<Empty.Title>{t.podcasts.noMatchingEpisodes}</Empty.Title>
+				</Empty.Header>
+			</Empty.Root>
 		{:else}
 			<div class="flex flex-col divide-y divide-border border-y border-border">
 				{#each episodes as episode (episode.id)}

@@ -50,22 +50,29 @@ describe('theme-logic', () => {
 		]);
 		const presets = parseThemePresets(raw);
 		expect(presets).toHaveLength(3);
-		expect(presets[0]).toEqual(base);
-		expect(presets[1].customColor).toBe(DEFAULT_CUSTOM_ACCENT);
-		expect(presets[1].font).toBe('serif');
-		expect(presets[1].radius).toBe('rounded');
-		expect(presets[1].scale).toBe('large');
-		expect(presets[2].font).toBe('sans');
-		expect(presets[2].radius).toBe('default');
-		expect(presets[2].scale).toBe('default');
+		const [first, second, third] = presets;
+		expect(first).toEqual(base);
+		expect(second).toMatchObject({
+			customColor: DEFAULT_CUSTOM_ACCENT,
+			font: 'serif',
+			radius: 'rounded',
+			scale: 'large'
+		});
+		expect(third).toMatchObject({ font: 'sans', radius: 'default', scale: 'default' });
 		expect(parseThemePresets('not json')).toEqual([]);
 		expect(JSON.parse(serializeThemePresets(presets))).toHaveLength(3);
 	});
 
+	it('keeps presets for every palette accent', () => {
+		for (const accent of ['neutral', 'rose', 'orange', 'yellow', 'lime', 'green', 'teal', 'blue', 'indigo', 'purple', 'custom'] as const) {
+			const presets = parseThemePresets(JSON.stringify([{ ...base, id: `p-${accent}`, accent }]));
+			expect(presets.map((preset) => preset.accent)).toEqual([accent]);
+		}
+	});
+
 	it('adds presets with unique names and removes by id', () => {
 		const added = addThemePreset([base], { ...base, id: 'p2', name: 'Night' });
-		expect(added).toHaveLength(1);
-		expect(added[0].id).toBe('p2');
+		expect(added.map((item) => item.id)).toEqual(['p2']);
 		const second = addThemePreset(added, { ...base, id: 'p3', name: 'Day', mode: 'light' });
 		expect(second.map((item) => item.id)).toEqual(['p3', 'p2']);
 		expect(removeThemePreset(second, 'p2').map((item) => item.id)).toEqual(['p3']);

@@ -58,6 +58,9 @@ async fn user_for_key(raw_key: &str) -> laravel::Result<Option<ResolvedKey>> {
     else {
         return Ok(None);
     };
+    if api_key.is_expired(laravel::now().timestamp().as_second()) {
+        return Ok(None);
+    }
     let key_id = api_key.id;
     let scope = api_key.scope.clone();
 

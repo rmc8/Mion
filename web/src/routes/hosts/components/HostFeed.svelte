@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
+	import * as Empty from '$lib/components/ui/empty';
 	import { apiRequest, type Episode } from '$lib/api/client.svelte';
 	import { withBase } from '$lib/api/base';
 	import { i18n, messages } from '$lib/i18n/index.svelte';
@@ -32,7 +33,11 @@
 	{#if loading}
 		<p class="text-sm text-muted-foreground">{t.common.loading}</p>
 	{:else if feed.length === 0}
-		<p class="border-t border-border py-4 text-sm text-muted-foreground">{t.hosts.feedEmpty}</p>
+		<Empty.Root class="border-0 p-4">
+			<Empty.Header>
+				<Empty.Title>{t.hosts.feedEmpty}</Empty.Title>
+			</Empty.Header>
+		</Empty.Root>
 	{:else}
 		<ul class="divide-y divide-border border-y border-border">
 			{#each feed as episode (episode.id)}

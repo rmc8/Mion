@@ -119,7 +119,7 @@ test('delivers a real Web Push notification to a browser subscription', async ()
 		if (podcast.id === null) throw new Error('Podcast id was not returned');
 
 		// Enable push through the real settings UI (creates a real browser subscription).
-		await page.goto(`${ORIGIN}/settings?section=delivery`);
+		await page.goto(`${ORIGIN}/settings?section=notifications`);
 		const subscribed = page.waitForResponse(
 			(response) =>
 				response.url().endsWith('/api/v1/push/subscriptions') &&

@@ -1,5 +1,5 @@
 use laravel::auth::Authenticate;
-use laravel::http::middleware::LimitUploads;
+use laravel::http::middleware::{LimitBody, LimitUploads};
 use laravel::prelude::*;
 use serde_json::json;
 
@@ -263,7 +263,9 @@ pub fn routes(route: &mut Router) {
         route.get("/system/info", server_settings::system_info);
         route.get("/system/features", metrics::features);
         route.get("/system/backup", server_settings::backup);
-        route.post("/system/backup/restore", server_settings::restore_backup);
+        route
+            .post("/system/backup/restore", server_settings::restore_backup)
+            .middleware(LimitBody::megabytes(512));
 
         route.get("/mcp", mcp::info);
         route.post("/mcp", mcp::handle);

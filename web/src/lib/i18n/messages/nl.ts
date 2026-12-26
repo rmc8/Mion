@@ -386,7 +386,7 @@ export const nl: LocaleMessages = {
 		sectionGeneral: 'Algemeen',
 		groupBasic: 'Algemeen',
 		groupPlayback: 'Afspelen',
-		groupDelivery: 'Levering en meldingen',
+		groupNotifications: 'Levering en meldingen',
 		groupSystem: 'Opslag en systeem',
 		groupUsers: 'Gebruikersbeheer',
 		searchPlaceholder: 'Instellingen zoeken…',
@@ -817,7 +817,7 @@ export const nl: LocaleMessages = {
 		stepAutoDownload: 'Enable auto-download',
 		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
 		stepNotifications: 'Turn on notifications',
-		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		stepNotificationsHint: 'Enable browser push in Settings → Notifications.',
 		completed: 'Setup complete'
 	},
 	errors: {

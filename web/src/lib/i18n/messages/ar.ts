@@ -386,7 +386,7 @@ export const ar: LocaleMessages = {
 		sectionGeneral: 'عام',
 		groupBasic: 'أساسي',
 		groupPlayback: 'التشغيل',
-		groupDelivery: 'التسليم والإشعارات',
+		groupNotifications: 'التسليم والإشعارات',
 		groupSystem: 'التخزين والنظام',
 		groupUsers: 'إدارة المستخدمين',
 		searchPlaceholder: 'ابحث في الإعدادات…',
@@ -817,7 +817,7 @@ export const ar: LocaleMessages = {
 		stepAutoDownload: 'Enable auto-download',
 		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
 		stepNotifications: 'Turn on notifications',
-		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		stepNotificationsHint: 'Enable browser push in Settings → Notifications.',
 		completed: 'Setup complete'
 	},
 	errors: {

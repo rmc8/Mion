@@ -167,6 +167,17 @@ async fn oidc_should_verify_id_token_and_bind_by_subject() {
     let me = app.get("/api/v1/auth/me").header("Cookie", &cookie).await;
     me.assert_ok();
     assert_eq!(me.json()["email"].as_str(), Some("oidc@example.test"));
+    let keys = app.get("/api/v1/api-keys").header("Cookie", &cookie).await;
+    keys.assert_ok();
+    assert_eq!(
+        keys.json()
+            .as_array()
+            .expect("keys")
+            .iter()
+            .filter(|key| key["name"].as_str().is_some_and(|name| name.starts_with("SSO:")))
+            .count(),
+        1
+    );
 
     // A second login with the same subject but a different email keeps the same account.
     *state.email.lock().expect("email lock") = "changed@example.test".to_string();
@@ -191,6 +202,17 @@ async fn oidc_should_verify_id_token_and_bind_by_subject() {
     let me = app.get("/api/v1/auth/me").header("Cookie", &cookie).await;
     me.assert_ok();
     assert_eq!(me.json()["email"].as_str(), Some("oidc@example.test"));
+    let keys = app.get("/api/v1/api-keys").header("Cookie", &cookie).await;
+    keys.assert_ok();
+    let list = keys.json();
+    let sso_keys: Vec<_> = list
+        .as_array()
+        .expect("keys")
+        .iter()
+        .filter(|key| key["name"].as_str().is_some_and(|name| name.starts_with("SSO:")))
+        .collect();
+    assert_eq!(sso_keys.len(), 1);
+    assert!(sso_keys[0]["revoked_at"].is_null());
 
     handle.abort();
 }

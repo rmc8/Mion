@@ -57,17 +57,19 @@
 		</Button>
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content align="end" class="w-56">
-		{#if categories.length === 0}
-			<DropdownMenu.Item disabled>{t.favorites.empty}</DropdownMenu.Item>
-		{:else}
-			{#each categories as category (category.id)}
-				<DropdownMenu.Item
-					onSelect={() => void toggle(category, assignedIds.has(category.id))}
-				>
-					<CheckIcon class={assignedIds.has(category.id) ? 'size-4' : 'size-4 opacity-0'} />
-					<span class="truncate">{category.name}</span>
-				</DropdownMenu.Item>
-			{/each}
-		{/if}
+		<DropdownMenu.Group>
+			{#if categories.length === 0}
+				<DropdownMenu.Item disabled>{t.favorites.empty}</DropdownMenu.Item>
+			{:else}
+				{#each categories as category (category.id)}
+					<DropdownMenu.Item
+						onSelect={() => void toggle(category, assignedIds.has(category.id))}
+					>
+						<CheckIcon class={assignedIds.has(category.id) ? undefined : 'opacity-0'} />
+						<span class="truncate">{category.name}</span>
+					</DropdownMenu.Item>
+				{/each}
+			{/if}
+		</DropdownMenu.Group>
 	</DropdownMenu.Content>
 </DropdownMenu.Root>

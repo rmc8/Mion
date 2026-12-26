@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-12-26
+
+### Added
+
+- API key expiry: `POST /api/v1/api-keys` accepts `expires_in_days` (1–3650; `0` or omitted = unlimited), `ApiKeyInfo` exposes `expires_at`, expired keys are rejected across API/feed/gPodder auth, and rotation preserves the remaining expiry
+- Web API keys list shows created / expiry / revoked dates and Active / Current / Expired / Revoked status badges, and offers Unlimited / 30d / 90d / 180d / 1y lifetimes
+- Settings now have a sidebar entry and split into Basic / Playback / Notifications / Automation & integrations / Storage / System / Account / API & integrations / Users sections
+
+### Changed
+
+- Revoked API keys are hidden from `GET /api/v1/api-keys` and the web list 24 hours after revocation
+- OIDC (e.g. Authelia) sign-in rotates the existing `SSO: <provider>` key in place instead of adding a new key on every login; duplicate legacy SSO keys are removed on next sign-in
+
+### Fixed
+
+- Restoring a Mion 0.2.0 SQLite backup now applies pending migrations after the swap, so older valid backups remain restorable
+- `POST /api/v1/system/backup/restore` accepts backups up to the documented 512 MB limit instead of the default 2 MB request body cap
+- Web UI aligns header/sidebar dividers, fixes sidebar toggle icon alignment, and migrates forms/cards/empty states to shadcn-svelte Field / Card / Alert / Empty / Spinner / Avatar
+- TypeScript strictness: enabled `noUncheckedIndexedAccess`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, and `noImplicitOverride`; removed the `any` Chrome Cast boundary in favor of typed interfaces
+
 ## [0.2.0] - 2026-12-26
 
 ### Added

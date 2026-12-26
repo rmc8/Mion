@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
+	import { Spinner } from '$lib/components/ui/spinner';
 	import * as Card from '$lib/components/ui/card';
 	import { apiRequest, ApiClientError } from '$lib/api/client.svelte';
 	import { messages, translateError } from '$lib/i18n/index.svelte';
@@ -118,7 +119,8 @@
 			'APP_KEY not set; secrets cannot be encrypted': t.settings.featureAppKeyMissing,
 			'Reuses embedding provider': t.settings.featureReusesEmbedding
 		};
-		if (detail in exact) return exact[detail];
+		const exactMatch = exact[detail];
+		if (exactMatch !== undefined) return exactMatch;
 		const feeds = /^(\d+) feeds \((\d+) failing\)$/.exec(detail);
 		if (feeds) {
 			return `${feeds[1]} ${t.settings.featureFeeds} (${feeds[2]} ${t.settings.featureFailing})`;
@@ -157,7 +159,11 @@
 		</Card.Description>
 		<Card.Action>
 			<Button size="sm" variant="outline" disabled={loading} onclick={() => void load()}>
-				<RefreshCwIcon data-icon="inline-start" class={loading ? 'animate-spin' : ''} />
+				{#if loading}
+					<Spinner data-icon="inline-start" />
+				{:else}
+					<RefreshCwIcon data-icon="inline-start" />
+				{/if}
 				{t.common.refresh}
 			</Button>
 		</Card.Action>

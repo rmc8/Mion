@@ -3,7 +3,6 @@
 	import { toast } from 'svelte-sonner';
 	import * as Tabs from '$lib/components/ui/tabs';
 	import * as Select from '$lib/components/ui/select';
-	import * as Dialog from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
 	import DiscoverPreviewDialog from './components/DiscoverPreviewDialog.svelte';
 	import DiscoverChartsTab from './components/DiscoverChartsTab.svelte';
@@ -12,7 +11,7 @@
 	import DiscoverLocalUpload from './components/DiscoverLocalUpload.svelte';
 	import CountryPicker from './components/CountryPicker.svelte';
 	import { Input } from '$lib/components/ui/input';
-	import { i18n, messages, translateError } from '$lib/i18n/index.svelte';
+	import { messages, translateError } from '$lib/i18n/index.svelte';
 	import {
 		ApiClientError,
 		apiRequest,
@@ -69,7 +68,7 @@
 	const canManageLibrary = $derived(
 		authStore.user?.role === 'admin' || authStore.user?.role === 'manager'
 	);
-	let localPodcasts = $state<Podcast[]>([]);
+	let localPodcasts = $state.raw<Podcast[]>([]);
 
 	function selectCountry(code: string) {
 		country = code;
@@ -78,7 +77,7 @@
 	function handleTabChange(next: string) {
 		activeTab = next;
 	}
-	let searchResults = $state<PodcastSearchResult[]>([]);
+	let searchResults = $state.raw<PodcastSearchResult[]>([]);
 	let searchPage = $state(1);
 	let hasMore = $state(false);
 	let searching = $state(false);
@@ -86,7 +85,7 @@
 	let error = $state<string | null>(null);
 	let piEnabled = $state(false);
 	let piQuery = $state('');
-	let piResults = $state<PodcastSearchResult[]>([]);
+	let piResults = $state.raw<PodcastSearchResult[]>([]);
 	let piSearching = $state(false);
 	let piHasSearched = $state(false);
 	let piError = $state<string | null>(null);

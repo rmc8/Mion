@@ -386,7 +386,7 @@ export const ptBR: LocaleMessages = {
 		sectionGeneral: 'Geral',
 		groupBasic: 'Geral',
 		groupPlayback: 'Reprodução',
-		groupDelivery: 'Entrega e notificações',
+		groupNotifications: 'Entrega e notificações',
 		groupSystem: 'Armazenamento e sistema',
 		groupUsers: 'Gerenciamento de usuários',
 		searchPlaceholder: 'Buscar configurações…',
@@ -817,7 +817,7 @@ export const ptBR: LocaleMessages = {
 		stepAutoDownload: 'Enable auto-download',
 		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
 		stepNotifications: 'Turn on notifications',
-		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		stepNotificationsHint: 'Enable browser push in Settings → Notifications.',
 		completed: 'Setup complete'
 	},
 	errors: {

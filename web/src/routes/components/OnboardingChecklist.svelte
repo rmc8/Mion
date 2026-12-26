@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Button } from '$lib/components/ui/button';
+	import * as Card from '$lib/components/ui/card';
 	import { messages } from '$lib/i18n/index.svelte';
 	import { withBase } from '$lib/api/base';
 	import type { OnboardingStatus } from '$lib/api/client.svelte';
@@ -29,13 +30,13 @@
 			done: status.steps.notifications,
 			title: t.onboarding.stepNotifications,
 			hint: t.onboarding.stepNotificationsHint,
-			href: withBase('/settings?section=delivery'),
+			href: withBase('/settings?section=notifications'),
 			action: t.nav.settings
 		}
 	]);
 </script>
 
-<section class="flex flex-col gap-4 rounded-xl border border-border bg-card p-4">
+<Card.Root class="gap-4 p-4">
 	<div class="flex items-start justify-between gap-3">
 		<div class="flex flex-col gap-1">
 			<h2 class="text-sm font-medium">{t.onboarding.title}</h2>
@@ -71,4 +72,4 @@
 			</li>
 		{/each}
 	</ol>
-</section>
+</Card.Root>

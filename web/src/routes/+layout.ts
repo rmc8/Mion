@@ -4,7 +4,7 @@ import { SESSION_TOKEN, setAuthToken } from '$lib/api/client.svelte';
 export const ssr = false;
 export const prerender = false;
 
-export async function load() {
+export async function load(): Promise<Record<string, never>> {
 	await ensureLocale(i18n.locale);
 	if (typeof window !== 'undefined') {
 		if (window.location.hash.startsWith('#oidc_token=') || window.location.hash.startsWith('#oidc_error=')) {

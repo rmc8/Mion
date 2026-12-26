@@ -2,9 +2,11 @@
 	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
+	import { Spinner } from '$lib/components/ui/spinner';
 	import * as Popover from '$lib/components/ui/popover';
 	import { ApiClientError, apiRequest } from '$lib/api/client.svelte';
 	import { messages, translateError } from '$lib/i18n/index.svelte';
+	import { cn } from '$lib/utils';
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
 
 	let {
@@ -69,7 +71,11 @@
 					title={t.settings.fetchModels}
 					onclick={() => void fetchModels()}
 				>
-					<RefreshCwIcon class={loading ? 'animate-spin' : undefined} />
+					{#if loading}
+						<Spinner />
+					{:else}
+						<RefreshCwIcon />
+					{/if}
 				</Button>
 			{/snippet}
 		</Popover.Trigger>
@@ -88,7 +94,10 @@
 							<li>
 								<button
 									type="button"
-									class="w-full truncate rounded-sm px-2 py-1.5 text-start font-mono text-xs transition-colors hover:bg-accent hover:text-accent-foreground {model === value ? 'bg-accent font-medium' : ''}"
+									class={cn(
+										'w-full truncate rounded-sm px-2 py-1.5 text-start font-mono text-xs transition-colors hover:bg-accent hover:text-accent-foreground',
+										model === value && 'bg-accent font-medium'
+									)}
 									onclick={() => selectModel(model)}
 								>
 									{model}

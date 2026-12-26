@@ -170,9 +170,9 @@ test('onboarding, notifications UI, settings, playlists, mobile markers and deep
 	await expect(page.locator('footer').getByText('E2E Episode')).toBeVisible();
 
 	// Notification preferences and empty history are available before subscribing.
-	await page.goto('/settings?section=delivery');
+	await page.goto('/settings?section=notifications');
 	await expect(
-		page.locator('nav').getByRole('button', { name: 'Delivery & notifications' })
+		page.locator('nav').getByRole('button', { name: 'Notifications' })
 	).toHaveAttribute('aria-current', 'page');
 	await expect(page.getByText('Notification sources')).toBeVisible();
 	await expect(page.getByText('No notifications yet')).toBeVisible();

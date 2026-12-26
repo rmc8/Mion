@@ -35,8 +35,8 @@ export function base64UrlToBytes(input: string): Uint8Array<ArrayBuffer> {
 export function bytesToBase64Url(buffer: ArrayBuffer | Uint8Array): string {
 	const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
 	let binary = '';
-	for (let i = 0; i < bytes.length; i += 1) {
-		binary += String.fromCharCode(bytes[i]);
+	for (const byte of bytes) {
+		binary += String.fromCharCode(byte);
 	}
 	return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }

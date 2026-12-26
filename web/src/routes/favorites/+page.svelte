@@ -4,6 +4,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Badge } from '$lib/components/ui/badge';
+	import * as Empty from '$lib/components/ui/empty';
 	import CategoryPicker from '$lib/components/CategoryPicker.svelte';
 	import {
 		apiRequest,
@@ -19,9 +20,9 @@
 
 	const t = $derived(messages());
 
-	let categories = $state<FavoriteCategory[]>([]);
-	let podcasts = $state<Podcast[]>([]);
-	let episodes = $state<Episode[]>([]);
+	let categories = $state.raw<FavoriteCategory[]>([]);
+	let podcasts = $state.raw<Podcast[]>([]);
+	let episodes = $state.raw<Episode[]>([]);
 	let selectedId = $state<number | null>(null);
 	let newName = $state('');
 	let renameName = $state('');
@@ -198,9 +199,13 @@
 		</div>
 
 		{#if filteredPodcasts.length === 0 && filteredEpisodes.length === 0}
-			<p class="text-sm text-muted-foreground">
-				{selectedCategory ? t.favorites.emptyCategory : t.favorites.empty}
-			</p>
+			<Empty.Root class="p-4">
+				<Empty.Header>
+					<Empty.Title>
+						{selectedCategory ? t.favorites.emptyCategory : t.favorites.empty}
+					</Empty.Title>
+				</Empty.Header>
+			</Empty.Root>
 		{:else}
 			{#if filteredPodcasts.length > 0}
 				<section class="flex flex-col gap-3">

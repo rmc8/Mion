@@ -2,6 +2,7 @@
 	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
+	import * as Empty from '$lib/components/ui/empty';
 	import { messages } from '$lib/i18n/index.svelte';
 	import {
 		apiRequest,
@@ -18,7 +19,7 @@
 	const t = $derived(messages());
 	let searchQuery = $state('');
 	let lastSearch = $state('');
-	let searchResults = $state<TranscriptSearchResult[]>([]);
+	let searchResults = $state.raw<TranscriptSearchResult[]>([]);
 	let searchLoading = $state(false);
 	let searchGeneration = 0;
 	let activeRequest: AbortController | null = null;
@@ -139,10 +140,14 @@
 	{#if searchLoading}
 		<p class="py-4 text-sm text-muted-foreground">{t.search.searching}</p>
 	{:else if searchResults.length === 0 && matchingChapters.length === 0}
-		<p class="py-4 text-sm text-muted-foreground">{t.search.empty}</p>
+		<Empty.Root class="border-0 p-4">
+			<Empty.Header>
+				<Empty.Title>{t.search.empty}</Empty.Title>
+			</Empty.Header>
+		</Empty.Root>
 	{:else if searchResults.length > 0}
 		<ul class="divide-y divide-border border-y border-border">
-			{#each searchResults as result}
+			{#each searchResults as result (`${result.episode_id}-${result.start_time}-${result.snippet}`)}
 				<li class="flex items-start justify-between gap-2 py-2.5">
 					<button
 						type="button"

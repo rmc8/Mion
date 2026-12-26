@@ -386,7 +386,7 @@ export const ru: LocaleMessages = {
 		sectionGeneral: 'Общие',
 		groupBasic: 'Основные',
 		groupPlayback: 'Воспроизведение',
-		groupDelivery: 'Доставка и уведомления',
+		groupNotifications: 'Доставка и уведомления',
 		groupSystem: 'Хранилище и система',
 		groupUsers: 'Управление пользователями',
 		searchPlaceholder: 'Поиск настроек…',
@@ -817,7 +817,7 @@ export const ru: LocaleMessages = {
 		stepAutoDownload: 'Enable auto-download',
 		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
 		stepNotifications: 'Turn on notifications',
-		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		stepNotificationsHint: 'Enable browser push in Settings → Notifications.',
 		completed: 'Setup complete'
 	},
 	errors: {
