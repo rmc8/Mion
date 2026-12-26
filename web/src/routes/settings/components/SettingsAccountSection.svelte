@@ -11,7 +11,7 @@
 </script>
 
 <div class="flex flex-col gap-4">
-	<h2 class="text-base font-medium">{t.settings.sectionAccount}</h2>
+	<h2 class="text-base font-medium">{t.settings.groupUsers}</h2>
 	<SettingsProfileSection />
 	<SettingsSecuritySection {onSignOut} />
 	<SettingsApiKeysSection />

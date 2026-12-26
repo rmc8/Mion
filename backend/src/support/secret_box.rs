@@ -1,6 +1,10 @@
+use std::path::Path;
+use std::sync::OnceLock;
+
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use hmac::{Hmac, KeyInit, Mac};
+use rand::Rng as _;
 use rand::RngExt;
 use sha2::Sha256;
 
@@ -9,6 +13,8 @@ type HmacSha256 = Hmac<Sha256>;
 const PREFIX: &str = "enc:v1:";
 const NONCE_LEN: usize = 16;
 const TAG_LEN: usize = 32;
+
+static PERSISTED_APP_KEY: OnceLock<String> = OnceLock::new();
 
 fn hmac_bytes(key: &[u8], parts: &[&[u8]]) -> [u8; 32] {
     let mut mac = HmacSha256::new_from_slice(key).expect("HMAC accepts keys of any length");
@@ -48,6 +54,55 @@ pub fn app_key() -> Option<String> {
         .ok()
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty())
+        .or_else(|| PERSISTED_APP_KEY.get().cloned())
+}
+
+fn load_or_create_app_key(data_dir: &Path) -> Result<String, String> {
+    let path = data_dir.join("app_key");
+    if let Ok(contents) = std::fs::read_to_string(&path) {
+        let trimmed = contents.trim();
+        if !trimmed.is_empty() {
+            return Ok(trimmed.to_string());
+        }
+    }
+    std::fs::create_dir_all(data_dir)
+        .map_err(|err| format!("Failed to create data directory {}: {err}", data_dir.display()))?;
+    let mut bytes = [0u8; 32];
+    rand::rng().fill_bytes(&mut bytes);
+    let key = format!("base64:{}", STANDARD.encode(bytes));
+    let tmp_path = data_dir.join("app_key.tmp");
+    std::fs::write(&tmp_path, format!("{key}\n"))
+        .map_err(|err| format!("Failed to write {}: {err}", tmp_path.display()))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&tmp_path, std::fs::Permissions::from_mode(0o600));
+    }
+    std::fs::rename(&tmp_path, &path).map_err(|err| format!("Failed to persist {}: {err}", path.display()))?;
+    Ok(key)
+}
+
+/// Ensures `APP_KEY` is available for the process.
+///
+/// When `APP_KEY` is unset or empty, reads or generates a key persisted at
+/// `<DATA_DIR>/db/app_key` (alongside the SQLite database so Docker volumes keep it)
+/// and supplies it to the application environment.
+///
+/// # Errors
+///
+/// Returns a message when the key cannot be generated or persisted.
+pub fn ensure_app_key() -> Result<String, String> {
+    if let Some(existing) = app_key() {
+        return Ok(existing);
+    }
+    let data_dir = std::env::var("DATA_DIR")
+        .ok()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| "storage/app".to_string());
+    let key = load_or_create_app_key(&Path::new(&data_dir).join("db"))?;
+    let _ = PERSISTED_APP_KEY.set(key.clone());
+    Ok(key)
 }
 
 /// Returns `true` when `value` is already encrypted with this module's format.
@@ -161,5 +216,17 @@ mod tests {
     fn empty_values_stay_empty() {
         assert_eq!(encrypt_with_key("key", ""), "");
         assert_eq!(decrypt_with_key("key", "").as_deref(), Some(""));
+    }
+
+    #[test]
+    fn persisted_app_key_is_reused_and_valid() {
+        let dir = std::env::temp_dir().join(format!("mion-app-key-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let first = load_or_create_app_key(&dir).expect("generated key");
+        assert!(first.starts_with("base64:"));
+        assert!(dir.join("app_key").exists());
+        let second = load_or_create_app_key(&dir).expect("loaded key");
+        assert_eq!(first, second);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -259,6 +259,7 @@ export const hi: Messages = {
 		saveSearch: 'खोज सहेजें',
 		searchNamePlaceholder: 'इस खोज को नाम दें…',
 		savedSearchSaved: 'सहेजा गया',
+		newPlaylist: 'New playlist',
 	},
 	history: {
 		subtitle: 'आपकी लाइब्रेरी के सभी सुनने के सत्र',
@@ -317,6 +318,16 @@ export const hi: Messages = {
 		title: 'सेटिंग्स',
 		subtitle: 'दिखावट, भाषा, प्लेबैक डिफ़ॉल्ट, API कुंजियाँ और संग्रहण',
 		sectionGeneral: 'सामान्य',
+		groupBasic: 'बुनियादी',
+		groupPlayback: 'प्लेबैक',
+		groupDelivery: 'वितरण और सूचनाएँ',
+		groupSystem: 'स्टोरेज और सिस्टम',
+		groupUsers: 'उपयोगकर्ता प्रबंधन',
+		searchPlaceholder: 'सेटिंग्स खोजें…',
+		noSearchResults: 'कोई मिलती सेटिंग नहीं',
+		saveStatusSaving: 'सहेजा जा रहा है…',
+		saveStatusSaved: 'सहेजा गया',
+		advanced: 'उन्नत सेटिंग्स',
 		sectionPlayback: 'प्लेबैक',
 		sectionAccount: 'खाता और API कुंजियाँ',
 		sectionStorage: 'संग्रहण',
@@ -531,7 +542,7 @@ export const hi: Messages = {
 		playbackErrorDecode: 'यह ब्राउज़र ऑडियो प्रारूप को डिकोड नहीं कर सका।',
 		playbackErrorUnknown: 'अज्ञात कारण से एपिसोड चलाया नहीं जा सका।',
 		downloadAndPlay: 'डाउनलोड करें और चलाएँ',
-		shortcutsHint: 'Space/K चलाएँ, ←/→ -15/+30s, M म्यूट, [ / ] गति, B बुकमार्क, ? सहायता'
+		shortcutsHint: 'Space/K चलाएँ, ←/→ -15/+30s, M म्यूट, [ / ] गति, B बुकमार्क, H hosts, ? सहायता'
 	},
 	search: {
 		title: 'ट्रांसक्रिप्ट खोज',
@@ -572,7 +583,9 @@ export const hi: Messages = {
 		hideEpisodes: 'Hide episodes',
 		noEpisodes: 'No episodes featuring this host',
 		followed: 'Host followed',
-		unfollowed: 'Host unfollowed'
+		unfollowed: 'Host unfollowed',
+		feedTitle: 'New episodes from followed hosts',
+		feedEmpty: 'No new episodes from followed hosts yet'
 	},
 	notifications: {
 		title: 'Notifications',
@@ -585,7 +598,15 @@ export const hi: Messages = {
 		unsupported: 'Push notifications are not supported on this device or browser',
 		test: 'Send test notification',
 		testSent: 'Test notification sent',
-		testFailed: 'Could not send the test notification'
+		testFailed: 'Could not send the test notification',
+		preferences: 'Notification sources',
+		subscribedShows: 'Subscribed shows',
+		followedHosts: 'Followed hosts',
+		history: 'Notification history',
+		historyEmpty: 'No notifications yet',
+		delivered: 'Delivered',
+		failed: 'Failed',
+		preferencesSaved: 'Notification preferences saved'
 	},
 	bookmarks: {
 		title: 'Bookmarks',
@@ -714,6 +735,17 @@ export const hi: Messages = {
 		noErrors: 'कोई हाल की त्रुटि नहीं',
 		copy: 'निदान कॉपी करें',
 		copied: 'निदान कॉपी किया गया'
+	},
+	onboarding: {
+		title: 'Get started',
+		description: 'Three quick steps to automate your podcast library.',
+		stepAddPodcast: 'Add a podcast',
+		stepAddPodcastHint: 'Subscribe via RSS URL or discover a show.',
+		stepAutoDownload: 'Enable auto-download',
+		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
+		stepNotifications: 'Turn on notifications',
+		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		completed: 'Setup complete'
 	},
 	errors: {
 		UNAUTHORIZED: 'प्रमाणीकरण आवश्यक है',

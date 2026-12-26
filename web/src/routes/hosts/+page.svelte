@@ -6,6 +6,8 @@
 	import {
 		ApiClientError,
 		apiRequest,
+		type Episode,
+		type HostFeedResponse,
 		type PersonFollow,
 		type PersonFollowDetailResponse,
 		type PersonSuggestion
@@ -18,6 +20,7 @@
 	} from '$lib/stores/personFollows.svelte';
 	import { withBase } from '$lib/api/base';
 	import { formatDate, formatDuration } from '$lib/utils/format';
+	import HostFeed from './components/HostFeed.svelte';
 
 	const t = $derived(messages());
 	let expandedId = $state<number | null>(null);
@@ -29,6 +32,20 @@
 	let suggestions = $state<PersonSuggestion[]>([]);
 	let suggestionsLoading = $state(true);
 	let followBusy = $state<string | null>(null);
+	let feed = $state<Episode[]>([]);
+	let feedLoading = $state(true);
+
+	async function loadFeed() {
+		feedLoading = true;
+		try {
+			const res = await apiRequest<HostFeedResponse>('/api/v1/person-follows/episodes?limit=20');
+			feed = res.items;
+		} catch {
+			feed = [];
+		} finally {
+			feedLoading = false;
+		}
+	}
 
 	function markImageBroken(id: string | number) {
 		brokenImages = { ...brokenImages, [id]: true };
@@ -53,6 +70,7 @@
 			await followPerson(person);
 			toast(t.hosts.followed);
 			await loadSuggestions();
+			await loadFeed();
 		} catch (err) {
 			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
 		} finally {
@@ -88,6 +106,7 @@
 			if (expandedId === follow.id) expandedId = null;
 			toast(t.hosts.unfollowed);
 			await loadSuggestions();
+			await loadFeed();
 		} catch (err) {
 			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
 		}
@@ -96,6 +115,7 @@
 	onMount(() => {
 		void loadPersonFollows(true);
 		void loadSuggestions();
+		void loadFeed();
 	});
 </script>
 
@@ -109,8 +129,13 @@
 		<p class="text-sm text-destructive">{error}</p>
 	{/if}
 
+	<HostFeed {feed} loading={feedLoading} />
+
 	{#if personFollowsStore.follows.length === 0}
-		<p class="border-t border-border py-8 text-sm text-muted-foreground">{t.hosts.empty}</p>
+		<div class="flex flex-wrap items-center gap-3 border-t border-border py-6">
+			<p class="text-sm text-muted-foreground">{t.hosts.empty}</p>
+			<Button href={withBase('/podcasts')} size="sm" variant="outline">{t.nav.podcasts}</Button>
+		</div>
 	{:else}
 		<ul class="divide-y divide-border border-y border-border">
 			{#each personFollowsStore.follows as follow (follow.id)}

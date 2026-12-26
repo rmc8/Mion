@@ -306,7 +306,15 @@
 			{/each}
 		</div>
 	{:else if filteredPodcasts.length === 0}
-		<p class="border-t border-border py-8 text-sm text-muted-foreground">{t.podcasts.empty}</p>
+		<div class="flex flex-col items-start gap-3 border-t border-border py-8">
+			<p class="text-sm text-muted-foreground">{t.podcasts.empty}</p>
+			<div class="flex flex-wrap gap-2">
+				<Button href={withBase('/discover')} size="sm" variant="outline">{t.nav.discover}</Button>
+				<Button href={withBase('/settings?section=system')} size="sm" variant="ghost">
+					{t.settings.opmlImport}
+				</Button>
+			</div>
+		</div>
 	{:else if viewMode === 'list'}
 		<ul class="divide-y divide-border border-y border-border">
 			{#each filteredPodcasts as podcast (podcast.id)}

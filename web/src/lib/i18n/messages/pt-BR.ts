@@ -259,6 +259,7 @@ export const ptBR: Messages = {
 		saveSearch: 'Salvar busca',
 		searchNamePlaceholder: 'Nome da busca…',
 		savedSearchSaved: 'Salvo',
+		newPlaylist: 'New playlist',
 	},
 	history: {
 		subtitle: 'Todas as sessões de escuta da sua biblioteca',
@@ -317,6 +318,16 @@ export const ptBR: Messages = {
 		title: 'Configurações',
 		subtitle: 'Aparência, idioma, reprodução, chaves de API e armazenamento',
 		sectionGeneral: 'Geral',
+		groupBasic: 'Geral',
+		groupPlayback: 'Reprodução',
+		groupDelivery: 'Entrega e notificações',
+		groupSystem: 'Armazenamento e sistema',
+		groupUsers: 'Gerenciamento de usuários',
+		searchPlaceholder: 'Buscar configurações…',
+		noSearchResults: 'Nenhuma configuração correspondente',
+		saveStatusSaving: 'Salvando…',
+		saveStatusSaved: 'Salvo',
+		advanced: 'Configurações avançadas',
 		sectionPlayback: 'Reprodução',
 		sectionAccount: 'Conta e chaves de API',
 		sectionStorage: 'Armazenamento',
@@ -531,7 +542,7 @@ export const ptBR: Messages = {
 		playbackErrorDecode: 'Este navegador não conseguiu decodificar o formato de áudio.',
 		playbackErrorUnknown: 'Não foi possível reproduzir o episódio por um motivo desconhecido.',
 		downloadAndPlay: 'Baixar e reproduzir',
-		shortcutsHint: 'Espaço/K reproduzir, ←/→ -15/+30s, M silenciar, [ / ] velocidade, B marcador, ? ajuda'
+		shortcutsHint: 'Espaço/K reproduzir, ←/→ -15/+30s, M silenciar, [ / ] velocidade, B marcador, H hosts, ? ajuda'
 	},
 	search: {
 		title: 'Busca em transcrições',
@@ -572,7 +583,9 @@ export const ptBR: Messages = {
 		hideEpisodes: 'Hide episodes',
 		noEpisodes: 'No episodes featuring this host',
 		followed: 'Host followed',
-		unfollowed: 'Host unfollowed'
+		unfollowed: 'Host unfollowed',
+		feedTitle: 'New episodes from followed hosts',
+		feedEmpty: 'No new episodes from followed hosts yet'
 	},
 	notifications: {
 		title: 'Notifications',
@@ -585,7 +598,15 @@ export const ptBR: Messages = {
 		unsupported: 'Push notifications are not supported on this device or browser',
 		test: 'Send test notification',
 		testSent: 'Test notification sent',
-		testFailed: 'Could not send the test notification'
+		testFailed: 'Could not send the test notification',
+		preferences: 'Notification sources',
+		subscribedShows: 'Subscribed shows',
+		followedHosts: 'Followed hosts',
+		history: 'Notification history',
+		historyEmpty: 'No notifications yet',
+		delivered: 'Delivered',
+		failed: 'Failed',
+		preferencesSaved: 'Notification preferences saved'
 	},
 	bookmarks: {
 		title: 'Bookmarks',
@@ -714,6 +735,17 @@ export const ptBR: Messages = {
 		noErrors: 'Nenhum erro recente',
 		copy: 'Copiar diagnóstico',
 		copied: 'Diagnóstico copiado'
+	},
+	onboarding: {
+		title: 'Get started',
+		description: 'Three quick steps to automate your podcast library.',
+		stepAddPodcast: 'Add a podcast',
+		stepAddPodcastHint: 'Subscribe via RSS URL or discover a show.',
+		stepAutoDownload: 'Enable auto-download',
+		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
+		stepNotifications: 'Turn on notifications',
+		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		completed: 'Setup complete'
 	},
 	errors: {
 		UNAUTHORIZED: 'Autenticação necessária',

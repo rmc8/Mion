@@ -259,6 +259,7 @@ export const ru: Messages = {
 		saveSearch: 'Сохранить поиск',
 		searchNamePlaceholder: 'Название поиска…',
 		savedSearchSaved: 'Сохранено',
+		newPlaylist: 'New playlist',
 	},
 	history: {
 		subtitle: 'Все сессии прослушивания в вашей библиотеке',
@@ -317,6 +318,16 @@ export const ru: Messages = {
 		title: 'Настройки',
 		subtitle: 'Внешний вид, язык, воспроизведение, API-ключи и хранилище',
 		sectionGeneral: 'Общие',
+		groupBasic: 'Основные',
+		groupPlayback: 'Воспроизведение',
+		groupDelivery: 'Доставка и уведомления',
+		groupSystem: 'Хранилище и система',
+		groupUsers: 'Управление пользователями',
+		searchPlaceholder: 'Поиск настроек…',
+		noSearchResults: 'Нет подходящих настроек',
+		saveStatusSaving: 'Сохранение…',
+		saveStatusSaved: 'Сохранено',
+		advanced: 'Расширенные настройки',
 		sectionPlayback: 'Воспроизведение',
 		sectionAccount: 'Аккаунт и API-ключи',
 		sectionStorage: 'Хранилище',
@@ -531,7 +542,7 @@ export const ru: Messages = {
 		playbackErrorDecode: 'Браузер не смог декодировать формат аудио.',
 		playbackErrorUnknown: 'Не удалось воспроизвести выпуск по неизвестной причине.',
 		downloadAndPlay: 'Скачать и воспроизвести',
-		shortcutsHint: 'Space/K пауза, ←/→ -15/+30с, M без звука, [ / ] скорость, B закладка, ? справка'
+		shortcutsHint: 'Space/K пауза, ←/→ -15/+30с, M без звука, [ / ] скорость, B закладка, H hosts, ? справка'
 	},
 	search: {
 		title: 'Поиск по транскриптам',
@@ -572,7 +583,9 @@ export const ru: Messages = {
 		hideEpisodes: 'Hide episodes',
 		noEpisodes: 'No episodes featuring this host',
 		followed: 'Host followed',
-		unfollowed: 'Host unfollowed'
+		unfollowed: 'Host unfollowed',
+		feedTitle: 'New episodes from followed hosts',
+		feedEmpty: 'No new episodes from followed hosts yet'
 	},
 	notifications: {
 		title: 'Notifications',
@@ -585,7 +598,15 @@ export const ru: Messages = {
 		unsupported: 'Push notifications are not supported on this device or browser',
 		test: 'Send test notification',
 		testSent: 'Test notification sent',
-		testFailed: 'Could not send the test notification'
+		testFailed: 'Could not send the test notification',
+		preferences: 'Notification sources',
+		subscribedShows: 'Subscribed shows',
+		followedHosts: 'Followed hosts',
+		history: 'Notification history',
+		historyEmpty: 'No notifications yet',
+		delivered: 'Delivered',
+		failed: 'Failed',
+		preferencesSaved: 'Notification preferences saved'
 	},
 	bookmarks: {
 		title: 'Bookmarks',
@@ -714,6 +735,17 @@ export const ru: Messages = {
 		noErrors: 'Недавних ошибок нет',
 		copy: 'Скопировать диагностику',
 		copied: 'Диагностика скопирована'
+	},
+	onboarding: {
+		title: 'Get started',
+		description: 'Three quick steps to automate your podcast library.',
+		stepAddPodcast: 'Add a podcast',
+		stepAddPodcastHint: 'Subscribe via RSS URL or discover a show.',
+		stepAutoDownload: 'Enable auto-download',
+		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
+		stepNotifications: 'Turn on notifications',
+		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		completed: 'Setup complete'
 	},
 	errors: {
 		UNAUTHORIZED: 'Требуется авторизация',

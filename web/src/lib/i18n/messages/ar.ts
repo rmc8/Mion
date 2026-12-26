@@ -258,7 +258,8 @@ export const ar: Messages = {
 		queueSaved: 'نتائج قائمة الانتظار',
 		saveSearch: 'حفظ البحث',
 		searchNamePlaceholder: 'سمِّ هذا البحث…',
-		savedSearchSaved: 'تم الحفظ'
+		savedSearchSaved: 'تم الحفظ',
+		newPlaylist: 'New playlist',
 	},
 	history: {
 		subtitle: 'جميع جلسات الاستماع في مكتبتك',
@@ -317,6 +318,16 @@ export const ar: Messages = {
 		title: 'الإعدادات',
 		subtitle: 'المظهر، واللغة، وإعدادات التشغيل الافتراضية، ومفاتيح API، والتخزين',
 		sectionGeneral: 'عام',
+		groupBasic: 'أساسي',
+		groupPlayback: 'التشغيل',
+		groupDelivery: 'التسليم والإشعارات',
+		groupSystem: 'التخزين والنظام',
+		groupUsers: 'إدارة المستخدمين',
+		searchPlaceholder: 'ابحث في الإعدادات…',
+		noSearchResults: 'لا توجد إعدادات مطابقة',
+		saveStatusSaving: 'جارٍ الحفظ…',
+		saveStatusSaved: 'تم الحفظ',
+		advanced: 'إعدادات متقدمة',
 		sectionPlayback: 'التشغيل',
 		sectionAccount: 'الحساب ومفاتيح API',
 		sectionStorage: 'التخزين',
@@ -531,7 +542,7 @@ export const ar: Messages = {
 		playbackErrorDecode: 'تعذّر على هذا المتصفح فك ترميز تنسيق الصوت.',
 		playbackErrorUnknown: 'تعذّر تشغيل الحلقة لسبب غير معروف.',
 		downloadAndPlay: 'تنزيل وتشغيل',
-		shortcutsHint: 'Space/K تشغيل، ←/→ -15/+30ث، M كتم، [ / ] السرعة، B إشارة مرجعية، ? مساعدة'
+		shortcutsHint: 'Space/K تشغيل، ←/→ -15/+30ث، M كتم، [ / ] السرعة، B إشارة مرجعية، H hosts، ? مساعدة'
 	},
 	search: {
 		title: 'بحث النصوص المفرَّغة',
@@ -572,7 +583,9 @@ export const ar: Messages = {
 		hideEpisodes: 'Hide episodes',
 		noEpisodes: 'No episodes featuring this host',
 		followed: 'Host followed',
-		unfollowed: 'Host unfollowed'
+		unfollowed: 'Host unfollowed',
+		feedTitle: 'New episodes from followed hosts',
+		feedEmpty: 'No new episodes from followed hosts yet'
 	},
 	notifications: {
 		title: 'Notifications',
@@ -585,7 +598,15 @@ export const ar: Messages = {
 		unsupported: 'Push notifications are not supported on this device or browser',
 		test: 'Send test notification',
 		testSent: 'Test notification sent',
-		testFailed: 'Could not send the test notification'
+		testFailed: 'Could not send the test notification',
+		preferences: 'Notification sources',
+		subscribedShows: 'Subscribed shows',
+		followedHosts: 'Followed hosts',
+		history: 'Notification history',
+		historyEmpty: 'No notifications yet',
+		delivered: 'Delivered',
+		failed: 'Failed',
+		preferencesSaved: 'Notification preferences saved'
 	},
 	bookmarks: {
 		title: 'Bookmarks',
@@ -714,6 +735,17 @@ export const ar: Messages = {
 		noErrors: 'لا توجد أخطاء حديثة',
 		copy: 'نسخ التشخيص',
 		copied: 'تم نسخ التشخيص'
+	},
+	onboarding: {
+		title: 'Get started',
+		description: 'Three quick steps to automate your podcast library.',
+		stepAddPodcast: 'Add a podcast',
+		stepAddPodcastHint: 'Subscribe via RSS URL or discover a show.',
+		stepAutoDownload: 'Enable auto-download',
+		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
+		stepNotifications: 'Turn on notifications',
+		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		completed: 'Setup complete'
 	},
 	errors: {
 		UNAUTHORIZED: 'المصادقة مطلوبة',

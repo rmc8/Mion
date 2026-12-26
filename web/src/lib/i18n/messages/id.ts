@@ -259,6 +259,7 @@ export const id: Messages = {
 		saveSearch: 'Simpan pencarian',
 		searchNamePlaceholder: 'Beri nama pencarian ini…',
 		savedSearchSaved: 'Tersimpan',
+		newPlaylist: 'New playlist',
 	},
 	history: {
 		subtitle: 'Semua sesi mendengarkan di pustaka Anda',
@@ -317,6 +318,16 @@ export const id: Messages = {
 		title: 'Pengaturan',
 		subtitle: 'Tampilan, bahasa, bawaan pemutaran, kunci API, dan penyimpanan',
 		sectionGeneral: 'Umum',
+		groupBasic: 'Dasar',
+		groupPlayback: 'Pemutaran',
+		groupDelivery: 'Pengiriman & notifikasi',
+		groupSystem: 'Penyimpanan & sistem',
+		groupUsers: 'Manajemen pengguna',
+		searchPlaceholder: 'Cari pengaturan…',
+		noSearchResults: 'Tidak ada pengaturan yang cocok',
+		saveStatusSaving: 'Menyimpan…',
+		saveStatusSaved: 'Tersimpan',
+		advanced: 'Pengaturan lanjutan',
 		sectionPlayback: 'Pemutaran',
 		sectionAccount: 'Akun & kunci API',
 		sectionStorage: 'Penyimpanan',
@@ -531,7 +542,7 @@ export const id: Messages = {
 		playbackErrorDecode: 'Browser ini tidak dapat mendekode format audio.',
 		playbackErrorUnknown: 'Episode tidak dapat diputar karena alasan yang tidak diketahui.',
 		downloadAndPlay: 'Unduh dan putar',
-		shortcutsHint: 'Space/K putar, ←/→ -15/+30dtk, M bisu, [ / ] kecepatan, B bookmark, ? bantuan'
+		shortcutsHint: 'Space/K putar, ←/→ -15/+30dtk, M bisu, [ / ] kecepatan, B bookmark, H hosts, ? bantuan'
 	},
 	search: {
 		title: 'Pencarian transkrip',
@@ -572,7 +583,9 @@ export const id: Messages = {
 		hideEpisodes: 'Hide episodes',
 		noEpisodes: 'No episodes featuring this host',
 		followed: 'Host followed',
-		unfollowed: 'Host unfollowed'
+		unfollowed: 'Host unfollowed',
+		feedTitle: 'New episodes from followed hosts',
+		feedEmpty: 'No new episodes from followed hosts yet'
 	},
 	notifications: {
 		title: 'Notifications',
@@ -585,7 +598,15 @@ export const id: Messages = {
 		unsupported: 'Push notifications are not supported on this device or browser',
 		test: 'Send test notification',
 		testSent: 'Test notification sent',
-		testFailed: 'Could not send the test notification'
+		testFailed: 'Could not send the test notification',
+		preferences: 'Notification sources',
+		subscribedShows: 'Subscribed shows',
+		followedHosts: 'Followed hosts',
+		history: 'Notification history',
+		historyEmpty: 'No notifications yet',
+		delivered: 'Delivered',
+		failed: 'Failed',
+		preferencesSaved: 'Notification preferences saved'
 	},
 	bookmarks: {
 		title: 'Bookmarks',
@@ -714,6 +735,17 @@ export const id: Messages = {
 		noErrors: 'Tidak ada kesalahan terbaru',
 		copy: 'Salin diagnostik',
 		copied: 'Diagnostik disalin'
+	},
+	onboarding: {
+		title: 'Get started',
+		description: 'Three quick steps to automate your podcast library.',
+		stepAddPodcast: 'Add a podcast',
+		stepAddPodcastHint: 'Subscribe via RSS URL or discover a show.',
+		stepAutoDownload: 'Enable auto-download',
+		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
+		stepNotifications: 'Turn on notifications',
+		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		completed: 'Setup complete'
 	},
 	errors: {
 		UNAUTHORIZED: 'Autentikasi diperlukan',

@@ -258,7 +258,8 @@ export const uk: Messages = {
 		queueSaved: 'Додати результати в чергу',
 		saveSearch: 'Зберегти пошук',
 		searchNamePlaceholder: 'Назвіть цей пошук…',
-		savedSearchSaved: 'Збережено'
+		savedSearchSaved: 'Збережено',
+		newPlaylist: 'New playlist',
 	},
 	history: {
 		subtitle: 'Усі сеанси прослуховування у вашій бібліотеці',
@@ -317,6 +318,16 @@ export const uk: Messages = {
 		title: 'Налаштування',
 		subtitle: 'Зовнішній вигляд, мова, параметри відтворення, API-ключі та сховище',
 		sectionGeneral: 'Загальні',
+		groupBasic: 'Основні',
+		groupPlayback: 'Відтворення',
+		groupDelivery: 'Доставка та сповіщення',
+		groupSystem: 'Сховище та система',
+		groupUsers: 'Керування користувачами',
+		searchPlaceholder: 'Пошук налаштувань…',
+		noSearchResults: 'Немає відповідних налаштувань',
+		saveStatusSaving: 'Збереження…',
+		saveStatusSaved: 'Збережено',
+		advanced: 'Розширені налаштування',
 		sectionPlayback: 'Відтворення',
 		sectionAccount: 'Обліковий запис та API-ключі',
 		sectionStorage: 'Сховище',
@@ -531,7 +542,7 @@ export const uk: Messages = {
 		playbackErrorDecode: 'Цей браузер не зміг декодувати формат аудіо.',
 		playbackErrorUnknown: 'Не вдалося відтворити випуск з невідомої причини.',
 		downloadAndPlay: 'Завантажити й відтворити',
-		shortcutsHint: 'Space/K — відтворення, ←/→ — -15/+30 с, M — без звуку, [ / ] — швидкість, B — закладка, ? — довідка'
+		shortcutsHint: 'Space/K — відтворення, ←/→ — -15/+30 с, M — без звуку, [ / ] — швидкість, B — закладка, H hosts, ? — довідка'
 	},
 	search: {
 		title: 'Пошук за транскриптами',
@@ -572,7 +583,9 @@ export const uk: Messages = {
 		hideEpisodes: 'Hide episodes',
 		noEpisodes: 'No episodes featuring this host',
 		followed: 'Host followed',
-		unfollowed: 'Host unfollowed'
+		unfollowed: 'Host unfollowed',
+		feedTitle: 'New episodes from followed hosts',
+		feedEmpty: 'No new episodes from followed hosts yet'
 	},
 	notifications: {
 		title: 'Notifications',
@@ -585,7 +598,15 @@ export const uk: Messages = {
 		unsupported: 'Push notifications are not supported on this device or browser',
 		test: 'Send test notification',
 		testSent: 'Test notification sent',
-		testFailed: 'Could not send the test notification'
+		testFailed: 'Could not send the test notification',
+		preferences: 'Notification sources',
+		subscribedShows: 'Subscribed shows',
+		followedHosts: 'Followed hosts',
+		history: 'Notification history',
+		historyEmpty: 'No notifications yet',
+		delivered: 'Delivered',
+		failed: 'Failed',
+		preferencesSaved: 'Notification preferences saved'
 	},
 	bookmarks: {
 		title: 'Bookmarks',
@@ -714,6 +735,17 @@ export const uk: Messages = {
 		noErrors: 'Немає останніх помилок',
 		copy: 'Скопіювати діагностику',
 		copied: 'Діагностику скопійовано'
+	},
+	onboarding: {
+		title: 'Get started',
+		description: 'Three quick steps to automate your podcast library.',
+		stepAddPodcast: 'Add a podcast',
+		stepAddPodcastHint: 'Subscribe via RSS URL or discover a show.',
+		stepAutoDownload: 'Enable auto-download',
+		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
+		stepNotifications: 'Turn on notifications',
+		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		completed: 'Setup complete'
 	},
 	errors: {
 		UNAUTHORIZED: 'Потрібна автентифікація',

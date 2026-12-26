@@ -1,6 +1,6 @@
 [package]
 name = "mion"
-version = "0.1.13"
+version = "0.1.14"
 edition = "2024"
 rust-version = "1.99"
 publish = false
@@ -53,6 +53,9 @@ web-push = { version = "0.11", default-features = false }
 # macOS release builds. Build it from source on macOS targets.
 [target.'cfg(target_os = "macos")'.dependencies]
 openssl-sys = { version = "0.9", features = ["vendored"] }
+
+[dev-dependencies]
+aes-gcm = "0.11"
 
 # Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
 [profile.dev]

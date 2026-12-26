@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.14] - 2026-12-26
+
+### Added
+
+- Bookmark → playlist workflow: the playlist picker can create a new playlist and add the episode in one step, and `/bookmarks` rows now offer playlist and queue actions
+- Followed-host episode feed: `GET /api/v1/person-follows/episodes` and a "New episodes from followed hosts" section on `/hosts`; inbox items (including the followed view) can be added to the queue directly
+- Push notification preferences (`GET`/`PATCH /api/v1/push/preferences`) to choose subscribed-show and followed-host sources, per-user notification history (`GET /api/v1/push/history`), duplicate suppression for already-notified episodes, and continued auto-removal of expired subscriptions
+- Notification clicks open `episodes/{id}?play=1` and load the episode directly into the player
+- Onboarding checklist (`GET /api/v1/onboarding`) on the home page covering "add podcast → auto-download → notifications", plus empty-state calls to action for podcasts, bookmarks, search, inbox, and hosts
+- Settings redesign: five grouped sections (Basic / Playback / Delivery & notifications / Storage & system / User management), collapsible advanced settings, settings search, save status indicator, and confirmation dialogs for sign-out, MFA disable, and passkey deletion
+- Automatic `APP_KEY` generation and persistence at `<DATA_DIR>/db/app_key` when unset, plus a prebuilt Docker quick start (`ghcr.io/rmc8/mion`) in the READMEs
+- Keyboard shortcut `H` for `/hosts` and updated shortcut hints in all 20 locales
+
+### Changed
+
+- Bookmark share buttons and the share dialog reuse an active share link instead of creating a new one on every click
+- The mobile mini seek bar now shows chapter and bookmark markers
+- `backend/openapi.json` and `web/src/lib/api/schema.d.ts` updated for `/onboarding`, `/person-follows/episodes`, `/push/preferences`, and `/push/history`
+
 ## [0.1.13] - 2026-12-25
 
 ### Added

@@ -259,6 +259,7 @@ export const ko: Messages = {
 		saveSearch: '검색 저장',
 		searchNamePlaceholder: '검색 이름…',
 		savedSearchSaved: '저장됨',
+		newPlaylist: 'New playlist',
 	},
 	history: {
 		subtitle: '라이브러리의 모든 청취 세션',
@@ -317,6 +318,16 @@ export const ko: Messages = {
 		title: '설정',
 		subtitle: '테마, 언어, 재생, API 키 및 저장소',
 		sectionGeneral: '일반',
+		groupBasic: '기본',
+		groupPlayback: '재생',
+		groupDelivery: '배포 및 알림',
+		groupSystem: '저장소 및 시스템',
+		groupUsers: '사용자 관리',
+		searchPlaceholder: '설정 검색…',
+		noSearchResults: '일치하는 설정 없음',
+		saveStatusSaving: '저장 중…',
+		saveStatusSaved: '저장됨',
+		advanced: '고급 설정',
 		sectionPlayback: '재생',
 		sectionAccount: '계정 및 API 키',
 		sectionStorage: '데이터 및 저장소',
@@ -531,7 +542,7 @@ export const ko: Messages = {
 		playbackErrorDecode: '이 브라우저에서 오디오 형식을 디코딩할 수 없습니다.',
 		playbackErrorUnknown: '알 수 없는 이유로 에피소드를 재생할 수 없습니다.',
 		downloadAndPlay: '다운로드 후 재생',
-		shortcutsHint: 'Space/K 재생, ←/→ -15/+30초, M 음소거, [ / ] 배속, B 북마크, ? 도움말'
+		shortcutsHint: 'Space/K 재생, ←/→ -15/+30초, M 음소거, [ / ] 배속, B 북마크, H hosts, ? 도움말'
 	},
 	search: {
 		title: '스크립트 검색',
@@ -572,7 +583,9 @@ export const ko: Messages = {
 		hideEpisodes: 'Hide episodes',
 		noEpisodes: 'No episodes featuring this host',
 		followed: 'Host followed',
-		unfollowed: 'Host unfollowed'
+		unfollowed: 'Host unfollowed',
+		feedTitle: 'New episodes from followed hosts',
+		feedEmpty: 'No new episodes from followed hosts yet'
 	},
 	notifications: {
 		title: 'Notifications',
@@ -585,7 +598,15 @@ export const ko: Messages = {
 		unsupported: 'Push notifications are not supported on this device or browser',
 		test: 'Send test notification',
 		testSent: 'Test notification sent',
-		testFailed: 'Could not send the test notification'
+		testFailed: 'Could not send the test notification',
+		preferences: 'Notification sources',
+		subscribedShows: 'Subscribed shows',
+		followedHosts: 'Followed hosts',
+		history: 'Notification history',
+		historyEmpty: 'No notifications yet',
+		delivered: 'Delivered',
+		failed: 'Failed',
+		preferencesSaved: 'Notification preferences saved'
 	},
 	bookmarks: {
 		title: 'Bookmarks',
@@ -714,6 +735,17 @@ export const ko: Messages = {
 		noErrors: '최근 오류 없음',
 		copy: '진단 복사',
 		copied: '진단 복사됨'
+	},
+	onboarding: {
+		title: 'Get started',
+		description: 'Three quick steps to automate your podcast library.',
+		stepAddPodcast: 'Add a podcast',
+		stepAddPodcastHint: 'Subscribe via RSS URL or discover a show.',
+		stepAutoDownload: 'Enable auto-download',
+		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
+		stepNotifications: 'Turn on notifications',
+		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		completed: 'Setup complete'
 	},
 	errors: {
 		UNAUTHORIZED: '인증이 필요합니다',

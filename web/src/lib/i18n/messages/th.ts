@@ -259,6 +259,7 @@ export const th: Messages = {
 		saveSearch: 'บันทึกการค้นหา',
 		searchNamePlaceholder: 'ตั้งชื่อการค้นหานี้…',
 		savedSearchSaved: 'บันทึกแล้ว',
+		newPlaylist: 'New playlist',
 	},
 	history: {
 		subtitle: 'ทุกเซสชันการฟังในคลังของคุณ',
@@ -317,6 +318,16 @@ export const th: Messages = {
 		title: 'การตั้งค่า',
 		subtitle: 'รูปลักษณ์ ภาษา ค่าเริ่มต้นการเล่น คีย์ API และพื้นที่จัดเก็บ',
 		sectionGeneral: 'ทั่วไป',
+		groupBasic: 'ทั่วไป',
+		groupPlayback: 'การเล่น',
+		groupDelivery: 'การส่งและการแจ้งเตือน',
+		groupSystem: 'ที่เก็บข้อมูลและระบบ',
+		groupUsers: 'การจัดการผู้ใช้',
+		searchPlaceholder: 'ค้นหาการตั้งค่า…',
+		noSearchResults: 'ไม่พบการตั้งค่าที่ตรงกัน',
+		saveStatusSaving: 'กำลังบันทึก…',
+		saveStatusSaved: 'บันทึกแล้ว',
+		advanced: 'ตั้งค่าขั้นสูง',
 		sectionPlayback: 'การเล่น',
 		sectionAccount: 'บัญชีและคีย์ API',
 		sectionStorage: 'พื้นที่จัดเก็บ',
@@ -531,7 +542,7 @@ export const th: Messages = {
 		playbackErrorDecode: 'เบราว์เซอร์นี้ถอดรหัสรูปแบบเสียงไม่ได้',
 		playbackErrorUnknown: 'ไม่สามารถเล่นตอนนี้ได้ด้วยเหตุผลที่ไม่ทราบ',
 		downloadAndPlay: 'ดาวน์โหลดและเล่น',
-		shortcutsHint: 'Space/K เล่น, ←/→ -15/+30 วินาที, M ปิดเสียง, [ / ] ความเร็ว, B บุ๊กมาร์ก, ? ช่วยเหลือ'
+		shortcutsHint: 'Space/K เล่น, ←/→ -15/+30 วินาที, M ปิดเสียง, [ / ] ความเร็ว, B บุ๊กมาร์ก, H hosts, ? ช่วยเหลือ'
 	},
 	search: {
 		title: 'ค้นหาข้อความถอดเสียง',
@@ -572,7 +583,9 @@ export const th: Messages = {
 		hideEpisodes: 'Hide episodes',
 		noEpisodes: 'No episodes featuring this host',
 		followed: 'Host followed',
-		unfollowed: 'Host unfollowed'
+		unfollowed: 'Host unfollowed',
+		feedTitle: 'New episodes from followed hosts',
+		feedEmpty: 'No new episodes from followed hosts yet'
 	},
 	notifications: {
 		title: 'Notifications',
@@ -585,7 +598,15 @@ export const th: Messages = {
 		unsupported: 'Push notifications are not supported on this device or browser',
 		test: 'Send test notification',
 		testSent: 'Test notification sent',
-		testFailed: 'Could not send the test notification'
+		testFailed: 'Could not send the test notification',
+		preferences: 'Notification sources',
+		subscribedShows: 'Subscribed shows',
+		followedHosts: 'Followed hosts',
+		history: 'Notification history',
+		historyEmpty: 'No notifications yet',
+		delivered: 'Delivered',
+		failed: 'Failed',
+		preferencesSaved: 'Notification preferences saved'
 	},
 	bookmarks: {
 		title: 'Bookmarks',
@@ -714,6 +735,17 @@ export const th: Messages = {
 		noErrors: 'ไม่มีข้อผิดพลาดล่าสุด',
 		copy: 'คัดลอกข้อมูลวินิจฉัย',
 		copied: 'คัดลอกข้อมูลวินิจฉัยแล้ว'
+	},
+	onboarding: {
+		title: 'Get started',
+		description: 'Three quick steps to automate your podcast library.',
+		stepAddPodcast: 'Add a podcast',
+		stepAddPodcastHint: 'Subscribe via RSS URL or discover a show.',
+		stepAutoDownload: 'Enable auto-download',
+		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
+		stepNotifications: 'Turn on notifications',
+		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		completed: 'Setup complete'
 	},
 	errors: {
 		UNAUTHORIZED: 'ต้องยืนยันตัวตน',

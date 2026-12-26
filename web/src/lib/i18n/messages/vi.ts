@@ -259,6 +259,7 @@ export const vi: Messages = {
 		saveSearch: 'Lưu tìm kiếm',
 		searchNamePlaceholder: 'Đặt tên cho tìm kiếm này…',
 		savedSearchSaved: 'Đã lưu',
+		newPlaylist: 'New playlist',
 	},
 	history: {
 		subtitle: 'Tất cả phiên nghe trong thư viện của bạn',
@@ -317,6 +318,16 @@ export const vi: Messages = {
 		title: 'Cài đặt',
 		subtitle: 'Giao diện, ngôn ngữ, mặc định phát, khóa API và lưu trữ',
 		sectionGeneral: 'Chung',
+		groupBasic: 'Cơ bản',
+		groupPlayback: 'Phát lại',
+		groupDelivery: 'Phân phối & thông báo',
+		groupSystem: 'Bộ nhớ & hệ thống',
+		groupUsers: 'Quản lý người dùng',
+		searchPlaceholder: 'Tìm cài đặt…',
+		noSearchResults: 'Không có cài đặt phù hợp',
+		saveStatusSaving: 'Đang lưu…',
+		saveStatusSaved: 'Đã lưu',
+		advanced: 'Cài đặt nâng cao',
 		sectionPlayback: 'Phát lại',
 		sectionAccount: 'Tài khoản và khóa API',
 		sectionStorage: 'Lưu trữ',
@@ -531,7 +542,7 @@ export const vi: Messages = {
 		playbackErrorDecode: 'Trình duyệt này không thể giải mã định dạng âm thanh.',
 		playbackErrorUnknown: 'Không thể phát tập này vì lý do không xác định.',
 		downloadAndPlay: 'Tải xuống và phát',
-		shortcutsHint: 'Space/K phát, ←/→ -15/+30 giây, M tắt tiếng, [ / ] tốc độ, B đánh dấu, ? trợ giúp'
+		shortcutsHint: 'Space/K phát, ←/→ -15/+30 giây, M tắt tiếng, [ / ] tốc độ, B đánh dấu, H hosts, ? trợ giúp'
 	},
 	search: {
 		title: 'Tìm kiếm bản ghi',
@@ -572,7 +583,9 @@ export const vi: Messages = {
 		hideEpisodes: 'Hide episodes',
 		noEpisodes: 'No episodes featuring this host',
 		followed: 'Host followed',
-		unfollowed: 'Host unfollowed'
+		unfollowed: 'Host unfollowed',
+		feedTitle: 'New episodes from followed hosts',
+		feedEmpty: 'No new episodes from followed hosts yet'
 	},
 	notifications: {
 		title: 'Notifications',
@@ -585,7 +598,15 @@ export const vi: Messages = {
 		unsupported: 'Push notifications are not supported on this device or browser',
 		test: 'Send test notification',
 		testSent: 'Test notification sent',
-		testFailed: 'Could not send the test notification'
+		testFailed: 'Could not send the test notification',
+		preferences: 'Notification sources',
+		subscribedShows: 'Subscribed shows',
+		followedHosts: 'Followed hosts',
+		history: 'Notification history',
+		historyEmpty: 'No notifications yet',
+		delivered: 'Delivered',
+		failed: 'Failed',
+		preferencesSaved: 'Notification preferences saved'
 	},
 	bookmarks: {
 		title: 'Bookmarks',
@@ -714,6 +735,17 @@ export const vi: Messages = {
 		noErrors: 'Không có lỗi gần đây',
 		copy: 'Sao chép chẩn đoán',
 		copied: 'Đã sao chép chẩn đoán'
+	},
+	onboarding: {
+		title: 'Get started',
+		description: 'Three quick steps to automate your podcast library.',
+		stepAddPodcast: 'Add a podcast',
+		stepAddPodcastHint: 'Subscribe via RSS URL or discover a show.',
+		stepAutoDownload: 'Enable auto-download',
+		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
+		stepNotifications: 'Turn on notifications',
+		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		completed: 'Setup complete'
 	},
 	errors: {
 		UNAUTHORIZED: 'Cần xác thực',

@@ -259,6 +259,7 @@ export const zhHans: Messages = {
 		saveSearch: '保存搜索',
 		searchNamePlaceholder: '搜索名称…',
 		savedSearchSaved: '已保存',
+		newPlaylist: 'New playlist',
 	},
 	history: {
 		subtitle: '资料库中的全部收听记录',
@@ -317,6 +318,16 @@ export const zhHans: Messages = {
 		title: '设置',
 		subtitle: '外观、语言、播放默认项、API 密钥与存储',
 		sectionGeneral: '常规',
+		groupBasic: '基本',
+		groupPlayback: '播放',
+		groupDelivery: '分发与通知',
+		groupSystem: '存储与系统',
+		groupUsers: '用户管理',
+		searchPlaceholder: '搜索设置…',
+		noSearchResults: '没有匹配的设置',
+		saveStatusSaving: '正在保存…',
+		saveStatusSaved: '已保存',
+		advanced: '高级设置',
 		sectionPlayback: '播放',
 		sectionAccount: '账号与 API 密钥',
 		sectionStorage: '数据与存储',
@@ -531,7 +542,7 @@ export const zhHans: Messages = {
 		playbackErrorDecode: '此浏览器无法解码该音频格式。',
 		playbackErrorUnknown: '由于未知原因无法播放该单集。',
 		downloadAndPlay: '下载并播放',
-		shortcutsHint: 'Space/K 播放暂停、←/→ -15/+30秒、M 静音、[ / ] 倍速、B 书签、? 帮助'
+		shortcutsHint: 'Space/K 播放暂停、←/→ -15/+30秒、M 静音、[ / ] 倍速、B 书签、H hosts、? 帮助'
 	},
 	search: {
 		title: '文字稿搜索',
@@ -572,7 +583,9 @@ export const zhHans: Messages = {
 		hideEpisodes: 'Hide episodes',
 		noEpisodes: 'No episodes featuring this host',
 		followed: 'Host followed',
-		unfollowed: 'Host unfollowed'
+		unfollowed: 'Host unfollowed',
+		feedTitle: 'New episodes from followed hosts',
+		feedEmpty: 'No new episodes from followed hosts yet'
 	},
 	notifications: {
 		title: 'Notifications',
@@ -585,7 +598,15 @@ export const zhHans: Messages = {
 		unsupported: 'Push notifications are not supported on this device or browser',
 		test: 'Send test notification',
 		testSent: 'Test notification sent',
-		testFailed: 'Could not send the test notification'
+		testFailed: 'Could not send the test notification',
+		preferences: 'Notification sources',
+		subscribedShows: 'Subscribed shows',
+		followedHosts: 'Followed hosts',
+		history: 'Notification history',
+		historyEmpty: 'No notifications yet',
+		delivered: 'Delivered',
+		failed: 'Failed',
+		preferencesSaved: 'Notification preferences saved'
 	},
 	bookmarks: {
 		title: 'Bookmarks',
@@ -714,6 +735,17 @@ export const zhHans: Messages = {
 		noErrors: '无最近错误',
 		copy: '复制诊断信息',
 		copied: '已复制诊断信息'
+	},
+	onboarding: {
+		title: 'Get started',
+		description: 'Three quick steps to automate your podcast library.',
+		stepAddPodcast: 'Add a podcast',
+		stepAddPodcastHint: 'Subscribe via RSS URL or discover a show.',
+		stepAutoDownload: 'Enable auto-download',
+		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
+		stepNotifications: 'Turn on notifications',
+		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		completed: 'Setup complete'
 	},
 	errors: {
 		UNAUTHORIZED: '需要登录认证',

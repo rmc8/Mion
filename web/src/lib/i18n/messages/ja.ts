@@ -259,6 +259,7 @@ export const ja: Messages = {
 		saveSearch: '検索を保存',
 		searchNamePlaceholder: '検索の名前…',
 		savedSearchSaved: '保存しました',
+		newPlaylist: '新しいプレイリスト',
 	},
 	history: {
 		subtitle: '視聴したエピソードのセッション履歴',
@@ -317,6 +318,16 @@ export const ja: Messages = {
 		title: '設定',
 		subtitle: '外観・言語・再生・APIキー・ストレージ',
 		sectionGeneral: '一般',
+		groupBasic: '基本',
+		groupPlayback: '再生',
+		groupDelivery: '配信・通知',
+		groupSystem: 'ストレージ・システム',
+		groupUsers: 'ユーザー管理',
+		searchPlaceholder: '設定を検索…',
+		noSearchResults: '一致する設定がありません',
+		saveStatusSaving: '保存中…',
+		saveStatusSaved: '保存しました',
+		advanced: '詳細設定',
 		sectionPlayback: '再生',
 		sectionAccount: 'アカウント・APIキー',
 		sectionStorage: 'ストレージ',
@@ -531,7 +542,7 @@ export const ja: Messages = {
 		playbackErrorDecode: 'このブラウザーでは音声形式をデコードできませんでした。',
 		playbackErrorUnknown: '不明な理由で再生できませんでした。',
 		downloadAndPlay: 'ダウンロードして再生',
-		shortcutsHint: 'Space/K 再生・停止、←/→ -15/+30秒、M ミュート、[ / ] 速度、B ブックマーク、? ヘルプ'
+		shortcutsHint: 'Space/K 再生・停止、←/→ -15/+30秒、M ミュート、[ / ] 速度、B ブックマーク、H 出演者、? ヘルプ'
 	},
 	search: {
 		title: '文字起こし検索',
@@ -572,7 +583,9 @@ export const ja: Messages = {
 		hideEpisodes: 'エピソードを隠す',
 		noEpisodes: 'この出演者のエピソードはありません',
 		followed: '出演者をフォローしました',
-		unfollowed: '出演者のフォローを解除しました'
+		unfollowed: '出演者のフォローを解除しました',
+		feedTitle: 'フォロー中の出演者の新着エピソード',
+		feedEmpty: 'フォロー中の出演者の新着エピソードはまだありません'
 	},
 	notifications: {
 		title: '通知',
@@ -585,7 +598,15 @@ export const ja: Messages = {
 		unsupported: 'この端末・ブラウザはプッシュ通知に対応していません',
 		test: 'テスト通知を送信',
 		testSent: 'テスト通知を送信しました',
-		testFailed: 'テスト通知を送信できませんでした'
+		testFailed: 'テスト通知を送信できませんでした',
+		preferences: '通知の対象',
+		subscribedShows: '購読中の番組',
+		followedHosts: 'フォロー中の出演者',
+		history: '通知履歴',
+		historyEmpty: '通知はまだありません',
+		delivered: '成功',
+		failed: '失敗',
+		preferencesSaved: '通知設定を保存しました'
 	},
 	bookmarks: {
 		title: 'ブックマーク',
@@ -714,6 +735,17 @@ export const ja: Messages = {
 		noErrors: '最近のエラーはありません',
 		copy: '診断情報をコピー',
 		copied: '診断情報をコピーしました'
+	},
+	onboarding: {
+		title: 'はじめに',
+		description: '3 つの手順でポッドキャストの自動化を設定します。',
+		stepAddPodcast: '番組を追加',
+		stepAddPodcastHint: 'RSS URL で登録するか、Discover から番組を探します。',
+		stepAutoDownload: '自動ダウンロードを有効化',
+		stepAutoDownloadHint: '番組設定で自動ダウンロードをオンにします。',
+		stepNotifications: '通知を有効化',
+		stepNotificationsHint: '設定 → 配信・通知 でブラウザ通知をオンにします。',
+		completed: 'セットアップ完了'
 	},
 	errors: {
 		UNAUTHORIZED: '認証が必要です',

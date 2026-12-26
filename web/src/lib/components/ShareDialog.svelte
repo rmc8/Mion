@@ -3,6 +3,7 @@
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
 	import { apiRequest, authStore, type EpisodeShare } from '$lib/api/client.svelte';
+	import { ensureActiveShare, isActiveShare } from '$lib/api/shares';
 	import { i18n, messages } from '$lib/i18n/index.svelte';
 	import { withBase } from '$lib/api/base';
 	import Share2Icon from '@lucide/svelte/icons/share-2';
@@ -63,11 +64,15 @@
 	async function create() {
 		creating = true;
 		try {
-			const share = await apiRequest<EpisodeShare>(`/api/v1/episodes/${episodeId}/shares`, {
-				method: 'POST',
-				body: JSON.stringify({})
-			});
-			shares = [share, ...shares];
+			const existing = shares.find((item) => isActiveShare(item));
+			if (existing) {
+				await copy(existing);
+				return;
+			}
+			const share = await ensureActiveShare(episodeId);
+			if (!shares.some((item) => item.id === share.id)) {
+				shares = [share, ...shares];
+			}
 			await copy(share);
 		} catch {
 			toast.error(t.errors.NETWORK_ERROR);

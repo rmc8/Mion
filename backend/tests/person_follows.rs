@@ -209,6 +209,21 @@ async fn host_follows_should_aggregate_episodes_across_shows_and_scope_users(app
     // Channel-level match includes all show episodes; item-level match adds the guest episode.
     assert_eq!(episodes.len(), 2);
 
+    let feed = app
+        .get("/api/v1/person-follows/episodes")
+        .header("X-API-Key", &admin_key)
+        .await;
+    feed.assert_ok();
+    let feed_json = feed.json();
+    let feed_titles: Vec<&str> = feed_json["items"]
+        .as_array()
+        .expect("feed items")
+        .iter()
+        .filter_map(|episode| episode["title"].as_str())
+        .collect();
+    assert!(feed_titles.contains(&"Host Episode"));
+    assert!(feed_titles.contains(&"Guest Episode"));
+
     // Invalid image URLs are rejected.
     app.post("/api/v1/person-follows")
         .header("X-API-Key", &admin_key)
@@ -231,6 +246,12 @@ async fn host_follows_should_aggregate_episodes_across_shows_and_scope_users(app
         .await;
     other_suggestions.assert_ok();
     assert_eq!(other_suggestions.json().as_array().expect("suggestions").len(), 0);
+    let other_feed = app
+        .get("/api/v1/person-follows/episodes")
+        .header("X-API-Key", &other_key)
+        .await;
+    other_feed.assert_ok();
+    assert_eq!(other_feed.json()["items"].as_array().expect("feed items").len(), 0);
     app.delete(format!("/api/v1/person-follows/{follow_id}"))
         .header("X-API-Key", &other_key)
         .await

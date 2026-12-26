@@ -46,7 +46,7 @@ impl ServiceProvider for RuntimeDirsProvider {
         storage::ensure_runtime_dirs(mion, &base_path)?;
         MediaStorage::from_config(mion, &base_path)?;
 
-        if std::env::var("APP_KEY").map_or(true, |v| v.trim().is_empty()) {
+        if crate::support::secret_box::app_key().is_none() {
             tracing::warn!(
                 "APP_KEY is not set; encrypted cookies and sessions will fail with 500. Set APP_KEY=base64:<32 random bytes>."
             );
@@ -179,6 +179,19 @@ pub fn configure() -> ApplicationBuilder {
                 web.append(example_middleware);
             });
         })
+}
+
+/// Builds the application builder, ensuring a persisted `APP_KEY` is available.
+///
+/// When `APP_KEY` is unset, a key is read from (or generated and written to)
+/// `<DATA_DIR>/app_key` and supplied to the application environment.
+///
+/// # Errors
+///
+/// Returns a message when the key cannot be generated or persisted.
+pub fn configure_with_app_key() -> Result<ApplicationBuilder, String> {
+    let key = crate::support::secret_box::ensure_app_key()?;
+    Ok(configure().with_env("APP_KEY", key))
 }
 
 #[must_use]

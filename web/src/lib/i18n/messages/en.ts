@@ -257,6 +257,7 @@ export const en = {
 		saveSearch: 'Save search',
 		searchNamePlaceholder: 'Name this search…',
 		savedSearchSaved: 'Saved',
+		newPlaylist: 'New playlist',
 	},
 	history: {
 		subtitle: 'Every listening session across your library',
@@ -315,6 +316,16 @@ export const en = {
 		title: 'Settings',
 		subtitle: 'Appearance, language, playback defaults, API keys, and storage',
 		sectionGeneral: 'General',
+		groupBasic: 'Basic',
+		groupPlayback: 'Playback',
+		groupDelivery: 'Delivery & notifications',
+		groupSystem: 'Storage & system',
+		groupUsers: 'User management',
+		searchPlaceholder: 'Search settings…',
+		noSearchResults: 'No matching settings',
+		saveStatusSaving: 'Saving…',
+		saveStatusSaved: 'Saved',
+		advanced: 'Advanced settings',
 		sectionPlayback: 'Playback',
 		sectionAccount: 'Account & API keys',
 		sectionStorage: 'Storage',
@@ -529,7 +540,7 @@ export const en = {
 		playbackErrorDecode: 'This browser could not decode the audio format.',
 		playbackErrorUnknown: 'The episode could not be played for an unknown reason.',
 		downloadAndPlay: 'Download and play',
-		shortcutsHint: 'Space/K play, ←/→ -15/+30s, M mute, [ / ] speed, B bookmark, ? help'
+		shortcutsHint: 'Space/K play, ←/→ -15/+30s, M mute, [ / ] speed, B bookmark, H hosts, ? help'
 	},
 	search: {
 		title: 'Transcript search',
@@ -570,7 +581,9 @@ export const en = {
 		hideEpisodes: 'Hide episodes',
 		noEpisodes: 'No episodes featuring this host',
 		followed: 'Host followed',
-		unfollowed: 'Host unfollowed'
+		unfollowed: 'Host unfollowed',
+		feedTitle: 'New episodes from followed hosts',
+		feedEmpty: 'No new episodes from followed hosts yet'
 	},
 	notifications: {
 		title: 'Notifications',
@@ -583,7 +596,15 @@ export const en = {
 		unsupported: 'Push notifications are not supported on this device or browser',
 		test: 'Send test notification',
 		testSent: 'Test notification sent',
-		testFailed: 'Could not send the test notification'
+		testFailed: 'Could not send the test notification',
+		preferences: 'Notification sources',
+		subscribedShows: 'Subscribed shows',
+		followedHosts: 'Followed hosts',
+		history: 'Notification history',
+		historyEmpty: 'No notifications yet',
+		delivered: 'Delivered',
+		failed: 'Failed',
+		preferencesSaved: 'Notification preferences saved'
 	},
 	bookmarks: {
 		title: 'Bookmarks',
@@ -712,6 +733,17 @@ export const en = {
 		noErrors: 'No recent errors',
 		copy: 'Copy diagnostics',
 		copied: 'Copied diagnostics'
+	},
+	onboarding: {
+		title: 'Get started',
+		description: 'Three quick steps to automate your podcast library.',
+		stepAddPodcast: 'Add a podcast',
+		stepAddPodcastHint: 'Subscribe via RSS URL or discover a show.',
+		stepAutoDownload: 'Enable auto-download',
+		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
+		stepNotifications: 'Turn on notifications',
+		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		completed: 'Setup complete'
 	},
 	errors: {
 		UNAUTHORIZED: 'Authentication required',

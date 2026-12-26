@@ -15,6 +15,7 @@
 	import { playEpisode } from '$lib/stores/player.svelte';
 	import { formatDuration } from '$lib/utils/format';
 	import { withBase } from '$lib/api/base';
+	import PlaylistPicker from '$lib/components/PlaylistPicker.svelte';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
@@ -255,7 +256,13 @@
 	{#if loading}
 		<p class="text-sm text-muted-foreground">{t.common.loading}</p>
 	{:else if bookmarks.length === 0}
-		<p class="border-t border-border py-8 text-sm text-muted-foreground">{t.bookmarks.empty}</p>
+		<div class="flex flex-col items-start gap-3 border-t border-border py-8">
+			<p class="text-sm text-muted-foreground">{t.bookmarks.empty}</p>
+			<div class="flex flex-wrap gap-2">
+				<Button href={withBase('/podcasts')} size="sm" variant="outline">{t.nav.podcasts}</Button>
+				<Button href={withBase('/discover')} size="sm" variant="ghost">{t.nav.discover}</Button>
+			</div>
+		</div>
 	{:else}
 		<ul class="divide-y divide-border border-y border-border">
 			{#each bookmarks as bookmark (bookmark.id)}
@@ -320,6 +327,7 @@
 								<p class="text-sm text-muted-foreground">—</p>
 							{/if}
 							<div class="flex shrink-0 items-center gap-1">
+								<PlaylistPicker episodeId={bookmark.episode_id} compact />
 								<Button
 									size="icon-xs"
 									variant="ghost"
