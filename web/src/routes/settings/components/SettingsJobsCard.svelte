@@ -2,7 +2,7 @@
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import type { DownloadJob } from '$lib/api/client.svelte';
-	import { i18n } from '$lib/i18n/index.svelte';
+	import { messages } from '$lib/i18n/index.svelte';
 	import { formatBytes } from '$lib/utils/format';
 
 	let {
@@ -25,8 +25,9 @@
 		onClear?: () => void;
 	} = $props();
 
-	const cancelLabel = $derived(i18n.locale === 'ja' ? 'キャンセル' : 'Cancel');
-	const clearLabel = $derived(i18n.locale === 'ja' ? '完了分をクリア' : 'Clear finished');
+	const t = $derived(messages());
+	const cancelLabel = $derived(t.common.cancel);
+	const clearLabel = $derived(t.jobs.clearFinished);
 </script>
 
 <section class="rounded-xl border border-border bg-card">
@@ -55,7 +56,7 @@
 									: job.status === 'completed'
 										? completedLabel
 										: job.status === 'cancelled'
-											? cancelLabel
+											? t.jobs.cancelled
 											: failedLabel}
 							</Badge>
 							{#if job.status === 'running' && onCancel}

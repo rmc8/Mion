@@ -14,7 +14,8 @@ use crate::support::secret_box;
 use crate::support::storage::{TempFileGuard, resolve_path};
 
 pub use handlers::{
-    ModelsQuery, backup, list_models, show, system_info, test_embedding, test_smtp, test_transcription, update,
+    ModelsQuery, backup, list_models, restore_backup, show, system_info, test_embedding, test_smtp, test_transcription,
+    update,
 };
 pub use webhook::{notify_webhook, test_webhook};
 

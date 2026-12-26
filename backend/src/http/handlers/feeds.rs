@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 
 use laravel::config::Section;
@@ -8,12 +8,46 @@ use laravel::prelude::*;
 
 use crate::config::mion::Mion;
 use crate::http::handlers::media;
-use crate::models::{ApiKey, Episode, EpisodeFile, PROCESSING_PASS_THROUGH, Podcast, StashItem, Subscription, User};
+use crate::models::{
+    ApiKey, Episode, EpisodeFile, PROCESSING_PASS_THROUGH, Podcast, PodcastTag, StashItem, Subscription, Tag, User,
+};
 use crate::support::api_error::ApiError;
 use crate::support::auth::{API_KEY_PREFIX, GeneratedToken, generate_token, hash_token};
 
 const FEED_KEY_NAME: &str = "Downloaded episodes feed";
 const MAX_FEED_ITEMS: usize = 100;
+
+#[laravel::query]
+pub struct DownloadedQuery {
+    pub podcast_id: Option<u64>,
+    pub tag_id: Option<u64>,
+}
+
+/// Resolves the podcast ids a downloaded feed filter should include.
+/// Returns `None` when the feed is unfiltered.
+async fn filter_podcast_ids(
+    user_id: u64,
+    query: &DownloadedQuery,
+) -> laravel::Result<Result<Option<HashSet<u64>>, ApiError>> {
+    let mut allowed: Option<HashSet<u64>> = query.podcast_id.map(|id| HashSet::from([id]));
+    if let Some(tag_id) = query.tag_id {
+        let Some(tag) = Tag::first_where(Tag::id.eq(tag_id) & Tag::user_id.eq(user_id)).await? else {
+            return Ok(Err(ApiError::not_found("Tag not found.")));
+        };
+        let tagged: HashSet<u64> = PodcastTag::query()
+            .filter(PodcastTag::tag_id.eq(tag.id))
+            .get()
+            .await?
+            .into_iter()
+            .map(|link| link.podcast_id)
+            .collect();
+        allowed = Some(match allowed {
+            Some(current) => current.intersection(&tagged).copied().collect(),
+            None => tagged,
+        });
+    }
+    Ok(Ok(allowed))
+}
 
 pub(crate) fn request_origin(request: &Request) -> String {
     let proto = request
@@ -96,10 +130,18 @@ pub async fn issue_token(Authenticated(user): Authenticated<User>, request: Requ
 /// # Errors
 ///
 /// Returns a database error if lookups fail.
-pub async fn downloaded(Params(filename): Params<String>, request: Request) -> laravel::Result<Response> {
+pub async fn downloaded(
+    Params(filename): Params<String>,
+    Query(query): Query<DownloadedQuery>,
+    request: Request,
+) -> laravel::Result<Response> {
     let token = filename.trim_end_matches(".xml");
     let Some(user) = user_for_feed_token(token).await? else {
         return Ok(ApiError::not_found("Feed not found.").into_response());
+    };
+    let allowed_podcast_ids = match filter_podcast_ids(user.id, &query).await? {
+        Ok(ids) => ids,
+        Err(error) => return Ok(error.into_response()),
     };
 
     let subs = Subscription::query()
@@ -137,6 +179,12 @@ pub async fn downloaded(Params(filename): Params<String>, request: Request) -> l
             break;
         }
         if let Some(episode) = episodes.get(&file.episode_id) {
+            if allowed_podcast_ids
+                .as_ref()
+                .is_some_and(|allowed| !allowed.contains(&episode.podcast_id))
+            {
+                continue;
+            }
             if let Some(podcast) = podcasts.get(&episode.podcast_id)
                 && podcast.processed_feed_only
                 && podcast.processing_mode != PROCESSING_PASS_THROUGH
@@ -149,7 +197,7 @@ pub async fn downloaded(Params(filename): Params<String>, request: Request) -> l
     }
 
     let remaining = MAX_FEED_ITEMS.saturating_sub(entries.len());
-    let stash_items: Vec<StashItem> = if remaining == 0 {
+    let stash_items: Vec<StashItem> = if remaining == 0 || allowed_podcast_ids.is_some() {
         Vec::new()
     } else {
         StashItem::query()

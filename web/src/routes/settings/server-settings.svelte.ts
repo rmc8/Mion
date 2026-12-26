@@ -113,7 +113,7 @@ class ServerSettingsState {
 		this.testingSmtp = true;
 		try {
 			await apiRequest('/api/v1/settings/smtp/test', { method: 'POST', body: JSON.stringify({}) });
-			toast('SMTP test succeeded');
+			toast(messages().settings.smtpTestSucceeded);
 		} catch (err) {
 			this.showError(err);
 		} finally {

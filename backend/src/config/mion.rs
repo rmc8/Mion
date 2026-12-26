@@ -134,6 +134,9 @@ pub struct Mion {
     #[env("PODCASTINDEX_API_URL", default = "https://api.podcastindex.org/api/1.0")]
     pub podcastindex_api_url: String,
 
+    #[env("ITUNES_API_URL", default = "https://itunes.apple.com")]
+    pub itunes_api_url: String,
+
     #[env("VECTOR_BACKEND", default = "sqlite")]
     pub vector_backend: String,
 

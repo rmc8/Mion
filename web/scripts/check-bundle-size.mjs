@@ -18,7 +18,9 @@ const LIMITS = {
 	// feed, onboarding checklist, and grouped settings add ~13 KiB across lazy locales/assets.
 	// v0.1.15 adds sidebar/mobile-nav/backfill strings across 20 lazy locales plus player/layout
 	// components (+3 KiB gzip).
-	totalJs: 552 * 1024
+	// v0.1.16 adds settings automation/notification translations across all 20 lazy locales
+	// (+11 KiB gzip).
+	totalJs: 572 * 1024
 };
 
 function gzipSize(buffer) {

@@ -123,12 +123,12 @@
 				}}
 			>
 				<Select.Trigger class="w-24" aria-label={t.podcasts.limitLabel}>
-					Top {chartLimit}
+					{t.podcasts.top} {chartLimit}
 				</Select.Trigger>
 				<Select.Content>
 					<Select.Group>
 						{#each CHART_LIMITS as lim (lim)}
-							<Select.Item value={lim} label={`Top ${lim}`} />
+							<Select.Item value={lim} label={`${t.podcasts.top} ${lim}`} />
 						{/each}
 					</Select.Group>
 				</Select.Content>

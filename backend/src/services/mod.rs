@@ -1,4 +1,5 @@
 pub mod access;
+pub mod apple_podcasts;
 pub mod backup;
 pub mod cut;
 pub mod downloader;
@@ -20,3 +21,4 @@ pub mod summary;
 pub mod transcode;
 pub mod transcript;
 pub mod youtube;
+pub mod ytdlp_sources;

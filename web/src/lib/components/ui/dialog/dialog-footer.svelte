@@ -2,6 +2,7 @@
 	import { Dialog as DialogPrimitive } from "bits-ui";
 	import { Button } from "$lib/components/ui/button/index.js";
 	import { cn, type WithElementRef } from "$lib/utils.js";
+	import { messages } from '$lib/i18n/index.svelte';
 	import type { HTMLAttributes } from "svelte/elements";
 
 	let {
@@ -13,6 +14,8 @@
 	}: WithElementRef<HTMLAttributes<HTMLDivElement>> & {
 		showCloseButton?: boolean;
 	} = $props();
+
+	const t = $derived(messages());
 </script>
 
 <div
@@ -25,7 +28,7 @@
 	{#if showCloseButton}
 		<DialogPrimitive.Close>
 			{#snippet child({ props })}
-				<Button variant="outline" {...props}>Close</Button>
+				<Button variant="outline" {...props}>{t.common.close}</Button>
 			{/snippet}
 		</DialogPrimitive.Close>
 	{/if}

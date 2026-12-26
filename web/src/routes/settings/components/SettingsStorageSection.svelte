@@ -153,7 +153,9 @@
 					body: JSON.stringify({ opml })
 				}
 			);
-			toast(`${t.settings.opmlImported}: +${res.imported} / skip ${res.skipped} / err ${res.failed}`);
+			toast(
+				`${t.settings.opmlImported}: +${res.imported} / ${t.settings.opmlSummarySkipped} ${res.skipped} / ${t.settings.opmlSummaryErrors} ${res.failed}`
+			);
 		} catch {
 			toast.error(t.settings.opmlFailed);
 		} finally {
@@ -172,7 +174,7 @@
 				cleaned_up: number;
 			}>('/api/v1/maintenance/run', { method: 'POST' });
 			toast(
-				`${t.settings.maintenanceDone}: ${res.refreshed_podcasts} shows / +${res.new_episodes} eps / DL ${res.downloaded} / clean ${res.cleaned_up}`
+				`${t.settings.maintenanceDone}: ${res.refreshed_podcasts} ${t.settings.maintenanceShows} / +${res.new_episodes} ${t.settings.maintenanceNewEpisodes} / ${res.downloaded} ${t.settings.maintenanceDownloads} / ${res.cleaned_up} ${t.settings.maintenanceCleaned}`
 			);
 			await Promise.all([loadStorage(), loadSystemInfo()]);
 		} catch {

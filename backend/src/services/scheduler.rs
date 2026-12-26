@@ -28,6 +28,11 @@ const MAX_AUTO_DOWNLOAD_PER_SHOW: u64 = 3;
 /// Serializes maintenance cycles so manual runs and the background scheduler cannot overlap.
 static MAINTENANCE_LOCK: LazyLock<Mutex<()>> = LazyLock::new(|| Mutex::new(()));
 
+/// Serializes heavy maintenance work (scheduler cycles and backup restore sidecar swaps).
+pub(crate) async fn lock_maintenance() -> tokio::sync::MutexGuard<'static, ()> {
+    MAINTENANCE_LOCK.lock().await
+}
+
 #[derive(Default)]
 struct AutoDownloadRule {
     limit: usize,
@@ -184,7 +189,7 @@ async fn refresh_active_feeds(ctx: &mut MaintenanceContext<'_>, report: &mut Mai
         {
             continue;
         }
-        match podcasts::refresh_podcast_record(podcast, ctx.mion.allow_private_urls, false).await? {
+        match podcasts::refresh_podcast_record(podcast, ctx.mion, false).await? {
             RefreshResult::NotModified => {
                 report.refreshed += 1;
             }
@@ -257,7 +262,7 @@ async fn retry_failed_ytdlp_downloads(
         let Some(episode) = episodes_by_id.get(episode_id) else {
             continue;
         };
-        if !episode_download::is_youtube_episode(episode) {
+        if !episode_download::is_ytdlp_episode(episode) {
             continue;
         }
         failed_youtube_episode_ids.insert(*episode_id);
@@ -380,7 +385,7 @@ async fn refresh_stale_youtube_downloads(
         let Some(episode) = episodes.get(&file.episode_id) else {
             continue;
         };
-        if !episode_download::is_youtube_episode(episode) {
+        if !episode_download::is_ytdlp_episode(episode) {
             continue;
         }
         refresh_stale_youtube_file(ctx, report, episode, &file).await?;
@@ -526,7 +531,7 @@ async fn auto_download_episodes(
         if existing_episode_ids.contains(&episode.id) {
             continue;
         }
-        let is_youtube = episode_download::is_youtube_episode(&episode);
+        let is_youtube = episode_download::is_ytdlp_episode(&episode);
         if is_youtube && failed_youtube_ids.contains(&episode.id) {
             continue;
         }
@@ -567,7 +572,7 @@ async fn auto_download_episode(
     let ext = extension_from_media_type_or_url(episode.media_type.as_deref(), &episode.audio_url);
     let filename = episode_download::episode_filename(episode, podcast, &ctx.settings.download_filename_template, ext);
     let scratch_dir = episode_download::scratch_dir(&ctx.tmp_dir, "auto-download", episode.id);
-    let is_youtube = episode_download::is_youtube_episode(episode);
+    let is_youtube = episode_download::is_ytdlp_episode(episode);
     let result =
         episode_download::download_episode_audio(ctx.mion, episode, &scratch_dir, &ctx.tmp_dir, &filename, None).await;
     match result {

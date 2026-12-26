@@ -224,7 +224,7 @@
 		</div>
 
 		<div class="flex items-center justify-between gap-4 px-4 py-3">
-			<span class="text-sm font-medium">{i18n.locale === 'ja' ? '無音区間をスキップ' : 'Skip silence'}</span>
+			<span class="text-sm font-medium">{t.settings.skipSilence}</span>
 			<Switch checked={player.trimSilence} onCheckedChange={toggleTrimSilence} />
 		</div>
 

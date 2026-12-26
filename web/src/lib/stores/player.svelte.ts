@@ -2,7 +2,7 @@ import { apiRequest, type ChapterItem, type Episode, type QueueResponse, type Sk
 import { getOfflineAudioUrl } from '$lib/offline/downloads.svelte';
 import { withBase } from '$lib/api/base';
 import { broadcastSync } from '$lib/realtime.svelte';
-import { isYoutubeMediaType } from '$lib/media';
+import { isYtdlpMediaType } from '$lib/media';
 import {
 	enqueueProgressUpdate,
 	flushQueuedProgress,
@@ -293,7 +293,7 @@ export function toggleVoiceBoost(): boolean {
 
 export function playEpisode(episode: Episode, startAt?: number) {
 	clearPlaybackError();
-	if (isYoutubeMediaType(episode.media_type)) {
+	if (isYtdlpMediaType(episode.media_type)) {
 		if (typeof window !== 'undefined') {
 			window.open(episode.audio_url, '_blank', 'noopener,noreferrer');
 		}

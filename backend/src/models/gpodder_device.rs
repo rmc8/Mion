@@ -10,6 +10,7 @@ pub struct GpodderDevice {
     pub caption: String,
     #[default]
     pub device_type: String,
+    pub last_sync_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

@@ -69,6 +69,16 @@ pub(crate) async fn stream_episode_object(
         None => None,
     };
 
+    if crate::services::episode_download::is_ytdlp_episode(episode) && active_episode_file(episode.id).await?.is_none()
+    {
+        return Ok(ApiError::new(
+            StatusCode::CONFLICT,
+            "YTDLP_MEDIA_REQUIRES_DOWNLOAD",
+            "yt-dlp episodes must be downloaded or opened in their original player.",
+        )
+        .into_response());
+    }
+
     if quality != AudioQuality::Original {
         return serve_transcoded(episode, quality, pos, mion, &request).await;
     }

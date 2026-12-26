@@ -12,7 +12,7 @@
 		type User
 	} from '$lib/api/client.svelte';
 	import { withBase } from '$lib/api/base';
-	import { getPasskeyAssertion, isPasskeySupported } from '$lib/webauthn';
+	import { getPasskeyAssertion, isPasskeySupported, PasskeyError } from '$lib/webauthn';
 
 	let {
 		needsSetup,
@@ -109,6 +109,8 @@
 		} catch (err) {
 			if (err instanceof ApiClientError) {
 				authError = translateError(err.code);
+			} else if (err instanceof PasskeyError) {
+				authError = translateError(err.code);
 			} else if (err instanceof Error && err.message) {
 				authError = err.message;
 			} else {
@@ -182,7 +184,7 @@
 				disabled={submitting || passkeyBusy}
 				onclick={() => void handlePasskeyLogin()}
 			>
-				{t.auth.signIn} (Passkey)
+				{t.auth.passkeySignIn}
 			</Button>
 		{/if}
 		{#if !needsSetup && oidcConfig.enabled && oidcConfig.login_url}

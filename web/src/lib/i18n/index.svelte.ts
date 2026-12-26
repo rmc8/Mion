@@ -1,13 +1,14 @@
-import { en, type Messages } from './messages/en';
+import { en, type LocaleMessages, type Messages } from './messages/en';
 
 import { LOCALES, RTL_LOCALES, resolveBrowserLocale, type Locale } from './locale';
+import { mergeMessages } from './merge';
 
 export { LOCALES, type Locale };
 export type { Messages };
 
 const STORAGE_KEY = 'mion-locale';
 
-const LOADERS: Record<Locale, () => Promise<Messages>> = {
+const LOADERS: Record<Locale, () => Promise<LocaleMessages>> = {
 	en: async () => en,
 	ja: async () => (await import('./messages/ja')).ja,
 	de: async () => (await import('./messages/de')).de,
@@ -74,7 +75,7 @@ export async function ensureLocale(locale: Locale): Promise<void> {
 	if (!promise) {
 		promise = LOADERS[locale]()
 			.then((dictionary) => {
-				loaded[locale] = dictionary;
+				loaded[locale] = mergeMessages(en, dictionary);
 			})
 			.finally(() => {
 				pending.delete(locale);

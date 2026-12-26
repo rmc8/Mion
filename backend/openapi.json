@@ -41,10 +41,11 @@
       },
       "ApiKeyInfo": {
         "type": "object",
-        "required": ["id", "name", "key_prefix", "created_at"],
+        "required": ["id", "name", "key_prefix", "scope", "created_at"],
         "properties": {
           "id": { "type": "integer", "format": "int64" },
           "name": { "type": "string" },
+          "scope": { "type": "string", "enum": ["full", "mobile"] },
           "key_prefix": { "type": "string" },
           "last_used_at": { "type": ["string", "null"] },
           "revoked_at": { "type": ["string", "null"] },
@@ -381,9 +382,9 @@
   "paths": {
     "/version": {
       "get": {
-        "summary": "Get backend framework version",
+        "summary": "Get server version and mobile capability flags",
         "security": [],
-        "responses": { "200": { "description": "Version info" } }
+        "responses": { "200": { "description": "Version info with api_version and capabilities" } }
       }
     },
     "/openapi.json": {
@@ -436,6 +437,16 @@
             "description": "Current user",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } }
           }
+        }
+      }
+    },
+    "/auth/api-key/rotate": {
+      "post": {
+        "summary": "Rotate the API key presented in the Authorization or X-API-Key header",
+        "responses": {
+          "200": { "description": "Replacement API key (plaintext shown once); old key is revoked" },
+          "400": { "description": "No API key header was presented" },
+          "401": { "description": "Presented API key is not valid" }
         }
       }
     },
@@ -565,8 +576,26 @@
         }
       },
       "post": {
-        "summary": "Create a new API key",
-        "responses": { "200": { "description": "Created API key (plaintext shown once)" } }
+        "summary": "Create a new API key (scope: full by default, or mobile for limited mobile-app keys)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name"],
+                "properties": {
+                  "name": { "type": "string", "maxLength": 120 },
+                  "scope": { "type": "string", "enum": ["full", "mobile"], "default": "full" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Created API key (plaintext shown once)" },
+          "400": { "description": "Invalid name or scope" }
+        }
       }
     },
     "/api-keys/{id}": {
@@ -574,6 +603,63 @@
         "summary": "Revoke an API key (cannot revoke the currently active key)",
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
         "responses": { "200": { "description": "Revoked" } }
+      }
+    },
+    "/api-keys/{id}/rotate": {
+      "post": {
+        "summary": "Rotate an API key (returns a replacement plaintext key and revokes the old one)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "Replacement API key (plaintext shown once)" },
+          "400": { "description": "Key is already revoked" },
+          "404": { "description": "Key not found" }
+        }
+      }
+    },
+    "/pairing/codes": {
+      "post": {
+        "summary": "Issue a short-lived one-time pairing code for MionMobile",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "device_name": { "type": "string", "maxLength": 120 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Pairing code with expires_at and expires_in_seconds" }
+        }
+      }
+    },
+    "/pairing/exchange": {
+      "post": {
+        "summary": "Exchange a one-time pairing code for a mobile-scoped API key",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["code"],
+                "properties": {
+                  "code": { "type": "string" },
+                  "device_name": { "type": "string", "maxLength": 120 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "New mobile-scoped API key (plaintext shown once) and user" },
+          "401": { "description": "Invalid or expired pairing code" }
+        }
       }
     },
     "/podcasts": {
@@ -1232,7 +1318,7 @@
         "parameters": [{ "name": "episode_id", "in": "query", "required": true, "schema": { "type": "integer" } }],
         "responses": {
           "200": { "description": "Cast media URL, token, metadata and Content-Type" },
-          "400": { "description": "YouTube episodes cannot be cast directly" },
+          "400": { "description": "yt-dlp episodes cannot be cast directly" },
           "404": { "description": "Episode not found" }
         }
       }
@@ -1562,8 +1648,12 @@
     "/feeds/downloaded/{filename}": {
       "get": {
         "summary": "Downloaded-episodes RSS feed authenticated by feed token",
-        "parameters": [{ "name": "filename", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "RSS feed" }, "404": { "description": "Feed not found" } }
+        "parameters": [
+          { "name": "filename", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "podcast_id", "in": "query", "description": "Only include episodes from this podcast", "schema": { "type": "integer" } },
+          { "name": "tag_id", "in": "query", "description": "Only include episodes from podcasts tagged with this tag", "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "RSS feed" }, "404": { "description": "Feed or tag not found" } }
       }
     },
     "/feeds/downloaded/{filename}/media/{episode_id}": {
@@ -2137,6 +2227,23 @@
       "get": {
         "summary": "Download a consistent SQLite backup snapshot (admin only)",
         "responses": { "200": { "description": "SQLite database snapshot" } }
+      }
+    },
+    "/system/backup/restore": {
+      "post": {
+        "summary": "Restore a SQLite backup uploaded as the raw request body (admin only)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": { "schema": { "type": "string", "format": "binary" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "Database restored" },
+          "400": { "description": "Invalid or incompatible SQLite backup" },
+          "403": { "description": "Administrator privileges required" },
+          "413": { "description": "Backup exceeds the maximum upload size" }
+        }
       }
     }
   }

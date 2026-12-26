@@ -181,11 +181,25 @@ pub async fn store(
         ensure_podcast_setting(user.id, podcast.id).await?;
         return Ok((StatusCode::CREATED, Json(podcast)).into_response());
     }
-    let resolved_url = match crate::services::youtube::resolve_feed_url(rss_url, mion.allow_private_urls).await {
+    let resolved_url = match crate::services::apple_podcasts::resolve_url(rss_url, mion.allow_private_urls).await {
         Ok(url) => url,
         Err(message) => return Ok(ApiError::bad_request(message).into_response()),
     };
     let rss_url = resolved_url.as_str();
+    if let Some(source_url) = crate::services::ytdlp_sources::normalize_source_url(rss_url) {
+        if !mion.ytdlp_enabled {
+            return Ok(ApiError::new(
+                StatusCode::BAD_REQUEST,
+                "YTDLP_DISABLED",
+                "Twitch/Dailymotion subscriptions require YTDLP_ENABLED=true and yt-dlp on the host.",
+            )
+            .into_response());
+        }
+        return match super::sync::subscribe_source_for_user(user.id, &source_url, &mion).await? {
+            Ok((podcast, _)) => Ok((StatusCode::CREATED, Json(podcast)).into_response()),
+            Err(message) => Ok(ApiError::new(StatusCode::BAD_GATEWAY, "YTDLP_SOURCE_FAILED", message).into_response()),
+        };
+    }
 
     let existing = Podcast::first_where(Podcast::rss_url.eq(rss_url)).await?;
     let podcast = if let Some(podcast) = existing {
@@ -462,7 +476,7 @@ pub async fn reset_metadata(
         image_url_overridden: false,
     })
     .await?;
-    let refreshed = match refresh_podcast_record(&mut podcast, mion.allow_private_urls, false).await? {
+    let refreshed = match refresh_podcast_record(&mut podcast, &mion, false).await? {
         RefreshResult::NotModified | RefreshResult::Updated { .. } => true,
         RefreshResult::Failed(_) => false,
     };
@@ -489,7 +503,7 @@ pub async fn refresh(
         return Ok(ApiError::bad_request("Local podcasts are not refreshed from a feed.").into_response());
     }
 
-    match refresh_podcast_record(&mut podcast, mion.allow_private_urls, query.force.unwrap_or(false)).await? {
+    match refresh_podcast_record(&mut podcast, &mion, query.force.unwrap_or(false)).await? {
         RefreshResult::NotModified => {
             Ok(Json(json!({ "status": "not_modified", "added_episodes": 0 })).into_response())
         }
@@ -528,6 +542,7 @@ fn map_feed_error(err: FeedError) -> ApiError {
         FeedError::HttpStatus(_) | FeedError::Request(_) | FeedError::MissingRedirectLocation => {
             ApiError::new(StatusCode::BAD_GATEWAY, "FEED_FETCH_FAILED", err.to_string())
         }
+        FeedError::Source(_) => ApiError::new(StatusCode::BAD_GATEWAY, "SOURCE_FETCH_FAILED", err.to_string()),
         FeedError::ClientBuild(_) => {
             ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", err.to_string())
         }

@@ -2,7 +2,7 @@
 	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
 	import { Skeleton } from '$lib/components/ui/skeleton';
-	import { i18n } from '$lib/i18n/index.svelte';
+	import { messages } from '$lib/i18n/index.svelte';
 	import { apiRequest } from '$lib/api/client.svelte';
 
 	interface SummaryData {
@@ -20,23 +20,14 @@
 
 	let { episodeId }: { episodeId: number } = $props();
 
-	const labels = $derived(
-		i18n.locale === 'ja'
-			? {
-					title: 'エピソード要約',
-					generate: '要約を生成',
-					generating: '生成中…',
-					empty: '要約はまだありません。トランスクリプトから生成できます。',
-					failed: '要約を生成できませんでした'
-				}
-			: {
-					title: 'Episode summary',
-					generate: 'Generate summary',
-					generating: 'Generating…',
-					empty: 'No summary yet. Generate one from the episode transcript.',
-					failed: 'Could not generate the summary'
-				}
-	);
+	const t = $derived(messages());
+	const labels = $derived({
+		title: t.episode.summaryTitle,
+		generate: t.episode.summaryGenerate,
+		generating: t.episode.summaryGenerating,
+		empty: t.episode.summaryEmpty,
+		failed: t.episode.summaryFailed
+	});
 
 	let summary = $state<SummaryData | null>(null);
 	let loading = $state(false);

@@ -162,7 +162,7 @@
 					max={Math.max(player.duration, 1)}
 					onValueChange={onSeekChange}
 					onValueCommit={onSeekCommit}
-					aria-label="Seek"
+					aria-label={t.common.seek}
 					onpointerdown={onSeekStart}
 				/>
 				{#each chapterDots as dot, i (i)}

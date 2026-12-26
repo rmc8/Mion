@@ -128,6 +128,7 @@ fn from_config_should_reject_missing_bucket_for_s3() {
         podcastindex_key: String::new(),
         podcastindex_secret: String::new(),
         podcastindex_api_url: String::new(),
+        itunes_api_url: String::new(),
         vector_backend: "sqlite".to_string(),
         qdrant_url: String::new(),
         qdrant_api_key: String::new(),

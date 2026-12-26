@@ -176,6 +176,37 @@ pub fn configure() -> ApplicationBuilder {
                     route.post("/api/2/subscriptions/{username}/{device}", gpodder::post_subscriptions);
                     route.get("/api/2/episodes/{username}", gpodder::get_episode_actions);
                     route.post("/api/2/episodes/{username}", gpodder::post_episode_actions);
+                    route.get("/api/2/settings/{username}/{scope}", gpodder::get_settings);
+                    route.post("/api/2/settings/{username}/{scope}", gpodder::post_settings);
+                    route.get("/api/2/favorites/{username}", gpodder::get_favorites);
+                    route.post("/api/2/favorites/{username}", gpodder::post_favorite);
+                    route.delete("/api/2/favorites/{username}", gpodder::delete_favorite);
+                    route.get("/api/2/chapters/{username}", gpodder::get_chapters);
+                    route.post("/api/2/chapters/{username}", gpodder::post_chapters);
+                    route.post("/api/2/lists/{username}/create.json", gpodder::create_list);
+                    route.get("/api/2/lists/{username}", gpodder::get_lists);
+                    route.get("/api/2/lists/{username}/list/{slug}", gpodder::get_list);
+                    route.put("/api/2/lists/{username}/list/{slug}", gpodder::update_list);
+                    route.delete("/api/2/lists/{username}/list/{slug}", gpodder::delete_list);
+                    route.get("/api/2/updates/{username}/{device}", gpodder::get_updates);
+                    // Nextcloud gPodder Sync compatibility (AntennaPod Nextcloud mode)
+                    route.get(
+                        "/index.php/apps/gpoddersync/subscriptions",
+                        gpodder::nextcloud_subscriptions,
+                    );
+                    route.post(
+                        "/index.php/apps/gpoddersync/subscription_change/create",
+                        gpodder::nextcloud_subscription_change,
+                    );
+                    route.get(
+                        "/index.php/apps/gpoddersync/episode_action",
+                        gpodder::nextcloud_episode_actions,
+                    );
+                    route.post(
+                        "/index.php/apps/gpoddersync/episode_action/create",
+                        gpodder::nextcloud_episode_action_change,
+                    );
+                    route.get("/index.php/apps/gpoddersync/device_updates", gpodder::nextcloud_updates);
                 });
         })
         .with_middleware(|middleware, _| {

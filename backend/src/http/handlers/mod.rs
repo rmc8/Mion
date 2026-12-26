@@ -26,6 +26,7 @@ pub mod nfo;
 pub mod oidc;
 pub mod onboarding;
 pub mod opml;
+pub mod pairing;
 pub mod passkeys;
 pub mod person_follows;
 pub mod playlists;

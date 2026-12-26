@@ -45,12 +45,12 @@
 		neutral: t.settings.accentNeutral,
 		rose: t.settings.accentRose,
 		orange: t.settings.accentOrange,
-		yellow: i18n.locale === 'ja' ? 'イエロー' : 'Yellow',
-		lime: i18n.locale === 'ja' ? 'ライム' : 'Lime',
+		yellow: t.settings.accentYellow,
+		lime: t.settings.accentLime,
 		green: t.settings.accentGreen,
-		teal: i18n.locale === 'ja' ? 'ティール' : 'Teal',
+		teal: t.settings.accentTeal,
 		blue: t.settings.accentBlue,
-		indigo: i18n.locale === 'ja' ? 'インディゴ' : 'Indigo',
+		indigo: t.settings.accentIndigo,
 		purple: t.settings.accentPurple,
 		custom: t.settings.accentCustom
 	});

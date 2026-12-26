@@ -508,3 +508,41 @@ pub async fn backup(Authenticated(user): Authenticated<User>) -> laravel::Result
     )
         .into_response())
 }
+
+/// `POST /api/v1/system/backup/restore` — admin-only SQLite backup restore.
+///
+/// The uploaded database is validated (SQLite header, integrity check, required tables), the
+/// current database is snapshotted under `<db dir>/backups/pre-restore-*.sqlite`, and the upload
+/// replaces the live database file. Connections are reopened on the next query.
+///
+/// # Errors
+///
+/// Returns a database error if the current database path or snapshot cannot be resolved.
+pub async fn restore_backup(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
+    if !user.is_admin() {
+        return Ok(ApiError::forbidden("Administrator privileges are required.").into_response());
+    }
+    let Some(db_path) = backup::sqlite_database_path().await else {
+        return Ok(ApiError::not_found("SQLite database is not in use.").into_response());
+    };
+    let body = request.into_http().into_body();
+    match backup::restore_from_body(body, &db_path).await {
+        Ok(()) => Ok(Json(json!({ "restored": true })).into_response()),
+        Err(backup::RestoreError::TooLarge) => Ok(ApiError::new(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "BACKUP_TOO_LARGE",
+            "Backup upload exceeds the maximum size.",
+        )
+        .into_response()),
+        Err(backup::RestoreError::Invalid(message)) => Ok(ApiError::bad_request(message).into_response()),
+        Err(backup::RestoreError::Io(message)) => {
+            tracing::warn!(error = %message, "failed to restore database backup");
+            Ok(ApiError::new(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "INTERNAL_ERROR",
+                "Failed to restore database backup.",
+            )
+            .into_response())
+        }
+    }
+}

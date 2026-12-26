@@ -254,3 +254,84 @@ async fn processing_mode_and_processed_feed_filter_should_hide_unprocessed_episo
     after.assert_ok();
     assert!(after.text().contains("Downloaded Episode"));
 }
+
+#[laravel::test(app = app_with_temp_media)]
+async fn downloaded_feed_should_filter_by_podcast_and_tag(app: Application) {
+    let first_feed = spawn_media_server(b"0123456789").await;
+    let second_feed = spawn_media_server(b"abcdefghij").await;
+    let key = setup_admin(&app).await;
+
+    let first = app
+        .post("/api/v1/podcasts")
+        .header("X-API-Key", &key)
+        .json(json!({ "rss_url": first_feed }))
+        .await;
+    first.assert_status(201);
+    let first_id = first.json()["id"].as_u64().expect("first podcast id");
+    let second = app
+        .post("/api/v1/podcasts")
+        .header("X-API-Key", &key)
+        .json(json!({ "rss_url": second_feed }))
+        .await;
+    second.assert_status(201);
+    let second_id = second.json()["id"].as_u64().expect("second podcast id");
+
+    for podcast_id in [first_id, second_id] {
+        let episodes = app
+            .get(format!("/api/v1/episodes?podcast_id={podcast_id}"))
+            .header("X-API-Key", &key)
+            .await;
+        let episode_id = episodes.json()[0]["id"].as_u64().expect("episode id");
+        app.post(format!("/api/v1/episodes/{episode_id}/download"))
+            .header("X-API-Key", &key)
+            .await
+            .assert_status(201);
+    }
+
+    let tag = app
+        .post("/api/v1/tags")
+        .header("X-API-Key", &key)
+        .json(json!({ "name": "Commute" }))
+        .await;
+    assert!(
+        tag.status().is_success(),
+        "tag creation should succeed: status {}",
+        tag.status()
+    );
+    let tag_id = tag.json()["id"].as_u64().expect("tag id");
+    app.post(format!("/api/v1/podcasts/{first_id}/tags"))
+        .header("X-API-Key", &key)
+        .json(json!({ "name": "Commute" }))
+        .await
+        .assert_status(201);
+
+    let issued = app
+        .post("/api/v1/feeds/downloaded/token")
+        .header("X-API-Key", &key)
+        .await;
+    issued.assert_ok();
+    let feed_url = issued.json()["feed_url"].as_str().expect("feed_url").to_string();
+    let feed_path = path_from_url(&feed_url);
+
+    let unfiltered = app.get(&feed_path).await;
+    assert_eq!(unfiltered.text().matches("<item>").count(), 2);
+
+    let by_podcast = app.get(format!("{feed_path}?podcast_id={first_id}")).await;
+    by_podcast.assert_ok();
+    assert_eq!(by_podcast.text().matches("<item>").count(), 1);
+
+    let other_podcast = app.get(format!("{feed_path}?podcast_id={second_id}")).await;
+    assert_eq!(other_podcast.text().matches("<item>").count(), 1);
+
+    let by_tag = app.get(format!("{feed_path}?tag_id={tag_id}")).await;
+    by_tag.assert_ok();
+    assert_eq!(by_tag.text().matches("<item>").count(), 1);
+
+    let mismatched = app
+        .get(format!("{feed_path}?podcast_id={second_id}&tag_id={tag_id}"))
+        .await;
+    assert_eq!(mismatched.text().matches("<item>").count(), 0);
+
+    let unknown_tag = app.get(format!("{feed_path}?tag_id=999999")).await;
+    unknown_tag.assert_status(404);
+}
