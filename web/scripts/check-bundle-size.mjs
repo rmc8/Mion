@@ -20,7 +20,9 @@ const LIMITS = {
 	// components (+3 KiB gzip).
 	// v0.1.16 adds settings automation/notification translations across all 20 lazy locales
 	// (+11 KiB gzip).
-	totalJs: 572 * 1024
+	// v0.2.1 adds shadcn-svelte settings/form/empty-state components and settings strings
+	// across all 20 lazy locales (+8 KiB gzip).
+	totalJs: 584 * 1024
 };
 
 function gzipSize(buffer) {
