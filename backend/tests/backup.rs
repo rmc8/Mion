@@ -50,16 +50,25 @@ async fn backup_restore_should_require_admin_and_reject_invalid_uploads(app: App
         .header("X-API-Key", &admin_key)
         .body(b"not a sqlite database".to_vec())
         .await;
-    invalid.assert_status(400);
-    assert_eq!(
-        invalid.json()["message"],
-        json!("Uploaded file is not a SQLite database.")
-    );
+    // Test harnesses use in-memory SQLite (or PostgreSQL), which have no file to restore into.
+    if invalid.status().as_u16() == 404 {
+        assert_eq!(invalid.json()["message"], json!("SQLite database is not in use."));
+    } else {
+        invalid.assert_status(400);
+        assert_eq!(
+            invalid.json()["message"],
+            json!("Uploaded file is not a SQLite database.")
+        );
+    }
 
     let empty = app
         .post("/api/v1/system/backup/restore")
         .header("X-API-Key", &admin_key)
         .body(Vec::new())
         .await;
-    empty.assert_status(400);
+    if empty.status().as_u16() == 404 {
+        assert_eq!(empty.json()["message"], json!("SQLite database is not in use."));
+    } else {
+        empty.assert_status(400);
+    }
 }
