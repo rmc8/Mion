@@ -10,7 +10,7 @@
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as Sheet from '$lib/components/ui/sheet';
 	import { Toaster } from '$lib/components/ui/sonner';
-	import PlayerBar from '$lib/components/PlayerBar.svelte';
+	import type { Component } from 'svelte';
 	import ShortcutsDialog from '$lib/components/ShortcutsDialog.svelte';
 	import PlaybackErrorDialog from '$lib/components/PlaybackErrorDialog.svelte';
 	import { i18n, messages } from '$lib/i18n/index.svelte';
@@ -66,6 +66,7 @@
 	let shortcutsOpen = $state(false);
 	let sidebarCollapsed = $state(false);
 	let compactHeader = $state(false);
+	let PlayerBarComponent = $state<Component | null>(null);
 
 	$effect(() => {
 		if (typeof document === 'undefined') return;
@@ -228,6 +229,9 @@
 
 	onMount(() => {
 		document.documentElement.lang = i18n.locale;
+		void import('$lib/components/PlayerBar.svelte').then((module) => {
+			PlayerBarComponent = module.default;
+		});
 		if (mediaEl) attachAudio(mediaEl);
 		try {
 			sidebarCollapsed = localStorage.getItem('mion-sidebar-collapsed') === '1';
@@ -535,7 +539,9 @@
 		{@render children()}
 	</main>
 
-	<PlayerBar />
+	{#if PlayerBarComponent}
+		<PlayerBarComponent />
+	{/if}
 	{#if authStore.token}
 		<nav
 			class="mobile-bottom-nav fixed inset-x-0 bottom-0 z-30 grid h-14 grid-cols-5 border-t border-border bg-background/95 backdrop-blur sm:hidden"

@@ -189,51 +189,6 @@ fn is_video_id(value: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn resolves_direct_channel_and_playlist_urls() {
-        assert_eq!(
-            direct_feed_url(&Url::parse("https://www.youtube.com/channel/UC1234567890abcdefghij").unwrap()),
-            Some(format!("{FEED_URL}?channel_id=UC1234567890abcdefghij"))
-        );
-        assert_eq!(
-            direct_feed_url(&Url::parse("https://www.youtube.com/playlist?list=PLabc123").unwrap()),
-            Some(format!("{FEED_URL}?playlist_id=PLabc123"))
-        );
-        assert_eq!(
-            direct_feed_url(&Url::parse("https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PLabc123").unwrap()),
-            Some(format!("{FEED_URL}?playlist_id=PLabc123"))
-        );
-    }
-
-    #[test]
-    fn extracts_video_ids_and_channel_ids() {
-        assert_eq!(
-            video_id_from_youtube_url("https://www.youtube.com/watch?v=dQw4w9WgXcQ").as_deref(),
-            Some("dQw4w9WgXcQ")
-        );
-        assert_eq!(
-            video_id_from_youtube_url("yt:video:dQw4w9WgXcQ").as_deref(),
-            Some("dQw4w9WgXcQ")
-        );
-        assert_eq!(video_id_from_youtube_url("https://example.com/feed.xml"), None);
-        let html = r#"<script>var x={"externalId":"UCabcdefghijklmnopqrstuv"};</script>"#;
-        assert_eq!(extract_channel_id(html).as_deref(), Some("UCabcdefghijklmnopqrstuv"));
-        let html = r#"<link rel="canonical" href="https://www.youtube.com/channel/UCzyxwvutsrqponmlkjihgfe">"#;
-        assert_eq!(extract_channel_id(html).as_deref(), Some("UCzyxwvutsrqponmlkjihgfe"));
-    }
-
-    #[test]
-    fn detects_youtube_urls() {
-        assert!(is_youtube_url("https://www.youtube.com/@channel"));
-        assert!(is_youtube_url("https://youtu.be/dQw4w9WgXcQ"));
-        assert!(!is_youtube_url("https://example.com/feed.xml"));
-    }
-}
-
 /// Returns the YouTube video ID when `raw_url` points at a single video (no playlist).
 #[must_use]
 pub fn single_video_id(raw_url: &str) -> Option<String> {
@@ -369,4 +324,49 @@ pub async fn backfill_videos(
         });
     }
     Ok(videos)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resolves_direct_channel_and_playlist_urls() {
+        assert_eq!(
+            direct_feed_url(&Url::parse("https://www.youtube.com/channel/UC1234567890abcdefghij").unwrap()),
+            Some(format!("{FEED_URL}?channel_id=UC1234567890abcdefghij"))
+        );
+        assert_eq!(
+            direct_feed_url(&Url::parse("https://www.youtube.com/playlist?list=PLabc123").unwrap()),
+            Some(format!("{FEED_URL}?playlist_id=PLabc123"))
+        );
+        assert_eq!(
+            direct_feed_url(&Url::parse("https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PLabc123").unwrap()),
+            Some(format!("{FEED_URL}?playlist_id=PLabc123"))
+        );
+    }
+
+    #[test]
+    fn extracts_video_ids_and_channel_ids() {
+        assert_eq!(
+            video_id_from_youtube_url("https://www.youtube.com/watch?v=dQw4w9WgXcQ").as_deref(),
+            Some("dQw4w9WgXcQ")
+        );
+        assert_eq!(
+            video_id_from_youtube_url("yt:video:dQw4w9WgXcQ").as_deref(),
+            Some("dQw4w9WgXcQ")
+        );
+        assert_eq!(video_id_from_youtube_url("https://example.com/feed.xml"), None);
+        let html = r#"<script>var x={"externalId":"UCabcdefghijklmnopqrstuv"};</script>"#;
+        assert_eq!(extract_channel_id(html).as_deref(), Some("UCabcdefghijklmnopqrstuv"));
+        let html = r#"<link rel="canonical" href="https://www.youtube.com/channel/UCzyxwvutsrqponmlkjihgfe">"#;
+        assert_eq!(extract_channel_id(html).as_deref(), Some("UCzyxwvutsrqponmlkjihgfe"));
+    }
+
+    #[test]
+    fn detects_youtube_urls() {
+        assert!(is_youtube_url("https://www.youtube.com/@channel"));
+        assert!(is_youtube_url("https://youtu.be/dQw4w9WgXcQ"));
+        assert!(!is_youtube_url("https://example.com/feed.xml"));
+    }
 }
