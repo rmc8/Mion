@@ -11,7 +11,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - gPodder favorite removal: `DELETE /api/2/favorites/{username}` accepts `{podcast, episode}` and idempotently removes the user's episode favorite
 - Web QR pairing now includes a one-time pairing code (alongside the direct key for older MionMobile builds) so the mobile app can exchange it for a mobile-scoped API key
-
 - Media proxy for un-downloaded episodes: `/media/episodes/{id}` now relays upstream audio with `Range` / `HEAD` / `If-Range` passthrough, SSRF/DNS filtering, redirect validation, read/connect timeouts, and an optional `MEDIA_PROXY_REFERER`; `MEDIA_PROXY_ENABLED=false` restores the old 302 redirect
 - Optional on-demand audio transcoding via ffmpeg (`AUDIO_TRANSCODE_ENABLED=true`): `?quality=smooth|standard|high` on `/media/episodes/{id}` serves 32 kHz/48 kbps mono, 44.1 kHz/96 kbps, or 44.1 kHz/128 kbps MP3, `?pos=` re-transcodes from a timestamp, full transcodes are cached (`transcode/<episode_id>/...`) for Range seeking, and `GET /api/v1/media/capabilities` reports availability
 - Playback settings now offer a per-browser audio quality selector (Original / Smooth / Standard / High) wired to the stream endpoint; the web player routes all streamed episodes through the Mion media endpoint so proxy delivery and Voice Boost work without cross-origin restrictions
