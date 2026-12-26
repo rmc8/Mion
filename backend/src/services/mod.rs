@@ -3,6 +3,7 @@ pub mod backup;
 pub mod cut;
 pub mod downloader;
 pub mod embeddings;
+pub mod episode_download;
 pub mod https_upgrade;
 pub mod oidc;
 pub mod podcast_index;

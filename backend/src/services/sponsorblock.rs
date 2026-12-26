@@ -1,11 +1,12 @@
 use std::time::Duration;
 
+use laravel::model::create;
 use serde::Deserialize;
 use serde_json::json;
 use url::Url;
 
 use crate::config::mion::Mion;
-use crate::models::Episode;
+use crate::models::{Episode, EpisodeSkipSegment};
 use crate::support::{http, ssrf};
 
 const TIMEOUT: Duration = Duration::from_secs(8);
@@ -189,6 +190,63 @@ pub async fn fetch_segments(mion: &Mion, video_id: &str) -> Result<Vec<serde_jso
         })
         .collect();
     Ok(segments)
+}
+
+/// Refreshes stored SponsorBlock skip segments for an episode, replacing previous SponsorBlock rows.
+///
+/// Returns the number of inserted segments. Errors are logged and yield `0` so maintenance can continue.
+pub async fn refresh_episode_segments(mion: &Mion, episode: &Episode) -> usize {
+    if !mion.sponsorblock_enabled {
+        return 0;
+    }
+    let Some(video_id) = video_id_for_episode(episode) else {
+        return 0;
+    };
+    let segments = match fetch_segments(mion, &video_id).await {
+        Ok(segments) => segments,
+        Err(err) => {
+            tracing::warn!(error = %err, episode_id = episode.id, "SponsorBlock refresh failed");
+            return 0;
+        }
+    };
+    let existing = EpisodeSkipSegment::query()
+        .filter(EpisodeSkipSegment::episode_id.eq(episode.id) & EpisodeSkipSegment::source.eq("sponsorblock"))
+        .get()
+        .await
+        .unwrap_or_default();
+    for row in existing {
+        let _ = row.delete().await;
+    }
+    let mut inserted = 0usize;
+    for segment in segments {
+        let start = segment["start_time"].as_f64().unwrap_or_default();
+        let end = segment["end_time"].as_f64().unwrap_or_default();
+        if !start.is_finite() || !end.is_finite() || end <= start || start < 0.0 {
+            continue;
+        }
+        let category = segment["category"].as_str().unwrap_or("sponsor");
+        let raw_title = segment["title"].as_str().unwrap_or_default().trim();
+        let title = if raw_title.is_empty() {
+            category.to_string()
+        } else {
+            raw_title.chars().take(160).collect()
+        };
+        if create!(EpisodeSkipSegment {
+            episode_id: episode.id,
+            start_time: start,
+            end_time: end,
+            category: "ad",
+            title: &title,
+            source: "sponsorblock",
+            confidence: Some(0.8),
+        })
+        .await
+        .is_ok()
+        {
+            inserted += 1;
+        }
+    }
+    inserted
 }
 
 #[cfg(test)]

@@ -1,5 +1,9 @@
 export const en = {
 	nav: {
+		stash: 'Stash',
+		collapseSidebar: 'Collapse sidebar',
+		expandSidebar: 'Expand sidebar',
+		installApp: 'Install app',
 		home: 'Home',
 		podcasts: 'Podcasts',
 		discover: 'Discover',
@@ -59,6 +63,11 @@ export const en = {
 		queuedTodayToast: 'episodes queued and playing'
 	},
 	podcasts: {
+		backfillTitle: 'YouTube history backfill',
+		backfillDescription: 'Fetch older channel or playlist videos with yt-dlp',
+		backfillButton: 'Import history',
+		backfillFetching: 'Fetching...',
+		backfillResult: 'YouTube history checked',
 		title: 'Podcasts',
 		subtitle: 'Your subscribed shows, categories, and personal tags',
 		discoverTitle: 'Discover',

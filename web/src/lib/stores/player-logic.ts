@@ -139,3 +139,41 @@ export function resumePosition(
 	if (episode.completed) return 0;
 	return Math.max(0, episode.position_seconds ?? 0);
 }
+
+export const TRIM_THRESHOLD = 0.008;
+export const TRIM_SILENCE_MS = 500;
+export const TRIM_BOOST_FACTOR = 4;
+
+export interface TrimSilenceState {
+	silentMs: number;
+	boosting: boolean;
+	playbackRate: number | null;
+}
+
+/** Advances the trim-silence state machine for one sampling tick. */
+export function evaluateTrimSilence(
+	rms: number | null,
+	silentMs: number,
+	boosting: boolean,
+	speed: number,
+	tickMs = 50
+): TrimSilenceState {
+	if (rms === null) {
+		return { silentMs: 0, boosting: false, playbackRate: boosting ? speed : null };
+	}
+	if (rms < TRIM_THRESHOLD) {
+		const nextSilentMs = silentMs + tickMs;
+		if (nextSilentMs >= TRIM_SILENCE_MS && !boosting) {
+			return {
+				silentMs: nextSilentMs,
+				boosting: true,
+				playbackRate: Math.min(Math.max(speed * TRIM_BOOST_FACTOR, 2), 4)
+			};
+		}
+		return { silentMs: nextSilentMs, boosting, playbackRate: null };
+	}
+	if (boosting) {
+		return { silentMs: 0, boosting: false, playbackRate: speed };
+	}
+	return { silentMs: 0, boosting: false, playbackRate: null };
+}

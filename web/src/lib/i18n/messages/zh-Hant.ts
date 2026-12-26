@@ -2,6 +2,10 @@ import type { Messages } from './en';
 
 export const zhHant: Messages = {
 	nav: {
+		stash: 'Stash',
+		collapseSidebar: 'Collapse sidebar',
+		expandSidebar: 'Expand sidebar',
+		installApp: 'Install app',
 		home: '首頁',
 		podcasts: '節目',
 		discover: '探索',
@@ -61,6 +65,11 @@ export const zhHant: Messages = {
 		queuedTodayToast: '集已加入佇列並開始播放'
 	},
 	podcasts: {
+		backfillTitle: 'YouTube history backfill',
+		backfillDescription: 'Fetch older channel or playlist videos with yt-dlp',
+		backfillButton: 'Import history',
+		backfillFetching: 'Fetching...',
+		backfillResult: 'YouTube history checked',
 		title: '節目',
 		subtitle: '已訂閱的 Podcast、分類與自訂標籤',
 		discoverTitle: '探索',

@@ -2,6 +2,10 @@ import type { Messages } from './en';
 
 export const vi: Messages = {
 	nav: {
+		stash: 'Stash',
+		collapseSidebar: 'Collapse sidebar',
+		expandSidebar: 'Expand sidebar',
+		installApp: 'Install app',
 		home: 'Trang chủ',
 		podcasts: 'Podcast',
 		discover: 'Khám phá',
@@ -61,6 +65,11 @@ export const vi: Messages = {
 		queuedTodayToast: 'tập đã vào hàng đợi và đang phát'
 	},
 	podcasts: {
+		backfillTitle: 'YouTube history backfill',
+		backfillDescription: 'Fetch older channel or playlist videos with yt-dlp',
+		backfillButton: 'Import history',
+		backfillFetching: 'Fetching...',
+		backfillResult: 'YouTube history checked',
 		title: 'Podcast',
 		subtitle: 'Các chương trình bạn đã đăng ký, danh mục và thẻ cá nhân',
 		discoverTitle: 'Khám phá',

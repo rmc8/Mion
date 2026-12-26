@@ -2,6 +2,10 @@ import type { Messages } from './en';
 
 export const ru: Messages = {
 	nav: {
+		stash: 'Stash',
+		collapseSidebar: 'Collapse sidebar',
+		expandSidebar: 'Expand sidebar',
+		installApp: 'Install app',
 		home: 'Главная',
 		podcasts: 'Подкасты',
 		discover: 'Обзор',
@@ -61,6 +65,11 @@ export const ru: Messages = {
 		queuedTodayToast: 'выпусков добавлено в очередь'
 	},
 	podcasts: {
+		backfillTitle: 'YouTube history backfill',
+		backfillDescription: 'Fetch older channel or playlist videos with yt-dlp',
+		backfillButton: 'Import history',
+		backfillFetching: 'Fetching...',
+		backfillResult: 'YouTube history checked',
 		title: 'Подкасты',
 		subtitle: 'Ваши подписки, категории и личные теги',
 		discoverTitle: 'Обзор',

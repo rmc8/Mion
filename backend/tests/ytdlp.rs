@@ -204,7 +204,7 @@ async fn youtube_backfill_should_add_older_videos_and_skip_duplicates(app: Appli
 
 use std::sync::{Arc, Mutex};
 
-use app::models::{DownloadEvent, EpisodeFile};
+use app::models::{DownloadEvent, EpisodeFile, EpisodeSkipSegment};
 use laravel::time::Timestamp;
 
 fn fake_ytdlp_requiring_marker() -> PathBuf {
@@ -265,6 +265,48 @@ fn app_with_ytdlp_refresh() -> Application {
         ("YTDLP_BINARY", script.to_string_lossy().as_ref()),
         ("YTDLP_REDOWNLOAD_DAYS", "1"),
         ("SPONSORBLOCK_ENABLED", "false"),
+    ])
+}
+
+fn spawn_sponsorblock_segments_server() -> String {
+    use std::sync::OnceLock;
+    static URL: OnceLock<String> = OnceLock::new();
+    URL.get_or_init(|| {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind sponsorblock");
+        let addr = listener.local_addr().expect("addr");
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                let mut stream = stream;
+                let mut buf = [0u8; 4096];
+                let n = std::io::Read::read(&mut stream, &mut buf).unwrap_or(0);
+                let request = String::from_utf8_lossy(&buf[..n]);
+                let body = if request.starts_with("GET /api/skipSegments?") {
+                    r#"[{"UUID":"fresh","category":"sponsor","segment":[5.0,12.0],"actionType":"skip","description":"Fresh Sponsor"}]"#
+                } else {
+                    "[]"
+                };
+                let response = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = std::io::Write::write_all(&mut stream, response.as_bytes());
+            }
+        });
+        format!("http://{addr}")
+    })
+    .clone()
+}
+
+fn app_with_ytdlp_refresh_and_sponsorblock() -> Application {
+    let script = fake_ytdlp_refresh();
+    let api_url = spawn_sponsorblock_segments_server();
+    app_with_env(&[
+        ("YTDLP_ENABLED", "true"),
+        ("YTDLP_BINARY", script.to_string_lossy().as_ref()),
+        ("YTDLP_REDOWNLOAD_DAYS", "1"),
+        ("SPONSORBLOCK_ENABLED", "true"),
+        ("SPONSORBLOCK_API_URL", &api_url),
+        ("SPONSORBLOCK_CATEGORIES", "sponsor"),
     ])
 }
 
@@ -420,5 +462,292 @@ async fn maintenance_should_retry_failed_ytdlp_downloads_and_send_digest(app: Ap
     assert_eq!(recorded.len(), 1, "expected one digest webhook");
     assert!(recorded[0].contains("failure digest"));
     assert!(recorded[0].contains("retry 1/1"));
+    Ok(())
+}
+
+#[laravel::test(app = app_with_ytdlp_failing_and_retry)]
+async fn maintenance_should_stop_retrying_after_retry_limit(app: Application) -> laravel::Result<()> {
+    let key = setup_admin(&app).await;
+    let episode_id = create_youtube_episode().await?;
+    let episode = Episode::find(episode_id).await?.expect("episode");
+    create!(DownloadEvent {
+        episode_id: episode.id,
+        podcast_id: episode.podcast_id,
+        user_id: None::<u64>,
+        client: "web",
+        feed_key: None::<&str>,
+        status: "failed",
+        bytes: 0,
+        error_message: Some("initial failure"),
+    })
+    .await?;
+
+    for expected_digest in [1, 0, 0] {
+        let run = app.post("/api/v1/maintenance/run").header("X-API-Key", &key).await;
+        run.assert_ok();
+        assert_eq!(run.json()["digest_notifications"], json!(expected_digest));
+    }
+    let retry_events: Vec<DownloadEvent> = DownloadEvent::query()
+        .filter(DownloadEvent::episode_id.eq(episode_id) & DownloadEvent::client.eq("ytdlp-retry"))
+        .get()
+        .await?;
+    assert_eq!(
+        retry_events.len(),
+        1,
+        "only one retry should be attempted at retry max 1"
+    );
+    Ok(())
+}
+
+fn fake_ytdlp_fail_then_succeed() -> PathBuf {
+    let script = std::env::temp_dir().join(format!("mion-fake-ytdlp-flaky-{}.sh", std::process::id()));
+    let counter = std::env::temp_dir().join(format!("mion-fake-ytdlp-flaky-{}.count", std::process::id()));
+    let _ = std::fs::remove_file(&counter);
+    let content = format!(
+        "#!/bin/sh\ncount_file='{}'\ncount=0\nif [ -f \"$count_file\" ]; then count=$(cat \"$count_file\"); fi\ncount=$((count + 1))\nprintf '%s' \"$count\" > \"$count_file\"\nif [ \"$count\" -lt 2 ]; then echo 'transient failure' >&2; exit 1; fi\nout=\"\"\nwhile [ $# -gt 0 ]; do\n  if [ \"$1\" = \"-o\" ]; then shift; out=\"$1\"; fi\n  shift\ndone\nfile=$(printf '%s' \"$out\" | sed 's/%(ext)s/mp3/')\nprintf 'YTDLP-RECOVERED' > \"$file\"\n",
+        counter.display()
+    );
+    std::fs::write(&script, content).expect("write flaky yt-dlp");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).expect("chmod flaky yt-dlp");
+    }
+    script
+}
+
+fn app_with_flaky_ytdlp() -> Application {
+    let script = fake_ytdlp_fail_then_succeed();
+    app_with_env(&[
+        ("YTDLP_ENABLED", "true"),
+        ("YTDLP_BINARY", script.to_string_lossy().as_ref()),
+        ("YTDLP_RETRY_MAX", "2"),
+    ])
+}
+
+#[laravel::test(app = app_with_flaky_ytdlp)]
+async fn maintenance_should_recover_after_retry_success_without_digest(app: Application) -> laravel::Result<()> {
+    let key = setup_admin(&app).await;
+    let episode_id = create_youtube_episode().await?;
+    let episode = Episode::find(episode_id).await?.expect("episode");
+    create!(DownloadEvent {
+        episode_id: episode.id,
+        podcast_id: episode.podcast_id,
+        user_id: None::<u64>,
+        client: "web",
+        feed_key: None::<&str>,
+        status: "failed",
+        bytes: 0,
+        error_message: Some("initial failure"),
+    })
+    .await?;
+
+    let first = app.post("/api/v1/maintenance/run").header("X-API-Key", &key).await;
+    first.assert_ok();
+    assert_eq!(first.json()["digest_notifications"], json!(1));
+
+    let second = app.post("/api/v1/maintenance/run").header("X-API-Key", &key).await;
+    second.assert_ok();
+    assert_eq!(second.json()["retried_downloads"], json!(1));
+    assert_eq!(second.json()["digest_notifications"], json!(0));
+
+    let media = app
+        .get(format!("/media/episodes/{episode_id}"))
+        .header("X-API-Key", &key)
+        .await;
+    media.assert_ok();
+    assert_eq!(media.text(), "YTDLP-RECOVERED");
+    Ok(())
+}
+
+#[laravel::test(app = app_with_ytdlp_failing_and_retry)]
+async fn maintenance_should_aggregate_multiple_ytdlp_failures_into_one_digest(app: Application) -> laravel::Result<()> {
+    let key = setup_admin(&app).await;
+    let (webhook_url, bodies) = spawn_webhook_recorder().await;
+    let configured = app
+        .patch("/api/v1/settings/server")
+        .header("X-API-Key", &key)
+        .json(json!({
+            "webhook_enabled": true,
+            "webhook_url": webhook_url,
+            "webhook_events": ["download_failed"]
+        }))
+        .await;
+    configured.assert_ok();
+
+    let podcast = create!(Podcast {
+        rss_url: "https://www.youtube.com/feeds/videos.xml?channel_id=UC1234567890abcdefghijkl",
+        title: "Digest Show",
+        is_shared: true,
+    })
+    .await?;
+    for (index, guid) in ["yt:video:dQw4w9WgXcQ", "yt:video:aaaaaaaaaaa"].iter().enumerate() {
+        let episode = create!(Episode {
+            podcast_id: podcast.id,
+            guid: *guid,
+            title: format!("Failed Episode {}", index + 1),
+            audio_url: format!("https://www.youtube.com/watch?v={guid}"),
+            media_type: Some("video/youtube"),
+        })
+        .await?;
+        create!(DownloadEvent {
+            episode_id: episode.id,
+            podcast_id: podcast.id,
+            user_id: None::<u64>,
+            client: "web",
+            feed_key: None::<&str>,
+            status: "failed",
+            bytes: 0,
+            error_message: Some("initial failure"),
+        })
+        .await?;
+    }
+
+    let run = app.post("/api/v1/maintenance/run").header("X-API-Key", &key).await;
+    run.assert_ok();
+    assert_eq!(run.json()["digest_notifications"], json!(1));
+    let recorded = bodies.lock().unwrap().clone();
+    assert_eq!(recorded.len(), 1, "two failures should produce one digest webhook");
+    assert!(recorded[0].contains("Failed Episode 1"));
+    assert!(recorded[0].contains("Failed Episode 2"));
+    assert!(recorded[0].contains("digest (2)"));
+    Ok(())
+}
+
+#[laravel::test(app = app_with_ytdlp_failing_and_retry)]
+async fn maintenance_should_ignore_failed_events_older_than_retry_window(app: Application) -> laravel::Result<()> {
+    let key = setup_admin(&app).await;
+    let episode_id = create_youtube_episode().await?;
+    let episode = Episode::find(episode_id).await?.expect("episode");
+    let old = Timestamp::from_second(100).expect("timestamp");
+    create!(DownloadEvent {
+        episode_id: episode.id,
+        podcast_id: episode.podcast_id,
+        user_id: None::<u64>,
+        client: "web",
+        feed_key: None::<&str>,
+        status: "failed",
+        bytes: 0,
+        error_message: Some("old failure"),
+        created_at: old,
+    })
+    .await?;
+
+    let run = app.post("/api/v1/maintenance/run").header("X-API-Key", &key).await;
+    run.assert_ok();
+    assert_eq!(run.json()["digest_notifications"], json!(0));
+    let retry_events: Vec<DownloadEvent> = DownloadEvent::query()
+        .filter(DownloadEvent::episode_id.eq(episode_id) & DownloadEvent::client.eq("ytdlp-retry"))
+        .get()
+        .await?;
+    assert!(retry_events.is_empty());
+    Ok(())
+}
+
+#[laravel::test(app = app_with_ytdlp_refresh_and_sponsorblock)]
+async fn maintenance_should_refresh_sponsorblock_segments_for_stale_youtube_media(
+    app: Application,
+) -> laravel::Result<()> {
+    let key = setup_admin(&app).await;
+    let podcast = create!(Podcast {
+        rss_url: "https://www.youtube.com/feeds/videos.xml?channel_id=UC1234567890abcdefghijkl",
+        title: "Sponsor Refresh Show",
+        is_shared: true,
+    })
+    .await?;
+    let episode = create!(Episode {
+        podcast_id: podcast.id,
+        guid: "yt:video:dQw4w9WgXcQ",
+        title: "Stale Sponsor Video",
+        audio_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        media_type: Some("video/youtube"),
+    })
+    .await?;
+    let old = Timestamp::from_second(100).expect("timestamp");
+    create!(EpisodeFile {
+        episode_id: episode.id,
+        local_path: format!("podcasts/{}/old.mp3", podcast.id),
+        file_size_bytes: 5,
+        mime_type: Some("audio/mpeg"),
+        downloaded_at: old,
+    })
+    .await?;
+    create!(EpisodeSkipSegment {
+        episode_id: episode.id,
+        start_time: 1.0,
+        end_time: 2.0,
+        category: "ad",
+        title: "Old Segment",
+        source: "sponsorblock",
+        confidence: Some(0.8),
+    })
+    .await?;
+
+    let run = app.post("/api/v1/maintenance/run").header("X-API-Key", &key).await;
+    run.assert_ok();
+    assert_eq!(run.json()["redownloaded"], json!(1));
+    assert_eq!(run.json()["sponsorblock_updated"], json!(1));
+
+    let stored: Vec<EpisodeSkipSegment> = EpisodeSkipSegment::query()
+        .filter(EpisodeSkipSegment::episode_id.eq(episode.id) & EpisodeSkipSegment::source.eq("sponsorblock"))
+        .get()
+        .await?;
+    assert_eq!(stored.len(), 1);
+    assert_eq!(stored[0].title, "Fresh Sponsor");
+    assert!((stored[0].start_time - 5.0).abs() < 1e-6);
+    Ok(())
+}
+
+fn fake_ytdlp_slow_failing() -> PathBuf {
+    let script = std::env::temp_dir().join(format!("mion-fake-ytdlp-slow-{}.sh", std::process::id()));
+    std::fs::write(&script, "#!/bin/sh\nsleep 0.2\necho 'slow failure' >&2\nexit 1\n")
+        .expect("write slow failing yt-dlp");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).expect("chmod slow yt-dlp");
+    }
+    script
+}
+
+fn app_with_slow_failing_ytdlp() -> Application {
+    let script = fake_ytdlp_slow_failing();
+    app_with_env(&[
+        ("YTDLP_ENABLED", "true"),
+        ("YTDLP_BINARY", script.to_string_lossy().as_ref()),
+        ("YTDLP_RETRY_MAX", "1"),
+    ])
+}
+
+#[laravel::test(app = app_with_slow_failing_ytdlp)]
+async fn concurrent_maintenance_runs_should_be_serialized(app: Application) -> laravel::Result<()> {
+    let key = setup_admin(&app).await;
+    let episode_id = create_youtube_episode().await?;
+    let episode = Episode::find(episode_id).await?.expect("episode");
+    create!(DownloadEvent {
+        episode_id: episode.id,
+        podcast_id: episode.podcast_id,
+        user_id: None::<u64>,
+        client: "web",
+        feed_key: None::<&str>,
+        status: "failed",
+        bytes: 0,
+        error_message: Some("initial failure"),
+    })
+    .await?;
+
+    let first = app.post("/api/v1/maintenance/run").header("X-API-Key", &key);
+    let second = app.post("/api/v1/maintenance/run").header("X-API-Key", &key);
+    let (a, b) = tokio::join!(first, second);
+    a.assert_ok();
+    b.assert_ok();
+    let digests = a.json()["digest_notifications"].as_u64().unwrap_or_default()
+        + b.json()["digest_notifications"].as_u64().unwrap_or_default();
+    assert_eq!(digests, 1, "overlapping runs must not duplicate retries/digests");
+    let retry_events: Vec<DownloadEvent> = DownloadEvent::query()
+        .filter(DownloadEvent::episode_id.eq(episode_id) & DownloadEvent::client.eq("ytdlp-retry"))
+        .get()
+        .await?;
+    assert_eq!(retry_events.len(), 1);
     Ok(())
 }

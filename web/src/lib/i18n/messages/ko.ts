@@ -2,6 +2,10 @@ import type { Messages } from './en';
 
 export const ko: Messages = {
 	nav: {
+		stash: 'Stash',
+		collapseSidebar: 'Collapse sidebar',
+		expandSidebar: 'Expand sidebar',
+		installApp: 'Install app',
 		home: '홈',
 		podcasts: '팟캐스트',
 		discover: '탐색',
@@ -61,6 +65,11 @@ export const ko: Messages = {
 		queuedTodayToast: '건을 대기열에 넣고 재생합니다'
 	},
 	podcasts: {
+		backfillTitle: 'YouTube history backfill',
+		backfillDescription: 'Fetch older channel or playlist videos with yt-dlp',
+		backfillButton: 'Import history',
+		backfillFetching: 'Fetching...',
+		backfillResult: 'YouTube history checked',
 		title: '팟캐스트',
 		subtitle: '구독 중인 프로그램, 카테고리 및 개인 태그',
 		discoverTitle: '탐색',

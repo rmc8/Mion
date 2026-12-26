@@ -137,13 +137,7 @@ pub async fn download_item(item: &StashItem, mion: &Mion) -> Result<StashDownloa
             &scratch_dir,
             &tmp_dir,
             &filename,
-            downloader::YtDlpOptions {
-                binary: &mion.ytdlp_binary,
-                cookies_file: &mion.ytdlp_cookies_file,
-                audio_quality: &mion.ytdlp_audio_quality,
-                extra_args: &mion.ytdlp_extra_args,
-                allow_private: mion.allow_private_urls,
-            },
+            crate::services::episode_download::yt_dlp_options(mion),
         )
         .await
     };

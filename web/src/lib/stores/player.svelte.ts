@@ -18,7 +18,8 @@ import {
 	normalizeVolume,
 	resumePosition,
 	stepSpeedValue,
-	type AudioQuality
+	type AudioQuality,
+	evaluateTrimSilence
 } from './player-logic';
 import { createSleepTimer, type SleepTimerMode } from './player-sleep';
 import { fetchChaptersForEpisode, fetchSkipSegmentsForEpisode } from './player-metadata';
@@ -62,9 +63,6 @@ function savePrefs() {
 	});
 }
 
-const TRIM_THRESHOLD = 0.008;
-const TRIM_SILENCE_MS = 500;
-const TRIM_BOOST_FACTOR = 4;
 let trimTimer: number | null = null;
 let silentMs = 0;
 let trimBoosting = false;
@@ -82,21 +80,11 @@ function trimTick() {
 		restorePlaybackRate();
 		return;
 	}
-	const rms = sampleRms();
-	if (rms === null) {
-		restorePlaybackRate();
-		return;
-	}
-	if (rms < TRIM_THRESHOLD) {
-		silentMs += 50;
-		if (silentMs >= TRIM_SILENCE_MS && !trimBoosting) {
-			trimBoosting = true;
-			audioEl.playbackRate = Math.min(Math.max(player.speed * TRIM_BOOST_FACTOR, 2), 4);
-		}
-	} else if (trimBoosting) {
-		restorePlaybackRate();
-	} else {
-		silentMs = 0;
+	const next = evaluateTrimSilence(sampleRms(), silentMs, trimBoosting, player.speed);
+	silentMs = next.silentMs;
+	trimBoosting = next.boosting;
+	if (next.playbackRate !== null && audioEl) {
+		audioEl.playbackRate = next.playbackRate;
 	}
 }
 

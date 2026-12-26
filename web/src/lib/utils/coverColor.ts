@@ -1,4 +1,4 @@
-function averageColor(data: Uint8ClampedArray): string | null {
+export function averageColor(data: Uint8ClampedArray): string | null {
 	let r = 0;
 	let g = 0;
 	let b = 0;

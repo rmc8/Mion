@@ -1,5 +1,3 @@
-use std::time::{SystemTime, UNIX_EPOCH};
-
 use laravel::config::Section;
 use laravel::http::StatusCode;
 use laravel::model::{create, update};
@@ -8,10 +6,10 @@ use tokio::fs;
 
 use crate::config::mion::Mion;
 use crate::http::handlers::server_settings;
-use crate::models::{DownloadEvent, Episode, EpisodeFile, Podcast, User};
-use crate::services::downloader::{self, DownloadError};
+use crate::models::{DownloadEvent, Episode, Podcast, User};
+use crate::services::downloader::DownloadError;
+use crate::services::episode_download;
 use crate::support::api_error::ApiError;
-use crate::support::download_naming;
 use crate::support::storage::{extension_from_media_type_or_url, resolve_path};
 
 use super::{active_episode_file, episode_exists_file, find_accessible_episode, map_storage_error, media_storage};
@@ -71,10 +69,7 @@ pub async fn download(
     if !user.can_use_media_tools() {
         return Ok(ApiError::forbidden("Guest accounts cannot download media.").into_response());
     }
-    let is_youtube = episode
-        .media_type
-        .as_deref()
-        .is_some_and(|mime| mime.eq_ignore_ascii_case("video/youtube"));
+    let is_youtube = episode_download::is_youtube_episode(&episode);
     if is_youtube && !mion.ytdlp_enabled {
         return Ok(ApiError::new(
             StatusCode::BAD_REQUEST,
@@ -100,10 +95,7 @@ pub async fn download(
     let base_path = laravel::config().app.base_path.clone();
     let media_dir = resolve_path(&base_path, &mion.media_dir);
     let tmp_dir = media_dir.join(".tmp");
-    let stamp = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |duration| duration.as_nanos());
-    let scratch_dir = tmp_dir.join(format!("download-{}-{stamp}", episode.id));
+    let scratch_dir = episode_download::scratch_dir(&tmp_dir, "download", episode.id);
 
     let ext = if is_youtube {
         "mp3"
@@ -112,8 +104,8 @@ pub async fn download(
     };
     let podcast = Podcast::find(episode.podcast_id).await?;
     let settings = server_settings::load_settings(&mion).await;
-    let naming = download_naming::DownloadNaming::from_episode(&episode, podcast.as_ref());
-    let filename = download_naming::render_filename(&settings.download_filename_template, &naming, ext);
+    let filename =
+        episode_download::episode_filename(&episode, podcast.as_ref(), &settings.download_filename_template, ext);
     let client = download_client(&request);
     let feed_key = podcast.as_ref().map(|show| show.rss_url.as_str());
 
@@ -131,32 +123,15 @@ pub async fn download(
         crate::support::download_jobs::update_progress(job_id, received, total);
     };
 
-    let download_result = if is_youtube {
-        downloader::download_youtube_audio(
-            &episode.audio_url,
-            &scratch_dir,
-            &tmp_dir,
-            &filename,
-            downloader::YtDlpOptions {
-                binary: &mion.ytdlp_binary,
-                cookies_file: &mion.ytdlp_cookies_file,
-                audio_quality: &mion.ytdlp_audio_quality,
-                extra_args: &mion.ytdlp_extra_args,
-                allow_private: mion.allow_private_urls,
-            },
-        )
-        .await
-    } else {
-        downloader::download_audio_file_with_progress(
-            &episode.audio_url,
-            &scratch_dir,
-            &tmp_dir,
-            &filename,
-            mion.allow_private_urls,
-            Some(&on_progress),
-        )
-        .await
-    };
+    let download_result = episode_download::download_episode_audio(
+        &mion,
+        &episode,
+        &scratch_dir,
+        &tmp_dir,
+        &filename,
+        Some(&on_progress),
+    )
+    .await;
     if crate::support::download_jobs::is_cancelled(job_id) {
         let _ = fs::remove_dir_all(&scratch_dir).await;
         record_download_event(&episode, user.id, &client, feed_key, "failed", 0, Some("Cancelled")).await;
@@ -181,47 +156,30 @@ pub async fn download(
         }
     };
 
-    let object_key = format!("podcasts/{}/{}", episode.podcast_id, filename);
-    let stored_size = match storage.put_file(&object_key, &downloaded.path).await {
-        Ok(size) => size,
-        Err(err) => {
-            crate::support::download_jobs::finish_job(job_id, "failed", Some(err.to_string()));
-            crate::events::publish_sync(user.id, "jobs");
-            let _ = fs::remove_dir_all(&scratch_dir).await;
-            let reason = err.to_string();
-            record_download_event(&episode, user.id, &client, feed_key, "failed", 0, Some(&reason)).await;
-            return Ok(map_storage_error(err).into_response());
-        }
-    };
+    let object_key = episode_download::object_key(&episode, &filename);
+    if let Err(err) = storage.put_file(&object_key, &downloaded.path).await {
+        crate::support::download_jobs::finish_job(job_id, "failed", Some(err.to_string()));
+        crate::events::publish_sync(user.id, "jobs");
+        let _ = fs::remove_dir_all(&scratch_dir).await;
+        let reason = err.to_string();
+        record_download_event(&episode, user.id, &client, feed_key, "failed", 0, Some(&reason)).await;
+        return Ok(map_storage_error(err).into_response());
+    }
+    let record = episode_download::upsert_episode_file(episode.id, &object_key, &downloaded).await?;
     crate::support::download_jobs::finish_job(job_id, "completed", None);
     crate::events::publish_sync(user.id, "jobs");
     let _ = fs::remove_dir_all(&scratch_dir).await;
-    let size_i64 = i64::try_from(stored_size).unwrap_or(i64::MAX);
 
-    record_download_event(&episode, user.id, &client, feed_key, "completed", size_i64, None).await;
-
-    let record = if let Some(mut existing) = EpisodeFile::first_where(EpisodeFile::episode_id.eq(episode.id)).await? {
-        update!(existing {
-            local_path: &object_key,
-            file_size_bytes: size_i64,
-            mime_type: downloaded.mime_type.as_deref(),
-            etag: downloaded.etag.as_deref(),
-            downloaded_at: laravel::now(),
-            deleted_at: None::<laravel::time::Timestamp>,
-        })
-        .await?;
-        existing
-    } else {
-        create!(EpisodeFile {
-            episode_id: episode.id,
-            local_path: &object_key,
-            file_size_bytes: size_i64,
-            mime_type: downloaded.mime_type.as_deref(),
-            etag: downloaded.etag.as_deref(),
-            downloaded_at: laravel::now(),
-        })
-        .await?
-    };
+    record_download_event(
+        &episode,
+        user.id,
+        &client,
+        feed_key,
+        "completed",
+        record.file_size_bytes,
+        None,
+    )
+    .await;
 
     Ok((StatusCode::CREATED, Json(record)).into_response())
 }
@@ -284,6 +242,7 @@ fn map_download_error(err: DownloadError) -> ApiError {
         DownloadError::ClientBuild(_) | DownloadError::Io(_) => {
             ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", err.to_string())
         }
+        DownloadError::YtDlpDisabled => ApiError::new(StatusCode::BAD_REQUEST, "YTDLP_DISABLED", err.to_string()),
         DownloadError::YtDlpUnavailable(_) => {
             ApiError::new(StatusCode::BAD_REQUEST, "YTDLP_UNAVAILABLE", err.to_string())
         }

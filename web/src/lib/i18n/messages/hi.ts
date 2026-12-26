@@ -2,6 +2,10 @@ import type { Messages } from './en';
 
 export const hi: Messages = {
 	nav: {
+		stash: 'Stash',
+		collapseSidebar: 'Collapse sidebar',
+		expandSidebar: 'Expand sidebar',
+		installApp: 'Install app',
 		home: 'होम',
 		podcasts: 'पॉडकास्ट',
 		discover: 'खोजें',
@@ -61,6 +65,11 @@ export const hi: Messages = {
 		queuedTodayToast: 'एपिसोड कतार में डाले गए और चल रहे हैं'
 	},
 	podcasts: {
+		backfillTitle: 'YouTube history backfill',
+		backfillDescription: 'Fetch older channel or playlist videos with yt-dlp',
+		backfillButton: 'Import history',
+		backfillFetching: 'Fetching...',
+		backfillResult: 'YouTube history checked',
 		title: 'पॉडकास्ट',
 		subtitle: 'आपके सब्सक्राइब किए गए शो, श्रेणियाँ और व्यक्तिगत टैग',
 		discoverTitle: 'खोजें',

@@ -2,6 +2,10 @@ import type { Messages } from './en';
 
 export const nl: Messages = {
 	nav: {
+		stash: 'Stash',
+		collapseSidebar: 'Collapse sidebar',
+		expandSidebar: 'Expand sidebar',
+		installApp: 'Install app',
 		home: 'Home',
 		podcasts: 'Podcasts',
 		discover: 'Ontdekken',
@@ -61,6 +65,11 @@ export const nl: Messages = {
 		queuedTodayToast: 'afleveringen in wachtrij en worden afgespeeld'
 	},
 	podcasts: {
+		backfillTitle: 'YouTube history backfill',
+		backfillDescription: 'Fetch older channel or playlist videos with yt-dlp',
+		backfillButton: 'Import history',
+		backfillFetching: 'Fetching...',
+		backfillResult: 'YouTube history checked',
 		title: 'Podcasts',
 		subtitle: 'Je geabonneerde shows, categorieën en persoonlijke tags',
 		discoverTitle: 'Ontdekken',

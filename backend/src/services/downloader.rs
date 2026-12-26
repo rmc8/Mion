@@ -57,6 +57,8 @@ pub enum DownloadError {
     InsufficientSpace,
     #[error("filesystem error while saving media: {0}")]
     Io(#[from] std::io::Error),
+    #[error("yt-dlp is disabled")]
+    YtDlpDisabled,
     #[error("yt-dlp is not available: {0}")]
     YtDlpUnavailable(String),
     #[error("yt-dlp failed: {0}")]

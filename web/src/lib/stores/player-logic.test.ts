@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	calculateSpeedSaved,
 	DEFAULT_PLAYER_PREFS,
+	evaluateTrimSilence,
 	listenedIncrement,
 	normalizeSpeed,
 	normalizeVolume,
@@ -93,5 +94,29 @@ describe('player logic', () => {
 		expect(resumePosition({ completed: false, position_seconds: 120 })).toBe(120);
 		expect(resumePosition({ completed: false, position_seconds: 120 }, 45)).toBe(45);
 		expect(resumePosition({ completed: false, position_seconds: -10 })).toBe(0);
+	});
+
+	it('boosts playback after sustained silence and restores on sound', () => {
+		const silent = evaluateTrimSilence(0.001, 450, false, 1);
+		expect(silent).toEqual({ silentMs: 500, boosting: true, playbackRate: 4 });
+		expect(evaluateTrimSilence(0.001, 450, false, 3.5)).toMatchObject({
+			boosting: true,
+			playbackRate: 4
+		});
+		expect(evaluateTrimSilence(0.5, 500, true, 1.5)).toEqual({
+			silentMs: 0,
+			boosting: false,
+			playbackRate: 1.5
+		});
+		expect(evaluateTrimSilence(0.5, 100, false, 1.5)).toEqual({
+			silentMs: 0,
+			boosting: false,
+			playbackRate: null
+		});
+		expect(evaluateTrimSilence(null, 500, true, 2)).toEqual({
+			silentMs: 0,
+			boosting: false,
+			playbackRate: 2
+		});
 	});
 });

@@ -4,12 +4,12 @@
 	import { toast } from 'svelte-sonner';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import * as Tabs from '$lib/components/ui/tabs';
-	import * as Select from '$lib/components/ui/select';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
-	import { Switch } from '$lib/components/ui/switch';
 	import PodcastSettingsTab from './components/PodcastSettingsTab.svelte';
 	import PodcastEpisodesTab from './components/PodcastEpisodesTab.svelte';
+	import PodcastDetails from './components/PodcastDetails.svelte';
+	import PodcastProcessingSection from './components/PodcastProcessingSection.svelte';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { i18n, messages, translateError } from '$lib/i18n/index.svelte';
@@ -22,20 +22,13 @@
 		type PodcastPerson,
 		type PodcastSetting
 	} from '$lib/api/client.svelte';
-	import {
-		followPerson,
-		isPersonFollowed,
-		loadPersonFollows,
-		unfollowPersonKey
-	} from '$lib/stores/personFollows.svelte';
-	import { personKey } from '$lib/utils/persons';
+	import { loadPersonFollows } from '$lib/stores/personFollows.svelte';
 	import { withBase } from '$lib/api/base';
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import HeartIcon from '@lucide/svelte/icons/heart';
 	import PodcastMetadataDialog from '$lib/components/PodcastMetadataDialog.svelte';
 	import { extractCoverAccent } from '$lib/utils/coverColor';
-	import DownloadIcon from '@lucide/svelte/icons/download';
 
 	const t = $derived(messages());
 	const podcastId = $derived(Number(page.params.id));
@@ -65,7 +58,6 @@
 	let error = $state<string | null>(null);
 	let descriptionExpanded = $state(false);
 	let coverAccent = $state<string | null>(null);
-	let backfilling = $state(false);
 
 	const canManageLibrary = $derived(
 		authStore.user?.role === 'admin' || authStore.user?.role === 'manager'
@@ -84,14 +76,6 @@
 	]);
 	const autoQueueLabel = $derived(
 		autoQueueOptions.find((o) => o.value === setting.auto_queue_mode)?.label ?? 'OFF'
-	);
-	const isYoutubePodcast = $derived(
-		Boolean(
-			podcast &&
-				(podcast.rss_url.includes('youtube.com') ||
-					podcast.rss_url.includes('youtu.be') ||
-					podcast.rss_url.includes('youtube-nocookie.com'))
-		)
 	);
 
 	async function load(silent = false) {
@@ -137,27 +121,6 @@
 		if (podcast?.image_url === url) coverAccent = accent;
 	}
 
-	async function runYoutubeBackfill() {
-		if (backfilling) return;
-		backfilling = true;
-		try {
-			const result = await apiRequest<{ fetched: number; added: number }>(
-				`/api/v1/podcasts/${podcastId}/youtube/backfill?limit=50`,
-				{ method: 'POST' }
-			);
-			toast(
-				i18n.locale === 'ja'
-					? `YouTube履歴を確認しました（${result.fetched}件確認・${result.added}件追加）`
-					: `YouTube history checked (${result.fetched} fetched, ${result.added} added)`
-			);
-			episodesRefreshKey += 1;
-			await load(true);
-		} catch (err) {
-			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
-		} finally {
-			backfilling = false;
-		}
-	}
 
 	async function refreshFeed() {
 		refreshing = true;
@@ -254,85 +217,6 @@
 			savedNotice = true;
 		} catch (err) {
 			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
-		}
-	}
-
-	const processingLabels = $derived(
-		i18n.locale === 'ja'
-			? {
-					title: 'フィード加工',
-					mode: '処理モード',
-					passThrough: 'そのまま配信',
-					markChapters: '広告をチャプター扱い',
-					cut: '広告をカット',
-					processedOnly: '加工済みエピソードのみフィードに含める',
-					skipSegments: '広告・ジングルのスキップ区間を使用',
-					titleRegex: 'タイトル正規表現',
-					descriptionRegex: '説明文正規表現',
-					minAge: '最小経過日数',
-					maxAge: '最大経過日数',
-					save: '加工設定を保存',
-					saved: '加工設定を保存しました'
-				}
-			: {
-					title: 'Feed processing',
-					mode: 'Processing mode',
-					passThrough: 'Pass through',
-					markChapters: 'Mark as ad chapters',
-					cut: 'Cut ads',
-					processedOnly: 'Include only processed episodes in the feed',
-					skipSegments: 'Use ad/jingle skip segments',
-					titleRegex: 'Title include regex',
-					descriptionRegex: 'Description include regex',
-					minAge: 'Min age (days)',
-					maxAge: 'Max age (days)',
-					save: 'Save processing settings',
-					saved: 'Processing settings saved'
-				}
-	);
-
-	async function updateProcessing(patch: Record<string, unknown>) {
-		if (!podcast) return;
-		try {
-			const updated = await apiRequest<{
-				processing_mode: Podcast['processing_mode'];
-				processed_feed_only: boolean;
-				skip_segments_enabled: boolean;
-				include_title_regex: string | null;
-				include_description_regex: string | null;
-				min_age_days: number | null;
-				max_age_days: number | null;
-			}>(`/api/v1/podcasts/${podcastId}/processing`, {
-				method: 'PATCH',
-				body: JSON.stringify(patch)
-			});
-			podcast = {
-				...podcast,
-				processing_mode: updated.processing_mode,
-				processed_feed_only: updated.processed_feed_only,
-				skip_segments_enabled: updated.skip_segments_enabled,
-				include_title_regex: updated.include_title_regex,
-				include_description_regex: updated.include_description_regex,
-				min_age_days: updated.min_age_days,
-				max_age_days: updated.max_age_days
-			};
-			toast(processingLabels.saved);
-		} catch (err) {
-			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
-		}
-	}
-
-	async function togglePersonFollow(person: PodcastPerson) {
-		try {
-			if (isPersonFollowed(person)) {
-				await unfollowPersonKey(personKey(person.name, person.href));
-				toast(t.hosts.unfollowed);
-			} else {
-				await followPerson(person);
-				toast(t.hosts.followed);
-			}
-		} catch (err) {
-			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
 		}
 	}
 
@@ -474,85 +358,7 @@
 						{/if}
 					</div>
 				{/if}
-				{#if (podcast.live_items?.length ?? 0) > 0 || (podcast.persons?.length ?? 0) > 0 || (podcast.funding?.length ?? 0) > 0 || (podcast.value?.recipients.length ?? 0) > 0}
-					<div class="flex max-w-2xl flex-col gap-3 text-xs text-muted-foreground">
-						{#each podcast.live_items ?? [] as live (live.guid + (live.start ?? ''))}
-							{#if live.status === 'live'}
-								<div class="flex flex-wrap items-center gap-2 text-sm">
-									<span class="size-2 shrink-0 rounded-full bg-destructive" aria-hidden="true"></span>
-									<span class="font-medium text-foreground">{live.title ?? live.guid}</span>
-									{#if live.content_link}
-										<a
-											href={live.content_link}
-											target="_blank"
-											rel="noopener noreferrer"
-											class="text-xs underline decoration-primary/40 underline-offset-2 hover:text-foreground"
-										>
-											{t.common.play}
-										</a>
-									{/if}
-								</div>
-							{/if}
-						{/each}
-						{#if (podcast.persons?.length ?? 0) > 0}
-							<div class="flex flex-col gap-1.5">
-								<span>{t.local.hosts}</span>
-								<ul class="flex max-w-sm flex-col gap-1">
-									{#each podcast.persons ?? [] as person (person.name + (person.href ?? ''))}
-										<li class="flex items-center gap-2">
-											{#if person.href}
-												<a
-													href={person.href}
-													target="_blank"
-													rel="noopener noreferrer"
-													class="truncate text-sm font-medium text-foreground hover:underline"
-												>
-													{person.name}
-												</a>
-											{:else}
-												<span class="truncate text-sm font-medium text-foreground">{person.name}</span>
-											{/if}
-											{#if person.role}
-												<span class="font-mono text-xs">{person.role}</span>
-											{/if}
-											<Button
-												size="xs"
-												variant={isPersonFollowed(person) ? 'ghost' : 'outline'}
-												class="ms-auto"
-												aria-pressed={isPersonFollowed(person)}
-												onclick={() => void togglePersonFollow(person)}
-											>
-												{isPersonFollowed(person) ? t.hosts.following : t.hosts.follow}
-											</Button>
-										</li>
-									{/each}
-								</ul>
-							</div>
-						{/if}
-						{#if (podcast.funding?.length ?? 0) > 0 || (podcast.value?.recipients.length ?? 0) > 0}
-							<div class="flex flex-col gap-1.5">
-								<span>{t.local.funding}</span>
-								<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-									{#each podcast.funding ?? [] as item}
-										<a
-											href={item.url}
-											target="_blank"
-											rel="noopener noreferrer"
-											class="underline decoration-primary/40 underline-offset-2 hover:text-foreground"
-										>
-											{item.message || item.url}
-										</a>
-									{/each}
-									{#each podcast.value?.recipients ?? [] as recipient}
-										<span class="text-muted-foreground" title={recipient.address ?? undefined}>
-											{recipient.name ?? recipient.address ?? ''}
-										</span>
-									{/each}
-								</div>
-							</div>
-						{/if}
-					</div>
-				{/if}
+				<PodcastDetails {podcast} />
 			</div>
 		</div>
 
@@ -589,124 +395,13 @@
 					onSave={saveSettings}
 				/>
 				{#if canManageLibrary}
-					<section class="flex max-w-lg flex-col gap-3 border-t border-border pt-4">
-						<h3 class="text-sm font-medium">{processingLabels.title}</h3>
-						<div class="flex items-center justify-between gap-4 py-2">
-							<span class="text-sm">{processingLabels.mode}</span>
-							<Select.Root
-								type="single"
-								value={podcast.processing_mode ?? 'pass_through'}
-								onValueChange={(value) => {
-									if (typeof value === 'string') {
-										void updateProcessing({ processing_mode: value });
-									}
-								}}
-							>
-								<Select.Trigger class="w-56">
-									{podcast.processing_mode === 'mark_as_ad_chapters'
-										? processingLabels.markChapters
-										: podcast.processing_mode === 'cut'
-											? processingLabels.cut
-											: processingLabels.passThrough}
-								</Select.Trigger>
-								<Select.Content>
-									<Select.Group>
-										<Select.Item value="pass_through" label={processingLabels.passThrough} />
-										<Select.Item value="mark_as_ad_chapters" label={processingLabels.markChapters} />
-										<Select.Item value="cut" label={processingLabels.cut} />
-									</Select.Group>
-								</Select.Content>
-							</Select.Root>
-						</div>
-						<div class="flex items-center justify-between gap-4 py-2">
-							<span class="text-sm">{processingLabels.processedOnly}</span>
-							<Switch
-								checked={Boolean(podcast.processed_feed_only)}
-								onCheckedChange={(checked) =>
-									void updateProcessing({ processed_feed_only: Boolean(checked) })}
-							/>
-						</div>
-						<div class="flex items-center justify-between gap-4 py-2">
-							<span class="text-sm">{processingLabels.skipSegments}</span>
-							<Switch
-								checked={podcast.skip_segments_enabled !== false}
-								onCheckedChange={(checked) =>
-									void updateProcessing({ skip_segments_enabled: Boolean(checked) })}
-							/>
-						</div>
-						<div class="flex items-center justify-between gap-4 py-2">
-							<span class="text-sm">{processingLabels.titleRegex}</span>
-							<Input
-								class="w-64"
-								value={podcast.include_title_regex ?? ''}
-								onchange={(event) =>
-									void updateProcessing({
-										include_title_regex: (event.currentTarget as HTMLInputElement).value
-									})}
-							/>
-						</div>
-						<div class="flex items-center justify-between gap-4 py-2">
-							<span class="text-sm">{processingLabels.descriptionRegex}</span>
-							<Input
-								class="w-64"
-								value={podcast.include_description_regex ?? ''}
-								onchange={(event) =>
-									void updateProcessing({
-										include_description_regex: (event.currentTarget as HTMLInputElement).value
-									})}
-							/>
-						</div>
-						<div class="flex items-center justify-between gap-4 py-2">
-							<span class="text-sm">{processingLabels.minAge}</span>
-							<Input
-								type="number"
-								min="0"
-								class="w-28 font-mono tabular-nums"
-								value={podcast.min_age_days ?? ''}
-								onchange={(event) => {
-									const raw = (event.currentTarget as HTMLInputElement).value;
-									void updateProcessing({ min_age_days: raw === '' ? 0 : Number(raw) });
-								}}
-							/>
-						</div>
-						<div class="flex items-center justify-between gap-4 py-2">
-							<span class="text-sm">{processingLabels.maxAge}</span>
-							<Input
-								type="number"
-								min="0"
-								class="w-28 font-mono tabular-nums"
-								value={podcast.max_age_days ?? ''}
-								onchange={(event) => {
-									const raw = (event.currentTarget as HTMLInputElement).value;
-									void updateProcessing({ max_age_days: raw === '' ? 0 : Number(raw) });
-								}}
-							/>
-						</div>
-						{#if isYoutubePodcast}
-							<div class="flex flex-wrap items-center justify-between gap-3 border-t border-border py-3">
-								<div class="flex flex-col gap-0.5">
-									<span class="text-sm">
-										{i18n.locale === 'ja' ? 'YouTube履歴バックフィル' : 'YouTube history backfill'}
-									</span>
-									<span class="text-xs text-muted-foreground">
-										{i18n.locale === 'ja'
-											? 'yt-dlpでチャンネル / プレイリストの過去動画を取得します'
-											: 'Fetch older channel or playlist videos with yt-dlp'}
-									</span>
-								</div>
-								<Button size="sm" variant="outline" disabled={backfilling} onclick={() => void runYoutubeBackfill()}>
-									<DownloadIcon data-icon="inline-start" class={backfilling ? 'animate-pulse' : ''} />
-									{backfilling
-										? i18n.locale === 'ja'
-											? '取得中...'
-											: 'Fetching...'
-										: i18n.locale === 'ja'
-											? '過去動画を取得'
-											: 'Import history'}
-								</Button>
-							</div>
-						{/if}
-					</section>
+					<PodcastProcessingSection
+						bind:podcast
+						onBackfillDone={async () => {
+							episodesRefreshKey += 1;
+							await load(true);
+						}}
+					/>
 				{/if}
 			</Tabs.Content>
 		</Tabs.Root>
