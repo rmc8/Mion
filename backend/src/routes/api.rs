@@ -6,8 +6,8 @@ use serde_json::json;
 use crate::http::guards::ApiKeyGuard;
 use crate::http::handlers::{
     api_keys, auth, cast, ecosystem, episode_bookmarks, episodes, external_player, favorite_categories, favorites,
-    feeds, history, inbox, invites, jobs, library, listening_events, local, mcp, media, metrics, nfo, oidc, opml,
-    passkeys, person_follows, playlists, podcast_covers, podcast_index, podcasts, progress, push, queue,
+    feeds, history, inbox, invites, jobs, library, listening_events, local, mcp, media, metrics, nfo, oidc, onboarding,
+    opml, passkeys, person_follows, playlists, podcast_covers, podcast_index, podcasts, progress, push, queue,
     saved_searches, search, semantic, server_settings, setup, shares, smart_playlists, stats, sync, tags, transcripts,
     users,
 };
@@ -49,6 +49,7 @@ pub fn routes(route: &mut Router) {
         route.get("/auth/me", auth::me);
         route.patch("/auth/profile", auth::update_profile);
         route.get("/users/{id}/avatar", auth::user_avatar);
+        route.get("/onboarding", onboarding::status);
         route.get("/jobs", jobs::index);
         route.get("/sync/events", sync::events);
         route.get("/history", history::index);
@@ -68,6 +69,9 @@ pub fn routes(route: &mut Router) {
         route.post("/feeds/downloaded/token", feeds::issue_token);
 
         route.get("/push/config", push::config);
+        route.get("/push/preferences", push::preferences);
+        route.patch("/push/preferences", push::update_preferences);
+        route.get("/push/history", push::history);
         route.post("/push/subscriptions", push::subscribe);
         route.post("/push/unsubscribe", push::unsubscribe);
         route.post("/push/test", push::test);
@@ -119,6 +123,7 @@ pub fn routes(route: &mut Router) {
         route.delete("/podcasts/{id}/favorite", favorites::unfavorite_podcast);
         route.get("/person-follows", person_follows::index);
         route.get("/person-follows/suggestions", person_follows::suggestions);
+        route.get("/person-follows/episodes", person_follows::feed);
         route.post("/person-follows", person_follows::store);
         route.delete("/person-follows/{id}", person_follows::destroy);
         route.get("/person-follows/{id}/episodes", person_follows::episodes);

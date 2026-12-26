@@ -3,6 +3,7 @@ import { en, type Messages } from './messages/en';
 import { LOCALES, RTL_LOCALES, resolveBrowserLocale, type Locale } from './locale';
 
 export { LOCALES, type Locale };
+export type { Messages };
 
 const STORAGE_KEY = 'mion-locale';
 

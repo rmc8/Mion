@@ -6,7 +6,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { i18n, messages } from '$lib/i18n/index.svelte';
-	import { apiRequest, authStore, type Episode } from '$lib/api/client.svelte';
+	import { apiRequest, authStore, type Episode, type OnboardingStatus } from '$lib/api/client.svelte';
 	import HomeAuthPanel from './components/HomeAuthPanel.svelte';
 	import { player, playEpisode } from '$lib/stores/player.svelte';
 	import { formatDuration } from '$lib/utils/format';
@@ -18,6 +18,7 @@
 	import MoreHorizontalIcon from '@lucide/svelte/icons/more-horizontal';
 	import InfoIcon from '@lucide/svelte/icons/info';
 	import CheckIcon from '@lucide/svelte/icons/check';
+	import OnboardingChecklist from './components/OnboardingChecklist.svelte';
 
 	const t = $derived(messages());
 
@@ -32,6 +33,34 @@
 	const PAGE_SIZE = 30;
 	const MAX_HOME_EPISODES = 200;
 	let startingBatch = $state(false);
+	let onboarding = $state<OnboardingStatus | null>(null);
+	let onboardingDismissed = $state(false);
+
+	async function loadOnboarding() {
+		if (!authStore.token) {
+			onboarding = null;
+			return;
+		}
+		try {
+			onboarding = await apiRequest<OnboardingStatus>('/api/v1/onboarding');
+		} catch {
+			onboarding = null;
+		}
+	}
+
+	function dismissOnboarding() {
+		onboardingDismissed = true;
+		try {
+			localStorage.setItem('mion-onboarding-dismissed', '1');
+		} catch {
+			// ignore storage errors
+		}
+	}
+
+	async function handleAuthenticated() {
+		await loadEpisodes();
+		await loadOnboarding();
+	}
 
 	const todayEpisodes = $derived.by(() => {
 		const now = new Date();
@@ -202,7 +231,15 @@
 		return () => observer.disconnect();
 	});
 
-	onMount(loadHome);
+	onMount(() => {
+		try {
+			onboardingDismissed = localStorage.getItem('mion-onboarding-dismissed') === '1';
+		} catch {
+			onboardingDismissed = false;
+		}
+		void loadHome();
+		void loadOnboarding();
+	});
 </script>
 
 <div class="flex flex-col gap-8">
@@ -223,8 +260,12 @@
 	</div>
 
 	{#if !authStore.token}
-		<HomeAuthPanel {needsSetup} onAuthenticated={loadEpisodes} />
+		<HomeAuthPanel {needsSetup} onAuthenticated={handleAuthenticated} />
 	{:else}
+		{#if onboarding && !onboarding.completed && !onboardingDismissed}
+			<OnboardingChecklist status={onboarding} onDismiss={dismissOnboarding} />
+		{/if}
+
 		<section class="flex flex-col gap-3">
 			<div class="flex flex-wrap items-center justify-between gap-2">
 				<h2 class="text-sm font-medium text-muted-foreground">{t.home.recentEpisodes}</h2>
@@ -249,7 +290,13 @@
 					{/each}
 				</div>
 			{:else if episodes.length === 0}
-				<p class="border-t border-border py-8 text-sm text-muted-foreground">{t.home.noEpisodes}</p>
+				<div class="flex flex-col items-start gap-3 border-t border-border py-8">
+					<p class="text-sm text-muted-foreground">{t.home.noEpisodes}</p>
+					<div class="flex flex-wrap gap-2">
+						<Button href={withBase('/discover')} size="sm" variant="outline">{t.nav.discover}</Button>
+						<Button href={withBase('/podcasts')} size="sm" variant="ghost">{t.nav.podcasts}</Button>
+					</div>
+				</div>
 			{:else}
 				<ul class="divide-y divide-border border-y border-border">
 					{#each episodes as episode (episode.id)}

@@ -224,3 +224,38 @@ export interface StorageUsage {
 	total_bytes: number;
 	podcasts: { podcast_id: number; title: string; bytes: number; episode_count: number }[];
 }
+
+export interface PushPreferences {
+	subscribed_shows: boolean;
+	followed_hosts: boolean;
+}
+
+export interface PushHistoryItem {
+	id: number;
+	episode_id: number | null;
+	podcast_id: number | null;
+	kind: string;
+	title: string;
+	body: string;
+	url: string;
+	delivered: number;
+	failed: number;
+	created_at: number;
+}
+
+export interface PushHistoryResponse {
+	items: PushHistoryItem[];
+}
+
+export interface HostFeedResponse {
+	items: Episode[];
+}
+
+export interface OnboardingStatus {
+	steps: {
+		add_podcast: boolean;
+		auto_download: boolean;
+		notifications: boolean;
+	};
+	completed: boolean;
+}

@@ -195,11 +195,16 @@
 	onMount(() => {
 		void loadPersonFollows();
 		void load().then(() => {
+			if (!episode) return;
 			const tParam = page.url.searchParams.get('t');
-			if (!episode || tParam === null) return;
-			const seconds = Number(tParam);
-			if (Number.isFinite(seconds) && seconds >= 0) {
-				seekEpisodeTo(episode, seconds);
+			const seconds = tParam !== null ? Number(tParam) : null;
+			const validSeconds = seconds !== null && Number.isFinite(seconds) && seconds >= 0 ? seconds : null;
+			const shouldPlay =
+				page.url.searchParams.get('play') === '1' || page.url.searchParams.get('autoplay') === '1';
+			if (shouldPlay) {
+				playEpisode(episode, validSeconds ?? undefined);
+			} else if (validSeconds !== null) {
+				seekEpisodeTo(episode, validSeconds);
 			}
 		});
 	});

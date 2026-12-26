@@ -14,6 +14,7 @@
 		{ keys: ['[', ']'], label: t.player.speed },
 		{ keys: ['B'], label: t.bookmarks.add },
 		{ keys: ['/'], label: t.nav.search },
+		{ keys: ['H'], label: t.nav.hosts },
 		{ keys: ['?'], label: t.shortcuts.title },
 		{ keys: ['Esc'], label: t.common.cancel }
 	]);

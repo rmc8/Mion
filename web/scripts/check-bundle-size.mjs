@@ -14,8 +14,9 @@ const LIMITS = {
 	// translated strings, history date grouping, queue shuffle, and per-podcast speed add ~38 KiB
 	// over the old 400 KiB cap. Episode bookmarks, the /bookmarks page, followed-host filters,
 	// player queue editing, diagnostics, trending charts, external players, shortcut help, playback
-	// errors, and QR pairing add ~27 KiB.
-	totalJs: 512 * 1024
+	// errors, and QR pairing add ~27 KiB. v0.1.14 push preferences/history, followed-host
+	// feed, onboarding checklist, and grouped settings add ~13 KiB across lazy locales/assets.
+	totalJs: 544 * 1024
 };
 
 function gzipSize(buffer) {

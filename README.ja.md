@@ -58,16 +58,22 @@ Mionは購読・再生・ダウンロード・同期をひとつにまとめた�
 
 ## クイックスタート（Docker）
 
+ビルド済みイメージをそのまま起動できます（ソースビルド不要）:
+
 ```sh
-cp .env.example .env
-
-# APP_KEYを生成して.envのAPP_KEY=に設定
-cd backend && cargo run -- key:generate --show && cd ..
-
-docker compose up --build -d
+docker run -d --name mion -p 8000:8000 \
+  -v mion-db:/app/data/db -v mion-media:/app/data/media \
+  ghcr.io/rmc8/mion:latest
 ```
 
-`http://localhost:8000`を開き、最初の管理者アカウントを作成します。ホスト側の公開ポートは`.env`の`MION_PORT`で変更できます。
+`http://localhost:8000`を開き、最初の管理者アカウントを作成します。`APP_KEY`は初回起動時に自動生成され、データベースボリューム内の`/app/data/db/app_key`に保存されます。独自のキーを使う場合は`-e APP_KEY=base64:...`を追加してください。ホスト側の公開ポートは`-p <port>:8000`、または`.env`の`MION_PORT`で変更できます。
+
+### ソースからビルド
+
+```sh
+cp .env.example .env
+docker compose up --build -d
+```
 
 > [!NOTE]
 > データは名前付きボリューム`mion-db`（SQLite）と`mion-media`（音声ファイル）に保存されます。コンテナを削除してもデータは残りますが、バックアップは別途取得してください。
@@ -106,7 +112,7 @@ pnpm dev
 | --- | --- | --- |
 | `HOST` / `PORT` | `0.0.0.0` / `8000` | 待ち受けアドレスとポート |
 | `MION_PORT` | `8000` | `docker compose`がホスト側に公開するポート |
-| `APP_KEY` | なし | セッション暗号化用のキー。生成必須 |
+| `APP_KEY` | 自動生成 | セッション・秘密情報の暗号化キー。未設定時は初回起動時に生成し `<DATA_DIR>/db/app_key` に保存 |
 | `APP_URL` | `http://localhost:8000` | 外部公開URL（OIDCのリダイレクト先などに使用） |
 | `DATA_DIR` | `storage/app` | SQLiteとサーバー設定の保存先 |
 | `MEDIA_DIR` | `storage/app/media` | ダウンロードした音声と作業用ファイルの保存先。カバーキャッシュにも使用 |

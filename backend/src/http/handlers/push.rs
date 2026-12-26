@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use crate::config::mion::Mion;
-use crate::models::{PushSubscription, User};
+use crate::models::{PushNotification, PushPreference, PushSubscription, User};
 use crate::support::api_error::ApiError;
 use crate::support::ssrf;
 
@@ -28,6 +28,35 @@ pub struct SubscribeRequest {
 #[validate(authenticated)]
 pub struct UnsubscribeRequest {
     pub endpoint: String,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct UpdatePushPreferencesRequest {
+    pub subscribed_shows: Option<bool>,
+    pub followed_hosts: Option<bool>,
+}
+
+fn preferences_json(subscribed_shows: bool, followed_hosts: bool) -> serde_json::Value {
+    json!({
+        "subscribed_shows": subscribed_shows,
+        "followed_hosts": followed_hosts,
+    })
+}
+
+fn notification_json(entry: &PushNotification) -> serde_json::Value {
+    json!({
+        "id": entry.id,
+        "episode_id": entry.episode_id,
+        "podcast_id": entry.podcast_id,
+        "kind": entry.kind,
+        "title": entry.title,
+        "body": entry.body,
+        "url": entry.url,
+        "delivered": entry.delivered,
+        "failed": entry.failed,
+        "created_at": entry.created_at.as_second(),
+    })
 }
 
 fn subscription_json(subscription: &PushSubscription) -> serde_json::Value {
@@ -116,6 +145,62 @@ pub async fn unsubscribe(
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
+/// `GET /api/v1/push/preferences` — returns the current user's notification source preferences.
+///
+/// # Errors
+///
+/// Returns a database error when preferences cannot be loaded.
+pub async fn preferences(Authenticated(user): Authenticated<User>) -> laravel::Result<Response> {
+    let prefs = crate::services::push::load_preferences(user.id).await?;
+    Ok(Json(preferences_json(prefs.subscribed_shows, prefs.followed_hosts)).into_response())
+}
+
+/// `PATCH /api/v1/push/preferences` — updates which sources trigger push notifications.
+///
+/// # Errors
+///
+/// Returns a database error when preferences cannot be stored.
+pub async fn update_preferences(
+    Authenticated(user): Authenticated<User>,
+    Valid(input): Valid<UpdatePushPreferencesRequest>,
+) -> laravel::Result<Response> {
+    let current = crate::services::push::load_preferences(user.id).await?;
+    let subscribed_shows = input.subscribed_shows.unwrap_or(current.subscribed_shows);
+    let followed_hosts = input.followed_hosts.unwrap_or(current.followed_hosts);
+
+    if let Some(mut existing) = PushPreference::first_where(PushPreference::user_id.eq(user.id)).await? {
+        update!(existing {
+            subscribed_shows,
+            followed_hosts,
+        })
+        .await?;
+    } else {
+        create!(PushPreference {
+            user_id: user.id,
+            subscribed_shows,
+            followed_hosts,
+        })
+        .await?;
+    }
+    Ok(Json(preferences_json(subscribed_shows, followed_hosts)).into_response())
+}
+
+/// `GET /api/v1/push/history` — lists the current user's recent notification deliveries.
+///
+/// # Errors
+///
+/// Returns a database error when history cannot be loaded.
+pub async fn history(Authenticated(user): Authenticated<User>) -> laravel::Result<Response> {
+    let entries = PushNotification::query()
+        .filter(PushNotification::user_id.eq(user.id))
+        .order_by(PushNotification::id.desc())
+        .limit(50)
+        .get()
+        .await?;
+    let items: Vec<serde_json::Value> = entries.iter().map(notification_json).collect();
+    Ok(Json(json!({ "items": items })).into_response())
+}
+
 /// `POST /api/v1/push/test` — sends a test notification to the current user's subscriptions.
 ///
 /// # Errors
@@ -123,5 +208,17 @@ pub async fn unsubscribe(
 /// Returns a database error when subscriptions cannot be loaded.
 pub async fn test(Authenticated(user): Authenticated<User>, mion: Section<Mion>) -> laravel::Result<Response> {
     let (sent, failed) = crate::services::push::send_test(&mion, user.id).await;
+    crate::services::push::record_notification(crate::services::push::NotificationRecord {
+        user_id: user.id,
+        episode_id: None,
+        podcast_id: None,
+        kind: "test",
+        title: "Mion",
+        body: "Test notification",
+        url: "",
+        sent,
+        failed,
+    })
+    .await;
     Ok(Json(json!({ "sent": sent, "failed": failed })).into_response())
 }

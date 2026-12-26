@@ -12,7 +12,7 @@ mod suggestions;
 
 use keys::follow_json;
 
-pub use episodes::episodes;
+pub use episodes::{episodes, feed};
 pub use keys::person_key;
 pub(crate) use keys::{
     PersonSummary, episode_matches_keys, episode_persons_for_podcasts, followed_keys, merge_person, parse_persons,

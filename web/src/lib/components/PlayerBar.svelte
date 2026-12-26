@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Separator } from '$lib/components/ui/separator';
 	import { Slider } from '$lib/components/ui/slider';
+	import { messages } from '$lib/i18n/index.svelte';
 	import { player, seekTo } from '$lib/stores/player.svelte';
 	import { formatDuration } from '$lib/utils/format';
 	import { onSync } from '$lib/realtime.svelte';
@@ -15,6 +16,7 @@
 	let scrubPosition = $state(0);
 	let bookmarkDialogOpen = $state(false);
 	let bookmarkPosition = $state(0);
+	const t = $derived(messages());
 
 	const displayedPosition = $derived(scrubbing ? scrubPosition : player.position);
 
@@ -108,16 +110,36 @@
 	<Separator />
 
 	<div class="mx-auto w-full max-w-6xl px-4 pt-1 sm:px-6 md:hidden">
-		<Slider
-			type="single"
-			value={displayedPosition}
-			min={0}
-			max={Math.max(player.duration, 1)}
-			onValueChange={handleSeekChange}
-			onValueCommit={handleSeekCommit}
-			aria-label="Seek"
-			onpointerdown={handleSeekStart}
-		/>
+		<div class="relative flex items-center">
+			<Slider
+				type="single"
+				value={displayedPosition}
+				min={0}
+				max={Math.max(player.duration, 1)}
+				onValueChange={handleSeekChange}
+				onValueCommit={handleSeekCommit}
+				aria-label="Seek"
+				onpointerdown={handleSeekStart}
+			/>
+			{#each chapterDots as dot, i (i)}
+				<span
+					class="pointer-events-none absolute top-1/2 size-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground/60"
+					style="left: {dot.pct}%"
+					title={dot.title}
+					aria-hidden="true"
+				></span>
+			{/each}
+			{#each bookmarkDots as dot, i (i)}
+				<button
+					type="button"
+					class="absolute top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary ring-1 ring-background"
+					style="left: {dot.pct}%"
+					title={`${formatDuration(dot.time)}${dot.note ? ` · ${dot.note}` : ''}`}
+					onclick={() => seekTo(dot.time)}
+					aria-label={`${t.bookmarks.playFrom} ${formatDuration(dot.time)}`}
+				></button>
+			{/each}
+		</div>
 	</div>
 
 	<PlayerDesktopBar

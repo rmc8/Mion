@@ -404,6 +404,12 @@
         }
       }
     },
+    "/onboarding": {
+      "get": {
+        "summary": "Get first-run onboarding checklist progress for the current user",
+        "responses": { "200": { "description": "Onboarding checklist state" } }
+      }
+    },
     "/setup": {
       "post": {
         "summary": "Create initial admin account",
@@ -507,6 +513,35 @@
       "post": {
         "summary": "Remove the current user's push subscription for an endpoint",
         "responses": { "204": { "description": "Removed" } }
+      }
+    },
+    "/push/preferences": {
+      "get": {
+        "summary": "Get the current user's push notification source preferences",
+        "responses": { "200": { "description": "Notification source preferences" } }
+      },
+      "patch": {
+        "summary": "Update the current user's push notification source preferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "subscribed_shows": { "type": "boolean" },
+                  "followed_hosts": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Updated notification source preferences" } }
+      }
+    },
+    "/push/history": {
+      "get": {
+        "summary": "List the current user's recent push notification deliveries",
+        "responses": { "200": { "description": "Recent notification history" } }
       }
     },
     "/push/test": {
@@ -1811,6 +1846,13 @@
       "get": {
         "summary": "List unfollowed persons found in the accessible library",
         "responses": { "200": { "description": "Follow suggestions" } }
+      }
+    },
+    "/person-follows/episodes": {
+      "get": {
+        "summary": "List recent episodes featuring any followed host across the accessible library",
+        "parameters": [{ "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100 } }],
+        "responses": { "200": { "description": "Recent episodes from followed hosts" } }
       }
     },
     "/person-follows/{id}": {

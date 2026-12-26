@@ -7,14 +7,15 @@
 		apiRequest,
 		authStore,
 		type Episode,
-		type EpisodeBookmark,
-		type EpisodeShare
+		type EpisodeBookmark
 	} from '$lib/api/client.svelte';
+	import { ensureActiveShare } from '$lib/api/shares';
 	import { seekEpisodeTo } from '$lib/stores/player.svelte';
 	import { onSync } from '$lib/realtime.svelte';
 	import { formatDuration } from '$lib/utils/format';
 	import { withBase } from '$lib/api/base';
 	import BookmarkDialog from '$lib/components/BookmarkDialog.svelte';
+	import PlaylistPicker from '$lib/components/PlaylistPicker.svelte';
 	import BookmarkPlusIcon from '@lucide/svelte/icons/bookmark-plus';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
@@ -83,10 +84,7 @@
 		if (bookmarkBusy) return;
 		bookmarkBusy = bookmark.id;
 		try {
-			const share = await apiRequest<EpisodeShare>(`/api/v1/episodes/${episodeId}/shares`, {
-				method: 'POST',
-				body: JSON.stringify({})
-			});
+			const share = await ensureActiveShare(episodeId);
 			const url = `${window.location.origin}${withBase(share.share_path)}?t=${bookmark.position_seconds}`;
 			await navigator.clipboard.writeText(url);
 			toast(t.share.copied);
@@ -182,6 +180,7 @@
 								{/if}
 							</div>
 							<div class="flex shrink-0 items-center gap-1">
+								<PlaylistPicker episodeId={bookmark.episode_id} compact />
 								<Button
 									size="icon-xs"
 									variant="ghost"

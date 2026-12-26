@@ -248,6 +248,7 @@ export const tr: Messages = {
 		saveSearch: 'Aramayı kaydet',
 		searchNamePlaceholder: 'Bu aramaya bir ad verin…',
 		savedSearchSaved: 'Kaydedildi',
+		newPlaylist: 'New playlist',
 	},
 	history: {
 		subtitle: 'Kitaplığındaki tüm dinleme oturumları',
@@ -306,6 +307,16 @@ export const tr: Messages = {
 		title: 'Ayarlar',
 		subtitle: 'Görünüm, dil, oynatma varsayılanları, API anahtarları ve depolama',
 		sectionGeneral: 'Genel',
+		groupBasic: 'Temel',
+		groupPlayback: 'Oynatma',
+		groupDelivery: 'Teslimat ve bildirimler',
+		groupSystem: 'Depolama ve sistem',
+		groupUsers: 'Kullanıcı yönetimi',
+		searchPlaceholder: 'Ayarları ara…',
+		noSearchResults: 'Eşleşen ayar yok',
+		saveStatusSaving: 'Kaydediliyor…',
+		saveStatusSaved: 'Kaydedildi',
+		advanced: 'Gelişmiş ayarlar',
 		sectionPlayback: 'Oynatma',
 		sectionAccount: 'Hesap ve API anahtarları',
 		sectionStorage: 'Depolama',
@@ -505,7 +516,7 @@ export const tr: Messages = {
 		playbackErrorDecode: 'Bu tarayıcı ses biçimini çözemedi.',
 		playbackErrorUnknown: 'Bölüm bilinmeyen bir nedenle oynatılamadı.',
 		downloadAndPlay: 'İndir ve oynat',
-		shortcutsHint: 'Boşluk/K oynat, ←/→ -15/+30sn, M sesi kapat, [ / ] hız, B yer imi, ? yardım'
+		shortcutsHint: 'Boşluk/K oynat, ←/→ -15/+30sn, M sesi kapat, [ / ] hız, B yer imi, H hosts, ? yardım'
 	},
 	search: {
 		title: 'Transkript arama',
@@ -546,7 +557,9 @@ export const tr: Messages = {
 		hideEpisodes: 'Hide episodes',
 		noEpisodes: 'No episodes featuring this host',
 		followed: 'Host followed',
-		unfollowed: 'Host unfollowed'
+		unfollowed: 'Host unfollowed',
+		feedTitle: 'New episodes from followed hosts',
+		feedEmpty: 'No new episodes from followed hosts yet'
 	},
 	notifications: {
 		title: 'Notifications',
@@ -559,7 +572,15 @@ export const tr: Messages = {
 		unsupported: 'Push notifications are not supported on this device or browser',
 		test: 'Send test notification',
 		testSent: 'Test notification sent',
-		testFailed: 'Could not send the test notification'
+		testFailed: 'Could not send the test notification',
+		preferences: 'Notification sources',
+		subscribedShows: 'Subscribed shows',
+		followedHosts: 'Followed hosts',
+		history: 'Notification history',
+		historyEmpty: 'No notifications yet',
+		delivered: 'Delivered',
+		failed: 'Failed',
+		preferencesSaved: 'Notification preferences saved'
 	},
 	bookmarks: {
 		title: 'Bookmarks',
@@ -688,6 +709,17 @@ export const tr: Messages = {
 		noErrors: 'Son hata yok',
 		copy: 'Tanılamayı kopyala',
 		copied: 'Tanılama kopyalandı'
+	},
+	onboarding: {
+		title: 'Get started',
+		description: 'Three quick steps to automate your podcast library.',
+		stepAddPodcast: 'Add a podcast',
+		stepAddPodcastHint: 'Subscribe via RSS URL or discover a show.',
+		stepAutoDownload: 'Enable auto-download',
+		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
+		stepNotifications: 'Turn on notifications',
+		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		completed: 'Setup complete'
 	},
 	errors: {
 		UNAUTHORIZED: 'Kimlik doğrulama gerekli',

@@ -300,7 +300,10 @@
 			{/if}
 			<p class="text-sm text-muted-foreground">{total}{totalIsExact ? '' : '+'} {t.search.resultsCount}</p>
 			{#if results.length === 0}
-				<p class="text-sm text-muted-foreground">{t.search.empty}</p>
+				<div class="flex flex-wrap items-center gap-3">
+					<p class="text-sm text-muted-foreground">{t.search.empty}</p>
+					<Button href={withBase('/discover')} size="sm" variant="outline">{t.nav.discover}</Button>
+				</div>
 			{:else}
 				<div class="flex flex-col divide-y divide-border border-y border-border">
 					{#each results as result, index (`${result.episode_id}-${index}`)}
@@ -348,7 +351,13 @@
 			{/if}
 		{:else if library}
 			{#if library.podcasts.length === 0 && library.episodes.length === 0}
-				<p class="text-sm text-muted-foreground">{t.search.libraryEmpty}</p>
+				<div class="flex flex-wrap items-center gap-3">
+					<p class="text-sm text-muted-foreground">{t.search.libraryEmpty}</p>
+					<Button href={withBase('/discover')} size="sm" variant="outline">{t.nav.discover}</Button>
+					<Button href={withBase('/settings?section=system')} size="sm" variant="ghost">
+						{t.settings.opmlImport}
+					</Button>
+				</div>
 			{:else}
 				{#if library.podcasts.length > 0}
 					<section class="flex flex-col gap-2">

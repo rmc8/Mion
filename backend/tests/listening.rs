@@ -851,3 +851,53 @@ async fn listening_events_and_progress_positions_sync_bidirectionally(app: Appli
     stats.assert_ok();
     assert_eq!(stats.json()["total_seconds"].as_i64(), Some(90));
 }
+
+#[laravel::test(app = app_with_private_urls)]
+async fn onboarding_should_track_setup_steps(app: Application) {
+    let feed_url = spawn_two_episode_feed().await;
+    let key = setup_admin(&app).await;
+
+    let initial = app.get("/api/v1/onboarding").header("X-API-Key", &key).await;
+    initial.assert_ok();
+    assert_eq!(initial.json()["completed"].as_bool(), Some(false));
+    assert_eq!(initial.json()["steps"]["add_podcast"].as_bool(), Some(false));
+    assert_eq!(initial.json()["steps"]["auto_download"].as_bool(), Some(false));
+    assert_eq!(initial.json()["steps"]["notifications"].as_bool(), Some(false));
+
+    let podcast = app
+        .post("/api/v1/podcasts")
+        .header("X-API-Key", &key)
+        .json(json!({ "rss_url": feed_url }))
+        .await;
+    podcast.assert_status(201);
+    let podcast_id = podcast.json()["id"].as_u64().expect("podcast id");
+    app.patch(format!("/api/v1/podcasts/{podcast_id}/settings"))
+        .header("X-API-Key", &key)
+        .json(json!({ "auto_download": true }))
+        .await
+        .assert_ok();
+
+    let midway = app.get("/api/v1/onboarding").header("X-API-Key", &key).await;
+    midway.assert_ok();
+    assert_eq!(midway.json()["completed"].as_bool(), Some(false));
+    assert_eq!(midway.json()["steps"]["add_podcast"].as_bool(), Some(true));
+    assert_eq!(midway.json()["steps"]["auto_download"].as_bool(), Some(true));
+    assert_eq!(midway.json()["steps"]["notifications"].as_bool(), Some(false));
+
+    app.post("/api/v1/push/subscriptions")
+        .header("X-API-Key", &key)
+        .json(json!({
+            "endpoint": "http://127.0.0.1:9/push",
+            "keys": {
+                "p256dh": "BH1HTeKM7-NwaLGHEqxeu2IamQaVVLkcsFHPIHmsCnqxcBHPQBprF41bEMOr3O1hUQ2jU1opNEm1F_lZV_sxMP8",
+                "auth": "sBXU5_tIYz-5w7G2B25BEw"
+            }
+        }))
+        .await
+        .assert_status(201);
+
+    let completed = app.get("/api/v1/onboarding").header("X-API-Key", &key).await;
+    completed.assert_ok();
+    assert_eq!(completed.json()["completed"].as_bool(), Some(true));
+    assert_eq!(completed.json()["steps"]["notifications"].as_bool(), Some(true));
+}

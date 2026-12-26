@@ -59,16 +59,24 @@ Mion is a self-hosted podcast server for subscriptions, playback, downloads, and
 
 ## Quick start (Docker)
 
+Run the prebuilt image (no source build needed):
+
 ```sh
-cp .env.example .env
-
-# Generate an APP_KEY and set APP_KEY= in .env
-cd backend && cargo run -- key:generate --show && cd ..
-
-docker compose up --build -d
+docker run -d --name mion -p 8000:8000 \
+  -v mion-db:/app/data/db -v mion-media:/app/data/media \
+  ghcr.io/rmc8/mion:latest
 ```
 
-Open `http://localhost:8000` and create the first admin account. Change the published host port with `MION_PORT` in `.env`.
+Open `http://localhost:8000` and create the first admin account. `APP_KEY` is generated automatically on first start and stored at `/app/data/db/app_key` inside the database volume. To supply your own key instead, add `-e APP_KEY=base64:...`.
+
+To change the published host port, use `-p <port>:8000` or set `MION_PORT` in `.env` with Compose.
+
+### Build from source
+
+```sh
+cp .env.example .env
+docker compose up --build -d
+```
 
 > [!NOTE]
 > Data is stored in the named volumes `mion-db` (SQLite) and `mion-media` (audio files). Removing the container leaves the data in place; back it up separately.
@@ -107,7 +115,7 @@ The main environment variables are listed below. See `.env.example` for every va
 | --- | --- | --- |
 | `HOST` / `PORT` | `0.0.0.0` / `8000` | Listen address and port |
 | `MION_PORT` | `8000` | Host port published by `docker compose` |
-| `APP_KEY` | none | Session encryption key. Must be generated |
+| `APP_KEY` | auto-generated | Session and secret encryption key. Generated automatically on first start and persisted at `<DATA_DIR>/db/app_key` when unset |
 | `APP_URL` | `http://localhost:8000` | Public URL (used for OIDC redirects and similar) |
 | `DATA_DIR` | `storage/app` | Directory for SQLite and server settings |
 | `MEDIA_DIR` | `storage/app/media` | Local directory for downloaded audio and scratch files; also the local cover cache |

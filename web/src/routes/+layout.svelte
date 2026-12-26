@@ -92,6 +92,11 @@
 			void goto(withBase('/discover'));
 			return;
 		}
+		if (event.key === 'h' || event.key === 'H') {
+			event.preventDefault();
+			void goto(withBase('/hosts'));
+			return;
+		}
 		if (!player.current) return;
 
 		switch (event.key) {

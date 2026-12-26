@@ -1,0 +1,152 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { toast } from 'svelte-sonner';
+	import { Button } from '$lib/components/ui/button';
+	import { Input } from '$lib/components/ui/input';
+	import { messages, translateError } from '$lib/i18n/index.svelte';
+	import { ApiClientError, apiRequest, authStore } from '$lib/api/client.svelte';
+	import { createPasskeyCredential, isPasskeySupported } from '$lib/webauthn';
+	import KeyRoundIcon from '@lucide/svelte/icons/key-round';
+	import Trash2Icon from '@lucide/svelte/icons/trash-2';
+	import SettingsConfirmDialog from './SettingsConfirmDialog.svelte';
+
+	interface PasskeyItem {
+		id: number;
+		name: string;
+		credential_id: string;
+		sign_count: number;
+		last_used_at: number | null;
+		created_at: number;
+	}
+
+	const t = $derived(messages());
+	let passkeySupported = $state(false);
+	let passkeys = $state<PasskeyItem[]>([]);
+	let passkeyName = $state('');
+	let passkeyBusy = $state(false);
+	let passkeyError = $state<string | null>(null);
+	let confirmDeleteId = $state<number | null>(null);
+
+	async function loadPasskeys() {
+		if (!authStore.token) return;
+		try {
+			passkeys = await apiRequest<PasskeyItem[]>('/api/v1/auth/passkeys');
+		} catch {
+			// ignore transient errors
+		}
+	}
+
+	async function registerPasskey(event: SubmitEvent) {
+		event.preventDefault();
+		passkeyBusy = true;
+		passkeyError = null;
+		try {
+			const start = await apiRequest<{
+				challenge_token: string;
+				public_key: Record<string, unknown>;
+			}>('/api/v1/auth/passkeys/register/start', {
+				method: 'POST',
+				body: JSON.stringify({ rp_id: window.location.hostname })
+			});
+			const credential = await createPasskeyCredential(start.public_key);
+			await apiRequest('/api/v1/auth/passkeys/register/finish', {
+				method: 'POST',
+				body: JSON.stringify({
+					challenge_token: start.challenge_token,
+					name: passkeyName.trim() || undefined,
+					...credential
+				})
+			});
+			passkeyName = '';
+			toast('Passkey registered');
+			await loadPasskeys();
+		} catch (err) {
+			if (err instanceof ApiClientError) {
+				passkeyError = translateError(err.code);
+			} else if (err instanceof Error && err.message) {
+				passkeyError = err.message;
+			} else {
+				passkeyError = t.errors.NETWORK_ERROR;
+			}
+		} finally {
+			passkeyBusy = false;
+		}
+	}
+
+	async function confirmDeletePasskey() {
+		if (confirmDeleteId === null) return;
+		passkeyBusy = true;
+		passkeyError = null;
+		try {
+			await apiRequest(`/api/v1/auth/passkeys/${confirmDeleteId}`, { method: 'DELETE' });
+			await loadPasskeys();
+		} catch (err) {
+			passkeyError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+		} finally {
+			passkeyBusy = false;
+			confirmDeleteId = null;
+		}
+	}
+
+	onMount(() => {
+		passkeySupported = isPasskeySupported();
+		void loadPasskeys();
+	});
+</script>
+
+<div class="flex flex-col gap-3 px-4 py-4">
+	<div class="flex flex-col gap-0.5">
+		<span class="flex items-center gap-1.5 text-sm font-medium">
+			<KeyRoundIcon class="size-3.5" />
+			Passkeys (WebAuthn)
+		</span>
+		<span class="text-xs text-muted-foreground">
+			Sign in without a password using a hardware key or platform authenticator.
+		</span>
+	</div>
+	{#if passkeySupported}
+		<form class="flex max-w-md flex-col gap-2 sm:flex-row" onsubmit={registerPasskey}>
+			<Input bind:value={passkeyName} placeholder="Device name (e.g. MacBook)" />
+			<Button type="submit" variant="outline" disabled={passkeyBusy}>Register Passkey</Button>
+		</form>
+	{:else}
+		<p class="text-xs text-muted-foreground">
+			Passkeys require HTTPS or localhost in a WebAuthn-capable browser.
+		</p>
+	{/if}
+	{#if passkeys.length > 0}
+		<ul class="flex max-w-xl flex-col divide-y divide-border rounded-md border border-border">
+			{#each passkeys as item (item.id)}
+				<li class="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+					<div class="min-w-0">
+						<p class="truncate font-medium">{item.name}</p>
+						<p class="truncate font-mono text-[11px] text-muted-foreground">
+							ID: {item.credential_id.slice(0, 18)}… · count {item.sign_count}
+						</p>
+					</div>
+					<Button
+						size="icon"
+						variant="ghost"
+						disabled={passkeyBusy}
+						aria-label="Delete passkey"
+						onclick={() => (confirmDeleteId = item.id)}
+					>
+						<Trash2Icon class="size-4" />
+					</Button>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+	{#if passkeyError}
+		<p class="text-sm text-destructive">{passkeyError}</p>
+	{/if}
+</div>
+
+<SettingsConfirmDialog
+	open={confirmDeleteId !== null}
+	title={t.common.delete}
+	confirmLabel={t.common.delete}
+	loading={passkeyBusy}
+	onConfirm={confirmDeletePasskey}
+	onCancel={() => (confirmDeleteId = null)}
+/>

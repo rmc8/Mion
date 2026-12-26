@@ -259,6 +259,7 @@ export const zhHant: Messages = {
 		saveSearch: '儲存搜尋',
 		searchNamePlaceholder: '搜尋名稱…',
 		savedSearchSaved: '已儲存',
+		newPlaylist: 'New playlist',
 	},
 	history: {
 		subtitle: '資料庫中的全部收聽記錄',
@@ -317,6 +318,16 @@ export const zhHant: Messages = {
 		title: '設定',
 		subtitle: '外觀、語言、播放預設、API 金鑰與儲存空間',
 		sectionGeneral: '一般',
+		groupBasic: '基本',
+		groupPlayback: '播放',
+		groupDelivery: '推送與通知',
+		groupSystem: '儲存與系統',
+		groupUsers: '使用者管理',
+		searchPlaceholder: '搜尋設定…',
+		noSearchResults: '沒有符合的設定',
+		saveStatusSaving: '儲存中…',
+		saveStatusSaved: '已儲存',
+		advanced: '進階設定',
 		sectionPlayback: '播放',
 		sectionAccount: '帳號與 API 金鑰',
 		sectionStorage: '資料與儲存空間',
@@ -531,7 +542,7 @@ export const zhHant: Messages = {
 		playbackErrorDecode: '此瀏覽器無法解碼該音訊格式。',
 		playbackErrorUnknown: '因未知原因無法播放該單集。',
 		downloadAndPlay: '下載並播放',
-		shortcutsHint: 'Space/K 播放／暫停、←/→ -15/+30秒、M 靜音、[ / ] 速度、B 書籤、? 說明'
+		shortcutsHint: 'Space/K 播放／暫停、←/→ -15/+30秒、M 靜音、[ / ] 速度、B 書籤、H hosts、? 說明'
 	},
 	search: {
 		title: '逐字稿搜尋',
@@ -572,7 +583,9 @@ export const zhHant: Messages = {
 		hideEpisodes: 'Hide episodes',
 		noEpisodes: 'No episodes featuring this host',
 		followed: 'Host followed',
-		unfollowed: 'Host unfollowed'
+		unfollowed: 'Host unfollowed',
+		feedTitle: 'New episodes from followed hosts',
+		feedEmpty: 'No new episodes from followed hosts yet'
 	},
 	notifications: {
 		title: 'Notifications',
@@ -585,7 +598,15 @@ export const zhHant: Messages = {
 		unsupported: 'Push notifications are not supported on this device or browser',
 		test: 'Send test notification',
 		testSent: 'Test notification sent',
-		testFailed: 'Could not send the test notification'
+		testFailed: 'Could not send the test notification',
+		preferences: 'Notification sources',
+		subscribedShows: 'Subscribed shows',
+		followedHosts: 'Followed hosts',
+		history: 'Notification history',
+		historyEmpty: 'No notifications yet',
+		delivered: 'Delivered',
+		failed: 'Failed',
+		preferencesSaved: 'Notification preferences saved'
 	},
 	bookmarks: {
 		title: 'Bookmarks',
@@ -714,6 +735,17 @@ export const zhHant: Messages = {
 		noErrors: '沒有最近錯誤',
 		copy: '複製診斷資訊',
 		copied: '已複製診斷資訊'
+	},
+	onboarding: {
+		title: 'Get started',
+		description: 'Three quick steps to automate your podcast library.',
+		stepAddPodcast: 'Add a podcast',
+		stepAddPodcastHint: 'Subscribe via RSS URL or discover a show.',
+		stepAutoDownload: 'Enable auto-download',
+		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
+		stepNotifications: 'Turn on notifications',
+		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		completed: 'Setup complete'
 	},
 	errors: {
 		UNAUTHORIZED: '需要驗證身分',

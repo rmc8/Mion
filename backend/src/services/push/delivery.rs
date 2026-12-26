@@ -1,16 +1,13 @@
-use std::collections::HashSet;
 use std::time::Duration;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use rand::Rng as _;
-use serde_json::json;
 use web_push::{ContentEncoding, SubscriptionInfo, VapidSignatureBuilder, WebPushMessageBuilder};
 
 use crate::config::mion::Mion;
-use crate::http::handlers::person_follows::podcast_person_keys;
 use crate::http::handlers::server_settings::{load_settings, save_settings};
-use crate::models::{Episode, PersonFollow, Podcast, PushSubscription, Subscription};
+use crate::models::PushSubscription;
 
 const VAPID_SUBJECT: &str = "mailto:admin@localhost";
 const DEFAULT_TTL_SECS: u32 = 24 * 60 * 60;
@@ -52,27 +49,6 @@ pub async fn ensure_vapid_key(mion: &Mion) -> Result<(String, String), String> {
     settings.vapid_private_key = private;
     save_settings(mion, &settings).await.map_err(|e| e.to_string())?;
     Ok(pair)
-}
-
-async fn recipient_ids(podcast: &Podcast) -> laravel::Result<Vec<u64>> {
-    let mut ids: HashSet<u64> = Subscription::query()
-        .filter(Subscription::podcast_id.eq(podcast.id) & Subscription::deleted_at.is_null())
-        .get()
-        .await?
-        .into_iter()
-        .map(|subscription| subscription.user_id)
-        .collect();
-    let keys: Vec<String> = podcast_person_keys(podcast).into_iter().collect();
-    if !keys.is_empty() {
-        let follows = PersonFollow::query()
-            .filter(PersonFollow::person_key.is_in(keys))
-            .get()
-            .await?;
-        for follow in follows {
-            ids.insert(follow.user_id);
-        }
-    }
-    Ok(ids.into_iter().collect())
 }
 
 async fn send_to_subscription(
@@ -124,7 +100,11 @@ async fn send_to_subscription(
     Err(format!("Push endpoint returned {status}"))
 }
 
-async fn deliver(mion: &Mion, subscriptions: &[PushSubscription], payload: &serde_json::Value) -> (usize, usize) {
+pub(super) async fn deliver(
+    mion: &Mion,
+    subscriptions: &[PushSubscription],
+    payload: &serde_json::Value,
+) -> (usize, usize) {
     if subscriptions.is_empty() {
         return (0, 0);
     }
@@ -154,57 +134,4 @@ async fn deliver(mion: &Mion, subscriptions: &[PushSubscription], payload: &serd
         }
     }
     (sent, failed)
-}
-
-/// Sends Web Push notifications for newly discovered episodes to subscribers and followers.
-pub async fn notify_new_episodes(mion: &Mion, podcast: &Podcast, episode_ids: &[u64]) {
-    if episode_ids.is_empty() {
-        return;
-    }
-    let Ok(recipients) = recipient_ids(podcast).await else {
-        tracing::warn!(
-            podcast_id = podcast.id,
-            "Failed to resolve push notification recipients"
-        );
-        return;
-    };
-    if recipients.is_empty() {
-        return;
-    }
-    let Ok(subscriptions) = PushSubscription::query()
-        .filter(PushSubscription::user_id.is_in(recipients))
-        .get()
-        .await
-    else {
-        tracing::warn!(podcast_id = podcast.id, "Failed to load push subscriptions");
-        return;
-    };
-    let body = match (episode_ids.len(), Episode::find(episode_ids[0]).await) {
-        (1, Ok(Some(episode))) => format!("New episode: {}", episode.title),
-        (count, _) => format!("{count} new episodes"),
-    };
-    let payload = json!({
-        "title": podcast.title,
-        "body": body,
-        "url": format!("episodes/{}", episode_ids[0]),
-    });
-    let (sent, failed) = deliver(mion, &subscriptions, &payload).await;
-    tracing::info!(podcast_id = podcast.id, sent, failed, "Push notifications delivered");
-}
-
-/// Sends a test notification to every subscription owned by the user.
-pub async fn send_test(mion: &Mion, user_id: u64) -> (usize, usize) {
-    let Ok(subscriptions) = PushSubscription::query()
-        .filter(PushSubscription::user_id.eq(user_id))
-        .get()
-        .await
-    else {
-        return (0, 0);
-    };
-    let payload = json!({
-        "title": "Mion",
-        "body": "Test notification",
-        "url": "",
-    });
-    deliver(mion, &subscriptions, &payload).await
 }

@@ -1,7 +1,7 @@
 {
   "name": "mion-web",
   "private": true,
-  "version": "0.1.13",
+  "version": "0.1.14",
   "description": "Mion web UI - SvelteKit SPA for the self-hosted podcast server",
   "license": "GPL-3.0-or-later",
   "author": "k.rmc-8.com",
@@ -20,6 +20,7 @@
     "perf:budget": "node scripts/check-bundle-size.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:e2e:push": "MION_E2E_REAL_PUSH=1 playwright test e2e/real-push.spec.ts",
     "test:watch": "vitest",
     "openapi:gen": "openapi-typescript ../backend/openapi.json -o src/lib/api/schema.d.ts",
     "openapi:check": "node scripts/check-openapi.mjs"

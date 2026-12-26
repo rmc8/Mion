@@ -5,6 +5,10 @@
 
 import { build, files, version } from '$service-worker';
 import { withBase } from './lib/api/base';
+import {
+	registerPushNotificationHandlers,
+	type PushNotificationScope
+} from './lib/service-worker-logic';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
 const SHELL_CACHE = `mion-shell-${version}`;
@@ -70,39 +74,4 @@ sw.addEventListener('fetch', (event) => {
 	);
 });
 
-sw.addEventListener('push', (event) => {
-	let payload: { title?: string; body?: string; url?: string } = {};
-	try {
-		payload = event.data?.json() ?? {};
-	} catch {
-		payload = { body: event.data?.text() ?? '' };
-	}
-	const title = payload.title || 'Mion';
-	const icon = new URL('icon-192.png', sw.registration.scope).href;
-	event.waitUntil(
-		sw.registration.showNotification(title, {
-			body: payload.body ?? '',
-			icon,
-			badge: icon,
-			data: { url: payload.url ?? '' }
-		})
-	);
-});
-
-sw.addEventListener('notificationclick', (event) => {
-	event.notification.close();
-	const target = (event.notification.data as { url?: string } | null)?.url ?? '';
-	const url = target ? new URL(target, sw.registration.scope).href : sw.registration.scope;
-	event.waitUntil(
-		(async () => {
-			const windows = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true });
-			for (const client of windows) {
-				if ('focus' in client) {
-					await client.navigate(url);
-					return client.focus();
-				}
-			}
-			return sw.clients.openWindow(url);
-		})()
-	);
-});
+registerPushNotificationHandlers(sw as unknown as PushNotificationScope);

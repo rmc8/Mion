@@ -2,21 +2,79 @@
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
-	import { messages } from '$lib/i18n/index.svelte';
+	import { Switch } from '$lib/components/ui/switch';
+	import {
+		ApiClientError,
+		apiRequest,
+		authStore,
+		type PushHistoryItem,
+		type PushPreferences
+	} from '$lib/api/client.svelte';
+	import { messages, translateError } from '$lib/i18n/index.svelte';
 	import { disablePush, enablePush, initPush, pushState, sendTestPush } from '$lib/push.svelte';
 	import BellIcon from '@lucide/svelte/icons/bell';
 	import BellOffIcon from '@lucide/svelte/icons/bell-off';
+	import NotificationHistoryList from './NotificationHistoryList.svelte';
 
 	const t = $derived(messages());
 
+	let preferences = $state<PushPreferences>({ subscribed_shows: true, followed_hosts: true });
+	let savingPreferences = $state(false);
+	let history = $state<PushHistoryItem[]>([]);
+	let historyLoading = $state(false);
+
+	async function loadPreferences() {
+		if (!authStore.token) return;
+		try {
+			preferences = await apiRequest<PushPreferences>('/api/v1/push/preferences');
+		} catch {
+			// keep defaults when offline
+		}
+	}
+
+	async function loadHistory() {
+		if (!authStore.token) return;
+		historyLoading = true;
+		try {
+			const res = await apiRequest<{ items: PushHistoryItem[] }>('/api/v1/push/history');
+			history = res.items;
+		} catch {
+			history = [];
+		} finally {
+			historyLoading = false;
+		}
+	}
+
+	async function savePreferences(next: Partial<PushPreferences>) {
+		if (savingPreferences) return;
+		const previous = { ...preferences };
+		preferences = { ...preferences, ...next };
+		savingPreferences = true;
+		try {
+			preferences = await apiRequest<PushPreferences>('/api/v1/push/preferences', {
+				method: 'PATCH',
+				body: JSON.stringify(preferences)
+			});
+			toast(t.notifications.preferencesSaved);
+		} catch (err) {
+			preferences = previous;
+			toast.error(err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR);
+		} finally {
+			savingPreferences = false;
+		}
+	}
+
 	onMount(() => {
 		void initPush();
+		void loadPreferences();
+		void loadHistory();
 	});
 
 	async function enable() {
 		const ok = await enablePush();
 		if (ok) {
 			toast(t.notifications.enabled);
+			await loadHistory();
 		} else if (pushState.permission === 'denied') {
 			toast.error(t.notifications.blocked);
 		}
@@ -29,8 +87,12 @@
 
 	async function test() {
 		const sent = await sendTestPush();
-		if (sent && sent > 0) toast(t.notifications.testSent);
-		else toast.error(t.notifications.testFailed);
+		if (sent && sent > 0) {
+			toast(t.notifications.testSent);
+			await loadHistory();
+		} else {
+			toast.error(t.notifications.testFailed);
+		}
 	}
 </script>
 
@@ -62,4 +124,30 @@
 			{/if}
 		</div>
 	</div>
+
+	{#if authStore.token}
+		<div class="flex flex-col gap-3 px-4 py-4">
+			<span class="text-sm font-medium">{t.notifications.preferences}</span>
+			<label class="flex items-center justify-between gap-4">
+				<span class="text-sm text-muted-foreground">{t.notifications.subscribedShows}</span>
+				<Switch
+					checked={preferences.subscribed_shows}
+					disabled={savingPreferences}
+					onCheckedChange={(checked) => void savePreferences({ subscribed_shows: checked })}
+				/>
+			</label>
+			<label class="flex items-center justify-between gap-4">
+				<span class="text-sm text-muted-foreground">{t.notifications.followedHosts}</span>
+				<Switch
+					checked={preferences.followed_hosts}
+					disabled={savingPreferences}
+					onCheckedChange={(checked) => void savePreferences({ followed_hosts: checked })}
+				/>
+			</label>
+		</div>
+	{/if}
+
+	{#if authStore.token}
+		<NotificationHistoryList history={history} loading={historyLoading} />
+	{/if}
 </section>

@@ -258,7 +258,8 @@ export const nl: Messages = {
 		queueSaved: 'Resultaten in wachtrij zetten',
 		saveSearch: 'Zoekopdracht opslaan',
 		searchNamePlaceholder: 'Geef deze zoekopdracht een naam…',
-		savedSearchSaved: 'Opgeslagen'
+		savedSearchSaved: 'Opgeslagen',
+		newPlaylist: 'New playlist',
 	},
 	history: {
 		subtitle: 'Alle luistersessies in je bibliotheek',
@@ -317,6 +318,16 @@ export const nl: Messages = {
 		title: 'Instellingen',
 		subtitle: 'Uiterlijk, taal, standaard afspeelinstellingen, API-sleutels en opslag',
 		sectionGeneral: 'Algemeen',
+		groupBasic: 'Algemeen',
+		groupPlayback: 'Afspelen',
+		groupDelivery: 'Levering en meldingen',
+		groupSystem: 'Opslag en systeem',
+		groupUsers: 'Gebruikersbeheer',
+		searchPlaceholder: 'Instellingen zoeken…',
+		noSearchResults: 'Geen overeenkomende instellingen',
+		saveStatusSaving: 'Opslaan…',
+		saveStatusSaved: 'Opgeslagen',
+		advanced: 'Geavanceerde instellingen',
 		sectionPlayback: 'Afspelen',
 		sectionAccount: 'Account & API-sleutels',
 		sectionStorage: 'Opslag',
@@ -531,7 +542,7 @@ export const nl: Messages = {
 		playbackErrorDecode: 'Deze browser kon het audioformaat niet decoderen.',
 		playbackErrorUnknown: 'De aflevering kon om een onbekende reden niet worden afgespeeld.',
 		downloadAndPlay: 'Downloaden en afspelen',
-		shortcutsHint: 'Spatie/K afspelen, ←/→ -15/+30s, M dempen, [ / ] snelheid, B bookmark, ? hulp'
+		shortcutsHint: 'Spatie/K afspelen, ←/→ -15/+30s, M dempen, [ / ] snelheid, B bookmark, H hosts, ? hulp'
 	},
 	search: {
 		title: 'Transcript zoeken',
@@ -572,7 +583,9 @@ export const nl: Messages = {
 		hideEpisodes: 'Hide episodes',
 		noEpisodes: 'No episodes featuring this host',
 		followed: 'Host followed',
-		unfollowed: 'Host unfollowed'
+		unfollowed: 'Host unfollowed',
+		feedTitle: 'New episodes from followed hosts',
+		feedEmpty: 'No new episodes from followed hosts yet'
 	},
 	notifications: {
 		title: 'Notifications',
@@ -585,7 +598,15 @@ export const nl: Messages = {
 		unsupported: 'Push notifications are not supported on this device or browser',
 		test: 'Send test notification',
 		testSent: 'Test notification sent',
-		testFailed: 'Could not send the test notification'
+		testFailed: 'Could not send the test notification',
+		preferences: 'Notification sources',
+		subscribedShows: 'Subscribed shows',
+		followedHosts: 'Followed hosts',
+		history: 'Notification history',
+		historyEmpty: 'No notifications yet',
+		delivered: 'Delivered',
+		failed: 'Failed',
+		preferencesSaved: 'Notification preferences saved'
 	},
 	bookmarks: {
 		title: 'Bookmarks',
@@ -714,6 +735,17 @@ export const nl: Messages = {
 		noErrors: 'Geen recente fouten',
 		copy: 'Diagnose kopiëren',
 		copied: 'Diagnose gekopieerd'
+	},
+	onboarding: {
+		title: 'Get started',
+		description: 'Three quick steps to automate your podcast library.',
+		stepAddPodcast: 'Add a podcast',
+		stepAddPodcastHint: 'Subscribe via RSS URL or discover a show.',
+		stepAutoDownload: 'Enable auto-download',
+		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
+		stepNotifications: 'Turn on notifications',
+		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		completed: 'Setup complete'
 	},
 	errors: {
 		UNAUTHORIZED: 'Authenticatie vereist',

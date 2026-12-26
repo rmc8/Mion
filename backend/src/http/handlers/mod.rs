@@ -23,6 +23,7 @@ pub mod media;
 pub mod metrics;
 pub mod nfo;
 pub mod oidc;
+pub mod onboarding;
 pub mod opml;
 pub mod passkeys;
 pub mod person_follows;

@@ -7,9 +7,71 @@ use serde_json::json;
 use crate::models::{Episode, PersonFollow, Podcast, User};
 use crate::support::api_error::ApiError;
 
-use super::keys::{episode_persons_for_podcasts, follow_json, parse_persons, person_matches};
+use super::keys::{
+    episode_persons_for_podcasts, follow_json, parse_persons, person_matches, persons_match_keys, podcast_matches_keys,
+};
 
 const MAX_EPISODES: u64 = 100;
+
+#[laravel::query]
+pub struct PersonFeedQuery {
+    pub limit: Option<u64>,
+}
+
+/// `GET /api/v1/person-follows/episodes` — recent episodes featuring any followed person.
+///
+/// # Errors
+///
+/// Returns a database error when the accessible library or episodes cannot be loaded.
+pub async fn feed(
+    Authenticated(user): Authenticated<User>,
+    Query(query): Query<PersonFeedQuery>,
+) -> laravel::Result<Response> {
+    let followed = super::followed_keys(user.id).await?;
+    if followed.is_empty() {
+        return Ok(Json(json!({ "items": [] })).into_response());
+    }
+    let allowed_podcast_ids = crate::services::access::accessible_podcast_ids(user.id).await?;
+    if allowed_podcast_ids.is_empty() {
+        return Ok(Json(json!({ "items": [] })).into_response());
+    }
+    let podcasts = Podcast::query()
+        .filter(Podcast::id.is_in(allowed_podcast_ids.clone()))
+        .order_by(Podcast::title.asc())
+        .get()
+        .await?;
+    let matched_podcasts: HashSet<u64> = podcasts
+        .iter()
+        .filter(|podcast| podcast_matches_keys(podcast, &followed))
+        .map(|podcast| podcast.id)
+        .collect();
+    let matched_episode_ids: HashSet<u64> = episode_persons_for_podcasts(&allowed_podcast_ids)
+        .await?
+        .into_iter()
+        .filter(|row| persons_match_keys(Some(&row.persons), &followed))
+        .map(|row| row.id)
+        .collect();
+    let mut matched_episodes = load_matched_episodes(&matched_podcasts, &matched_episode_ids).await?;
+    let limit = usize::try_from(query.limit.unwrap_or(MAX_EPISODES).clamp(1, MAX_EPISODES)).unwrap_or(100);
+    matched_episodes.truncate(limit);
+
+    let mut podcast_ids: Vec<u64> = matched_episodes.iter().map(|episode| episode.podcast_id).collect();
+    podcast_ids.sort_unstable();
+    podcast_ids.dedup();
+    let podcast_speeds = crate::http::handlers::podcasts::podcast_speeds_for_user(user.id, &podcast_ids).await?;
+    let podcasts_by_id: HashMap<u64, &Podcast> = podcasts.iter().map(|podcast| (podcast.id, podcast)).collect();
+    let items: Vec<serde_json::Value> = matched_episodes
+        .iter()
+        .map(|episode| {
+            crate::support::artwork::episode_value(
+                episode,
+                podcasts_by_id.get(&episode.podcast_id).copied(),
+                podcast_speeds.get(&episode.podcast_id).copied().unwrap_or(1.0),
+            )
+        })
+        .collect();
+    Ok(Json(json!({ "items": items })).into_response())
+}
 
 /// Lists podcasts and episodes featuring a followed person across the accessible library.
 ///

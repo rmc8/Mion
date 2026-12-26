@@ -14,6 +14,7 @@
 	import ArchiveIcon from '@lucide/svelte/icons/archive';
 	import RestoreIcon from '@lucide/svelte/icons/rotate-ccw';
 	import CheckIcon from '@lucide/svelte/icons/check';
+	import ListPlusIcon from '@lucide/svelte/icons/list-plus';
 
 	const t = $derived(messages());
 	let view = $state<'inbox' | 'archived' | 'followed'>('inbox');
@@ -53,6 +54,19 @@
 			items = items.filter((item) => item.id !== episodeId);
 			total = Math.max(0, total - 1);
 			broadcastSync('inbox');
+		} catch {
+			toast.error(t.errors.NETWORK_ERROR);
+		}
+	}
+
+	async function queue(episodeId: number) {
+		try {
+			await apiRequest('/api/v1/queue', {
+				method: 'POST',
+				body: JSON.stringify({ episode_id: episodeId, mode: 'append' })
+			});
+			broadcastSync('queue');
+			toast(t.bookmarks.queued);
 		} catch {
 			toast.error(t.errors.NETWORK_ERROR);
 		}
@@ -103,9 +117,14 @@
 	{#if loading}
 		<p class="text-sm text-muted-foreground">{t.common.loading}</p>
 	{:else if items.length === 0}
-		<p class="text-sm text-muted-foreground">
-			{view === 'archived' ? t.inbox.archivedEmpty : t.inbox.empty}
-		</p>
+		<div class="flex flex-wrap items-center gap-3">
+			<p class="text-sm text-muted-foreground">
+				{view === 'archived' ? t.inbox.archivedEmpty : t.inbox.empty}
+			</p>
+			{#if view !== 'archived'}
+				<Button href={withBase('/discover')} size="sm" variant="outline">{t.nav.discover}</Button>
+			{/if}
+		</div>
 	{:else}
 		<p class="text-sm text-muted-foreground">{total} {t.common.episodes}</p>
 		<div class="flex flex-col divide-y divide-border border-y border-border">
@@ -141,6 +160,15 @@
 					<div class="flex shrink-0 items-center gap-1">
 						<Button size="icon-sm" variant="secondary" aria-label={t.common.play} onclick={() => playEpisode(episode)}>
 							<PlayIcon />
+						</Button>
+						<Button
+							size="icon-sm"
+							variant="ghost"
+							aria-label={t.home.addToQueue}
+							title={t.home.addToQueue}
+							onclick={() => void queue(episode.id)}
+						>
+							<ListPlusIcon />
 						</Button>
 						{#if view === 'inbox'}
 							<Button size="icon-sm" variant="ghost" aria-label={t.inbox.markPlayed} onclick={() => void markPlayed(episode.id)}>
