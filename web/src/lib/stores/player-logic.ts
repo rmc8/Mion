@@ -1,5 +1,8 @@
 export const PLAYBACK_SPEEDS = [0.75, 1, 1.2, 1.25, 1.5, 1.75, 2, 2.5, 3];
 
+export const AUDIO_QUALITIES = ['original', 'smooth', 'standard', 'high'] as const;
+export type AudioQuality = (typeof AUDIO_QUALITIES)[number];
+
 export interface PlayerPrefs {
 	speed: number;
 	volume: number;
@@ -8,11 +11,13 @@ export interface PlayerPrefs {
 	showRemaining: boolean;
 	voiceBoost: boolean;
 	skipAds: boolean;
+	trimSilence: boolean;
 	skipBackSeconds: number;
 	skipForwardSeconds: number;
 	autoCompleteRemainingSeconds: number;
 	defaultSkipIntroSeconds: number;
 	defaultSkipOutroSeconds: number;
+	audioQuality: AudioQuality;
 }
 
 export const DEFAULT_PLAYER_PREFS: PlayerPrefs = {
@@ -23,11 +28,13 @@ export const DEFAULT_PLAYER_PREFS: PlayerPrefs = {
 	showRemaining: false,
 	voiceBoost: false,
 	skipAds: false,
+	trimSilence: false,
 	skipBackSeconds: 15,
 	skipForwardSeconds: 30,
 	autoCompleteRemainingSeconds: 30,
 	defaultSkipIntroSeconds: 0,
-	defaultSkipOutroSeconds: 0
+	defaultSkipOutroSeconds: 0,
+	audioQuality: 'original'
 };
 
 function clamp(value: number, min: number, max: number): number {
@@ -81,6 +88,7 @@ export function parsePlayerPrefs(raw: string | null): PlayerPrefs {
 			showRemaining: Boolean(parsed.showRemaining),
 			voiceBoost: Boolean(parsed.voiceBoost),
 			skipAds: Boolean(parsed.skipAds),
+			trimSilence: Boolean(parsed.trimSilence),
 			skipBackSeconds:
 				typeof parsed.skipBackSeconds === 'number'
 					? clamp(parsed.skipBackSeconds, 5, 120)
@@ -100,7 +108,10 @@ export function parsePlayerPrefs(raw: string | null): PlayerPrefs {
 			defaultSkipOutroSeconds:
 				typeof parsed.defaultSkipOutroSeconds === 'number'
 					? clamp(parsed.defaultSkipOutroSeconds, 0, 600)
-					: defaults.defaultSkipOutroSeconds
+					: defaults.defaultSkipOutroSeconds,
+			audioQuality: AUDIO_QUALITIES.includes(parsed.audioQuality as AudioQuality)
+				? (parsed.audioQuality as AudioQuality)
+				: defaults.audioQuality
 		};
 	} catch {
 		return defaults;

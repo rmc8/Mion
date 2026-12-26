@@ -306,7 +306,7 @@ async fn youtube_atom_feed_should_store_video_episodes_and_reject_downloads(app:
     download.assert_status(400);
     assert_eq!(
         download.json()["message"].as_str(),
-        Some("YouTube episodes cannot be downloaded.")
+        Some("YouTube episodes require YTDLP_ENABLED=true and yt-dlp on the host.")
     );
 
     let transcribe = app

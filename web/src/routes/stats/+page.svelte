@@ -17,7 +17,7 @@
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { i18n, messages } from '$lib/i18n/index.svelte';
 	import { apiRequest, authStore, type StatsOverview } from '$lib/api/client.svelte';
-	import { formatHumanDuration } from '$lib/utils/format';
+	import { formatBytes, formatHumanDuration } from '$lib/utils/format';
 	import { withBase } from '$lib/api/base';
 
 	const t = $derived(messages());
@@ -40,9 +40,58 @@
 		return Array.from({ length: 12 }, (_, i) => fmt.format(new Date(2024, i, 1)));
 	});
 
+	interface DownloadStats {
+		days: number;
+		total: number;
+		completed: number;
+		failed: number;
+		total_bytes: number;
+		by_podcast: { podcast_id: number; title: string; count: number; bytes: number }[];
+		by_client: { client: string; count: number; bytes: number }[];
+		recent: {
+			id: number;
+			episode_id: number;
+			episode_title: string | null;
+			podcast_title: string | null;
+			client: string;
+			status: string;
+			bytes: number;
+			error_message: string | null;
+			created_at: string;
+		}[];
+	}
+
 	let stats = $state.raw<StatsOverview | null>(null);
+	let downloadStats = $state.raw<DownloadStats | null>(null);
 	let selectedScope = $state<string>('all');
 	let loading = $state(true);
+	const downloadLabels = $derived(
+		i18n.locale === 'ja'
+			? {
+					title: 'ダウンロード履歴・分析',
+					total: '合計',
+					completed: '完了',
+					failed: '失敗',
+					bytes: '転送量',
+					topShows: '番組別',
+					clients: 'クライアント別',
+					recent: '直近のダウンロード',
+					status: '状態',
+					empty: 'ダウンロード履歴はまだありません'
+				}
+			: {
+					title: 'Download history & analytics',
+					total: 'Total',
+					completed: 'Completed',
+					failed: 'Failed',
+					bytes: 'Bytes',
+					topShows: 'By show',
+					clients: 'By client',
+					recent: 'Recent downloads',
+					status: 'Status',
+					empty: 'No download history yet'
+				}
+	);
 
 	let reviewOpen = $state(false);
 
@@ -122,8 +171,18 @@
 		return Math.round(((cur - prev) / prev) * 100);
 	});
 
+	async function loadDownloads() {
+		if (!authStore.token) return;
+		try {
+			downloadStats = await apiRequest<DownloadStats>('/api/v1/stats/downloads?days=30');
+		} catch {
+			downloadStats = null;
+		}
+	}
+
 	onMount(() => {
 		void load('all');
+		void loadDownloads();
 	});
 </script>
 
@@ -441,6 +500,72 @@
 								<Table.Cell class="text-end font-mono text-xs tabular-nums">
 									{formatHumanDuration(session.delta_seconds)}
 								</Table.Cell>
+							</Table.Row>
+						{/each}
+					</Table.Body>
+				</Table.Root>
+			</div>
+		</section>
+	{/if}
+
+	{#if downloadStats && downloadStats.total > 0}
+		<section class="flex flex-col gap-4 border-t border-border pt-8">
+			<div class="flex flex-wrap items-baseline justify-between gap-2">
+				<h2 class="text-sm font-medium">{downloadLabels.title}</h2>
+				<span class="font-mono text-xs text-muted-foreground tabular-nums">
+					{downloadLabels.total}: {downloadStats.total} · {downloadLabels.completed}: {downloadStats.completed} ·
+					{downloadLabels.failed}: {downloadStats.failed} · {downloadLabels.bytes}: {formatBytes(downloadStats.total_bytes)}
+				</span>
+			</div>
+			<div class="grid gap-6 lg:grid-cols-2">
+				<div class="flex flex-col gap-2.5">
+					<h3 class="text-xs font-medium text-muted-foreground">{downloadLabels.topShows}</h3>
+					{#each downloadStats.by_podcast.slice(0, 8) as show (show.podcast_id)}
+						<div class="flex items-center justify-between gap-3">
+							<a href={withBase(`/podcasts/${show.podcast_id}`)} class="truncate text-sm hover:underline">
+								{show.title}
+							</a>
+							<span class="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+								{show.count} · {formatBytes(show.bytes)}
+							</span>
+						</div>
+					{/each}
+				</div>
+				<div class="flex flex-col gap-2.5">
+					<h3 class="text-xs font-medium text-muted-foreground">{downloadLabels.clients}</h3>
+					{#each downloadStats.by_client.slice(0, 8) as client (client.client)}
+						<div class="flex items-center justify-between gap-3">
+							<span class="truncate font-mono text-xs">{client.client}</span>
+							<span class="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+								{client.count} · {formatBytes(client.bytes)}
+							</span>
+						</div>
+					{/each}
+				</div>
+			</div>
+			<div class="overflow-x-auto border-y border-border">
+				<Table.Root>
+					<Table.Header>
+						<Table.Row>
+							<Table.Head>{t.stats.tableShow}</Table.Head>
+							<Table.Head>{t.stats.tableEpisode}</Table.Head>
+							<Table.Head>{t.stats.tableClient}</Table.Head>
+							<Table.Head>{downloadLabels.status}</Table.Head>
+							<Table.Head class="text-end">{downloadLabels.bytes}</Table.Head>
+						</Table.Row>
+					</Table.Header>
+					<Table.Body>
+						{#each downloadStats.recent as item (item.id)}
+							<Table.Row>
+								<Table.Cell class="max-w-44 truncate">{item.podcast_title ?? ''}</Table.Cell>
+								<Table.Cell class="max-w-60 truncate text-muted-foreground">
+									<a href={withBase(`/episodes/${item.episode_id}`)} class="hover:underline">
+										{item.episode_title ?? `#${item.episode_id}`}
+									</a>
+								</Table.Cell>
+								<Table.Cell class="font-mono text-xs text-muted-foreground">{item.client}</Table.Cell>
+								<Table.Cell class="font-mono text-xs">{item.status}</Table.Cell>
+								<Table.Cell class="text-end font-mono text-xs tabular-nums">{formatBytes(item.bytes)}</Table.Cell>
 							</Table.Row>
 						{/each}
 					</Table.Body>

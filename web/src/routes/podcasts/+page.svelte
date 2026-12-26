@@ -6,7 +6,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Skeleton } from '$lib/components/ui/skeleton';
-	import { messages, translateError } from '$lib/i18n/index.svelte';
+	import { i18n, messages, translateError } from '$lib/i18n/index.svelte';
 	import { ApiClientError, apiRequest, authStore, type Podcast, type Tag } from '$lib/api/client.svelte';
 	import { withBase } from '$lib/api/base';
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
@@ -402,17 +402,26 @@
 			{#each filteredPodcasts as podcast (podcast.id)}
 				<div class="flex flex-col gap-2">
 					<a href={withBase(`/podcasts/${podcast.id}`)} class="flex flex-col gap-2 hover:opacity-85">
-						{#if podcast.image_url}
-							<img
-								src={podcast.image_url}
-								alt=""
-								loading="lazy"
-								decoding="async"
-								class="aspect-square w-full rounded-md object-cover"
-							/>
-						{:else}
-							<div class="aspect-square w-full rounded-md bg-secondary"></div>
-						{/if}
+						<div class="relative">
+							{#if podcast.image_url}
+								<img
+									src={podcast.image_url}
+									alt=""
+									loading="lazy"
+									decoding="async"
+									class="aspect-square w-full rounded-md object-cover"
+								/>
+							{:else}
+								<div class="aspect-square w-full rounded-md bg-secondary"></div>
+							{/if}
+							{#if podcast.has_unplayed}
+								<span
+									class="absolute end-2 top-2 size-2.5 rounded-full bg-primary ring-2 ring-background"
+									title={i18n.locale === 'ja' ? '未再生のエピソードがあります' : 'Has unplayed episodes'}
+									aria-label={i18n.locale === 'ja' ? '未再生のエピソードがあります' : 'Has unplayed episodes'}
+								></span>
+							{/if}
+						</div>
 						<div class="flex items-start justify-between gap-2">
 							<div class="flex min-w-0 flex-col gap-0.5">
 								<span class="truncate text-sm font-medium">{podcast.title}</span>

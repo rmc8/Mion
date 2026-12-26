@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Media proxy for un-downloaded episodes: `/media/episodes/{id}` now relays upstream audio with `Range` / `HEAD` / `If-Range` passthrough, SSRF/DNS filtering, redirect validation, read/connect timeouts, and an optional `MEDIA_PROXY_REFERER`; `MEDIA_PROXY_ENABLED=false` restores the old 302 redirect
+- Optional on-demand audio transcoding via ffmpeg (`AUDIO_TRANSCODE_ENABLED=true`): `?quality=smooth|standard|high` on `/media/episodes/{id}` serves 32 kHz/48 kbps mono, 44.1 kHz/96 kbps, or 44.1 kHz/128 kbps MP3, `?pos=` re-transcodes from a timestamp, full transcodes are cached (`transcode/<episode_id>/...`) for Range seeking, and `GET /api/v1/media/capabilities` reports availability
+- Playback settings now offer a per-browser audio quality selector (Original / Smooth / Standard / High) wired to the stream endpoint; the web player routes all streamed episodes through the Mion media endpoint so proxy delivery and Voice Boost work without cross-origin restrictions
+- Download history and analytics: `download_events` records completed/failed downloads with client and feed key, `GET /api/v1/stats/downloads` aggregates by day, podcast, client, and feed, and the Stats page shows a download history section
+- Per-podcast feed processing settings (`PATCH /api/v1/podcasts/{id}/processing`): `processing_mode` (`pass_through` / `mark_as_ad_chapters` / `cut`), `processed_feed_only` to hide unprocessed episodes from the downloaded RSS feed, and `skip_segments_enabled`; podcast settings UI exposes these controls for managers/admins
+- Learned skip segments: `episode_skip_segments` and `skip_segment_reports` tables, `POST /api/v1/episodes/{id}/skip-segments/detect` (ad chapters, transcript repetition/keyword heuristics, optional LLM detection with validation), per-podcast skip-segment settings, and `POST .../{segment_id}/report` where two distinct users or one admin disable a false positive
+- `GET /api/v1/episodes/{id}/skip-segments` now merges learned segments with chapter and SponsorBlock results while hiding disabled segments
+- Episode summaries: `episode_summaries` table, `GET`/`POST /api/v1/episodes/{id}/summary` generating an extractive summary (or an LLM summary when RAG is configured, with `auto` fallback), and an Episode summary section on the episode page
+- Feed filters for ingestion: `include_title_regex`, `include_description_regex`, `min_age_days`, and `max_age_days` on `PATCH /api/v1/podcasts/{id}/processing`, applied when new feed episodes are upserted
+- Optional yt-dlp YouTube audio downloads (`YTDLP_ENABLED=true`, `YTDLP_BINARY=yt-dlp`, plus optional `YTDLP_COOKIES_FILE` and `YTDLP_AUDIO_QUALITY`); disabled by default with a clear `YTDLP_DISABLED` response
+- Stash ("listen later"): `stash_items` table, `/api/v1/stash` CRUD and retry endpoints, audio download for direct audio URLs or yt-dlp-supported pages, inclusion in the personal downloaded RSS feed, `/stash` UI with bookmarklet and retry/delete controls, and `GET /api/v1/feeds/downloaded/{token}/stash/{item_id}` streaming
+- Ad cut redistribution (optional): `AUDIO_CUT_ENABLED=true` and `POST /api/v1/episodes/{id}/cut` generate a cached ad-free MP3 from active skip segments via ffmpeg; streams and the downloaded feed serve the cut automatically when a podcast's `processing_mode=cut` and a cut exists
+- Download job controls: `POST /api/v1/jobs/{id}/cancel` (marks running jobs cancelled and discards late output), `DELETE /api/v1/jobs` (clear finished jobs), job cancel/clear buttons in Settings, and an episode-page download status panel with progress and failure retry
+- Download job events are published over the existing SSE sync stream (`jobs` kind) so job lists and episode download status refresh immediately; polling remains as a fallback
+- Episode page manager actions for "Detect ads" and "Generate cut" wired to the skip-segment detection and ad-cut APIs
+- Single-video YouTube subscriptions (`youtube_single_video_id`): a watch/shorts URL without a playlist creates a one-episode YouTube podcast that is refreshed without network fetches
+- YouTube history backfill via yt-dlp: `POST /api/v1/podcasts/{id}/youtube/backfill?limit=` lists older channel/playlist videos with `--flat-playlist --dump-single-json`, adds missing episodes, and skips duplicates
+- Mobile UX: bottom navigation tabs (Home / Podcasts / Discover / Queue / Settings) with 44px tap targets, PWA install prompt capture/button, home priority cards (Continue listening / New episodes / Playback queue), and swipe-down to close the Now Playing sheet
+- Podcast grid shows an unplayed indicator dot when a show has episodes not yet completed (`has_unplayed` in `GET /api/v1/podcasts`)
+- LLM feature integration test: mock OpenAI-compatible chat provider verifies `method=llm` episode summaries and LLM-assisted skip-segment detection end to end
+- yt-dlp scheduling: `YTDLP_REDOWNLOAD_DAYS` re-downloads stale YouTube media and refreshes SponsorBlock skip segments; `YTDLP_RETRY_MAX` retries failed yt-dlp downloads and sends one failure digest webhook per maintenance cycle; `YTDLP_EXTRA_ARGS` passes custom yt-dlp options
+- Mobile/publication polish: YouTube history backfill button in podcast settings, cover-art accent tint on podcast hero and Now Playing sheet, collapsible desktop sidebar rail, sticky compact header on scroll, and phone landscape layout (two-column Now Playing, compact bottom nav)
+- Skip-silence playback effect: Web Audio RMS analysis boosts playback rate up to 4x while sustained silence plays; toggle in Playback settings (per-browser preference)
+
 ## [0.1.14] - 2026-12-26
 
 ### Added

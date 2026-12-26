@@ -40,6 +40,7 @@
 	import MarqueeText from '$lib/components/MarqueeText.svelte';
 	import HardDriveIcon from '@lucide/svelte/icons/hard-drive';
 	import PlayerSheetPanel from '$lib/components/PlayerSheetPanel.svelte';
+	import { extractCoverAccent } from '$lib/utils/coverColor';
 
 	let {
 		open,
@@ -56,6 +57,24 @@
 
 	let scrubbing = $state(false);
 	let scrubPosition = $state(0);
+	let sheetAccent = $state<string | null>(null);
+
+	$effect(() => {
+		const url = player.current?.image_url ?? null;
+		if (!url) {
+			sheetAccent = null;
+			return;
+		}
+		let cancelled = false;
+		void extractCoverAccent(url).then((accent) => {
+			if (!cancelled && (player.current?.image_url ?? null) === url) {
+				sheetAccent = accent;
+			}
+		});
+		return () => {
+			cancelled = true;
+		};
+	});
 
 	const displayedPosition = $derived(scrubbing ? scrubPosition : player.position);
 	const remainingSeconds = $derived(Math.max(0, player.duration - player.position));
@@ -133,6 +152,20 @@
 	function handleOpenChange(next: boolean) {
 		onOpenChange(next);
 	}
+
+	let touchStartY: number | null = null;
+
+	function handleTouchStart(event: TouchEvent) {
+		touchStartY = event.touches[0]?.clientY ?? null;
+	}
+
+	function handleTouchEnd(event: TouchEvent) {
+		if (touchStartY === null) return;
+		const startY = touchStartY;
+		touchStartY = null;
+		const endY = event.changedTouches[0]?.clientY ?? startY;
+		if (endY - startY > 80) handleOpenChange(false);
+	}
 </script>
 
 <Sheet.Root open={open} onOpenChange={handleOpenChange}>
@@ -141,8 +174,18 @@
 		showCloseButton={false}
 		class="inset-0 h-dvh w-screen max-w-none flex flex-col gap-0 overflow-hidden rounded-none border-0 p-0"
 	>
-		<div class="flex h-full w-full flex-col overflow-y-auto bg-background lg:overflow-hidden">
-			<div class="mx-auto flex h-14 w-full max-w-6xl shrink-0 items-center justify-between px-4 sm:px-6">
+		<div
+			class="flex h-full w-full flex-col overflow-y-auto bg-background lg:overflow-hidden"
+			style={sheetAccent
+				? `background-image: radial-gradient(120% 120% at 50% 0%, rgb(${sheetAccent} / 0.16), transparent 62%);`
+				: undefined}
+		>
+			<div
+				role="presentation"
+				class="mx-auto flex h-14 w-full max-w-6xl shrink-0 items-center justify-between px-4 sm:px-6"
+				ontouchstart={handleTouchStart}
+				ontouchend={handleTouchEnd}
+			>
 				<Button
 					variant="ghost"
 					size="icon-sm"
@@ -166,19 +209,19 @@
 			</div>
 
 			{#if player.current}
-				<div class="mx-auto grid w-full max-w-5xl flex-1 grid-cols-1 gap-8 px-6 py-4 lg:grid-cols-12 lg:items-center lg:gap-14 lg:py-6">
+				<div class="player-sheet-grid mx-auto grid w-full max-w-5xl flex-1 grid-cols-1 gap-8 px-6 py-4 lg:grid-cols-12 lg:items-center lg:gap-14 lg:py-6">
 					<!-- Left: Artwork + Title + Transport -->
-					<div class="flex flex-col items-center gap-4 lg:col-span-6 lg:gap-5">
+					<div class="player-sheet-main flex flex-col items-center gap-4 lg:col-span-6 lg:gap-5">
 						{#if player.current.image_url}
 							<img
 								src={player.current.image_url}
 								alt=""
 								loading="lazy"
 								decoding="async"
-								class="size-[min(16rem,36dvh)] rounded-2xl object-cover shadow-md ring-1 ring-border/70 sm:size-[min(18rem,38dvh)] lg:size-[min(20rem,38dvh)]"
+								class="player-sheet-artwork size-[min(16rem,36dvh)] rounded-2xl object-cover shadow-md ring-1 ring-border/70 sm:size-[min(18rem,38dvh)] lg:size-[min(20rem,38dvh)]"
 							/>
 						{:else}
-							<div class="size-[min(16rem,36dvh)] rounded-2xl bg-secondary shadow-md ring-1 ring-border/70 sm:size-[min(18rem,38dvh)] lg:size-[min(20rem,38dvh)]"></div>
+							<div class="player-sheet-artwork size-[min(16rem,36dvh)] rounded-2xl bg-secondary shadow-md ring-1 ring-border/70 sm:size-[min(18rem,38dvh)] lg:size-[min(20rem,38dvh)]"></div>
 						{/if}
 
 						<div class="flex w-full max-w-md flex-col items-center gap-1.5 text-center">

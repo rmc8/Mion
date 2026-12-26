@@ -1,6 +1,11 @@
 use laravel::model::model;
 use laravel::time::Timestamp;
 
+pub const PROCESSING_PASS_THROUGH: &str = "pass_through";
+pub const PROCESSING_MARK_AS_AD_CHAPTERS: &str = "mark_as_ad_chapters";
+pub const PROCESSING_CUT: &str = "cut";
+pub const PROCESSING_MODES: [&str; 3] = [PROCESSING_PASS_THROUGH, PROCESSING_MARK_AS_AD_CHAPTERS, PROCESSING_CUT];
+
 #[model]
 pub struct Podcast {
     pub id: u64,
@@ -32,6 +37,17 @@ pub struct Podcast {
     pub explicit: bool,
     #[default]
     pub is_shared: bool,
+    #[default]
+    pub processing_mode: String,
+    #[default]
+    pub processed_feed_only: bool,
+    #[default]
+    pub skip_segments_enabled: bool,
+    pub include_title_regex: Option<String>,
+    pub include_description_regex: Option<String>,
+    pub min_age_days: Option<i64>,
+    pub max_age_days: Option<i64>,
+    pub youtube_single_video_id: Option<String>,
     pub moved_to_url: Option<String>,
     pub etag: Option<String>,
     pub last_modified: Option<String>,

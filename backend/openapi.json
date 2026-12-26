@@ -704,6 +704,31 @@
         "responses": { "200": { "description": "Updated settings" } }
       }
     },
+    "/podcasts/{id}/processing": {
+      "patch": {
+        "summary": "Update per-podcast feed processing mode, processed-only feed filter, skip-segment setting, include regexes, and age filters (manager/admin)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "Updated processing settings" },
+          "400": { "description": "Invalid processing_mode" },
+          "403": { "description": "Library manager privileges required" }
+        }
+      }
+    },
+    "/podcasts/{id}/youtube/backfill": {
+      "post": {
+        "summary": "Backfill older YouTube videos for a channel/playlist podcast via yt-dlp (manager/admin, requires YTDLP_ENABLED=true)",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 500, "default": 50 } }
+        ],
+        "responses": {
+          "200": { "description": "{ podcast_id, fetched, added }" },
+          "400": { "description": "yt-dlp disabled" },
+          "502": { "description": "yt-dlp backfill failed" }
+        }
+      }
+    },
     "/podcasts/{id}/refresh": {
       "post": {
         "summary": "Refresh a podcast RSS feed immediately",
@@ -951,6 +976,15 @@
         }
       }
     },
+    "/stats/downloads": {
+      "get": {
+        "summary": "Get download history analytics grouped by day, podcast, client, and feed",
+        "parameters": [
+          { "name": "days", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 365, "default": 30 } }
+        ],
+        "responses": { "200": { "description": "Download analytics and recent download events" } }
+      }
+    },
     "/queue": {
       "get": {
         "summary": "Get playback queue",
@@ -1182,6 +1216,14 @@
       "get": {
         "summary": "Export the current queue as an M3U8 playlist",
         "responses": { "200": { "description": "M3U8 playlist" } }
+      }
+    },
+    "/media/capabilities": {
+      "get": {
+        "summary": "Audio delivery capabilities (media proxy and optional ffmpeg transcoding tiers)",
+        "responses": {
+          "200": { "description": "{ proxy_enabled, transcode_enabled, transcode_cache_enabled, qualities, default_quality }" }
+        }
       }
     },
     "/cast/sessions": {
@@ -1461,9 +1503,54 @@
     },
     "/episodes/{id}/skip-segments": {
       "get": {
-        "summary": "List skip segments from ad chapters and SponsorBlock (source: chapters or sponsorblock)",
+        "summary": "List learned, chapter, and SponsorBlock skip segments (per-podcast skip setting respected)",
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
         "responses": { "200": { "description": "Skip segments" } }
+      }
+    },
+    "/episodes/{id}/cut": {
+      "post": {
+        "summary": "Generate a cached ad-free cut from active skip segments (manager/admin, requires AUDIO_CUT_ENABLED=true)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "{ episode_id, ready, bytes }" },
+          "400": { "description": "Cut disabled, no skip segments, duration missing, or empty result" }
+        }
+      }
+    },
+    "/episodes/{id}/summary": {
+      "get": {
+        "summary": "Get the stored episode summary, if generated",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "{ episode_id, summary }" } }
+      },
+      "post": {
+        "summary": "Generate and store an episode summary from the transcript (extractive by default, optional LLM)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "Generated summary" },
+          "400": { "description": "No transcript, LLM not configured, or invalid method" }
+        }
+      }
+    },
+    "/episodes/{id}/skip-segments/detect": {
+      "post": {
+        "summary": "Detect and persist ad/jingle skip segments from chapters, transcript repetition/keywords, and optional LLM (manager/admin)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "Detection report and processed marker" },
+          "403": { "description": "Library manager privileges required" }
+        }
+      }
+    },
+    "/episodes/{id}/skip-segments/{segment_id}/report": {
+      "post": {
+        "summary": "Report a false-positive skip segment; two users or one admin disable it",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "segment_id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "Report count and disabled state" } }
       }
     },
     "/feeds/downloaded/token": {
@@ -1487,6 +1574,50 @@
           { "name": "episode_id", "in": "path", "required": true, "schema": { "type": "integer" } }
         ],
         "responses": { "200": { "description": "Audio stream or redirect" }, "404": { "description": "Feed or episode not found" } }
+      }
+    },
+    "/feeds/downloaded/{filename}/stash/{item_id}": {
+      "get": {
+        "summary": "Stream a completed stash item using the personal feed token",
+        "parameters": [
+          { "name": "filename", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "item_id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "Audio stream with Range support" }, "404": { "description": "Feed or stash item not found" } }
+      }
+    },
+    "/stash": {
+      "get": {
+        "summary": "List the current user's stashed URLs",
+        "responses": { "200": { "description": "Stash items" } }
+      },
+      "post": {
+        "summary": "Save a URL and fetch its audio (direct audio URL, or any yt-dlp-supported URL when YTDLP_ENABLED=true)",
+        "responses": {
+          "201": { "description": "Stash item with completed or failed status" },
+          "400": { "description": "Invalid or disallowed URL" }
+        }
+      }
+    },
+    "/stash/{id}/retry": {
+      "post": {
+        "summary": "Retry a failed stash download",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Updated stash item" }, "404": { "description": "Stash item not found" } }
+      }
+    },
+    "/stash/{id}": {
+      "delete": {
+        "summary": "Delete a stash item and its stored media",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "204": { "description": "Deleted" }, "404": { "description": "Stash item not found" } }
+      }
+    },
+    "/stash/{id}/media": {
+      "get": {
+        "summary": "Stream a completed stash item's media for its owner",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Audio stream with Range support" }, "404": { "description": "Stash media not found" } }
       }
     },
     "/semantic/search": {
@@ -1651,6 +1782,17 @@
       "get": {
         "summary": "List recent download jobs for the current user",
         "responses": { "200": { "description": "Download jobs" } }
+      },
+      "delete": {
+        "summary": "Clear finished download jobs for the current user",
+        "responses": { "200": { "description": "{ cleared }" } }
+      }
+    },
+    "/jobs/{id}/cancel": {
+      "post": {
+        "summary": "Request cancellation of a running download job",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Cancelled" }, "404": { "description": "Job not found or already finished" } }
       }
     },
     "/sync/events": {

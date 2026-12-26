@@ -82,10 +82,13 @@ export interface TranscriptResponse {
 }
 
 export interface SkipSegment {
+	id?: number;
 	start_time: number;
 	end_time: number;
 	category: string;
 	title: string;
+	source?: string;
+	confidence?: number | null;
 }
 
 export interface SkipSegmentsResponse {

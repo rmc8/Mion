@@ -1,4 +1,5 @@
 mod chapters;
+mod cut;
 
 use std::collections::{HashMap, HashSet};
 
@@ -12,7 +13,10 @@ use crate::models::{Episode, FavoriteEpisode, PlaybackPosition, Podcast, User};
 use crate::services::rss;
 use crate::support::api_error::ApiError;
 
-pub use chapters::{chapters, reset_chapters, skip_segments, update_chapters};
+pub use chapters::{
+    chapters, detect_skip_segments, report_skip_segment, reset_chapters, skip_segments, update_chapters,
+};
+pub use cut::generate_cut;
 
 const DEFAULT_LIMIT: u64 = 50;
 const MAX_LIMIT: u64 = 100;

@@ -48,6 +48,7 @@ export function buildSettingsSections(t: Messages, signedIn: boolean): NavSectio
 			keywords: [
 				t.settings.sectionPlayback,
 				t.settings.playbackSpeed,
+				t.settings.audioQuality,
 				t.settings.skipBackForward,
 				t.settings.autoCompleteRemaining,
 				t.settings.defaultSkipIntroOutro,

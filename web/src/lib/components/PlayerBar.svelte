@@ -5,6 +5,7 @@
 	import { player, seekTo } from '$lib/stores/player.svelte';
 	import { formatDuration } from '$lib/utils/format';
 	import { onSync } from '$lib/realtime.svelte';
+	import { authStore } from '$lib/api/client.svelte';
 	import { bookmarkQuickAdd, consumeQuickBookmark } from '$lib/stores/bookmarkQuickAdd.svelte';
 	import { loadPlayerBookmarks, playerBookmarks } from '$lib/stores/playerBookmarks.svelte';
 	import BookmarkDialog from '$lib/components/BookmarkDialog.svelte';
@@ -106,7 +107,9 @@
 </script>
 
 {#if player.current}
-<footer class="fixed inset-x-0 bottom-0 bg-background">
+<footer
+	class="fixed inset-x-0 z-20 {authStore.token ? 'bottom-14 sm:bottom-0 lg:ps-[var(--mion-sidebar-width,14rem)]' : 'bottom-0'} bg-background"
+>
 	<Separator />
 
 	<div class="mx-auto w-full max-w-6xl px-4 pt-1 sm:px-6 md:hidden">

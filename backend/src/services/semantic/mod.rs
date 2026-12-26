@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use crate::config::mion::Mion;
 
-pub use ask::{AskError, ask};
+pub use ask::{AskError, ask, chat_for_settings};
 pub use chunking::{ChunkDraft, DEFAULT_CHUNK_CHARS, DEFAULT_CHUNK_OVERLAP, chunk_transcript};
 pub use indexer::{ReindexReport, index_episode_transcript, reindex_all, status};
 pub use search::search_for_user;

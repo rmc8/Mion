@@ -2,13 +2,13 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use laravel::config::Section;
-use laravel::http::{StatusCode, header};
+use laravel::http::header;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 
 use crate::config::mion::Mion;
 use crate::http::handlers::media;
-use crate::models::{ApiKey, Episode, EpisodeFile, Podcast, Subscription, User};
+use crate::models::{ApiKey, Episode, EpisodeFile, PROCESSING_PASS_THROUGH, Podcast, StashItem, Subscription, User};
 use crate::support::api_error::ApiError;
 use crate::support::auth::{API_KEY_PREFIX, GeneratedToken, generate_token, hash_token};
 
@@ -107,10 +107,6 @@ pub async fn downloaded(Params(filename): Params<String>, request: Request) -> l
         .get()
         .await?;
     let podcast_ids: Vec<u64> = subs.iter().map(|sub| sub.podcast_id).collect();
-    if podcast_ids.is_empty() {
-        let xml = render_feed(&user, &request_origin(&request), token, &[], &HashMap::new());
-        return Ok((StatusCode::OK, xml).into_response());
-    }
 
     let podcasts: HashMap<u64, Podcast> = Podcast::query()
         .filter(Podcast::id.is_in(podcast_ids.clone()))
@@ -141,11 +137,42 @@ pub async fn downloaded(Params(filename): Params<String>, request: Request) -> l
             break;
         }
         if let Some(episode) = episodes.get(&file.episode_id) {
+            if let Some(podcast) = podcasts.get(&episode.podcast_id)
+                && podcast.processed_feed_only
+                && podcast.processing_mode != PROCESSING_PASS_THROUGH
+                && episode.processed_at.is_none()
+            {
+                continue;
+            }
             entries.push((file, episode));
         }
     }
 
-    let xml = render_feed(&user, &request_origin(&request), token, &entries, &podcasts);
+    let remaining = MAX_FEED_ITEMS.saturating_sub(entries.len());
+    let stash_items: Vec<StashItem> = if remaining == 0 {
+        Vec::new()
+    } else {
+        StashItem::query()
+            .filter(
+                StashItem::user_id.eq(user.id)
+                    & StashItem::status.eq("completed")
+                    & StashItem::local_path.is_not_null(),
+            )
+            .order_by(StashItem::created_at.desc())
+            .order_by(StashItem::id.desc())
+            .limit(u64::try_from(remaining).unwrap_or(u64::MAX))
+            .get()
+            .await?
+    };
+    let stash_refs: Vec<&StashItem> = stash_items.iter().collect();
+    let xml = render_feed(
+        &user,
+        &request_origin(&request),
+        token,
+        &entries,
+        &podcasts,
+        &stash_refs,
+    );
     let mut response = xml.into_response();
     response.headers_mut().insert(
         header::CONTENT_TYPE,
@@ -154,6 +181,39 @@ pub async fn downloaded(Params(filename): Params<String>, request: Request) -> l
             .unwrap_or_else(|_| header::HeaderValue::from_static("application/rss+xml; charset=utf-8")),
     );
     Ok(response)
+}
+
+/// Streams a completed stash item using the feed token for authentication.
+///
+/// # Errors
+///
+/// Returns a database error if lookups fail.
+pub async fn stash_media(
+    Params((filename, item_id)): Params<(String, u64)>,
+    mion: Section<Mion>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let token = filename.trim_end_matches(".xml");
+    let Some(user) = user_for_feed_token(token).await? else {
+        return Ok(ApiError::not_found("Feed not found.").into_response());
+    };
+    let Some(item) = StashItem::first_where(
+        StashItem::id.eq(item_id) & StashItem::user_id.eq(user.id) & StashItem::status.eq("completed"),
+    )
+    .await?
+    else {
+        return Ok(ApiError::not_found("Stash media not found.").into_response());
+    };
+    let Some(local_path) = item.local_path.as_deref() else {
+        return Ok(ApiError::not_found("Stash media not found.").into_response());
+    };
+    media::serve_stored_media(
+        &mion,
+        local_path,
+        item.mime_type.as_deref().unwrap_or("audio/mpeg"),
+        &request,
+    )
+    .await
 }
 
 /// Streams a downloaded episode using the feed token for authentication.
@@ -179,6 +239,7 @@ fn render_feed(
     token: &str,
     entries: &[(&EpisodeFile, &Episode)],
     podcasts: &HashMap<u64, Podcast>,
+    stash_items: &[&StashItem],
 ) -> String {
     let title = escape_xml(&format!("{} - Mion downloaded episodes", user.name));
     let self_url = escape_xml(&format!("{origin}/api/v1/feeds/downloaded/{token}.xml"));
@@ -254,6 +315,30 @@ fn render_feed(
             "      <enclosure url=\"{enclosure}\" length=\"{}\" type=\"{}\" />",
             file.file_size_bytes.max(0),
             escape_xml(mime)
+        );
+        let _ = writeln!(xml, "    </item>");
+    }
+
+    for item in stash_items {
+        let enclosure = escape_xml(&format!("{origin}/api/v1/feeds/downloaded/{token}/stash/{}", item.id));
+        let title = escape_xml(&item.title);
+        let description = escape_xml(&format!("Stashed from {}", item.url));
+        let pub_date = chrono::DateTime::from_timestamp(item.created_at.as_second(), 0)
+            .map(|date| date.to_rfc2822())
+            .unwrap_or_default();
+        let _ = writeln!(xml, "    <item>");
+        let _ = writeln!(xml, "      <title>{title}</title>");
+        let _ = writeln!(xml, "      <guid isPermaLink=\"false\">mion-stash-{}</guid>", item.id);
+        let _ = writeln!(xml, "      <description>{description}</description>");
+        if !pub_date.is_empty() {
+            let _ = writeln!(xml, "      <pubDate>{pub_date}</pubDate>");
+        }
+        let _ = writeln!(xml, "      <itunes:author>{}</itunes:author>", escape_xml(&user.name));
+        let _ = writeln!(
+            xml,
+            "      <enclosure url=\"{enclosure}\" length=\"{}\" type=\"{}\" />",
+            item.file_size_bytes.max(0),
+            escape_xml(item.mime_type.as_deref().unwrap_or("audio/mpeg"))
         );
         let _ = writeln!(xml, "    </item>");
     }

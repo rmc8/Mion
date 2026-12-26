@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { onSync } from '$lib/realtime.svelte';
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
 	import { Badge } from '$lib/components/ui/badge';
@@ -10,6 +11,7 @@
 		ApiClientError,
 		apiRequest,
 		authStore,
+		type DownloadJob,
 		type Episode,
 		type PodcastPerson
 	} from '$lib/api/client.svelte';
@@ -22,6 +24,7 @@
 	import { personKey } from '$lib/utils/persons';
 	import { player, playEpisode, seekEpisodeTo, togglePlay } from '$lib/stores/player.svelte';
 	import EpisodeBookmarksSection from './components/EpisodeBookmarksSection.svelte';
+	import EpisodeSummarySection from './components/EpisodeSummarySection.svelte';
 	import EpisodeTranscriptSection from './components/EpisodeTranscriptSection.svelte';
 	import {
 		canUseOfflineStorage,
@@ -54,6 +57,23 @@
 	let episode = $state<Episode | null>(null);
 	let loading = $state(true);
 	let error = $state<string | null>(null);
+	let downloadJob = $state<DownloadJob | null>(null);
+
+	const downloadLabels = $derived(
+		i18n.locale === 'ja'
+			? { running: 'ダウンロード中', completed: 'ダウンロード完了', failed: 'ダウンロード失敗', cancelled: 'キャンセル済み', retry: '再試行' }
+			: { running: 'Downloading', completed: 'Download complete', failed: 'Download failed', cancelled: 'Cancelled', retry: 'Retry' }
+	);
+
+	async function loadDownloadJob() {
+		if (!authStore.token) return;
+		try {
+			const jobs = await apiRequest<DownloadJob[]>('/api/v1/jobs');
+			downloadJob = jobs.find((job) => job.episode_id === episodeId) ?? null;
+		} catch {
+			// ignore transient errors
+		}
+	}
 
 	const isCurrent = $derived(episode !== null && player.current?.id === episode.id);
 	const canManageLibrary = $derived(
@@ -173,13 +193,64 @@
 		}
 	}
 
+	let processingBusy = $state<'detect' | 'cut' | null>(null);
+	const processingLabels = $derived(
+		i18n.locale === 'ja'
+			? {
+					detect: '広告を検出',
+					cut: 'カット版を生成',
+					detected: 'スキップ区間を更新しました',
+					cutReady: 'カット版を生成しました',
+					failed: '処理に失敗しました'
+				}
+			: {
+					detect: 'Detect ads',
+					cut: 'Generate cut',
+					detected: 'Skip segments updated',
+					cutReady: 'Cut audio generated',
+					failed: 'Processing failed'
+				}
+	);
+
+	async function detectAds() {
+		if (!episode || processingBusy) return;
+		processingBusy = 'detect';
+		try {
+			await apiRequest(`/api/v1/episodes/${episode.id}/skip-segments/detect`, { method: 'POST' });
+			toast(processingLabels.detected);
+		} catch (err) {
+			toast.error(
+				err instanceof ApiClientError ? translateError(err.code) : processingLabels.failed
+			);
+		} finally {
+			processingBusy = null;
+		}
+	}
+
+	async function generateCut() {
+		if (!episode || processingBusy) return;
+		processingBusy = 'cut';
+		try {
+			await apiRequest(`/api/v1/episodes/${episode.id}/cut`, { method: 'POST' });
+			toast(processingLabels.cutReady);
+		} catch (err) {
+			toast.error(
+				err instanceof ApiClientError ? translateError(err.code) : processingLabels.failed
+			);
+		} finally {
+			processingBusy = null;
+		}
+	}
+
 	async function downloadEpisode() {
 		if (!episode) return;
 		error = null;
 		try {
 			await apiRequest(`/api/v1/episodes/${episode.id}/download`, { method: 'POST' });
+			await loadDownloadJob();
 		} catch (err) {
 			error = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
+			await loadDownloadJob();
 		}
 	}
 
@@ -193,7 +264,15 @@
 	}
 
 	onMount(() => {
+		let jobsTimer: number | null = null;
 		void loadPersonFollows();
+		void loadDownloadJob();
+		const stopJobsSync = onSync((kind) => {
+			if (kind === 'jobs') void loadDownloadJob();
+		});
+		jobsTimer = window.setInterval(() => {
+			if (downloadJob?.status === 'running') void loadDownloadJob();
+		}, 2000);
 		void load().then(() => {
 			if (!episode) return;
 			const tParam = page.url.searchParams.get('t');
@@ -207,6 +286,10 @@
 				seekEpisodeTo(episode, validSeconds);
 			}
 		});
+		return () => {
+			if (jobsTimer !== null) window.clearInterval(jobsTimer);
+			stopJobsSync();
+		};
 	});
 </script>
 
@@ -386,6 +469,22 @@
 					{#if canManageLibrary}
 						<EpisodeMetadataDialog episode={episode} onSaved={load} />
 						<EpisodeChaptersDialog episodeId={episode.id} />
+						<Button
+							size="sm"
+							variant="outline"
+							disabled={processingBusy !== null}
+							onclick={() => void detectAds()}
+						>
+							{processingLabels.detect}
+						</Button>
+						<Button
+							size="sm"
+							variant="outline"
+							disabled={processingBusy !== null}
+							onclick={() => void generateCut()}
+						>
+							{processingLabels.cut}
+						</Button>
 					{/if}
 					<Button
 						size="sm"
@@ -411,6 +510,44 @@
 
 		{#if error}
 			<p class="text-sm text-destructive">{error}</p>
+		{/if}
+
+		{#if downloadJob}
+			<div class="flex max-w-3xl flex-col gap-1.5 rounded-lg border border-border bg-card px-3 py-2">
+				<div class="flex items-center justify-between gap-3 text-xs">
+					<span class="font-medium">
+						{downloadJob.status === 'running'
+							? downloadLabels.running
+							: downloadJob.status === 'completed'
+								? downloadLabels.completed
+								: downloadJob.status === 'cancelled'
+									? downloadLabels.cancelled
+									: downloadLabels.failed}
+					</span>
+					{#if downloadJob.status === 'running' && downloadJob.total_bytes > 0}
+						<span class="font-mono text-muted-foreground tabular-nums">
+							{formatBytes(downloadJob.received_bytes)} / {formatBytes(downloadJob.total_bytes)}
+						</span>
+					{/if}
+				</div>
+				{#if downloadJob.status === 'running'}
+					<div class="h-1.5 overflow-hidden rounded-full bg-secondary">
+						<div
+							class="h-full rounded-full bg-primary transition-all"
+							style:width={downloadJob.total_bytes > 0
+								? `${Math.min(100, Math.round((downloadJob.received_bytes / downloadJob.total_bytes) * 100))}%`
+								: '30%'}
+						></div>
+					</div>
+				{:else if downloadJob.error}
+					<div class="flex flex-wrap items-center justify-between gap-2">
+						<span class="text-xs text-destructive">{downloadJob.error}</span>
+						<Button size="sm" variant="outline" onclick={() => void downloadEpisode()}>
+							{downloadLabels.retry}
+						</Button>
+					</div>
+				{/if}
+			</div>
 		{/if}
 
 		{#if (episode.soundbites?.length ?? 0) > 0}
@@ -475,6 +612,7 @@
 			{/if}
 		</section>
 
+		<EpisodeSummarySection {episodeId} />
 		<EpisodeTranscriptSection {episode} />
 	{/if}
 </div>

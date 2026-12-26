@@ -1,5 +1,6 @@
 pub mod access;
 pub mod backup;
+pub mod cut;
 pub mod downloader;
 pub mod embeddings;
 pub mod https_upgrade;
@@ -10,7 +11,11 @@ pub mod rss;
 pub mod scheduler;
 pub mod semantic;
 pub mod site_icon;
+pub mod skip_segments;
 pub mod smtp;
 pub mod sponsorblock;
+pub mod stash;
+pub mod summary;
+pub mod transcode;
 pub mod transcript;
 pub mod youtube;

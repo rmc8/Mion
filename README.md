@@ -131,6 +131,11 @@ The main environment variables are listed below. See `.env.example` for every va
 | `MAX_PARALLEL_DOWNLOADS` | `2` | Maximum concurrent downloads. Extra downloads wait; rejected with `507 INSUFFICIENT_STORAGE` when free disk space is insufficient |
 | `COOKIE_SECURE` | `false` | Set `true` on HTTPS to add `Secure` to cookies |
 | `ALLOW_PRIVATE_URLS` | `false` | Allow fetching and subscribing to private and loopback URLs |
+| `MEDIA_PROXY_ENABLED` / `MEDIA_PROXY_REFERER` / `MEDIA_PROXY_TIMEOUT_SECONDS` | `true` / empty / `30` | Proxy un-downloaded episode audio through Mion (`Range` / `HEAD` / `If-Range` passthrough, SSRF guard) with an optional upstream `Referer` |
+| `AUDIO_TRANSCODE_ENABLED` / `FFMPEG_BINARY` / `AUDIO_TRANSCODE_CACHE_ENABLED` | `false` / `ffmpeg` / `true` | Optional on-demand audio transcoding (`smooth` 32 kHz/48 kbps mono, `standard` 44.1 kHz/96 kbps, `high` 44.1 kHz/128 kbps). `ffmpeg` is not bundled; enabling it requires ffmpeg on the host and adds CPU load (Raspberry Pi deployments should benchmark first) |
+| `AUDIO_CUT_ENABLED` | `false` | Optional ad-cut redistribution job using `FFMPEG_BINARY`; `POST /api/v1/episodes/{id}/cut` creates a cached cut served for `processing_mode=cut` |
+| `YTDLP_ENABLED` / `YTDLP_BINARY` / `YTDLP_COOKIES_FILE` / `YTDLP_AUDIO_QUALITY` / `YTDLP_EXTRA_ARGS` | `false` / `yt-dlp` / empty / `5` / empty | Optional YouTube/stash downloads through `yt-dlp` (not bundled; YouTube episodes and non-direct stash URLs stay non-downloadable when disabled), with optional cookies file, audio quality preset, and extra arguments |
+| `YTDLP_REDOWNLOAD_DAYS` / `YTDLP_RETRY_MAX` | `0` / `2` | Re-download YouTube media older than N days to refresh quality and SponsorBlock segments (`0` disables); retry failed yt-dlp downloads up to N times and send a single failure digest webhook per maintenance cycle |
 | `OIDC_ENABLED` and other `OIDC_*` | disabled | SSO through an external IdP |
 | `BASE_PATH` | empty | Base path for a subpath deployment (frontend build only) |
 | `SPONSORBLOCK_ENABLED` / `SPONSORBLOCK_API_URL` / `SPONSORBLOCK_CATEGORIES` | `true` / `https://sponsor.ajay.app` / `sponsor,selfpromo` | SponsorBlock skip-segment lookup (only `skip` action items are used) |

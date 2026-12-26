@@ -175,6 +175,23 @@ async fn chat_completion(
         .ok_or_else(|| "Chat provider returned no message content.".to_string())
 }
 
+/// Runs a one-off chat completion with the configured RAG provider.
+///
+/// # Errors
+///
+/// Returns an error message when the provider is not configured or the request fails.
+pub async fn chat_for_settings(
+    settings: &server_settings::ServerSettings,
+    system: &str,
+    user_prompt: &str,
+    allow_private_urls: bool,
+) -> Result<String, String> {
+    let config = chat_config(settings).map_err(|err| match err {
+        AskError::BadRequest(message) | AskError::NotConfigured(message) | AskError::Upstream(message) => message,
+    })?;
+    chat_completion(&config, system, user_prompt, allow_private_urls).await
+}
+
 fn format_timestamp(seconds: f64) -> String {
     let total = seconds.max(0.0).round() as u64;
     let hours = total / 3600;

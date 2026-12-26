@@ -1,13 +1,17 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import * as Select from '$lib/components/ui/select';
 	import * as ToggleGroup from '$lib/components/ui/toggle-group';
 	import { Input } from '$lib/components/ui/input';
 	import { Switch } from '$lib/components/ui/switch';
 	import { Slider } from '$lib/components/ui/slider';
-	import { messages } from '$lib/i18n/index.svelte';
+	import { apiRequest, authStore } from '$lib/api/client.svelte';
+	import { i18n, messages } from '$lib/i18n/index.svelte';
+	import { AUDIO_QUALITIES, type AudioQuality } from '$lib/stores/player-logic';
 	import {
 		player,
+		setAudioQuality,
 		setAutoCompleteRemaining,
 		setDefaultSkipIntroOutro,
 		setSkipSeconds,
@@ -15,12 +19,44 @@
 		toggleAutoPlay,
 		toggleShowRemaining,
 		toggleSkipAds,
+		toggleTrimSilence,
 		toggleVoiceBoost
 	} from '$lib/stores/player.svelte';
 
 	const t = $derived(messages());
 	const skipChoices = [5, 10, 15, 30, 45, 60];
 	const completeChoices = [15, 30, 60];
+
+	let transcodeEnabled = $state(false);
+	let capabilitiesLoaded = $state(false);
+	const qualityOptions = $derived<AudioQuality[]>(
+		transcodeEnabled ? [...AUDIO_QUALITIES] : ['original']
+	);
+	const qualityLabels = $derived<Record<AudioQuality, string>>({
+		original: t.settings.audioQualityOriginal,
+		smooth: t.settings.audioQualitySmooth,
+		standard: t.settings.audioQualityStandard,
+		high: t.settings.audioQualityHigh
+	});
+
+	onMount(() => {
+		if (!authStore.token) return;
+		void (async () => {
+			try {
+				const capabilities = await apiRequest<{ transcode_enabled: boolean }>(
+					'/api/v1/media/capabilities'
+				);
+				transcodeEnabled = Boolean(capabilities.transcode_enabled);
+				if (!transcodeEnabled && player.audioQuality !== 'original') {
+					setAudioQuality('original');
+				}
+			} catch {
+				// keep the quality selector on original when capabilities cannot be loaded
+			} finally {
+				capabilitiesLoaded = true;
+			}
+		})();
+	});
 </script>
 
 <section class="flex flex-col gap-4">
@@ -51,6 +87,33 @@
 					<span>3x</span>
 				</div>
 			</div>
+		</div>
+
+		<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+			<div class="flex flex-col gap-1">
+				<span class="text-sm font-medium">{t.settings.audioQuality}</span>
+				{#if capabilitiesLoaded && !transcodeEnabled}
+					<span class="text-xs text-muted-foreground">{t.settings.audioQualityServerDisabled}</span>
+				{/if}
+			</div>
+			<Select.Root
+				type="single"
+				value={player.audioQuality}
+				onValueChange={(value) => {
+					if (typeof value === 'string') setAudioQuality(value as AudioQuality);
+				}}
+			>
+				<Select.Trigger class="w-full sm:w-56">
+					{qualityLabels[player.audioQuality] ?? player.audioQuality}
+				</Select.Trigger>
+				<Select.Content>
+					<Select.Group>
+						{#each qualityOptions as quality (quality)}
+							<Select.Item value={quality} label={qualityLabels[quality]} />
+						{/each}
+					</Select.Group>
+				</Select.Content>
+			</Select.Root>
 		</div>
 
 		<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -158,6 +221,11 @@
 					}
 				}}
 			/>
+		</div>
+
+		<div class="flex items-center justify-between gap-4 px-4 py-3">
+			<span class="text-sm font-medium">{i18n.locale === 'ja' ? '無音区間をスキップ' : 'Skip silence'}</span>
+			<Switch checked={player.trimSilence} onCheckedChange={toggleTrimSilence} />
 		</div>
 
 		<div class="flex items-center justify-between gap-4 px-4 py-3">

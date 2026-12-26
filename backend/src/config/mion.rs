@@ -44,6 +44,48 @@ pub struct Mion {
     #[env("MAX_PARALLEL_DOWNLOADS", default = 2)]
     pub max_parallel_downloads: usize,
 
+    #[env("MEDIA_PROXY_ENABLED", default = true)]
+    pub media_proxy_enabled: bool,
+
+    #[env("MEDIA_PROXY_REFERER", default = "")]
+    pub media_proxy_referer: String,
+
+    #[env("MEDIA_PROXY_TIMEOUT_SECONDS", default = 30)]
+    pub media_proxy_timeout_seconds: u64,
+
+    #[env("AUDIO_TRANSCODE_ENABLED", default = false)]
+    pub audio_transcode_enabled: bool,
+
+    #[env("FFMPEG_BINARY", default = "ffmpeg")]
+    pub ffmpeg_binary: String,
+
+    #[env("AUDIO_TRANSCODE_CACHE_ENABLED", default = true)]
+    pub audio_transcode_cache_enabled: bool,
+
+    #[env("AUDIO_CUT_ENABLED", default = false)]
+    pub audio_cut_enabled: bool,
+
+    #[env("YTDLP_ENABLED", default = false)]
+    pub ytdlp_enabled: bool,
+
+    #[env("YTDLP_BINARY", default = "yt-dlp")]
+    pub ytdlp_binary: String,
+
+    #[env("YTDLP_COOKIES_FILE", default = "")]
+    pub ytdlp_cookies_file: String,
+
+    #[env("YTDLP_AUDIO_QUALITY", default = "5")]
+    pub ytdlp_audio_quality: String,
+
+    #[env("YTDLP_EXTRA_ARGS", default = "")]
+    pub ytdlp_extra_args: String,
+
+    #[env("YTDLP_REDOWNLOAD_DAYS", default = 0)]
+    pub ytdlp_redownload_days: i64,
+
+    #[env("YTDLP_RETRY_MAX", default = 2)]
+    pub ytdlp_retry_max: i64,
+
     #[env("COOKIE_SECURE", default = false)]
     pub cookie_secure: bool,
 

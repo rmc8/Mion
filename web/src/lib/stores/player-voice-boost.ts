@@ -1,6 +1,7 @@
 let audioEl: HTMLMediaElement | null = null;
 let audioCtx: AudioContext | null = null;
 let sourceNode: MediaElementAudioSourceNode | null = null;
+let analyserNode: AnalyserNode | null = null;
 let compressorNode: DynamicsCompressorNode | null = null;
 let boostGainNode: GainNode | null = null;
 
@@ -18,7 +19,16 @@ export function isSameOriginOrBlob(src: string): boolean {
 	}
 }
 
-export function applyVoiceBoostGraph(voiceBoost: boolean): boolean {
+export function sampleRms(): number | null {
+	if (!analyserNode) return null;
+	const data = new Float32Array(analyserNode.fftSize);
+	analyserNode.getFloatTimeDomainData(data);
+	let sum = 0;
+	for (const value of data) sum += value * value;
+	return Math.sqrt(sum / data.length);
+}
+
+export function applyVoiceBoostGraph(voiceBoost: boolean, _trimSilence = false): boolean {
 	if (!audioEl) return false;
 	// Calling createMediaElementSource on a cross-origin stream without CORS headers
 	// silences or stalls audio in browsers; only route same-origin / offline blob audio.
@@ -29,6 +39,8 @@ export function applyVoiceBoostGraph(voiceBoost: boolean): boolean {
 		if (!audioCtx && typeof AudioContext !== 'undefined') {
 			audioCtx = new AudioContext();
 			sourceNode = audioCtx.createMediaElementSource(audioEl);
+			analyserNode = audioCtx.createAnalyser();
+			analyserNode.fftSize = 2048;
 			compressorNode = audioCtx.createDynamicsCompressor();
 			compressorNode.threshold.value = -24;
 			compressorNode.knee.value = 18;
@@ -38,7 +50,8 @@ export function applyVoiceBoostGraph(voiceBoost: boolean): boolean {
 			boostGainNode = audioCtx.createGain();
 			boostGainNode.gain.value = 1.0;
 
-			sourceNode.connect(compressorNode);
+			sourceNode.connect(analyserNode);
+			analyserNode.connect(compressorNode);
 			compressorNode.connect(boostGainNode);
 			boostGainNode.connect(audioCtx.destination);
 		}

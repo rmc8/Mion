@@ -2,14 +2,14 @@ use std::collections::{HashMap, HashSet};
 
 use laravel::config::Section;
 use laravel::http::StatusCode;
-use laravel::model::update;
+use laravel::model::{create, update};
 use laravel::prelude::*;
 use serde_json::json;
 
 use crate::config::mion::Mion;
 use crate::models::{
-    AUTO_QUEUE_APPEND, AUTO_QUEUE_NONE, AUTO_QUEUE_PLAY_NEXT, FavoritePodcast, Podcast, PodcastTag, Subscription, Tag,
-    User,
+    AUTO_QUEUE_APPEND, AUTO_QUEUE_NONE, AUTO_QUEUE_PLAY_NEXT, Episode, FavoritePodcast, PlaybackPosition, Podcast,
+    PodcastTag, Subscription, Tag, User,
 };
 use crate::services::rss::{self, FeedError, FetchOutcome};
 use crate::support::api_error::ApiError;
@@ -54,7 +54,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     let mut tags_by_podcast: HashMap<u64, Vec<&Tag>> = HashMap::new();
     if !user_tags.is_empty() {
         let links = PodcastTag::query()
-            .filter(PodcastTag::podcast_id.is_in(podcast_ids))
+            .filter(PodcastTag::podcast_id.is_in(podcast_ids.clone()))
             .get()
             .await?;
 
@@ -73,6 +73,25 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .map(|fav| fav.podcast_id)
         .collect();
 
+    let completed_episode_ids: HashSet<u64> = PlaybackPosition::query()
+        .filter(PlaybackPosition::user_id.eq(user.id) & PlaybackPosition::completed.eq(true))
+        .get()
+        .await?
+        .into_iter()
+        .map(|position| position.episode_id)
+        .collect();
+    let mut episodes_by_podcast: HashMap<u64, Vec<u64>> = HashMap::new();
+    for episode in Episode::query()
+        .filter(Episode::podcast_id.is_in(podcast_ids.clone()))
+        .get()
+        .await?
+    {
+        episodes_by_podcast
+            .entry(episode.podcast_id)
+            .or_default()
+            .push(episode.id);
+    }
+
     let payload = podcasts
         .into_iter()
         .map(|podcast| {
@@ -85,6 +104,9 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
             tags.sort_by(|a, b| a.name.cmp(&b.name));
             let is_favorited = favorite_ids.contains(&podcast.id);
             let is_shared = podcast.is_shared;
+            let has_unplayed = episodes_by_podcast
+                .get(&podcast.id)
+                .is_some_and(|ids| ids.iter().any(|id| !completed_episode_ids.contains(id)));
 
             json!({
                 "id": podcast.id,
@@ -103,6 +125,10 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
                 "consecutive_failures": podcast.consecutive_failures,
                 "last_error": podcast.last_error,
                 "last_fetched_at": podcast.last_fetched_at,
+                "processing_mode": podcast.processing_mode,
+                "processed_feed_only": podcast.processed_feed_only,
+                "skip_segments_enabled": podcast.skip_segments_enabled,
+                "has_unplayed": has_unplayed,
             })
         })
         .collect();
@@ -121,6 +147,39 @@ pub async fn store(
     }
     if !user.can_subscribe() {
         return Ok(ApiError::forbidden("Guest accounts cannot subscribe to podcasts.").into_response());
+    }
+    if let Some(video_id) = crate::services::youtube::single_video_id(rss_url) {
+        let watch_url = format!("https://www.youtube.com/watch?v={video_id}");
+        let existing = Podcast::first_where(Podcast::rss_url.eq(&watch_url)).await?;
+        let podcast = if let Some(podcast) = existing {
+            podcast
+        } else {
+            let title = format!("YouTube video {video_id}");
+            let image_url = format!("https://i.ytimg.com/vi/{video_id}/hqdefault.jpg");
+            let podcast = create!(Podcast {
+                rss_url: &watch_url,
+                title: &title,
+                website_url: Some(watch_url.as_str()),
+                image_url: Some(image_url.as_str()),
+                youtube_single_video_id: Some(video_id.as_str()),
+                last_fetched_at: Some(laravel::now()),
+            })
+            .await?;
+            let _ = create!(Episode {
+                podcast_id: podcast.id,
+                guid: format!("yt:video:{video_id}"),
+                title: &title,
+                audio_url: &watch_url,
+                media_type: Some("video/youtube"),
+                image_url: Some(image_url.as_str()),
+                published_at: Some(laravel::now()),
+            })
+            .await;
+            podcast
+        };
+        ensure_subscription(user.id, podcast.id).await?;
+        ensure_podcast_setting(user.id, podcast.id).await?;
+        return Ok((StatusCode::CREATED, Json(podcast)).into_response());
     }
     let resolved_url = match crate::services::youtube::resolve_feed_url(rss_url, mion.allow_private_urls).await {
         Ok(url) => url,

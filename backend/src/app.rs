@@ -72,6 +72,10 @@ impl ServiceProvider for RuntimeDirsProvider {
                                 downloaded = report.downloaded,
                                 cleaned_up = report.cleaned_up,
                                 backed_up = report.backed_up,
+                                redownloaded = report.redownloaded,
+                                sponsorblock_updated = report.sponsorblock_updated,
+                                retried_downloads = report.retried_downloads,
+                                digest_notifications = report.digest_notifications,
                                 errors = report.errors,
                                 "scheduled maintenance completed"
                             );

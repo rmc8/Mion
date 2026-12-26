@@ -1,11 +1,15 @@
+mod backfill;
 mod handlers;
 mod https_upgrade;
+mod processing;
 mod sync;
 
+pub use backfill::{BackfillQuery, youtube_backfill};
 pub use handlers::{
     index, refresh, reset_metadata, show, store, unsubscribe, update_metadata, update_settings, update_sharing,
 };
 pub use https_upgrade::{https_upgrades, upgrade_url};
+pub use processing::{UpdateProcessingRequest, update_processing};
 pub(crate) use sync::{
     RefreshResult, auto_queue_new_episodes, decode_json_list, ensure_podcast_setting, ensure_subscription,
     podcast_speeds_for_user, refresh_podcast_record, subscribe_url_for_user,

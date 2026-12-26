@@ -1,6 +1,6 @@
 import { withBase } from '$lib/api/base';
 
-export type SyncKind = 'progress' | 'queue' | 'playlists' | 'inbox' | 'playback' | 'bookmarks';
+export type SyncKind = 'progress' | 'queue' | 'playlists' | 'inbox' | 'playback' | 'bookmarks' | 'jobs';
 
 type Listener = (kind: SyncKind, payload?: unknown) => void;
 

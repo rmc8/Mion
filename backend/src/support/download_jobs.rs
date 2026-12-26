@@ -81,6 +81,44 @@ pub fn finish_job(id: u64, status: &str, error: Option<String>) {
     }
 }
 
+/// Requests cancellation of a running job. The download handler discards output if it finishes
+/// after cancellation was requested.
+#[must_use]
+pub fn cancel_job(user_id: u64, id: u64) -> bool {
+    let Ok(mut list) = jobs().lock() else {
+        return false;
+    };
+    let Some(job) = list
+        .iter_mut()
+        .find(|job| job.id == id && job.user_id == user_id && job.status == "running")
+    else {
+        return false;
+    };
+    job.status = "cancelled".to_string();
+    job.error = Some("Cancelled".to_string());
+    job.updated_at = now_seconds();
+    true
+}
+
+#[must_use]
+pub fn is_cancelled(id: u64) -> bool {
+    let Ok(list) = jobs().lock() else {
+        return false;
+    };
+    list.iter().any(|job| job.id == id && job.status == "cancelled")
+}
+
+/// Removes finished jobs for a user and returns the number removed.
+#[must_use]
+pub fn clear_finished(user_id: u64) -> usize {
+    let Ok(mut list) = jobs().lock() else {
+        return 0;
+    };
+    let before = list.len();
+    list.retain(|job| job.user_id != user_id || job.status == "running");
+    before.saturating_sub(list.len())
+}
+
 #[must_use]
 pub fn list_for_user(user_id: u64) -> Vec<DownloadJob> {
     let Ok(list) = jobs().lock() else {
