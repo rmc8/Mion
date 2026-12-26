@@ -23,11 +23,16 @@
 	let apiKeys = $state<ApiKeyInfo[]>([]);
 	let keyName = $state('');
 	let newPlaintextKey = $state<string | null>(null);
+	let newPairingCode = $state<string | null>(null);
 	let keyError = $state<string | null>(null);
 
 	const pairingPayload = $derived(
 		newPlaintextKey
-			? buildMobilePairingUrl(pairingServerUrl(window.location.origin, BASE_PATH), newPlaintextKey)
+			? buildMobilePairingUrl(
+					pairingServerUrl(window.location.origin, BASE_PATH),
+					newPlaintextKey,
+					newPairingCode ?? undefined
+				)
 			: null
 	);
 	const pairingQrDataUrl = $derived(pairingPayload ? createQrDataUrl(pairingPayload) : null);
@@ -54,15 +59,26 @@
 		event.preventDefault();
 		keyError = null;
 		newPlaintextKey = null;
+		newPairingCode = null;
+		const name = keyName.trim();
 		try {
 			const res = await apiRequest<{ api_key: ApiKeyInfo; plaintext_key: string }>(
 				'/api/v1/api-keys',
 				{
 					method: 'POST',
-					body: JSON.stringify({ name: keyName })
+					body: JSON.stringify({ name })
 				}
 			);
 			newPlaintextKey = res.plaintext_key;
+			try {
+				const pairing = await apiRequest<{ code: string }>('/api/v1/pairing/codes', {
+					method: 'POST',
+					body: JSON.stringify({ device_name: name || 'MionMobile' })
+				});
+				newPairingCode = pairing.code;
+			} catch {
+				// Older servers may not support pairing codes; keep the direct-key QR fallback.
+			}
 			keyName = '';
 			await loadKeys();
 		} catch (err) {

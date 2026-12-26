@@ -2,6 +2,7 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::LazyLock;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use laravel::event::Event;
 use serde::Serialize;
@@ -40,7 +41,15 @@ static SYNC_HISTORY: LazyLock<Mutex<SyncHistory>> = LazyLock::new(|| {
         evicted_max: HashMap::new(),
     })
 });
-static NEXT_SYNC_ID: AtomicU64 = AtomicU64::new(1);
+/// Starts at wall-clock microseconds so event IDs stay ahead of IDs issued before a server restart.
+/// Clients persist `Last-Event-ID`; a per-process counter starting at 1 would cause a restarted
+/// server to drop every new event until the old cursor is exceeded.
+static NEXT_SYNC_ID: LazyLock<AtomicU64> = LazyLock::new(|| {
+    let micros = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(1, |duration| u64::try_from(duration.as_micros()).unwrap_or(u64::MAX));
+    AtomicU64::new(micros.max(1))
+});
 
 pub fn publish_sync(user_id: u64, kind: &str) {
     let Ok(mut history) = SYNC_HISTORY.lock() else {

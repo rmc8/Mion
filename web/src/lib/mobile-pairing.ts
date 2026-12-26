@@ -1,10 +1,17 @@
 import qrcode from 'qrcode-generator';
 
-/** Builds the `mion://pair` payload that MionMobile's QR scanner consumes. */
-export function buildMobilePairingUrl(serverUrl: string, apiKey: string): string {
+/**
+ * Builds the `mion://pair` payload that MionMobile's QR scanner consumes.
+ *
+ * `pairingCode` is a one-time code exchanged for a mobile-scoped API key. `apiKey` is kept as a
+ * fallback for MionMobile builds that do not understand `code` yet.
+ */
+export function buildMobilePairingUrl(serverUrl: string, apiKey: string, pairingCode?: string): string {
 	const baseUrl = serverUrl.trim().replace(/\/+$/, '');
 	const key = apiKey.trim();
-	return `mion://pair?url=${encodeURIComponent(baseUrl)}&api_key=${encodeURIComponent(key)}`;
+	const code = pairingCode?.trim();
+	const codePart = code ? `&code=${encodeURIComponent(code)}` : '';
+	return `mion://pair?url=${encodeURIComponent(baseUrl)}&api_key=${encodeURIComponent(key)}${codePart}`;
 }
 
 /** Resolves the externally reachable server URL from the web origin and deployment base path. */

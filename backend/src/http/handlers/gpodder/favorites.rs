@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use laravel::http::StatusCode;
 use laravel::model::create;
 use laravel::prelude::*;
 use serde::Deserialize;
@@ -131,4 +132,48 @@ pub async fn post_favorite(Params(_username): Params<String>, request: Request) 
     }
 
     Ok(Json(json!({ "favorited": true })).into_response())
+}
+
+/// `DELETE /api/2/favorites/{username}.json` — removes an episode favorite.
+///
+/// The body uses the same `{ "podcast": "...", "episode": "..." }` shape as POST. Deleting an
+/// already-absent favorite is idempotent and also returns 204.
+///
+/// # Errors
+///
+/// Returns a database or request-handling error when the request cannot be processed.
+pub async fn delete_favorite(Params(_username): Params<String>, request: Request) -> laravel::Result<Response> {
+    let Some(user) = authenticate_gpodder(&request).await? else {
+        return Ok(unauthorized());
+    };
+    let Ok(bytes) = read_body(request).await else {
+        return Ok(ApiError::bad_request("Request body too large.").into_response());
+    };
+    let payload = match parse_body::<FavoritePayload>(&bytes) {
+        Ok(payload) => payload,
+        Err(response) => return Ok(response),
+    };
+    let podcast_url = payload.podcast.trim();
+    let episode_url = payload.episode.trim();
+    if podcast_url.is_empty() || episode_url.is_empty() {
+        return Ok(ApiError::bad_request("podcast and episode URLs are required.").into_response());
+    }
+    let Some(podcast) = Podcast::first_where(Podcast::rss_url.eq(podcast_url)).await? else {
+        return Ok(StatusCode::NO_CONTENT.into_response());
+    };
+    if !crate::services::access::can_access_podcast(user.id, podcast.id).await? {
+        return Ok(StatusCode::NO_CONTENT.into_response());
+    }
+    let Some(episode) =
+        Episode::first_where(Episode::podcast_id.eq(podcast.id) & Episode::audio_url.eq(episode_url)).await?
+    else {
+        return Ok(StatusCode::NO_CONTENT.into_response());
+    };
+    if let Some(favorite) =
+        FavoriteEpisode::first_where(FavoriteEpisode::user_id.eq(user.id) & FavoriteEpisode::episode_id.eq(episode.id))
+            .await?
+    {
+        favorite.delete().await?;
+    }
+    Ok(StatusCode::NO_CONTENT.into_response())
 }

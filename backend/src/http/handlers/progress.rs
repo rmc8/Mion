@@ -402,9 +402,15 @@ async fn process_update(
 }
 
 /// Anchors the client's update timestamp to the server clock using only `(sent_at - at)`.
+/// Both inputs are client milliseconds because only the difference matters. Values below the
+/// Unix-seconds/milliseconds boundary are normalized from seconds so older mobile clients that
+/// sent `at` in seconds still sync correctly.
 #[must_use]
 pub fn resolve_observed_at(server_now: Timestamp, sent_at_ms: Option<i64>, at_ms: Option<i64>) -> Timestamp {
-    let (Some(sent), Some(at)) = (sent_at_ms, at_ms) else {
+    let (Some(sent), Some(at)) = (
+        sent_at_ms.map(normalize_timestamp_ms),
+        at_ms.map(normalize_timestamp_ms),
+    ) else {
         return server_now;
     };
 
@@ -415,6 +421,15 @@ pub fn resolve_observed_at(server_now: Timestamp, sent_at_ms: Option<i64>, at_ms
 
     let clamped = age_secs.min(MAX_AGE_SECS);
     server_now - clamped.seconds()
+}
+
+fn normalize_timestamp_ms(value: i64) -> i64 {
+    const SECONDS_TIMESTAMP_LIMIT: i64 = 100_000_000_000;
+    if value > 0 && value < SECONDS_TIMESTAMP_LIMIT {
+        value.saturating_mul(1000)
+    } else {
+        value
+    }
 }
 
 /// Returns `true` when an episode counts as finished.
@@ -473,6 +488,16 @@ mod tests {
         let at_ms = sent_at_ms - 120_000;
 
         let resolved = resolve_observed_at(now, Some(sent_at_ms), Some(at_ms));
+        assert_eq!(resolved.as_second(), 1_700_000_000 - 120);
+    }
+
+    #[test]
+    fn resolve_observed_at_should_accept_seconds_timestamp() {
+        let now = Timestamp::from_second(1_700_000_000).expect("valid timestamp");
+        let sent_at_ms = 1_700_003_600_000_i64;
+        let at_seconds = 1_700_003_600_i64 - 120;
+
+        let resolved = resolve_observed_at(now, Some(sent_at_ms), Some(at_seconds));
         assert_eq!(resolved.as_second(), 1_700_000_000 - 120);
     }
 

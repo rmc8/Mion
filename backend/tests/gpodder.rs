@@ -422,6 +422,24 @@ async fn gpodder_v0116_should_cover_settings_favorites_chapters_lists_updates_an
     assert_eq!(favorite_items[0]["podcast"].as_str(), Some(feed_url.as_str()));
     assert_eq!(favorite_items[0]["episode"].as_str(), Some(episode_audio.as_str()));
 
+    // Removing a favorite is idempotent and propagates through GET.
+    app.delete("/api/2/favorites/admin@example.com.json")
+        .header("Authorization", &auth)
+        .json(json!({ "podcast": feed_url, "episode": episode_audio }))
+        .await
+        .assert_status(204);
+    app.delete("/api/2/favorites/admin@example.com.json")
+        .header("Authorization", &auth)
+        .json(json!({ "podcast": feed_url, "episode": episode_audio }))
+        .await
+        .assert_status(204);
+    let favorites = app
+        .get("/api/2/favorites/admin@example.com.json")
+        .header("Authorization", &auth)
+        .await;
+    favorites.assert_ok();
+    assert!(favorites.json().as_array().is_some_and(Vec::is_empty));
+
     // Chapters round-trip.
     app.post("/api/2/chapters/admin@example.com.json")
         .header("Authorization", &auth)

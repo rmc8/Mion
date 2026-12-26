@@ -15,7 +15,7 @@ use crate::support::api_error::ApiError;
 pub use auth::{login, logout};
 pub use chapters::{get_chapters, post_chapters};
 pub use devices::{get_devices, patch_device, post_device};
-pub use favorites::{get_favorites, post_favorite};
+pub use favorites::{delete_favorite, get_favorites, post_favorite};
 pub use lists::{create_list, delete_list, get_list, get_lists, update_list};
 pub use settings::{get_settings, post_settings};
 pub use sync::{

@@ -5,11 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
 ## [0.2.0] - 2026-12-26
 
 ### Added
+
+- gPodder favorite removal: `DELETE /api/2/favorites/{username}` accepts `{podcast, episode}` and idempotently removes the user's episode favorite
+- Web QR pairing now includes a one-time pairing code (alongside the direct key for older MionMobile builds) so the mobile app can exchange it for a mobile-scoped API key
 
 - Media proxy for un-downloaded episodes: `/media/episodes/{id}` now relays upstream audio with `Range` / `HEAD` / `If-Range` passthrough, SSRF/DNS filtering, redirect validation, read/connect timeouts, and an optional `MEDIA_PROXY_REFERER`; `MEDIA_PROXY_ENABLED=false` restores the old 302 redirect
 - Optional on-demand audio transcoding via ffmpeg (`AUDIO_TRANSCODE_ENABLED=true`): `?quality=smooth|standard|high` on `/media/episodes/{id}` serves 32 kHz/48 kbps mono, 44.1 kHz/96 kbps, or 44.1 kHz/128 kbps MP3, `?pos=` re-transcodes from a timestamp, full transcodes are cached (`transcode/<episode_id>/...`) for Range seeking, and `GET /api/v1/media/capabilities` reports availability
@@ -48,6 +49,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - One-time pairing codes: `POST /api/v1/pairing/codes` issues a 10-minute single-use code for MionMobile, and `POST /api/v1/pairing/exchange` (unauthenticated, rate-limited) exchanges it for an API key
 - API key scopes: `full` (default) and `mobile`; mobile-scoped keys act as regular users even when their account is admin/manager and are blocked from managing API keys, while `POST /api/v1/api-keys` accepts an explicit `scope`
 - Current-key rotation: `POST /api/v1/auth/api-key/rotate` rotates the key presented in `Authorization: Bearer` or `X-API-Key`, returns a replacement plaintext key, preserves the scope, and revokes the old key
+
+### Fixed
+
+- Playback progress timestamps sent in seconds by older mobile builds are normalized to milliseconds before `observed_at` is calculated, preventing progress updates from being stored 90 days in the past
+- Sync event IDs now start from wall-clock microseconds so persisted `Last-Event-ID` cursors keep receiving events after a Mion restart
+- Restored backups must include the current mobile sync migration; missing tables or outdated schemas are rejected before replacing the database
+- Backup restore moves SQLite WAL/SHM sidecars with the old database so a failed swap can be rolled back without losing WAL data
 
 ## [0.1.14] - 2026-12-26
 

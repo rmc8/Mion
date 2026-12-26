@@ -180,6 +180,7 @@ pub fn configure() -> ApplicationBuilder {
                     route.post("/api/2/settings/{username}/{scope}", gpodder::post_settings);
                     route.get("/api/2/favorites/{username}", gpodder::get_favorites);
                     route.post("/api/2/favorites/{username}", gpodder::post_favorite);
+                    route.delete("/api/2/favorites/{username}", gpodder::delete_favorite);
                     route.get("/api/2/chapters/{username}", gpodder::get_chapters);
                     route.post("/api/2/chapters/{username}", gpodder::post_chapters);
                     route.post("/api/2/lists/{username}/create.json", gpodder::create_list);
