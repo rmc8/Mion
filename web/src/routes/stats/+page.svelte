@@ -1,24 +1,18 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import {
-		CalendarRange,
-		ChevronLeft,
-		ChevronRight,
-		Clock,
-		Flame,
-		Headphones,
-		Trophy
-	} from '@lucide/svelte';
+	import { CalendarRange } from '@lucide/svelte';
 	import * as Table from '$lib/components/ui/table';
 	import * as Select from '$lib/components/ui/select';
 	import StatsYearReviewDialog from './components/StatsYearReviewDialog.svelte';
 	import StatsHeatmap from './components/StatsHeatmap.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Skeleton } from '$lib/components/ui/skeleton';
+	import * as Empty from '$lib/components/ui/empty';
 	import { i18n, messages } from '$lib/i18n/index.svelte';
 	import { apiRequest, authStore, type StatsOverview } from '$lib/api/client.svelte';
 	import { formatBytes, formatHumanDuration } from '$lib/utils/format';
 	import { withBase } from '$lib/api/base';
+	import { cn } from '$lib/utils';
 
 	const t = $derived(messages());
 	const intlLocale = $derived(
@@ -221,7 +215,11 @@
 			<Skeleton class="h-32 w-full rounded-md" />
 		</div>
 	{:else if !stats || stats.session_count === 0}
-		<p class="text-sm text-muted-foreground">{t.stats.empty}</p>
+		<Empty.Root class="p-4">
+			<Empty.Header>
+				<Empty.Title>{t.stats.empty}</Empty.Title>
+			</Empty.Header>
+		</Empty.Root>
 	{:else}
 		<div class="grid grid-cols-2 gap-6 lg:grid-cols-4">
 			<div class="flex flex-col gap-1">
@@ -272,7 +270,7 @@
 						<div class="flex flex-col justify-end text-center">
 							<div class="flex flex-1 items-end rounded-t bg-secondary">
 								<div
-									class="w-full rounded-t {day.is_today ? 'bg-primary' : 'bg-primary/45'}"
+									class={cn('w-full rounded-t', day.is_today ? 'bg-primary' : 'bg-primary/45')}
 									style:height={`${day.seconds > 0 ? Math.max((day.seconds / maxWeekDay) * 100, 6) : 0}%`}
 									title={`${day.date}: ${formatHumanDuration(day.seconds)}`}
 								></div>

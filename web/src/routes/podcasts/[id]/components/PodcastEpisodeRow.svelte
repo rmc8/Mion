@@ -9,6 +9,7 @@
 	import { isEpisodeOffline } from '$lib/offline/downloads.svelte';
 	import { formatDate, formatDuration } from '$lib/utils/format';
 	import { withBase } from '$lib/api/base';
+	import { cn } from '$lib/utils';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import ListPlusIcon from '@lucide/svelte/icons/list-plus';
 	import ListStartIcon from '@lucide/svelte/icons/list-start';
@@ -62,9 +63,10 @@
 			aria-label={`${t.episode.selectAll}: ${episode.title}`}
 		/>
 		<span
-			class="size-2 shrink-0 rounded-full {player.current?.id === episode.id
-				? 'bg-primary'
-				: 'bg-transparent'}"
+			class={cn(
+				'size-2 shrink-0 rounded-full',
+				player.current?.id === episode.id ? 'bg-primary' : 'bg-transparent'
+			)}
 			aria-hidden="true"
 		></span>
 		<div class="flex min-w-0 flex-col gap-0.5">

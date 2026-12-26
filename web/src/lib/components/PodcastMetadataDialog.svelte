@@ -25,13 +25,12 @@
 	let description = $state('');
 	let imageUrl = $state('');
 
-	$effect(() => {
-		if (!open) return;
+	function resetForm(): void {
 		title = podcast.title ?? '';
 		author = podcast.author ?? '';
 		description = podcast.description_plain ?? '';
 		imageUrl = podcast.image_url ?? '';
-	});
+	}
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
@@ -80,7 +79,14 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Button variant="outline" size="sm" onclick={() => (open = true)}>
+	<Button
+		variant="outline"
+		size="sm"
+		onclick={() => {
+			resetForm();
+			open = true;
+		}}
+	>
 		<PencilIcon data-icon="inline-start" />
 		{t.metadata.editPodcast}
 	</Button>

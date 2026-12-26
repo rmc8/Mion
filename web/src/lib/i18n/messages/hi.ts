@@ -386,7 +386,7 @@ export const hi: LocaleMessages = {
 		sectionGeneral: 'सामान्य',
 		groupBasic: 'बुनियादी',
 		groupPlayback: 'प्लेबैक',
-		groupDelivery: 'वितरण और सूचनाएँ',
+		groupNotifications: 'वितरण और सूचनाएँ',
 		groupSystem: 'स्टोरेज और सिस्टम',
 		groupUsers: 'उपयोगकर्ता प्रबंधन',
 		searchPlaceholder: 'सेटिंग्स खोजें…',
@@ -817,7 +817,7 @@ export const hi: LocaleMessages = {
 		stepAutoDownload: 'Enable auto-download',
 		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
 		stepNotifications: 'Turn on notifications',
-		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		stepNotificationsHint: 'Enable browser push in Settings → Notifications.',
 		completed: 'Setup complete'
 	},
 	errors: {

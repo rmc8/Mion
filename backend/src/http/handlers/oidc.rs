@@ -1,9 +1,10 @@
 use std::time::Duration;
 
 use laravel::config::Section;
+use laravel::db;
 use laravel::hash::{self, Password};
 use laravel::http::{StatusCode, header};
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::prelude::*;
 use serde_json::json;
 use url::Url;
@@ -124,11 +125,35 @@ pub async fn callback(mion: Section<Mion>, Query(query): Query<CallbackQuery>) -
 
     let key_name = format!("SSO: {}", mion.oidc_provider_name.trim());
     let token = generate_token(API_KEY_PREFIX);
-    let _api_key = create!(ApiKey {
-        user_id: user.id,
-        name: &key_name,
-        key_prefix: &token.prefix,
-        key_hash: &token.hash,
+    db::transaction(async |_| {
+        let mut existing = ApiKey::query()
+            .filter(ApiKey::user_id.eq(user.id) & ApiKey::name.eq(&key_name))
+            .order_by(ApiKey::id.desc())
+            .get()
+            .await?
+            .into_iter();
+        if let Some(mut primary) = existing.next() {
+            update!(primary {
+                key_prefix: &token.prefix,
+                key_hash: &token.hash,
+                revoked_at: None,
+                expires_at: None,
+                last_used_at: None
+            })
+            .await?;
+            for extra in existing {
+                ApiKey::query().filter(ApiKey::id.eq(extra.id)).delete().await?;
+            }
+            return Ok(());
+        }
+        create!(ApiKey {
+            user_id: user.id,
+            name: &key_name,
+            key_prefix: &token.prefix,
+            key_hash: &token.hash,
+        })
+        .await?;
+        Ok(())
     })
     .await?;
 

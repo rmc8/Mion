@@ -170,9 +170,9 @@ test('onboarding, notifications UI, settings, playlists, mobile markers and deep
 	await expect(page.locator('footer').getByText('E2E Episode')).toBeVisible();
 
 	// Notification preferences and empty history are available before subscribing.
-	await page.goto('/settings?section=delivery');
+	await page.goto('/settings?section=notifications');
 	await expect(
-		page.locator('nav').getByRole('button', { name: 'Delivery & notifications' })
+		page.locator('nav').getByRole('button', { name: 'Notifications' })
 	).toHaveAttribute('aria-current', 'page');
 	await expect(page.getByText('Notification sources')).toBeVisible();
 	await expect(page.getByText('No notifications yet')).toBeVisible();
@@ -200,16 +200,15 @@ test('onboarding, notifications UI, settings, playlists, mobile markers and deep
 		'false'
 	);
 
-	// Settings search, advanced automation settings, save and reload persistence.
+	// Settings search, automation settings, save and reload persistence.
 	await page.getByPlaceholder('Search settings…').fill('webhook');
-	const result = page.getByRole('button', { name: /Notifications · Automation/ });
+	const result = page.getByRole('button', { name: /Automation & integrations.*webhook/i });
 	await expect(result).toBeVisible();
 	await result.click();
-	await page.getByText('Advanced settings').click();
-	await expect(page.getByRole('heading', { name: 'Automation & notifications' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Automation & integrations' })).toBeVisible();
 
 	const maintenance = page
-		.locator('div.rounded-xl', { hasText: 'Feed refresh & cleanup' })
+		.locator('[data-slot="card"]', { hasText: 'Feed refresh, auto-download & cleanup' })
 		.first();
 	await maintenance.locator('input[type="number"]').first().fill('30');
 	const saved = page.waitForResponse(
@@ -221,11 +220,11 @@ test('onboarding, notifications UI, settings, playlists, mobile markers and deep
 	expect((await saved).status()).toBe(200);
 	await expect(page.getByText(/Saved/).first()).toBeVisible();
 
-	await page.reload();
-	await page.getByText('Advanced settings').click();
+	await page.goto('/settings?section=automation');
+	await expect(page.getByRole('heading', { name: 'Automation & integrations' })).toBeVisible();
 	await expect(
 		page
-			.locator('div.rounded-xl', { hasText: 'Feed refresh & cleanup' })
+			.locator('[data-slot="card"]', { hasText: 'Feed refresh, auto-download & cleanup' })
 			.first()
 			.locator('input[type="number"]')
 			.first()

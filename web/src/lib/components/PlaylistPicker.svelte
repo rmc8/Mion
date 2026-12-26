@@ -13,7 +13,7 @@
 
 	let { episodeId, compact = false }: { episodeId: number; compact?: boolean } = $props();
 	const t = $derived(messages());
-	let playlists = $state<Playlist[]>([]);
+	let playlists = $state.raw<Playlist[]>([]);
 	let createOpen = $state(false);
 	let newPlaylistName = $state('');
 	let creating = $state(false);
@@ -87,19 +87,25 @@
 		{/if}
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content align="end" class="w-56">
-		<DropdownMenu.Item onSelect={openCreate}>
-			<PlusIcon />
-			{t.playlists.newPlaylist}
-		</DropdownMenu.Item>
+		<DropdownMenu.Group>
+			<DropdownMenu.Item onSelect={openCreate}>
+				<PlusIcon />
+				{t.playlists.newPlaylist}
+			</DropdownMenu.Item>
+		</DropdownMenu.Group>
 		{#if playlists.length > 0}
 			<DropdownMenu.Separator />
-			{#each playlists as playlist (playlist.id)}
-				<DropdownMenu.Item onSelect={() => void add(playlist.id)}>
-					<span class="truncate">{playlist.name}</span>
-				</DropdownMenu.Item>
-			{/each}
+			<DropdownMenu.Group>
+				{#each playlists as playlist (playlist.id)}
+					<DropdownMenu.Item onSelect={() => void add(playlist.id)}>
+						<span class="truncate">{playlist.name}</span>
+					</DropdownMenu.Item>
+				{/each}
+			</DropdownMenu.Group>
 		{:else}
-			<DropdownMenu.Item disabled>{t.playlistPage.noPlaylists}</DropdownMenu.Item>
+			<DropdownMenu.Group>
+				<DropdownMenu.Item disabled>{t.playlistPage.noPlaylists}</DropdownMenu.Item>
+			</DropdownMenu.Group>
 		{/if}
 	</DropdownMenu.Content>
 </DropdownMenu.Root>

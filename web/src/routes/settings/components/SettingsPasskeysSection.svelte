@@ -3,6 +3,8 @@
 	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
+	import * as Alert from '$lib/components/ui/alert';
+	import * as Field from '$lib/components/ui/field';
 	import { messages, translateError } from '$lib/i18n/index.svelte';
 	import { ApiClientError, apiRequest, authStore } from '$lib/api/client.svelte';
 	import { createPasskeyCredential, isPasskeySupported, PasskeyError } from '$lib/webauthn';
@@ -21,7 +23,7 @@
 
 	const t = $derived(messages());
 	let passkeySupported = $state(false);
-	let passkeys = $state<PasskeyItem[]>([]);
+	let passkeys = $state.raw<PasskeyItem[]>([]);
 	let passkeyName = $state('');
 	let passkeyBusy = $state(false);
 	let passkeyError = $state<string | null>(null);
@@ -107,9 +109,22 @@
 		</span>
 	</div>
 	{#if passkeySupported}
-		<form class="flex max-w-md flex-col gap-2 sm:flex-row" onsubmit={registerPasskey}>
-			<Input bind:value={passkeyName} placeholder={t.settings.passkeyNamePlaceholder} />
-			<Button type="submit" variant="outline" disabled={passkeyBusy}>{t.settings.registerPasskey}</Button>
+		<form onsubmit={registerPasskey}>
+			<Field.FieldGroup class="max-w-md">
+				<Field.Field orientation="responsive" class="gap-2">
+					<Field.FieldLabel for="passkey-name" class="sr-only">
+						{t.settings.passkeyNamePlaceholder}
+					</Field.FieldLabel>
+					<Input
+						id="passkey-name"
+						bind:value={passkeyName}
+						placeholder={t.settings.passkeyNamePlaceholder}
+					/>
+					<Button type="submit" variant="outline" disabled={passkeyBusy}>
+						{t.settings.registerPasskey}
+					</Button>
+				</Field.Field>
+			</Field.FieldGroup>
 		</form>
 	{:else}
 		<p class="text-xs text-muted-foreground">
@@ -133,14 +148,16 @@
 						aria-label={t.settings.deletePasskey}
 						onclick={() => (confirmDeleteId = item.id)}
 					>
-						<Trash2Icon class="size-4" />
+						<Trash2Icon />
 					</Button>
 				</li>
 			{/each}
 		</ul>
 	{/if}
 	{#if passkeyError}
-		<p class="text-sm text-destructive">{passkeyError}</p>
+		<Alert.Root variant="destructive">
+			<Alert.Description>{passkeyError}</Alert.Description>
+		</Alert.Root>
 	{/if}
 </div>
 

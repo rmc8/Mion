@@ -3,6 +3,7 @@
 	import * as Card from '$lib/components/ui/card';
 	import { Button } from '$lib/components/ui/button';
 	import { Badge } from '$lib/components/ui/badge';
+	import * as Empty from '$lib/components/ui/empty';
 	import { messages, translateError } from '$lib/i18n/index.svelte';
 	import { ApiClientError, apiRequest, authStore, type QueueItemView, type QueueResponse } from '$lib/api/client.svelte';
 	import { player, playEpisode } from '$lib/stores/player.svelte';
@@ -35,6 +36,7 @@
 		if (from === to || from < 0 || to < 0 || from >= items.length || to >= items.length) return;
 		const next = [...items];
 		const [moved] = next.splice(from, 1);
+		if (moved === undefined) return;
 		next.splice(to, 0, moved);
 		items = next;
 		try {
@@ -73,9 +75,18 @@
 		const next = [...items];
 		for (let i = next.length - 1; i > 0; i--) {
 			const j = Math.floor(Math.random() * (i + 1));
-			[next[i], next[j]] = [next[j], next[i]];
+			const a = next[i];
+			const b = next[j];
+			if (a === undefined || b === undefined) continue;
+			next[i] = b;
+			next[j] = a;
 		}
-		if (next.every((item, index) => item.episode.id === items[index].episode.id)) {
+		if (
+			next.every((item, index) => {
+				const other = items[index];
+				return other !== undefined && item.episode.id === other.episode.id;
+			})
+		) {
 			const first = next.shift();
 			if (first) next.push(first);
 		}
@@ -121,7 +132,7 @@
 				disabled={items.length < 2 || shuffling}
 				onclick={() => void shuffleQueue()}
 			>
-				<ShuffleIcon class="size-4" />
+				<ShuffleIcon data-icon="inline-start" />
 				{t.queue.shuffle}
 			</Button>
 			<Button
@@ -138,7 +149,11 @@
 	</div>
 
 	{#if items.length === 0}
-		<p class="text-sm text-muted-foreground">{t.queue.empty}</p>
+		<Empty.Root class="p-4">
+			<Empty.Header>
+				<Empty.Title>{t.queue.empty}</Empty.Title>
+			</Empty.Header>
+		</Empty.Root>
 	{:else}
 		<div class="flex flex-col gap-2">
 			{#each items as item, idx (item.id)}

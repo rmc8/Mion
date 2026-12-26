@@ -375,7 +375,7 @@ export const tr: LocaleMessages = {
 		sectionGeneral: 'Genel',
 		groupBasic: 'Temel',
 		groupPlayback: 'Oynatma',
-		groupDelivery: 'Teslimat ve bildirimler',
+		groupNotifications: 'Teslimat ve bildirimler',
 		groupSystem: 'Depolama ve sistem',
 		groupUsers: 'Kullanıcı yönetimi',
 		searchPlaceholder: 'Ayarları ara…',
@@ -791,7 +791,7 @@ export const tr: LocaleMessages = {
 		stepAutoDownload: 'Enable auto-download',
 		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
 		stepNotifications: 'Turn on notifications',
-		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		stepNotificationsHint: 'Enable browser push in Settings → Notifications.',
 		completed: 'Setup complete'
 	},
 	errors: {

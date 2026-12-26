@@ -23,12 +23,11 @@
 	let description = $state('');
 	let imageUrl = $state('');
 
-	$effect(() => {
-		if (!open) return;
+	function resetForm(): void {
 		title = episode.title ?? '';
 		description = episode.description_plain ?? '';
 		imageUrl = episode.image_url ?? '';
-	});
+	}
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
@@ -61,7 +60,14 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Button variant="outline" size="sm" onclick={() => (open = true)}>
+	<Button
+		variant="outline"
+		size="sm"
+		onclick={() => {
+			resetForm();
+			open = true;
+		}}
+	>
 		<PencilIcon data-icon="inline-start" />
 		{t.metadata.editEpisode}
 	</Button>

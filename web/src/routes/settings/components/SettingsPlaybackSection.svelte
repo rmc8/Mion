@@ -1,13 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
+	import * as Card from '$lib/components/ui/card';
 	import * as Select from '$lib/components/ui/select';
 	import * as ToggleGroup from '$lib/components/ui/toggle-group';
 	import { Input } from '$lib/components/ui/input';
 	import { Switch } from '$lib/components/ui/switch';
 	import { Slider } from '$lib/components/ui/slider';
 	import { apiRequest, authStore } from '$lib/api/client.svelte';
-	import { i18n, messages } from '$lib/i18n/index.svelte';
+	import { messages } from '$lib/i18n/index.svelte';
 	import { AUDIO_QUALITIES, type AudioQuality } from '$lib/stores/player-logic';
 	import {
 		player,
@@ -61,7 +62,7 @@
 
 <section class="flex flex-col gap-4">
 	<h2 class="text-base font-medium">{t.settings.sectionPlayback}</h2>
-	<div class="divide-y divide-border rounded-xl border border-border bg-card">
+	<Card.Root class="gap-0 divide-y divide-border py-0">
 		<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
 			<span class="text-sm font-medium">{t.settings.playbackSpeed}</span>
 			<div class="flex w-full flex-col gap-1.5 sm:w-80">
@@ -100,7 +101,8 @@
 				type="single"
 				value={player.audioQuality}
 				onValueChange={(value) => {
-					if (typeof value === 'string') setAudioQuality(value as AudioQuality);
+					const quality = qualityOptions.find((item) => item === value);
+					if (quality) setAudioQuality(quality);
 				}}
 			>
 				<Select.Trigger class="w-full sm:w-56">
@@ -232,5 +234,5 @@
 			<span class="text-sm font-medium">{t.queue.remaining}</span>
 			<Switch checked={player.showRemaining} onCheckedChange={toggleShowRemaining} />
 		</div>
-	</div>
+	</Card.Root>
 </section>

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
+	import * as Avatar from '$lib/components/ui/avatar';
+	import * as Card from '$lib/components/ui/card';
 	import { messages, translateError } from '$lib/i18n/index.svelte';
 	import { ApiClientError, apiRequest, authStore, type User } from '$lib/api/client.svelte';
 	import { withBase } from '$lib/api/base';
@@ -46,19 +48,18 @@
 	}
 </script>
 
-<div class="flex flex-col gap-4 rounded-xl border border-border bg-card px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+<Card.Root class="flex-row items-center justify-between gap-4 px-4 py-4">
 	<div class="flex items-center gap-4">
-		<div
-			class="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary text-lg font-medium text-secondary-foreground"
-		>
+		<Avatar.Root size="lg" class="size-16">
 			{#if authStore.user?.avatar}
-				<img src={avatarSrc(authStore.user.avatar)} alt="" class="size-full object-cover" />
-			{:else}
+				<Avatar.Image src={avatarSrc(authStore.user.avatar)} alt="" />
+			{/if}
+			<Avatar.Fallback class="text-lg">
 				{(authStore.user?.name || authStore.user?.email || '?')
 					.slice(0, 1)
 					.toUpperCase()}
-			{/if}
-		</div>
+			</Avatar.Fallback>
+		</Avatar.Root>
 		<div class="flex min-w-0 flex-col gap-0.5">
 			<span class="text-sm font-medium">{t.settings.profileIcon}</span>
 			<span class="text-xs text-muted-foreground">{t.settings.profileIconHint}</span>
@@ -93,4 +94,4 @@
 			</Button>
 		{/if}
 	</div>
-</div>
+</Card.Root>

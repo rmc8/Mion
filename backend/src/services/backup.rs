@@ -329,7 +329,19 @@ pub async fn restore_from_body(body: axum::body::Body, db_path: &Path) -> Result
         let _ = fs::remove_file(&staged).await;
     }
     manager.purge(&connection_name);
-    result.map_err(RestoreError::Io)
+    result.map_err(RestoreError::Io)?;
+    if let Err(error) = laravel::db::migrate().await {
+        manager.disconnect(&connection_name);
+        manager.purge(&connection_name);
+        let rollback = swap_database_file(&safety, db_path).await;
+        manager.purge(&connection_name);
+        return Err(RestoreError::Invalid(if rollback.is_ok() {
+            format!("Restored database migration failed: {error}")
+        } else {
+            format!("Restored database migration failed and rollback failed: {error}")
+        }));
+    }
+    Ok(())
 }
 
 /// Replaces `db_path` with `staged`, moving SQLite sidecars with the old database so a failed

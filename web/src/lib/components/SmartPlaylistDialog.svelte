@@ -52,10 +52,9 @@
 		return podcasts.filter((podcast) => podcast.title.toLowerCase().includes(q));
 	});
 
-	$effect(() => {
-		if (!open) return;
-		const filters = playlist?.filters;
-		name = playlist?.name ?? '';
+	export function resetForm(initial: SmartPlaylist | null = null): void {
+		const filters = initial?.filters;
+		name = initial?.name ?? '';
 		query = filters?.query ?? '';
 		queryIsRegex = Boolean(filters?.query_is_regex);
 		podcastIds = [...(filters?.podcast_ids ?? [])];
@@ -69,7 +68,7 @@
 		publishedAfter = filters?.published_after ?? '';
 		publishedBefore = filters?.published_before ?? '';
 		sort = filters?.sort ?? 'newest';
-	});
+	}
 
 	function toggle(list: number[], id: number, checked: boolean): number[] {
 		return checked ? [...new Set([...list, id])] : list.filter((item) => item !== id);

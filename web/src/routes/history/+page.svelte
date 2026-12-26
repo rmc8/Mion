@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Badge } from '$lib/components/ui/badge';
+	import * as Empty from '$lib/components/ui/empty';
 	import { apiRequest, authStore, type HistoryItem, type HistoryResponse } from '$lib/api/client.svelte';
 	import { i18n, messages } from '$lib/i18n/index.svelte';
 	import { formatHumanDuration } from '$lib/utils/format';
@@ -141,7 +142,11 @@
 	{#if loading}
 		<p class="text-sm text-muted-foreground">{t.common.loading}</p>
 	{:else if items.length === 0}
-		<p class="text-sm text-muted-foreground">{t.history.empty}</p>
+		<Empty.Root class="p-4">
+			<Empty.Header>
+				<Empty.Title>{t.history.empty}</Empty.Title>
+			</Empty.Header>
+		</Empty.Root>
 	{:else}
 		<p class="text-sm text-muted-foreground">{total} {t.common.episodes}</p>
 		<div class="flex flex-col gap-6">

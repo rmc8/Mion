@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { Badge } from '$lib/components/ui/badge';
+	import * as Card from '$lib/components/ui/card';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { Button } from '$lib/components/ui/button';
 	import { Skeleton } from '$lib/components/ui/skeleton';
@@ -25,7 +26,7 @@
 	let apiVersion = $state<string | null>(null);
 	let statusError = $state<string | null>(null);
 	let needsSetup = $state(false);
-	let episodes = $state<Episode[]>([]);
+	let episodes = $state.raw<Episode[]>([]);
 	let episodesLoading = $state(false);
 	let loadingMore = $state(false);
 	let hasMore = $state(true);
@@ -116,7 +117,8 @@
 					body: JSON.stringify({ episode_id: ep.id, mode: 'append' })
 				});
 			}
-			playEpisode(batchEpisodes[0]);
+			const first = batchEpisodes[0];
+			if (first) playEpisode(first);
 			toast(
 				`${batchEpisodes.length}${i18n.locale === 'ja' ? t.home.queuedTodayToast : ` ${t.home.queuedTodayToast}`}`
 			);
@@ -294,7 +296,7 @@
 		{/if}
 
 		<section class="grid gap-3 sm:grid-cols-3">
-			<div class="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
+			<Card.Root class="gap-2 p-4">
 				<span class="text-xs font-medium text-muted-foreground">{priorityLabels.continue}</span>
 				{#if continueEpisode}
 					<button
@@ -310,21 +312,19 @@
 				{:else}
 					<span class="text-xs text-muted-foreground">{priorityLabels.nothing}</span>
 				{/if}
-			</div>
-			<a
-				href={withBase('/podcasts')}
-				class="flex flex-col gap-2 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-secondary/40"
-			>
-				<span class="text-xs font-medium text-muted-foreground">{priorityLabels.newEpisodes}</span>
-				<span class="text-lg font-semibold tabular-nums">{episodes.length}</span>
-			</a>
-			<a
-				href={withBase('/queue')}
-				class="flex flex-col gap-2 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-secondary/40"
-			>
-				<span class="text-xs font-medium text-muted-foreground">{priorityLabels.queue}</span>
-				<span class="text-lg font-semibold tabular-nums">{queueCount}</span>
-			</a>
+			</Card.Root>
+			<Card.Root class="gap-0 p-0">
+				<a href={withBase('/podcasts')} class="flex flex-col gap-2 p-4 transition-colors hover:bg-secondary/40">
+					<span class="text-xs font-medium text-muted-foreground">{priorityLabels.newEpisodes}</span>
+					<span class="text-lg font-semibold tabular-nums">{episodes.length}</span>
+				</a>
+			</Card.Root>
+			<Card.Root class="gap-0 p-0">
+				<a href={withBase('/queue')} class="flex flex-col gap-2 p-4 transition-colors hover:bg-secondary/40">
+					<span class="text-xs font-medium text-muted-foreground">{priorityLabels.queue}</span>
+					<span class="text-lg font-semibold tabular-nums">{queueCount}</span>
+				</a>
+			</Card.Root>
 		</section>
 
 		<section class="flex flex-col gap-3">

@@ -78,6 +78,9 @@ pub(crate) async fn user_for_feed_token(token: &str) -> laravel::Result<Option<U
     let Some(api_key) = ApiKey::first_where(ApiKey::key_hash.eq(key_hash) & ApiKey::revoked_at.is_null()).await? else {
         return Ok(None);
     };
+    if api_key.is_expired(laravel::now().timestamp().as_second()) {
+        return Ok(None);
+    }
     let Some(user) = User::find(api_key.user_id).await? else {
         return Ok(None);
     };

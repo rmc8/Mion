@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
+	import * as Empty from '$lib/components/ui/empty';
 	import { i18n, messages, translateError } from '$lib/i18n/index.svelte';
 	import {
 		ApiClientError,
@@ -29,10 +30,10 @@
 	let error = $state<string | null>(null);
 	const expandedDetail = $derived(expandedId !== null ? details[expandedId] : undefined);
 	let brokenImages = $state<Record<string | number, boolean>>({});
-	let suggestions = $state<PersonSuggestion[]>([]);
+	let suggestions = $state.raw<PersonSuggestion[]>([]);
 	let suggestionsLoading = $state(true);
 	let followBusy = $state<string | null>(null);
-	let feed = $state<Episode[]>([]);
+	let feed = $state.raw<Episode[]>([]);
 	let feedLoading = $state(true);
 
 	async function loadFeed() {
@@ -132,10 +133,14 @@
 	<HostFeed {feed} loading={feedLoading} />
 
 	{#if personFollowsStore.follows.length === 0}
-		<div class="flex flex-wrap items-center gap-3 border-t border-border py-6">
-			<p class="text-sm text-muted-foreground">{t.hosts.empty}</p>
-			<Button href={withBase('/podcasts')} size="sm" variant="outline">{t.nav.podcasts}</Button>
-		</div>
+		<Empty.Root class="border-0 p-4">
+			<Empty.Header>
+				<Empty.Title>{t.hosts.empty}</Empty.Title>
+			</Empty.Header>
+			<Empty.Content class="flex-row justify-center gap-2">
+				<Button href={withBase('/podcasts')} size="sm" variant="outline">{t.nav.podcasts}</Button>
+			</Empty.Content>
+		</Empty.Root>
 	{:else}
 		<ul class="divide-y divide-border border-y border-border">
 			{#each personFollowsStore.follows as follow (follow.id)}

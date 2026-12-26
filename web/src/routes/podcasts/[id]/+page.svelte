@@ -5,13 +5,13 @@
 	import * as Dialog from '$lib/components/ui/dialog';
 	import * as Tabs from '$lib/components/ui/tabs';
 	import { Button } from '$lib/components/ui/button';
-	import { Input } from '$lib/components/ui/input';
 	import PodcastSettingsTab from './components/PodcastSettingsTab.svelte';
 	import PodcastEpisodesTab from './components/PodcastEpisodesTab.svelte';
 	import PodcastDetails from './components/PodcastDetails.svelte';
 	import PodcastProcessingSection from './components/PodcastProcessingSection.svelte';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Skeleton } from '$lib/components/ui/skeleton';
+	import { Spinner } from '$lib/components/ui/spinner';
 	import { i18n, messages, translateError } from '$lib/i18n/index.svelte';
 	import {
 		ApiClientError,
@@ -19,7 +19,6 @@
 		authStore,
 		type Podcast,
 		type PodcastDetailResponse,
-		type PodcastPerson,
 		type PodcastSetting
 	} from '$lib/api/client.svelte';
 	import { loadPersonFollows } from '$lib/stores/personFollows.svelte';
@@ -314,13 +313,21 @@
 						{#if podcast.is_local}
 							{#if canManageLibrary}
 								<Button size="sm" variant="outline" disabled={rescanning} onclick={() => void rescanLocal()}>
-									<RefreshCwIcon data-icon="inline-start" class={rescanning ? 'animate-spin' : ''} />
+									{#if rescanning}
+										<Spinner data-icon="inline-start" />
+									{:else}
+										<RefreshCwIcon data-icon="inline-start" />
+									{/if}
 									{t.local.rescan}
 								</Button>
 							{/if}
 						{:else if isSubscribed || canManageLibrary}
 							<Button size="sm" variant="outline" disabled={refreshing} onclick={refreshFeed}>
-								<RefreshCwIcon data-icon="inline-start" class={refreshing ? 'animate-spin' : ''} />
+								{#if refreshing}
+									<Spinner data-icon="inline-start" />
+								{:else}
+									<RefreshCwIcon data-icon="inline-start" />
+								{/if}
 								{t.podcasts.refreshAll}
 							</Button>
 						{/if}

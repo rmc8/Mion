@@ -4,6 +4,7 @@
 	import * as Select from '$lib/components/ui/select';
 	import { Button } from '$lib/components/ui/button';
 	import { Badge } from '$lib/components/ui/badge';
+	import * as Card from '$lib/components/ui/card';
 	import { messages, translateError } from '$lib/i18n/index.svelte';
 	import { ApiClientError, apiRequest, authStore } from '$lib/api/client.svelte';
 
@@ -21,7 +22,7 @@
 	let inviteRole = $state('user');
 	let inviteCode = $state<string | null>(null);
 	let inviteBusy = $state(false);
-	let managedUsers = $state<ManagedUser[]>([]);
+	let managedUsers = $state.raw<ManagedUser[]>([]);
 
 	async function loadUsers() {
 		if (authStore.user?.role !== 'admin') return;
@@ -79,11 +80,11 @@
 </script>
 
 {#if isAdmin}
-	<section class="rounded-xl border border-border bg-card">
-		<div class="border-b border-border px-4 py-3">
-			<h3 class="text-sm font-medium">{t.settings.invitesUsers}</h3>
-		</div>
-		<div class="flex flex-col gap-3 p-4">
+	<Card.Root class="gap-0 py-0">
+		<Card.Header class="border-b px-4 py-3">
+			<Card.Title class="text-sm">{t.settings.invitesUsers}</Card.Title>
+		</Card.Header>
+		<Card.Content class="flex flex-col gap-3 p-4">
 			<div class="flex flex-wrap items-center gap-2">
 				<Select.Root
 					type="single"
@@ -146,6 +147,6 @@
 					</li>
 				{/each}
 			</ul>
-		</div>
-	</section>
+		</Card.Content>
+	</Card.Root>
 {/if}

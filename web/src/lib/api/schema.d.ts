@@ -743,6 +743,11 @@ export interface paths {
                          * @enum {string}
                          */
                         scope?: "full" | "mobile";
+                        /**
+                         * @description Key lifetime in days. 0 or omitted = unlimited.
+                         * @default 0
+                         */
+                        expires_in_days?: number;
                     };
                 };
             };
@@ -814,7 +819,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Rotate an API key (returns a replacement plaintext key and revokes the old one) */
+        /** Rotate an API key (returns a replacement plaintext key with the same expiry and revokes the old one) */
         post: {
             parameters: {
                 query?: never;
@@ -7224,6 +7229,7 @@ export interface components {
             key_prefix: string;
             last_used_at?: string | null;
             revoked_at?: string | null;
+            expires_at?: string | null;
             created_at: string;
         };
         Tag: {

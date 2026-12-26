@@ -5,6 +5,8 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import * as Card from '$lib/components/ui/card';
+	import * as Empty from '$lib/components/ui/empty';
+	import * as Field from '$lib/components/ui/field';
 	import { ApiClientError, apiRequest, authStore, type PlaylistDetailResponse, type PlaylistDetailItem } from '$lib/api/client.svelte';
 	import { messages, translateError } from '$lib/i18n/index.svelte';
 	import { broadcastSync, onSync } from '$lib/realtime.svelte';
@@ -23,7 +25,7 @@
 	const t = $derived(messages());
 	const playlistId = $derived(Number(page.params.id));
 	let playlist = $state<PlaylistDetailResponse['playlist'] | null>(null);
-	let items = $state<PlaylistDetailItem[]>([]);
+	let items = $state.raw<PlaylistDetailItem[]>([]);
 	let name = $state('');
 	let description = $state('');
 	let loading = $state(true);
@@ -84,6 +86,7 @@
 		if (!playlist || from === to || from < 0 || to < 0 || from >= items.length || to >= items.length) return;
 		const next = [...items];
 		const [moved] = next.splice(from, 1);
+		if (moved === undefined) return;
 		next.splice(to, 0, moved);
 		items = next;
 		try {
@@ -145,23 +148,35 @@
 			</Button>
 		</header>
 
-		<form class="flex max-w-2xl flex-col gap-3 rounded-xl border border-border p-4" onsubmit={save}>
-			<h2 class="text-sm font-medium">{t.playlistPage.edit}</h2>
-			<label class="flex flex-col gap-1 text-xs text-muted-foreground">
-				{t.playlistPage.name}
-				<Input bind:value={name} required />
-			</label>
-			<label class="flex flex-col gap-1 text-xs text-muted-foreground">
-				{t.playlistPage.description}
-				<Input bind:value={description} />
-			</label>
-			<Button type="submit" size="sm" class="w-fit" disabled={saving || !name.trim()}>
-				{saving ? t.common.loading : t.playlistPage.save}
-			</Button>
-		</form>
+		<Card.Root class="gap-3 py-4">
+			<Card.Content class="px-4">
+				<form class="flex max-w-2xl flex-col gap-3" onsubmit={save}>
+					<h2 class="text-sm font-medium">{t.playlistPage.edit}</h2>
+					<Field.FieldGroup>
+						<Field.Field>
+							<Field.FieldLabel for="playlist-name">{t.playlistPage.name}</Field.FieldLabel>
+							<Input id="playlist-name" bind:value={name} required />
+						</Field.Field>
+						<Field.Field>
+							<Field.FieldLabel for="playlist-description">
+								{t.playlistPage.description}
+							</Field.FieldLabel>
+							<Input id="playlist-description" bind:value={description} />
+						</Field.Field>
+					</Field.FieldGroup>
+					<Button type="submit" size="sm" class="w-fit" disabled={saving || !name.trim()}>
+						{saving ? t.common.loading : t.playlistPage.save}
+					</Button>
+				</form>
+			</Card.Content>
+		</Card.Root>
 
 		{#if items.length === 0}
-			<p class="text-sm text-muted-foreground">{t.playlistPage.empty}</p>
+			<Empty.Root class="p-4">
+				<Empty.Header>
+					<Empty.Title>{t.playlistPage.empty}</Empty.Title>
+				</Empty.Header>
+			</Empty.Root>
 		{:else}
 			<div class="flex flex-col gap-2">
 				{#each items as item, index (item.id)}

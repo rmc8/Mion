@@ -62,12 +62,10 @@ export function resolvePlaybackSpeed(
 
 export function stepSpeedValue(current: number, direction: -1 | 1): number {
 	if (direction > 0) {
-		return (
-			PLAYBACK_SPEEDS.find((rate) => rate > current + 0.001) ??
-			PLAYBACK_SPEEDS[PLAYBACK_SPEEDS.length - 1]
-		);
+		const next = PLAYBACK_SPEEDS.find((rate) => rate > current + 0.001);
+		return next ?? PLAYBACK_SPEEDS[PLAYBACK_SPEEDS.length - 1] ?? current;
 	}
-	return PLAYBACK_SPEEDS.findLast((rate) => rate < current - 0.001) ?? PLAYBACK_SPEEDS[0];
+	return PLAYBACK_SPEEDS.findLast((rate) => rate < current - 0.001) ?? PLAYBACK_SPEEDS[0] ?? current;
 }
 
 export function normalizeVolume(value: number): number {

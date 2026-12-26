@@ -87,7 +87,7 @@
 			<div class="flex flex-col gap-1.5">
 				<span>{t.local.funding}</span>
 				<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-					{#each podcast.funding ?? [] as item}
+					{#each podcast.funding ?? [] as item (`${item.url}-${item.message ?? ''}`)}
 						<a
 							href={item.url}
 							target="_blank"
@@ -97,7 +97,7 @@
 							{item.message || item.url}
 						</a>
 					{/each}
-					{#each podcast.value?.recipients ?? [] as recipient}
+					{#each podcast.value?.recipients ?? [] as recipient (`${recipient.type ?? ''}-${recipient.address ?? ''}-${recipient.name ?? ''}`)}
 						<span class="text-muted-foreground" title={recipient.address ?? undefined}>
 							{recipient.name ?? recipient.address ?? ''}
 						</span>

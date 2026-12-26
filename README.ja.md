@@ -190,7 +190,7 @@ S3_ALLOW_HTTP=true
 
 ### リリース
 
-`v0.2.0`のようなタグをpushすると、テストを実行したうえで以下を公開します。
+`v0.2.1`のようなタグをpushすると、テストを実行したうえで以下を公開します。
 
 - マルチアーキテクチャDockerイメージ（`linux/amd64`、`linux/arm64`）を`ghcr.io/<owner>/<repo>`へ公開
 - Linux/macOS向けバイナリとSHA-256チェックサムを添えたGitHub Releaseを作成

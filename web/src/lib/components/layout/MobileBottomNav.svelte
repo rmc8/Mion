@@ -3,6 +3,7 @@
 	import { messages } from '$lib/i18n/index.svelte';
 	import { withBase } from '$lib/api/base';
 	import { buildMobileTabs, isNavActive } from '$lib/navigation';
+	import { cn } from '$lib/utils';
 
 	const t = $derived(messages());
 	const tabs = $derived(buildMobileTabs(t));
@@ -19,9 +20,10 @@
 	{#each tabs as tab (tab.href)}
 		<a
 			href={withBase(tab.href)}
-			class="flex min-h-11 flex-col items-center justify-center gap-0.5 text-[11px] transition-colors {active(tab.href)
-				? 'font-medium text-foreground'
-				: 'text-muted-foreground'}"
+			class={cn(
+				'flex min-h-11 flex-col items-center justify-center gap-0.5 text-[11px] transition-colors',
+				active(tab.href) ? 'font-medium text-foreground' : 'text-muted-foreground'
+			)}
 			aria-current={active(tab.href) ? 'page' : undefined}
 		>
 			<tab.icon class="size-5" />

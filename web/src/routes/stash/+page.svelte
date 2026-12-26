@@ -3,6 +3,8 @@
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
 	import { Badge } from '$lib/components/ui/badge';
+	import * as Empty from '$lib/components/ui/empty';
+	import * as Card from '$lib/components/ui/card';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { messages } from '$lib/i18n/index.svelte';
@@ -160,19 +162,23 @@
 			</Button>
 		</form>
 
-		<section class="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
+		<Card.Root class="gap-2 p-4">
 			<span class="text-sm font-medium">{labels.bookmarklet}</span>
 			<span class="text-xs text-muted-foreground">{labels.bookmarkletHint}</span>
 			<div class="flex flex-col gap-2 sm:flex-row">
 				<Input class="font-mono text-xs" readonly value={bookmarklet} />
 				<Button variant="outline" onclick={() => void copyBookmarklet()}>{labels.copy}</Button>
 			</div>
-		</section>
+		</Card.Root>
 
 		{#if loading}
 			<p class="text-sm text-muted-foreground">…</p>
 		{:else if items.length === 0}
-			<p class="text-sm text-muted-foreground">{labels.empty}</p>
+			<Empty.Root class="p-4">
+				<Empty.Header>
+					<Empty.Title>{labels.empty}</Empty.Title>
+				</Empty.Header>
+			</Empty.Root>
 		{:else}
 			<ul class="flex flex-col divide-y divide-border border-y border-border">
 				{#each items as item (item.id)}

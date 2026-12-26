@@ -3,6 +3,7 @@
 	import * as Card from '$lib/components/ui/card';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
+	import * as Empty from '$lib/components/ui/empty';
 	import { messages } from '$lib/i18n/index.svelte';
 	import {
 		apiRequest,
@@ -23,14 +24,15 @@
 
 	const t = $derived(messages());
 
-	let playlists = $state<Playlist[]>([]);
-	let savedSearches = $state<SavedSearch[]>([]);
-	let smartPlaylists = $state<SmartPlaylist[]>([]);
-	let podcasts = $state<Podcast[]>([]);
-	let tags = $state<Tag[]>([]);
+	let playlists = $state.raw<Playlist[]>([]);
+	let savedSearches = $state.raw<SavedSearch[]>([]);
+	let smartPlaylists = $state.raw<SmartPlaylist[]>([]);
+	let podcasts = $state.raw<Podcast[]>([]);
+	let tags = $state.raw<Tag[]>([]);
 	let name = $state('');
 	let smartOpen = $state(false);
 	let editingSmart = $state<SmartPlaylist | null>(null);
+	let smartDialog = $state<ReturnType<typeof SmartPlaylistDialog> | null>(null);
 
 	async function load() {
 		if (!authStore.token) return;
@@ -63,11 +65,13 @@
 	function openSmartCreate() {
 		editingSmart = null;
 		smartOpen = true;
+		smartDialog?.resetForm(null);
 	}
 
 	function openSmartEdit(playlist: SmartPlaylist) {
 		editingSmart = playlist;
 		smartOpen = true;
+		smartDialog?.resetForm(playlist);
 	}
 
 	async function queueSavedSearch(id: number) {
@@ -128,7 +132,11 @@
 	</form>
 
 	{#if playlists.length === 0}
-		<p class="text-sm text-muted-foreground">{t.playlists.empty}</p>
+		<Empty.Root class="p-4">
+			<Empty.Header>
+				<Empty.Title>{t.playlists.empty}</Empty.Title>
+			</Empty.Header>
+		</Empty.Root>
 	{:else}
 		<div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
 			{#each playlists as playlist (playlist.id)}
@@ -164,7 +172,11 @@
 			</Button>
 		</div>
 		{#if smartPlaylists.length === 0}
-			<p class="text-sm text-muted-foreground">{t.smart.empty}</p>
+			<Empty.Root class="p-4">
+				<Empty.Header>
+					<Empty.Title>{t.smart.empty}</Empty.Title>
+				</Empty.Header>
+			</Empty.Root>
 		{:else}
 			<div class="flex flex-col divide-y divide-border border-y border-border">
 				{#each smartPlaylists as smart (smart.id)}
@@ -206,6 +218,7 @@
 	</section>
 
 	<SmartPlaylistDialog
+		bind:this={smartDialog}
 		bind:open={smartOpen}
 		playlist={editingSmart}
 		{podcasts}
@@ -216,7 +229,11 @@
 	<section class="flex flex-col gap-3">
 		<h2 class="text-lg font-medium">{t.playlists.savedTitle}</h2>
 		{#if savedSearches.length === 0}
-			<p class="text-sm text-muted-foreground">{t.playlists.savedEmpty}</p>
+			<Empty.Root class="p-4">
+				<Empty.Header>
+					<Empty.Title>{t.playlists.savedEmpty}</Empty.Title>
+				</Empty.Header>
+			</Empty.Root>
 		{:else}
 			<div class="flex flex-col divide-y divide-border border-y border-border">
 				{#each savedSearches as saved (saved.id)}

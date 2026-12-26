@@ -41,9 +41,11 @@
 	import { withBase } from '$lib/api/base';
 	import { isVideoMediaType } from '$lib/media';
 	import { buildNavItems, isNavActive } from '$lib/navigation';
+	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import type { InstallPromptEvent } from '$lib/pwa';
 	import { startRealtime } from '$lib/realtime.svelte';
 	import { requestQuickBookmark } from '$lib/stores/bookmarkQuickAdd.svelte';
+	import { cn } from '$lib/utils';
 
 	let { children } = $props();
 	let mediaEl = $state<HTMLVideoElement>();
@@ -155,6 +157,38 @@
 	}
 
 
+	function handleScroll(): void {
+		compactHeader = window.scrollY > 24;
+	}
+
+	function handleOnline(): void {
+		if (authStore.token) {
+			void syncOfflineProgress();
+		}
+	}
+
+	function handlePageHide(): void {
+		void flushProgress(false);
+	}
+
+	function handleWindowError(event: Event): void {
+		const errorEvent = event instanceof ErrorEvent ? event : null;
+		recordDiagnosticError({
+			source: 'window',
+			message:
+				errorEvent?.message ||
+				(errorEvent?.error instanceof Error ? errorEvent.error.message : 'Unknown error')
+		});
+	}
+
+	function handleUnhandledRejection(event: PromiseRejectionEvent): void {
+		const reason = event.reason;
+		recordDiagnosticError({
+			source: 'promise',
+			message: reason instanceof Error ? reason.message : String(reason)
+		});
+	}
+
 	function toggleTheme() {
 		const currentlyDark =
 			themeState.mode === 'dark' ||
@@ -194,10 +228,6 @@
 			sidebarCollapsed = false;
 		}
 		compactHeader = window.scrollY > 24;
-		const onScroll = () => {
-			compactHeader = window.scrollY > 24;
-		};
-		window.addEventListener('scroll', onScroll, { passive: true });
 
 		if ('serviceWorker' in navigator && window.isSecureContext) {
 			void navigator.serviceWorker.register(withBase('/service-worker.js')).catch(() => {
@@ -219,27 +249,6 @@
 				});
 		}
 
-		const onOnline = () => {
-			if (authStore.token) {
-				void syncOfflineProgress();
-			}
-		};
-		const onPageHide = () => {
-			void flushProgress(false);
-		};
-		const onWindowError = (event: ErrorEvent) => {
-			recordDiagnosticError({
-				source: 'window',
-				message: event.message || (event.error instanceof Error ? event.error.message : 'Unknown error')
-			});
-		};
-		const onUnhandledRejection = (event: PromiseRejectionEvent) => {
-			const reason = event.reason;
-			recordDiagnosticError({
-				source: 'promise',
-				message: reason instanceof Error ? reason.message : String(reason)
-			});
-		};
 		const onBeforeInstall = (event: Event) => {
 			event.preventDefault();
 			installPrompt = event as InstallPromptEvent;
@@ -249,23 +258,21 @@
 		};
 		window.addEventListener('beforeinstallprompt', onBeforeInstall);
 		window.addEventListener('appinstalled', onInstalled);
-		window.addEventListener('online', onOnline);
-		window.addEventListener('pagehide', onPageHide);
-		window.addEventListener('error', onWindowError);
-		window.addEventListener('unhandledrejection', onUnhandledRejection);
 		return () => {
-			window.removeEventListener('scroll', onScroll);
 			window.removeEventListener('beforeinstallprompt', onBeforeInstall);
 			window.removeEventListener('appinstalled', onInstalled);
-			window.removeEventListener('online', onOnline);
-			window.removeEventListener('pagehide', onPageHide);
-			window.removeEventListener('error', onWindowError);
-			window.removeEventListener('unhandledrejection', onUnhandledRejection);
 		};
 	});
 </script>
 
-<svelte:window onkeydown={handleGlobalKeydown} />
+<svelte:window
+	onkeydown={handleGlobalKeydown}
+	onscroll={handleScroll}
+	ononline={handleOnline}
+	onpagehide={handlePageHide}
+	onerror={handleWindowError}
+	onunhandledrejection={handleUnhandledRejection}
+/>
 
 <div
 	class={isVideoEpisode
@@ -289,11 +296,10 @@
 {/if}
 
 <div
-	class="flex min-h-screen flex-col transition-[padding] duration-200 {authStore.token
-		? sidebarCollapsed
-			? 'lg:ps-14'
-			: 'lg:ps-56'
-		: ''}"
+	class={cn(
+		'flex min-h-screen flex-col transition-[padding] duration-200',
+		authStore.token && (sidebarCollapsed ? 'lg:ps-14' : 'lg:ps-56')
+	)}
 >
 	<AppHeader
 		{compactHeader}
@@ -329,15 +335,34 @@
 		<nav class="flex flex-col gap-1 px-3 pb-4">
 			{#each navItems as item (item.href)}
 				<a
-					class="rounded-md px-3 py-2 text-sm transition-colors {isNavActive(page.url.pathname, withBase(item.href))
-						? 'bg-secondary font-medium text-foreground'
-						: 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'}"
+					class={cn(
+						'rounded-md px-3 py-2 text-sm transition-colors',
+						isNavActive(page.url.pathname, withBase(item.href))
+							? 'bg-secondary font-medium text-foreground'
+							: 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
+					)}
 					href={withBase(item.href)}
 					onclick={() => (mobileNavOpen = false)}
 				>
 					{item.label}
 				</a>
 			{/each}
+			<div class="mt-2 border-t border-border pt-2">
+				<a
+					class={cn(
+						'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors',
+						isNavActive(page.url.pathname, withBase('/settings'))
+							? 'bg-secondary font-medium text-foreground'
+							: 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
+					)}
+					href={withBase('/settings')}
+					aria-current={isNavActive(page.url.pathname, withBase('/settings')) ? 'page' : undefined}
+					onclick={() => (mobileNavOpen = false)}
+				>
+					<SettingsIcon class="size-4 shrink-0" />
+					<span>{t.nav.settings}</span>
+				</a>
+			</div>
 		</nav>
 	</Sheet.Content>
 </Sheet.Root>

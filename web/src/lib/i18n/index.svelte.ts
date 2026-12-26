@@ -85,7 +85,7 @@ export async function ensureLocale(locale: Locale): Promise<void> {
 	await promise;
 }
 
-export async function setLocale(next: Locale) {
+export async function setLocale(next: Locale): Promise<void> {
 	if (!isLocale(next)) return;
 	const request = ++localeRequest;
 	try {

@@ -386,7 +386,7 @@ export const id: LocaleMessages = {
 		sectionGeneral: 'Umum',
 		groupBasic: 'Dasar',
 		groupPlayback: 'Pemutaran',
-		groupDelivery: 'Pengiriman & notifikasi',
+		groupNotifications: 'Pengiriman & notifikasi',
 		groupSystem: 'Penyimpanan & sistem',
 		groupUsers: 'Manajemen pengguna',
 		searchPlaceholder: 'Cari pengaturan…',
@@ -817,7 +817,7 @@ export const id: LocaleMessages = {
 		stepAutoDownload: 'Enable auto-download',
 		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
 		stepNotifications: 'Turn on notifications',
-		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		stepNotificationsHint: 'Enable browser push in Settings → Notifications.',
 		completed: 'Setup complete'
 	},
 	errors: {

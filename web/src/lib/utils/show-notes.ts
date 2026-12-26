@@ -11,12 +11,12 @@ function parseTimestamp(value: string): number | null {
 	if (parts.some((n) => !Number.isFinite(n) || n < 0)) return null;
 	if (parts.length === 2) {
 		const [m, s] = parts;
-		if (s >= 60) return null;
+		if (m === undefined || s === undefined || s >= 60) return null;
 		return m * 60 + s;
 	}
 	if (parts.length === 3) {
 		const [h, m, s] = parts;
-		if (m >= 60 || s >= 60) return null;
+		if (h === undefined || m === undefined || s === undefined || m >= 60 || s >= 60) return null;
 		return h * 3600 + m * 60 + s;
 	}
 	return null;

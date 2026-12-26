@@ -386,7 +386,7 @@ export const vi: LocaleMessages = {
 		sectionGeneral: 'Chung',
 		groupBasic: 'Cơ bản',
 		groupPlayback: 'Phát lại',
-		groupDelivery: 'Phân phối & thông báo',
+		groupNotifications: 'Phân phối & thông báo',
 		groupSystem: 'Bộ nhớ & hệ thống',
 		groupUsers: 'Quản lý người dùng',
 		searchPlaceholder: 'Tìm cài đặt…',
@@ -817,7 +817,7 @@ export const vi: LocaleMessages = {
 		stepAutoDownload: 'Enable auto-download',
 		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
 		stepNotifications: 'Turn on notifications',
-		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		stepNotificationsHint: 'Enable browser push in Settings → Notifications.',
 		completed: 'Setup complete'
 	},
 	errors: {

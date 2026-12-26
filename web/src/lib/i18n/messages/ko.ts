@@ -386,7 +386,7 @@ export const ko: LocaleMessages = {
 		sectionGeneral: '일반',
 		groupBasic: '기본',
 		groupPlayback: '재생',
-		groupDelivery: '배포 및 알림',
+		groupNotifications: '배포 및 알림',
 		groupSystem: '저장소 및 시스템',
 		groupUsers: '사용자 관리',
 		searchPlaceholder: '설정 검색…',
@@ -817,7 +817,7 @@ export const ko: LocaleMessages = {
 		stepAutoDownload: 'Enable auto-download',
 		stepAutoDownloadHint: 'Turn on auto-download for a show in its settings.',
 		stepNotifications: 'Turn on notifications',
-		stepNotificationsHint: 'Enable browser push in Settings → Delivery & notifications.',
+		stepNotificationsHint: 'Enable browser push in Settings → Notifications.',
 		completed: 'Setup complete'
 	},
 	errors: {

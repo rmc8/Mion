@@ -29,7 +29,7 @@ export const authStore = $state<{ token: string | null; user: User | null }>({
 	user: null
 });
 
-export function setAuthToken(token: string | null, user: User | null = null) {
+export function setAuthToken(token: string | null, user: User | null = null): void {
 	authStore.token = token;
 	authStore.user = user;
 	if (typeof window === 'undefined') return;

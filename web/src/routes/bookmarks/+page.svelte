@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
+	import * as Empty from '$lib/components/ui/empty';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import {
 		ApiClientError,
@@ -31,7 +32,7 @@
 	}
 
 	const t = $derived(messages());
-	let bookmarks = $state<BookmarkWithEpisode[]>([]);
+	let bookmarks = $state.raw<BookmarkWithEpisode[]>([]);
 	let loading = $state(true);
 	let error = $state<string | null>(null);
 	let editingId = $state<number | null>(null);
@@ -256,13 +257,15 @@
 	{#if loading}
 		<p class="text-sm text-muted-foreground">{t.common.loading}</p>
 	{:else if bookmarks.length === 0}
-		<div class="flex flex-col items-start gap-3 border-t border-border py-8">
-			<p class="text-sm text-muted-foreground">{t.bookmarks.empty}</p>
-			<div class="flex flex-wrap gap-2">
+		<Empty.Root class="border-0 p-4">
+			<Empty.Header>
+				<Empty.Title>{t.bookmarks.empty}</Empty.Title>
+			</Empty.Header>
+			<Empty.Content class="flex-row justify-center gap-2">
 				<Button href={withBase('/podcasts')} size="sm" variant="outline">{t.nav.podcasts}</Button>
 				<Button href={withBase('/discover')} size="sm" variant="ghost">{t.nav.discover}</Button>
-			</div>
-		</div>
+			</Empty.Content>
+		</Empty.Root>
 	{:else}
 		<ul class="divide-y divide-border border-y border-border">
 			{#each bookmarks as bookmark (bookmark.id)}

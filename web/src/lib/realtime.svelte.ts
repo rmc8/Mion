@@ -42,7 +42,7 @@ function handleRemotePlayback(payload: unknown) {
 }
 
 /** Broadcast a change to other tabs and notify local listeners. */
-export function broadcastSync(kind: SyncKind, payload?: unknown) {
+export function broadcastSync(kind: SyncKind, payload?: unknown): void {
 	emit(kind, payload);
 	getChannel()?.postMessage({ kind, payload });
 }
@@ -54,7 +54,7 @@ export function onSync(listener: Listener): () => void {
 }
 
 /** Connect to the server SSE stream for cross-device invalidation. */
-export function startRealtime() {
+export function startRealtime(): () => void {
 	if (typeof window === 'undefined') return () => {};
 	getChannel();
 	if (!eventSource && typeof EventSource !== 'undefined') {

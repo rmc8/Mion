@@ -5,7 +5,7 @@ let analyserNode: AnalyserNode | null = null;
 let compressorNode: DynamicsCompressorNode | null = null;
 let boostGainNode: GainNode | null = null;
 
-export function attachVoiceBoostAudio(element: HTMLMediaElement | null) {
+export function attachVoiceBoostAudio(element: HTMLMediaElement | null): void {
 	audioEl = element;
 }
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as Card from '$lib/components/ui/card';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 
 	interface ProjectLink {
@@ -17,7 +18,7 @@
 
 <section class="flex flex-col gap-4">
 	<h2 class="text-base font-medium">{title}</h2>
-	<div class="divide-y divide-border rounded-xl border border-border bg-card">
+	<Card.Root class="gap-0 divide-y divide-border py-0">
 		{#each links as link (link.href)}
 			<a
 				href={link.href}
@@ -32,5 +33,5 @@
 				</span>
 			</a>
 		{/each}
-	</div>
+	</Card.Root>
 </section>

@@ -2,17 +2,16 @@ import {
 	addThemePreset,
 	createThemePreset,
 	DEFAULT_CUSTOM_ACCENT,
+	isThemeAccent,
 	normalizeHex,
 	parseDensity,
 	parseFont,
 	parseRadius,
 	parseScale,
+	parseThemeMode,
 	parseThemePresets,
 	removeThemePreset,
 	serializeThemePresets,
-	THEME_FONTS,
-	THEME_RADII,
-	THEME_SCALES,
 	type ThemeAccent,
 	type ThemeDensity,
 	type ThemeFont,
@@ -23,21 +22,7 @@ import {
 } from './theme-logic';
 
 export type { ThemeAccent, ThemeDensity, ThemeFont, ThemeMode, ThemePreset, ThemeRadius, ThemeScale };
-export { THEME_DENSITIES, THEME_FONTS, THEME_RADII, THEME_SCALES } from './theme-logic';
-
-export const THEME_ACCENTS: readonly ThemeAccent[] = [
-	'neutral',
-	'rose',
-	'orange',
-	'yellow',
-	'lime',
-	'green',
-	'teal',
-	'blue',
-	'indigo',
-	'purple',
-	'custom'
-];
+export { THEME_ACCENTS, THEME_DENSITIES, THEME_FONTS, THEME_RADII, THEME_SCALES } from './theme-logic';
 
 const STORAGE_KEY = 'mion-theme';
 const ACCENT_KEY = 'mion-accent';
@@ -51,8 +36,7 @@ const PRESETS_KEY = 'mion-theme-presets';
 function readInitialTheme(): ThemeMode {
 	if (typeof window === 'undefined') return 'system';
 	try {
-		const saved = localStorage.getItem(STORAGE_KEY);
-		if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+		return parseThemeMode(localStorage.getItem(STORAGE_KEY));
 	} catch {
 		// ignore storage errors
 	}
@@ -63,8 +47,8 @@ function readInitialAccent(): ThemeAccent {
 	if (typeof window === 'undefined') return 'neutral';
 	try {
 		const saved = localStorage.getItem(ACCENT_KEY);
-		if (saved && (THEME_ACCENTS as readonly string[]).includes(saved)) {
-			return saved as ThemeAccent;
+		if (saved && isThemeAccent(saved)) {
+			return saved;
 		}
 	} catch {
 		// ignore storage errors
@@ -178,7 +162,7 @@ function persistPresets(next: ThemePreset[]) {
 	}
 }
 
-export function applyTheme(mode: ThemeMode) {
+export function applyTheme(mode: ThemeMode): void {
 	themeState.mode = mode;
 	if (typeof window === 'undefined') return;
 	try {
@@ -191,7 +175,7 @@ export function applyTheme(mode: ThemeMode) {
 	document.documentElement.classList.toggle('dark', isDark);
 }
 
-export function applyAccent(accent: ThemeAccent) {
+export function applyAccent(accent: ThemeAccent): void {
 	themeState.accent = accent;
 	if (typeof window === 'undefined') return;
 	try {
@@ -207,7 +191,7 @@ export function applyAccent(accent: ThemeAccent) {
 	}
 }
 
-export function applyCustomAccent(color: string) {
+export function applyCustomAccent(color: string): void {
 	const normalized = normalizeHex(color);
 	if (!normalized) return;
 	themeState.customColor = normalized;
@@ -223,7 +207,7 @@ export function applyCustomAccent(color: string) {
 	applyCustomProperties(normalized);
 }
 
-export function applyDensity(density: ThemeDensity) {
+export function applyDensity(density: ThemeDensity): void {
 	themeState.density = density;
 	if (typeof window === 'undefined') return;
 	try {
@@ -234,7 +218,7 @@ export function applyDensity(density: ThemeDensity) {
 	document.documentElement.dataset.density = density;
 }
 
-export function applyFont(font: ThemeFont) {
+export function applyFont(font: ThemeFont): void {
 	themeState.font = parseFont(font);
 	if (typeof window === 'undefined') return;
 	try {
@@ -245,7 +229,7 @@ export function applyFont(font: ThemeFont) {
 	document.documentElement.dataset.font = themeState.font;
 }
 
-export function applyRadius(radius: ThemeRadius) {
+export function applyRadius(radius: ThemeRadius): void {
 	themeState.radius = parseRadius(radius);
 	if (typeof window === 'undefined') return;
 	try {
@@ -256,7 +240,7 @@ export function applyRadius(radius: ThemeRadius) {
 	document.documentElement.dataset.radius = themeState.radius;
 }
 
-export function applyScale(scale: ThemeScale) {
+export function applyScale(scale: ThemeScale): void {
 	themeState.scale = parseScale(scale);
 	if (typeof window === 'undefined') return;
 	try {
@@ -295,7 +279,7 @@ export function applyThemePreset(id: string): boolean {
 	return true;
 }
 
-export function deleteThemePreset(id: string) {
+export function deleteThemePreset(id: string): void {
 	persistPresets(removeThemePreset(themePresets, id));
 }
 

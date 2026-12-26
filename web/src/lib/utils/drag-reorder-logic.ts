@@ -17,6 +17,7 @@ export function moveToGap<T>(items: readonly T[], from: number, gap: number): T[
 	if (target === null) return [...items];
 	const next = [...items];
 	const [moved] = next.splice(from, 1);
+	if (moved === undefined) return [...items];
 	next.splice(target, 0, moved);
 	return next;
 }

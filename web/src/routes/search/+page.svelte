@@ -2,6 +2,8 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { Badge } from '$lib/components/ui/badge';
+	import * as Empty from '$lib/components/ui/empty';
+	import * as Card from '$lib/components/ui/card';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Skeleton } from '$lib/components/ui/skeleton';
@@ -30,7 +32,7 @@
 	let semanticMode = $state<'hybrid' | 'semantic' | 'keyword'>('hybrid');
 	let savedName = $state('');
 	let savingSearch = $state(false);
-	let results = $state<TranscriptSearchResult[]>([]);
+	let results = $state.raw<TranscriptSearchResult[]>([]);
 	let searchMeta = $state<{ modeUsed: string; semanticAvailable: boolean; warning: string | null } | null>(null);
 	let library = $state<LibrarySearchResponse | null>(null);
 	let total = $state(0);
@@ -232,7 +234,7 @@
 				<ToggleGroup.Item value="keyword">{t.search.modeKeyword}</ToggleGroup.Item>
 			</ToggleGroup.Root>
 		</div>
-		<section class="flex max-w-3xl flex-col gap-3 rounded-md border border-border p-4">
+		<Card.Root class="max-w-3xl gap-3 p-4">
 			<h2 class="text-sm font-medium">{t.search.askTitle}</h2>
 			<form class="flex flex-col gap-2 sm:flex-row" onsubmit={askLibrary}>
 				<Input
@@ -270,7 +272,7 @@
 					</ul>
 				{/if}
 			{/if}
-		</section>
+		</Card.Root>
 	{/if}
 
 	{#if error}
@@ -300,10 +302,14 @@
 			{/if}
 			<p class="text-sm text-muted-foreground">{total}{totalIsExact ? '' : '+'} {t.search.resultsCount}</p>
 			{#if results.length === 0}
-				<div class="flex flex-wrap items-center gap-3">
-					<p class="text-sm text-muted-foreground">{t.search.empty}</p>
-					<Button href={withBase('/discover')} size="sm" variant="outline">{t.nav.discover}</Button>
-				</div>
+				<Empty.Root class="border-0 p-4">
+					<Empty.Header>
+						<Empty.Title>{t.search.empty}</Empty.Title>
+					</Empty.Header>
+					<Empty.Content>
+						<Button href={withBase('/discover')} size="sm" variant="outline">{t.nav.discover}</Button>
+					</Empty.Content>
+				</Empty.Root>
 			{:else}
 				<div class="flex flex-col divide-y divide-border border-y border-border">
 					{#each results as result, index (`${result.episode_id}-${index}`)}
@@ -351,13 +357,17 @@
 			{/if}
 		{:else if library}
 			{#if library.podcasts.length === 0 && library.episodes.length === 0}
-				<div class="flex flex-wrap items-center gap-3">
-					<p class="text-sm text-muted-foreground">{t.search.libraryEmpty}</p>
-					<Button href={withBase('/discover')} size="sm" variant="outline">{t.nav.discover}</Button>
-					<Button href={withBase('/settings?section=system')} size="sm" variant="ghost">
-						{t.settings.opmlImport}
-					</Button>
-				</div>
+				<Empty.Root class="border-0 p-4">
+					<Empty.Header>
+						<Empty.Title>{t.search.libraryEmpty}</Empty.Title>
+					</Empty.Header>
+					<Empty.Content class="flex-row justify-center gap-2">
+						<Button href={withBase('/discover')} size="sm" variant="outline">{t.nav.discover}</Button>
+						<Button href={withBase('/settings?section=storage')} size="sm" variant="ghost">
+							{t.settings.opmlImport}
+						</Button>
+					</Empty.Content>
+				</Empty.Root>
 			{:else}
 				{#if library.podcasts.length > 0}
 					<section class="flex flex-col gap-2">

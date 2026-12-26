@@ -94,7 +94,8 @@
 		if (player.chapters.length === 0) return -1;
 		let currentIdx = -1;
 		for (let i = 0; i < player.chapters.length; i += 1) {
-			if (player.chapters[i].start_time <= player.position + 0.5) {
+			const chapter = player.chapters[i];
+			if (chapter && chapter.start_time <= player.position + 0.5) {
 				currentIdx = i;
 			} else {
 				break;
@@ -245,7 +246,7 @@
 									</a>
 								</MarqueeText>
 							{/if}
-							{#if activeChapterIndex >= 0}
+							{#if activeChapterIndex >= 0 && player.chapters[activeChapterIndex]}
 								<span class="mt-0.5 max-w-full truncate text-xs text-muted-foreground">
 									{player.chapters[activeChapterIndex].title}
 								</span>

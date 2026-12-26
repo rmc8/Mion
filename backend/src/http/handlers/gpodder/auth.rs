@@ -16,6 +16,7 @@ pub(super) async fn authenticate_gpodder(request: &Request) -> laravel::Result<O
     if let Some(raw_key) = api_key_header {
         let key_hash = hash_token(raw_key);
         if let Some(api_key) = ApiKey::first_where(ApiKey::key_hash.eq(key_hash) & ApiKey::revoked_at.is_null()).await?
+            && !api_key.is_expired(laravel::now().timestamp().as_second())
             && let Some(user) = User::find(api_key.user_id).await?
             && !user.is_disabled()
         {
@@ -66,7 +67,7 @@ pub(super) async fn authenticate_gpodder(request: &Request) -> laravel::Result<O
     let key_ok =
         ApiKey::first_where(ApiKey::user_id.eq(user.id) & ApiKey::key_hash.eq(key_hash) & ApiKey::revoked_at.is_null())
             .await?
-            .is_some();
+            .is_some_and(|api_key| !api_key.is_expired(laravel::now().timestamp().as_second()));
 
     if key_ok {
         return Ok(Some(user));

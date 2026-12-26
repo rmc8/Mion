@@ -26,12 +26,11 @@
 	let error = $state<string | null>(null);
 	let saving = $state(false);
 
-	$effect(() => {
-		if (!open) return;
-		positionInput = formatDuration(defaultPosition);
+	export function resetForm(position: number = defaultPosition): void {
+		positionInput = formatDuration(position);
 		note = '';
 		error = null;
-	});
+	}
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();

@@ -22,7 +22,7 @@
 
 	let preferences = $state<PushPreferences>({ subscribed_shows: true, followed_hosts: true });
 	let savingPreferences = $state(false);
-	let history = $state<PushHistoryItem[]>([]);
+	let history = $state.raw<PushHistoryItem[]>([]);
 	let historyLoading = $state(false);
 
 	async function loadPreferences() {

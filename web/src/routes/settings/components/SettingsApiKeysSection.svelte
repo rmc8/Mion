@@ -3,7 +3,12 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Badge } from '$lib/components/ui/badge';
-	import { messages, translateError } from '$lib/i18n/index.svelte';
+	import * as Alert from '$lib/components/ui/alert';
+	import * as Card from '$lib/components/ui/card';
+	import * as Field from '$lib/components/ui/field';
+	import * as Select from '$lib/components/ui/select';
+	import { Separator } from '$lib/components/ui/separator';
+	import { i18n, messages, translateError } from '$lib/i18n/index.svelte';
 	import {
 		ApiClientError,
 		apiRequest,
@@ -19,9 +24,11 @@
 	} from '$lib/mobile-pairing';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 
+	const REVOKED_VISIBLE_MS = 24 * 60 * 60 * 1000;
 	const t = $derived(messages());
-	let apiKeys = $state<ApiKeyInfo[]>([]);
+	let apiKeys = $state.raw<ApiKeyInfo[]>([]);
 	let keyName = $state('');
+	let expiresInDays = $state('0');
 	let newPlaintextKey = $state<string | null>(null);
 	let newPairingCode = $state<string | null>(null);
 	let keyError = $state<string | null>(null);
@@ -36,6 +43,36 @@
 			: null
 	);
 	const pairingQrDataUrl = $derived(pairingPayload ? createQrDataUrl(pairingPayload) : null);
+	const expiryOptions = $derived([
+		{ value: '0', label: t.settings.keyExpiresNever },
+		{ value: '30', label: t.settings.keyExpires30 },
+		{ value: '90', label: t.settings.keyExpires90 },
+		{ value: '180', label: t.settings.keyExpires180 },
+		{ value: '365', label: t.settings.keyExpires365 }
+	]);
+	const expiryLabel = $derived(
+		expiryOptions.find((option) => option.value === expiresInDays)?.label ?? t.settings.keyExpiresNever
+	);
+	const dateFormatter = $derived(
+		new Intl.DateTimeFormat(i18n.locale === 'ja' ? 'ja-JP' : i18n.locale, { dateStyle: 'medium' })
+	);
+
+	function parseKeyDate(value: string): Date {
+		const numeric = Number(value);
+		if (Number.isFinite(numeric) && value.trim() !== '') {
+			return new Date(numeric * 1000);
+		}
+		return new Date(value);
+	}
+
+	function formatKeyDate(value: string): string {
+		const date = parseKeyDate(value);
+		return Number.isNaN(date.getTime()) ? value : dateFormatter.format(date);
+	}
+
+	function isExpired(key: ApiKeyInfo): boolean {
+		return Boolean(key.expires_at && parseKeyDate(key.expires_at).getTime() <= Date.now());
+	}
 
 	function isCurrentKey(key: ApiKeyInfo): boolean {
 		return Boolean(
@@ -49,7 +86,11 @@
 	async function loadKeys() {
 		if (!authStore.token) return;
 		try {
-			apiKeys = await apiRequest<ApiKeyInfo[]>('/api/v1/api-keys');
+			const keys = await apiRequest<ApiKeyInfo[]>('/api/v1/api-keys');
+			const cutoff = Date.now() - REVOKED_VISIBLE_MS;
+			apiKeys = keys.filter(
+				(key) => !key.revoked_at || parseKeyDate(key.revoked_at).getTime() > cutoff
+			);
 		} catch {
 			// ignore transient errors
 		}
@@ -66,7 +107,7 @@
 				'/api/v1/api-keys',
 				{
 					method: 'POST',
-					body: JSON.stringify({ name })
+					body: JSON.stringify({ name, expires_in_days: Number(expiresInDays) })
 				}
 			);
 			newPlaintextKey = res.plaintext_key;
@@ -80,6 +121,7 @@
 				// Older servers may not support pairing codes; keep the direct-key QR fallback.
 			}
 			keyName = '';
+			expiresInDays = '0';
 			await loadKeys();
 		} catch (err) {
 			keyError = err instanceof ApiClientError ? translateError(err.code) : t.errors.NETWORK_ERROR;
@@ -101,22 +143,55 @@
 	});
 </script>
 
-<section class="rounded-xl border border-border bg-card">
-	<div class="border-b border-border px-4 py-3">
-		<h3 class="text-sm font-medium">{t.settings.apiKeys}</h3>
-		<p class="text-xs text-muted-foreground">{t.settings.apiKeysDescription}</p>
-	</div>
-	<div class="flex flex-col gap-3 p-4">
-		<form class="flex max-w-md items-center gap-2" onsubmit={createKey}>
-			<Input bind:value={keyName} placeholder={t.settings.keyNamePlaceholder} required />
-			<Button type="submit" variant="outline" class="shrink-0">{t.settings.createKey}</Button>
+<Card.Root class="gap-0 py-0">
+	<Card.Header class="gap-1 border-b px-4 py-3">
+		<Card.Title class="text-sm">{t.settings.apiKeys}</Card.Title>
+		<Card.Description class="text-xs">{t.settings.apiKeysDescription}</Card.Description>
+	</Card.Header>
+	<Card.Content class="flex flex-col gap-3 p-4">
+		<form onsubmit={createKey}>
+			<Field.FieldGroup>
+				<Field.Field orientation="responsive" class="items-center gap-2">
+					<Field.FieldLabel for="new-key-name" class="sr-only">
+						{t.settings.keyNamePlaceholder}
+					</Field.FieldLabel>
+					<Input
+						id="new-key-name"
+						bind:value={keyName}
+						placeholder={t.settings.keyNamePlaceholder}
+						class="sm:flex-1"
+						required
+					/>
+					<Select.Root
+						type="single"
+						value={expiresInDays}
+						onValueChange={(value) => {
+							if (value) expiresInDays = value;
+						}}
+					>
+						<Select.Trigger class="w-full sm:w-40" aria-label={t.settings.keyExpires}>
+							{expiryLabel}
+						</Select.Trigger>
+						<Select.Content>
+							<Select.Group>
+								{#each expiryOptions as option (option.value)}
+									<Select.Item value={option.value} label={option.label} />
+								{/each}
+							</Select.Group>
+						</Select.Content>
+					</Select.Root>
+					<Button type="submit" variant="outline" class="shrink-0">{t.settings.createKey}</Button>
+				</Field.Field>
+			</Field.FieldGroup>
 		</form>
 
 		{#if newPlaintextKey}
-			<div class="border-s-2 border-primary bg-muted/40 px-3 py-2">
-				<p class="mb-1 text-xs text-muted-foreground">{t.settings.copyOnceNotice}</p>
-				<code class="break-all font-mono text-xs">{newPlaintextKey}</code>
-			</div>
+			<Alert.Root>
+				<Alert.Title>{t.settings.copyOnceNotice}</Alert.Title>
+				<Alert.Description>
+					<code class="break-all font-mono text-xs">{newPlaintextKey}</code>
+				</Alert.Description>
+			</Alert.Root>
 			{#if pairingQrDataUrl}
 				<div class="flex flex-col gap-4 rounded-lg border border-border p-3 sm:flex-row sm:items-center">
 					<img
@@ -135,7 +210,9 @@
 			{/if}
 		{/if}
 		{#if keyError}
-			<p class="text-sm text-destructive">{keyError}</p>
+			<Alert.Root variant="destructive">
+				<Alert.Description>{keyError}</Alert.Description>
+			</Alert.Root>
 		{/if}
 		{#if apiKeys.length === 0}
 			<p class="text-xs text-muted-foreground">{t.settings.noKeys}</p>
@@ -143,30 +220,56 @@
 			<ul class="divide-y divide-border rounded-md border border-border">
 				{#each apiKeys as key (key.id)}
 					<li class="flex items-center justify-between gap-4 px-3 py-2">
-						<div class="flex min-w-0 flex-col">
+						<div class="flex min-w-0 flex-col gap-0.5">
 							<span class="truncate text-sm font-medium">{key.name}</span>
 							<span class="font-mono text-xs text-muted-foreground">{key.key_prefix}…</span>
+							<span class="text-xs text-muted-foreground">
+								{t.settings.keyCreated}: {formatKeyDate(key.created_at)}
+								· {t.settings.keyExpires}:
+								{#if key.expires_at}
+									{formatKeyDate(key.expires_at)}
+								{:else}
+									{t.settings.keyExpiresNever}
+								{/if}
+								{#if key.revoked_at}
+									· {t.settings.keyRevokedAt}: {formatKeyDate(key.revoked_at)}
+								{/if}
+							</span>
 						</div>
-						{#if key.revoked_at}
-							<Badge variant="secondary">{t.settings.revoked}</Badge>
-						{:else if isCurrentKey(key)}
-							<Badge variant="outline">{t.settings.currentKey}</Badge>
-						{:else}
-							<Button size="sm" variant="ghost" onclick={() => void revokeKey(key.id)}>
-								{t.settings.revoke}
-							</Button>
-						{/if}
+						<div class="flex shrink-0 items-center gap-2">
+							{#if key.revoked_at}
+								<Badge variant="secondary">{t.settings.revoked}</Badge>
+							{:else}
+								{#if isExpired(key)}
+									<Badge variant="outline">{t.settings.keyExpired}</Badge>
+								{:else if isCurrentKey(key)}
+									<Badge variant="outline">{t.settings.currentKey}</Badge>
+								{:else}
+									<Badge variant="secondary">{t.settings.keyActive}</Badge>
+								{/if}
+								{#if !isCurrentKey(key)}
+									<Button
+										size="sm"
+										variant="ghost"
+										class="text-muted-foreground hover:text-destructive"
+										onclick={() => void revokeKey(key.id)}
+									>
+										{t.settings.revoke}
+									</Button>
+								{/if}
+							{/if}
+						</div>
 					</li>
 				{/each}
 			</ul>
 		{/if}
-	</div>
-</section>
+	</Card.Content>
+</Card.Root>
 
-<section class="rounded-xl border border-border bg-card">
-	<div class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
-		<h3 class="text-sm font-medium">{t.settings.apiMcp}</h3>
-		<div class="flex flex-wrap items-center gap-3 font-mono text-xs text-muted-foreground">
+<Card.Root class="gap-0 py-0">
+	<Card.Header class="flex-row flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+		<Card.Title class="text-sm">{t.settings.apiMcp}</Card.Title>
+		<Card.Action class="flex flex-wrap items-center gap-3 font-mono text-xs text-muted-foreground">
 			<a
 				href={withBase('/api/v1/openapi.json')}
 				target="_blank"
@@ -185,9 +288,10 @@
 				/api/v1/mcp
 				<ExternalLinkIcon class="size-3" />
 			</a>
-		</div>
-	</div>
-	<div class="p-4">
+		</Card.Action>
+	</Card.Header>
+	<Separator />
+	<Card.Content class="p-4">
 		<pre class="overflow-x-auto rounded-md border border-border bg-muted/40 p-3 font-mono text-xs leading-relaxed text-foreground">{JSON.stringify({
 			mcpServers: {
 				mion: {
@@ -196,5 +300,5 @@
 				}
 			}
 		}, null, 2)}</pre>
-	</div>
-</section>
+	</Card.Content>
+</Card.Root>

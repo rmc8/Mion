@@ -18,11 +18,7 @@
 
 	const t = $derived(messages());
 	const error = $derived(playbackError.current);
-	const errorMessage = $derived.by(() => {
-		if (!error) return '';
-		const messagesByKey = t.player as unknown as Record<string, string>;
-		return messagesByKey[playbackErrorKey(error.kind)] ?? '';
-	});
+	const errorMessage = $derived(error ? t.player[playbackErrorKey(error.kind)] : '');
 	const errorHost = $derived.by(() => {
 		if (!error) return '';
 		try {

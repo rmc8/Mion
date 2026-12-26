@@ -2,6 +2,7 @@
 	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
 	import { Skeleton } from '$lib/components/ui/skeleton';
+	import * as Empty from '$lib/components/ui/empty';
 	import { messages } from '$lib/i18n/index.svelte';
 	import { apiRequest } from '$lib/api/client.svelte';
 
@@ -85,6 +86,10 @@
 			{summary.method}{summary.model ? ` · ${summary.model}` : ''}
 		</span>
 	{:else}
-		<p class="text-sm text-muted-foreground">{labels.empty}</p>
+		<Empty.Root class="border-0 p-4">
+			<Empty.Header>
+				<Empty.Title>{labels.empty}</Empty.Title>
+			</Empty.Header>
+		</Empty.Root>
 	{/if}
 </section>

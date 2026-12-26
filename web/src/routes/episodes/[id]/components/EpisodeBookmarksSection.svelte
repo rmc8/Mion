@@ -2,6 +2,7 @@
 	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
 	import { Textarea } from '$lib/components/ui/textarea';
+	import * as Empty from '$lib/components/ui/empty';
 	import { messages } from '$lib/i18n/index.svelte';
 	import {
 		apiRequest,
@@ -32,10 +33,11 @@
 	const t = $derived(messages());
 	const episodeId = $derived(episode.id);
 
-	let bookmarks = $state<EpisodeBookmark[]>([]);
+	let bookmarks = $state.raw<EpisodeBookmark[]>([]);
 	let bookmarksLoading = $state(false);
 	let bookmarkDialogOpen = $state(false);
 	let bookmarkDefaultPosition = $state(0);
+	let bookmarkDialog = $state<ReturnType<typeof BookmarkDialog> | null>(null);
 	let editingBookmarkId = $state<number | null>(null);
 	let editingNote = $state('');
 	let bookmarkBusy = $state<number | null>(null);
@@ -55,6 +57,7 @@
 	function openAddBookmark() {
 		bookmarkDefaultPosition = defaultPosition();
 		bookmarkDialogOpen = true;
+		bookmarkDialog?.resetForm(bookmarkDefaultPosition);
 	}
 
 	function startEditBookmark(bookmark: EpisodeBookmark) {
@@ -135,7 +138,11 @@
 	{#if bookmarksLoading}
 		<p class="text-sm text-muted-foreground">{t.common.loading}</p>
 	{:else if bookmarks.length === 0}
-		<p class="text-sm text-muted-foreground">{t.bookmarks.empty}</p>
+		<Empty.Root class="border-0 p-4">
+			<Empty.Header>
+				<Empty.Title>{t.bookmarks.empty}</Empty.Title>
+			</Empty.Header>
+		</Empty.Root>
 	{:else}
 		<ul class="divide-y divide-border border-y border-border">
 			{#each bookmarks as bookmark (bookmark.id)}
@@ -220,6 +227,7 @@
 </section>
 
 <BookmarkDialog
+	bind:this={bookmarkDialog}
 	bind:open={bookmarkDialogOpen}
 	{episodeId}
 	defaultPosition={bookmarkDefaultPosition}
