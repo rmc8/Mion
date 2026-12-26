@@ -1,105 +1,113 @@
 <script lang="ts">
 	import { Button } from '$lib/components/ui/button';
+	import * as Card from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
+	import { Separator } from '$lib/components/ui/separator';
 	import { Switch } from '$lib/components/ui/switch';
+	import { Textarea } from '$lib/components/ui/textarea';
+	import * as ToggleGroup from '$lib/components/ui/toggle-group';
 	import { messages } from '$lib/i18n/index.svelte';
 	import { serverSettings } from '../../server-settings.svelte';
 
 	const t = $derived(messages());
 	const allWebhookEvents = ['new_episode', 'feed_error', 'download_failed'] as const;
-
-	function toggleWebhookEvent(eventName: string) {
-		const events = serverSettings.settings.webhook_events;
-		serverSettings.settings.webhook_events = events.includes(eventName)
-			? events.filter((event) => event !== eventName)
-			: [...events, eventName];
-	}
+	const webhookEventLabels: Record<(typeof allWebhookEvents)[number], string> = $derived({
+		new_episode: t.settings.webhookEventNewEpisode,
+		feed_error: t.settings.webhookEventFeedError,
+		download_failed: t.settings.webhookEventDownloadFailed
+	});
 </script>
 
-<div class="divide-y divide-border rounded-xl border border-border bg-card">
-	<div class="flex items-center justify-between gap-4 px-4 py-3">
-		<span class="text-sm font-medium">{t.settings.webhookEnabled}</span>
-		<Switch bind:checked={serverSettings.settings.webhook_enabled} />
-	</div>
-	<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-		<span class="text-sm font-medium">{t.settings.webhookUrl}</span>
-		<div class="flex w-full items-center gap-2 sm:w-96">
-			<Input
-				class="flex-1"
-				bind:value={serverSettings.settings.webhook_url}
-				placeholder="https://ntfy.sh/your-topic"
-			/>
-			<Button
-				type="button"
-				variant="outline"
-				class="shrink-0"
-				disabled={serverSettings.testingWebhook}
-				onclick={() => void serverSettings.testWebhook()}
-			>
-				{t.settings.testWebhook}
-			</Button>
-		</div>
-	</div>
-	<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-		<span class="text-sm font-medium">Webhook Secret (HMAC-SHA256)</span>
-		<div class="flex w-full items-center gap-2 sm:w-96">
-			<Input
-				type="password"
-				autocomplete="off"
-				bind:value={serverSettings.settings.webhook_secret}
-				placeholder={serverSettings.settings.webhook_secret_set
-					? '•••••••• (set)'
-					: 'Optional signing secret'}
-			/>
-			{#if serverSettings.settings.webhook_secret_set}
+<Card.Root class="gap-0 py-0">
+	<Card.Header class="px-4 py-4">
+		<Card.Title>{t.settings.webhookEnabled}</Card.Title>
+		<Card.Action>
+			<Switch bind:checked={serverSettings.settings.webhook_enabled} />
+		</Card.Action>
+	</Card.Header>
+	<Separator />
+	<Card.Content class="divide-y divide-border py-0">
+		<div class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+			<span class="text-sm font-medium">{t.settings.webhookUrl}</span>
+			<div class="flex w-full items-center gap-2 sm:w-96">
+				<Input
+					class="flex-1"
+					bind:value={serverSettings.settings.webhook_url}
+					placeholder="https://ntfy.sh/your-topic"
+				/>
 				<Button
 					type="button"
-					variant={serverSettings.webhookClearSecret ? 'destructive' : 'outline'}
+					size="sm"
+					variant="outline"
 					class="shrink-0"
-					onclick={() => (serverSettings.webhookClearSecret = !serverSettings.webhookClearSecret)}
+					disabled={serverSettings.testingWebhook}
+					onclick={() => void serverSettings.testWebhook()}
 				>
-					Clear
+					{t.settings.testWebhook}
 				</Button>
-			{/if}
+			</div>
 		</div>
-	</div>
-	<div class="flex flex-col gap-2 px-4 py-3">
-		<span class="text-sm font-medium">Webhook Events</span>
-		<div class="flex flex-wrap gap-3 text-xs">
-			{#each allWebhookEvents as ev (ev)}
-				<label class="flex items-center gap-1.5">
-					<input
-						type="checkbox"
-						checked={serverSettings.settings.webhook_events.includes(ev)}
-						onchange={() => toggleWebhookEvent(ev)}
-					/>
-					<span class="font-mono">{ev}</span>
-				</label>
-			{/each}
+		<div class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+			<span class="text-sm font-medium">{t.settings.webhookSecret}</span>
+			<div class="flex w-full items-center gap-2 sm:w-96">
+				<Input
+					type="password"
+					autocomplete="off"
+					bind:value={serverSettings.settings.webhook_secret}
+					placeholder={serverSettings.settings.webhook_secret_set
+						? t.settings.secretSetPlaceholder
+						: t.settings.webhookSecretOptional}
+				/>
+				{#if serverSettings.settings.webhook_secret_set}
+					<Button
+						type="button"
+						size="sm"
+						variant={serverSettings.webhookClearSecret ? 'destructive' : 'outline'}
+						class="shrink-0"
+						onclick={() => (serverSettings.webhookClearSecret = !serverSettings.webhookClearSecret)}
+					>
+						{t.settings.clear}
+					</Button>
+				{/if}
+			</div>
 		</div>
-	</div>
-	<div class="flex flex-col gap-1.5 px-4 py-3">
-		<span class="text-sm font-medium">Webhook Payload Template</span>
-		<span class="font-mono text-[11px] text-muted-foreground">
-			{'Optional JSON/text template using {{event}}, {{message}}, {{timestamp}}, {{source}}'}
-		</span>
-		<textarea
-			rows="2"
-			class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs"
-			bind:value={serverSettings.settings.webhook_payload_template}
-			placeholder={'{"event":"{{event}}","text":"{{message}}"}'}
-		></textarea>
-	</div>
-	<div class="flex flex-col gap-1.5 px-4 py-3">
-		<span class="text-sm font-medium">Apprise / Additional Webhook URLs</span>
-		<span class="text-[11px] text-muted-foreground">
-			One URL per line (Discord, Slack, ntfy, Gotify, Telegram).
-		</span>
-		<textarea
-			rows="2"
-			class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs"
-			bind:value={serverSettings.appriseUrlsText}
-			placeholder="https://ntfy.sh/mion-alerts"
-		></textarea>
-	</div>
-</div>
+		<div class="flex flex-col gap-3 py-4">
+			<span class="text-sm font-medium">{t.settings.webhookEvents}</span>
+			<ToggleGroup.Root
+				type="multiple"
+				bind:value={serverSettings.settings.webhook_events}
+				variant="outline"
+				size="sm"
+				spacing={8}
+				class="flex-wrap"
+				aria-label={t.settings.webhookEvents}
+			>
+				{#each allWebhookEvents as ev (ev)}
+					<ToggleGroup.Item value={ev}>{webhookEventLabels[ev]}</ToggleGroup.Item>
+				{/each}
+			</ToggleGroup.Root>
+		</div>
+		<div class="flex flex-col gap-2 py-4">
+			<span class="text-sm font-medium">{t.settings.webhookPayloadTemplate}</span>
+			<span class="text-xs text-muted-foreground">{t.settings.webhookPayloadHint}</span>
+			<Textarea
+				rows={2}
+				class="font-mono text-xs"
+				bind:value={serverSettings.settings.webhook_payload_template}
+				placeholder={'{"event":"{{event}}","text":"{{message}}"}'}
+				aria-label={t.settings.webhookPayloadTemplate}
+			/>
+		</div>
+		<div class="flex flex-col gap-2 py-4">
+			<span class="text-sm font-medium">{t.settings.appriseUrls}</span>
+			<span class="text-xs text-muted-foreground">{t.settings.appriseUrlsHint}</span>
+			<Textarea
+				rows={2}
+				class="font-mono text-xs"
+				bind:value={serverSettings.appriseUrlsText}
+				placeholder="https://ntfy.sh/mion-alerts"
+				aria-label={t.settings.appriseUrls}
+			/>
+		</div>
+	</Card.Content>
+</Card.Root>

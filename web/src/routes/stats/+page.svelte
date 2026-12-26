@@ -65,33 +65,18 @@
 	let downloadStats = $state.raw<DownloadStats | null>(null);
 	let selectedScope = $state<string>('all');
 	let loading = $state(true);
-	const downloadLabels = $derived(
-		i18n.locale === 'ja'
-			? {
-					title: 'ダウンロード履歴・分析',
-					total: '合計',
-					completed: '完了',
-					failed: '失敗',
-					bytes: '転送量',
-					topShows: '番組別',
-					clients: 'クライアント別',
-					recent: '直近のダウンロード',
-					status: '状態',
-					empty: 'ダウンロード履歴はまだありません'
-				}
-			: {
-					title: 'Download history & analytics',
-					total: 'Total',
-					completed: 'Completed',
-					failed: 'Failed',
-					bytes: 'Bytes',
-					topShows: 'By show',
-					clients: 'By client',
-					recent: 'Recent downloads',
-					status: 'Status',
-					empty: 'No download history yet'
-				}
-	);
+	const downloadLabels = $derived({
+		title: t.stats.downloadTitle,
+		total: t.stats.downloadTotal,
+		completed: t.stats.downloadCompleted,
+		failed: t.stats.downloadFailed,
+		bytes: t.stats.downloadBytes,
+		topShows: t.stats.downloadTopShows,
+		clients: t.stats.downloadClients,
+		recent: t.stats.downloadRecent,
+		status: t.stats.downloadStatus,
+		empty: t.stats.downloadEmpty
+	});
 
 	let reviewOpen = $state(false);
 
@@ -205,7 +190,7 @@
 						void load(value);
 					}}
 				>
-					<Select.Trigger class="w-28 font-mono tabular-nums" aria-label="Year">
+					<Select.Trigger class="w-28 font-mono tabular-nums" aria-label={t.stats.year}>
 						{scopeLabel}
 					</Select.Trigger>
 					<Select.Content>
@@ -343,7 +328,7 @@
 					<h2 class="text-sm font-medium">{t.stats.monthly} ({stats.year_review.year})</h2>
 					{#if momDeltaPct !== null}
 						<span class="font-mono text-xs text-muted-foreground tabular-nums">
-							{momDeltaPct >= 0 ? `+${momDeltaPct}%` : `${momDeltaPct}%`} MoM
+							{momDeltaPct >= 0 ? `+${momDeltaPct}%` : `${momDeltaPct}%`} {t.stats.monthOverMonth}
 						</span>
 					{/if}
 				</div>

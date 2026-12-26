@@ -11,11 +11,17 @@ use crate::support::media_storage::MediaStorage;
 
 /// Returns whether an episode is downloaded through yt-dlp rather than a direct HTTP file.
 #[must_use]
-pub fn is_youtube_episode(episode: &Episode) -> bool {
-    episode
-        .media_type
-        .as_deref()
-        .is_some_and(|mime| mime.eq_ignore_ascii_case("video/youtube"))
+pub fn is_ytdlp_media_type(media_type: Option<&str>) -> bool {
+    media_type.is_some_and(|mime| {
+        mime.eq_ignore_ascii_case("video/youtube")
+            || mime.eq_ignore_ascii_case(crate::services::ytdlp_sources::MEDIA_TYPE)
+    })
+}
+
+/// Returns whether an episode is downloaded through yt-dlp rather than a direct HTTP file.
+#[must_use]
+pub fn is_ytdlp_episode(episode: &Episode) -> bool {
+    is_ytdlp_media_type(episode.media_type.as_deref())
 }
 
 /// Builds yt-dlp options from server configuration.
@@ -62,7 +68,7 @@ pub async fn download_episode_audio(
     filename: &str,
     on_progress: Option<DownloadProgressCallback<'_>>,
 ) -> Result<DownloadedFile, DownloadError> {
-    if is_youtube_episode(episode) {
+    if is_ytdlp_episode(episode) {
         if !mion.ytdlp_enabled {
             return Err(DownloadError::YtDlpDisabled);
         }

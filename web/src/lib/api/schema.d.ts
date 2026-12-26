@@ -11,7 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get backend framework version */
+        /** Get server version and mobile capability flags */
         get: {
             parameters: {
                 query?: never;
@@ -21,7 +21,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Version info */
+                /** @description Version info with api_version and capabilities */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -238,6 +238,54 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/api-key/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rotate the API key presented in the Authorization or X-API-Key header */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Replacement API key (plaintext shown once); old key is revoked */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No API key header was presented */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Presented API key is not valid */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -678,7 +726,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Create a new API key */
+        /** Create a new API key (scope: full by default, or mobile for limited mobile-app keys) */
         post: {
             parameters: {
                 query?: never;
@@ -686,10 +734,28 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /**
+                         * @default full
+                         * @enum {string}
+                         */
+                        scope?: "full" | "mobile";
+                    };
+                };
+            };
             responses: {
                 /** @description Created API key (plaintext shown once) */
-                200: {
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid name or scope */
+                400: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -734,6 +800,144 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api-keys/{id}/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rotate an API key (returns a replacement plaintext key and revokes the old one) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Replacement API key (plaintext shown once) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Key is already revoked */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Key not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pairing/codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue a short-lived one-time pairing code for MionMobile */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        device_name?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Pairing code with expires_at and expires_in_seconds */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pairing/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exchange a one-time pairing code for a mobile-scoped API key */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        code: string;
+                        device_name?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description New mobile-scoped API key (plaintext shown once) and user */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid or expired pairing code */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3218,7 +3422,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description YouTube episodes cannot be cast directly */
+                /** @description yt-dlp episodes cannot be cast directly */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -4527,7 +4731,12 @@ export interface paths {
         /** Downloaded-episodes RSS feed authenticated by feed token */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Only include episodes from this podcast */
+                    podcast_id?: number;
+                    /** @description Only include episodes from podcasts tagged with this tag */
+                    tag_id?: number;
+                };
                 header?: never;
                 path: {
                     filename: string;
@@ -4543,7 +4752,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Feed not found */
+                /** @description Feed or tag not found */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -6933,6 +7142,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/system/backup/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore a SQLite backup uploaded as the raw request body (admin only) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            responses: {
+                /** @description Database restored */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid or incompatible SQLite backup */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Administrator privileges required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Backup exceeds the maximum upload size */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6951,6 +7219,8 @@ export interface components {
             /** Format: int64 */
             id: number;
             name: string;
+            /** @enum {string} */
+            scope: "full" | "mobile";
             key_prefix: string;
             last_used_at?: string | null;
             revoked_at?: string | null;

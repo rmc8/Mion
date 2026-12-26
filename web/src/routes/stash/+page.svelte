@@ -5,7 +5,7 @@
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
-	import { i18n } from '$lib/i18n/index.svelte';
+	import { messages } from '$lib/i18n/index.svelte';
 	import { ApiClientError, apiRequest, authStore } from '$lib/api/client.svelte';
 	import { formatBytes } from '$lib/utils/format';
 	import { withBase } from '$lib/api/base';
@@ -22,49 +22,27 @@
 		created_at: string;
 	}
 
-	const labels = $derived(
-		i18n.locale === 'ja'
-			? {
-					title: 'あとで聴く（スタッシュ）',
-					subtitle: 'URL を保存して音声を取得し、個人用 RSS フィードに流します。',
-					urlPlaceholder: '音声ファイルまたはページの URL',
-					titlePlaceholder: 'タイトル（任意）',
-					add: '追加',
-					adding: '取得中…',
-					empty: '保存されたリンクはまだありません。',
-					completed: '取得済み',
-					failed: '失敗',
-					pending: '取得中',
-					retry: '再試行',
-					delete: '削除',
-					bookmarklet: 'ブックマークレット',
-					bookmarkletHint: 'このリンクをブラウザのブックマークに登録すると、開いているページをワンクリックで保存できます。',
-					copy: 'コピー',
-					copied: 'コピーしました',
-					added: '保存しました',
-					deleted: '削除しました'
-				}
-			: {
-					title: 'Listen later (Stash)',
-					subtitle: 'Save a URL, fetch the audio, and publish it in the personal RSS feed.',
-					urlPlaceholder: 'Audio or page URL',
-					titlePlaceholder: 'Title (optional)',
-					add: 'Add',
-					adding: 'Fetching…',
-					empty: 'No stashed links yet.',
-					completed: 'Completed',
-					failed: 'Failed',
-					pending: 'Pending',
-					retry: 'Retry',
-					delete: 'Delete',
-					bookmarklet: 'Bookmarklet',
-					bookmarkletHint: 'Save this link as a browser bookmark to stash the current page in one click.',
-					copy: 'Copy',
-					copied: 'Copied',
-					added: 'Saved',
-					deleted: 'Deleted'
-				}
-	);
+	const t = $derived(messages());
+	const labels = $derived({
+		title: t.stash.title,
+		subtitle: t.stash.subtitle,
+		urlPlaceholder: t.stash.urlPlaceholder,
+		titlePlaceholder: t.stash.titlePlaceholder,
+		add: t.common.add,
+		adding: t.stash.adding,
+		empty: t.stash.empty,
+		completed: t.stash.completed,
+		failed: t.stash.failed,
+		pending: t.stash.pending,
+		retry: t.common.retry,
+		delete: t.common.delete,
+		bookmarklet: t.stash.bookmarklet,
+		bookmarkletHint: t.stash.bookmarkletHint,
+		copy: t.common.copy,
+		copied: t.stash.copied,
+		added: t.stash.added,
+		deleted: t.stash.deleted
+	});
 
 	let items = $state.raw<StashItem[]>([]);
 	let url = $state('');
@@ -105,7 +83,7 @@
 			title = '';
 			toast(item.status === 'failed' && item.error ? item.error : labels.added);
 		} catch (err) {
-			toast.error(err instanceof ApiClientError ? err.message : 'Failed');
+			toast.error(err instanceof ApiClientError ? err.message : t.stash.failed);
 		} finally {
 			adding = false;
 		}
@@ -120,7 +98,7 @@
 			items = items.map((existing) => (existing.id === item.id ? updated : existing));
 			if (updated.status === 'failed' && updated.error) toast.error(updated.error);
 		} catch (err) {
-			toast.error(err instanceof ApiClientError ? err.message : 'Failed');
+			toast.error(err instanceof ApiClientError ? err.message : t.stash.failed);
 		} finally {
 			busyIds[item.id] = false;
 		}
@@ -133,7 +111,7 @@
 			items = items.filter((existing) => existing.id !== item.id);
 			toast(labels.deleted);
 		} catch (err) {
-			toast.error(err instanceof ApiClientError ? err.message : 'Failed');
+			toast.error(err instanceof ApiClientError ? err.message : t.stash.failed);
 		} finally {
 			busyIds[item.id] = false;
 		}

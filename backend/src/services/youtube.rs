@@ -246,45 +246,15 @@ pub async fn backfill_videos(
         return Err("Podcast feed URL is not a YouTube channel or playlist feed.".to_string());
     };
 
-    let binary = if binary.trim().is_empty() {
-        "yt-dlp"
-    } else {
-        binary.trim()
-    };
-    let mut command = tokio::process::Command::new(binary);
-    command
-        .arg("--flat-playlist")
-        .arg("--dump-single-json")
-        .arg("--playlist-end")
-        .arg(limit.clamp(1, 500).to_string())
-        .arg("--no-warnings");
-    if !cookies_file.trim().is_empty() {
-        command.arg("--cookies").arg(cookies_file.trim());
-    }
-    command.args(crate::services::downloader::split_extra_args(extra_args));
-    command
-        .arg(&target)
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .kill_on_drop(true);
-    let output = tokio::time::timeout(timeout, command.output())
-        .await
-        .map_err(|_| "yt-dlp backfill timed out.".to_string())?
-        .map_err(|err| format!("yt-dlp is not available: {err}"))?;
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        let mut lines: Vec<&str> = stderr.lines().rev().take(5).collect();
-        lines.reverse();
-        return Err(format!("yt-dlp exited with {}: {}", output.status, lines.join("\n")));
-    }
-    let value: serde_json::Value =
-        serde_json::from_slice(&output.stdout).map_err(|err| format!("Invalid yt-dlp JSON: {err}"))?;
-    let entries = value
-        .get("entries")
-        .and_then(serde_json::Value::as_array)
-        .cloned()
-        .unwrap_or_default();
+    let entries = crate::services::ytdlp_sources::flat_playlist_entries(
+        &target,
+        binary,
+        cookies_file,
+        extra_args,
+        limit,
+        timeout,
+    )
+    .await?;
     let mut videos = Vec::new();
     for entry in entries {
         let Some(id) = entry.get("id").and_then(serde_json::Value::as_str) else {

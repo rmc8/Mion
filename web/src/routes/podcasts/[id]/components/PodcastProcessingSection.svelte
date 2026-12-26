@@ -4,7 +4,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import * as Select from '$lib/components/ui/select';
 	import { Switch } from '$lib/components/ui/switch';
-	import { i18n, messages, translateError } from '$lib/i18n/index.svelte';
+	import { messages, translateError } from '$lib/i18n/index.svelte';
 	import { ApiClientError, apiRequest, type Podcast } from '$lib/api/client.svelte';
 	import DownloadIcon from '@lucide/svelte/icons/download';
 
@@ -27,37 +27,20 @@
 		)
 	);
 
-	const labels = $derived(
-		i18n.locale === 'ja'
-			? {
-					title: 'フィード加工',
-					mode: '処理モード',
-					passThrough: 'そのまま配信',
-					markChapters: '広告をチャプター扱い',
-					cut: '広告をカット',
-					processedOnly: '加工済みエピソードのみフィードに含める',
-					skipSegments: '広告・ジングルのスキップ区間を使用',
-					titleRegex: 'タイトル正規表現',
-					descriptionRegex: '説明文正規表現',
-					minAge: '最小経過日数',
-					maxAge: '最大経過日数',
-					saved: '加工設定を保存しました'
-				}
-			: {
-					title: 'Feed processing',
-					mode: 'Processing mode',
-					passThrough: 'Pass through',
-					markChapters: 'Mark as ad chapters',
-					cut: 'Cut ads',
-					processedOnly: 'Include only processed episodes in the feed',
-					skipSegments: 'Use ad/jingle skip segments',
-					titleRegex: 'Title include regex',
-					descriptionRegex: 'Description include regex',
-					minAge: 'Min age (days)',
-					maxAge: 'Max age (days)',
-					saved: 'Processing settings saved'
-				}
-	);
+	const labels = $derived({
+		title: t.podcasts.processingTitle,
+		mode: t.podcasts.processingMode,
+		passThrough: t.podcasts.processingPassThrough,
+		markChapters: t.podcasts.processingMarkChapters,
+		cut: t.podcasts.processingCut,
+		processedOnly: t.podcasts.processingProcessedOnly,
+		skipSegments: t.podcasts.processingSkipSegments,
+		titleRegex: t.podcasts.processingTitleRegex,
+		descriptionRegex: t.podcasts.processingDescriptionRegex,
+		minAge: t.podcasts.processingMinAge,
+		maxAge: t.podcasts.processingMaxAge,
+		saved: t.podcasts.processingSaved
+	});
 
 	async function updateProcessing(patch: Record<string, unknown>) {
 		try {

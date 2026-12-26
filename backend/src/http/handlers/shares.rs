@@ -57,12 +57,8 @@ pub async fn create(
     let Some(episode) = crate::services::access::accessible_episode(user.id, id).await? else {
         return Ok(ApiError::not_found("Episode not found.").into_response());
     };
-    if episode
-        .media_type
-        .as_deref()
-        .is_some_and(|mime| mime.eq_ignore_ascii_case("video/youtube"))
-    {
-        return Ok(ApiError::bad_request("YouTube episodes cannot be shared.").into_response());
+    if crate::services::episode_download::is_ytdlp_episode(&episode) {
+        return Ok(ApiError::bad_request("yt-dlp episodes cannot be shared.").into_response());
     }
     let expires_at = match input.expires_in_seconds {
         None | Some(0) => None,

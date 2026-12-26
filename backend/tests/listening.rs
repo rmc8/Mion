@@ -1,4 +1,4 @@
-use app::models::{ApiKey, User};
+use app::models::{ApiKey, ProgressUpdateReceipt, User};
 use app::support::auth::{API_KEY_PREFIX, generate_token};
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -850,6 +850,82 @@ async fn listening_events_and_progress_positions_sync_bidirectionally(app: Appli
         .await;
     stats.assert_ok();
     assert_eq!(stats.json()["total_seconds"].as_i64(), Some(90));
+}
+
+#[laravel::test(app = app_with_private_urls)]
+async fn progress_updates_with_the_same_update_id_are_not_counted_twice(app: Application) {
+    let feed_url = spawn_two_episode_feed().await;
+    let key = setup_admin(&app).await;
+
+    let podcast = app
+        .post("/api/v1/podcasts")
+        .header("X-API-Key", &key)
+        .json(json!({ "rss_url": feed_url }))
+        .await;
+    podcast.assert_status(201);
+    let podcast_id = podcast.json()["id"].as_u64().expect("podcast id");
+    let episodes = app
+        .get(format!("/api/v1/episodes?podcast_id={podcast_id}"))
+        .header("X-API-Key", &key)
+        .await;
+    let ep1 = episodes.json()[0]["id"].as_u64().expect("ep1 id");
+
+    let payload = json!({
+        "client": "mobile",
+        "updates": [
+            { "id": "mobile-update-1", "episode_id": ep1, "position": 120, "duration": 1000, "listened": 30, "finished": false }
+        ]
+    });
+    let first = app
+        .post("/api/v1/progress")
+        .header("X-API-Key", &key)
+        .json(payload.clone())
+        .await;
+    first.assert_ok();
+    assert_eq!(first.json()["results"][0]["applied"].as_bool(), Some(true));
+
+    let duplicate = app
+        .post("/api/v1/progress")
+        .header("X-API-Key", &key)
+        .json(payload)
+        .await;
+    duplicate.assert_ok();
+    assert_eq!(duplicate.json()["results"][0]["duplicate"].as_bool(), Some(true));
+    assert_eq!(duplicate.json()["results"][0]["applied"].as_bool(), Some(false));
+    assert_eq!(duplicate.json()["results"][0]["position"].as_i64(), Some(120));
+
+    // A claimed-but-unfinished receipt (in-flight duplicate) must not re-apply the update.
+    let admin = User::first_where(User::email.eq("admin@example.com"))
+        .await
+        .expect("admin query")
+        .expect("admin user");
+    laravel::model::create!(ProgressUpdateReceipt {
+        user_id: admin.id,
+        update_id: "mobile-update-in-flight",
+        result_json: None::<String>,
+    })
+    .await
+    .expect("insert in-flight receipt");
+    let inflight = app
+        .post("/api/v1/progress")
+        .header("X-API-Key", &key)
+        .json(json!({
+            "client": "mobile",
+            "updates": [
+                { "update_id": "mobile-update-in-flight", "episode_id": ep1, "position": 200, "duration": 1000, "listened": 25, "finished": false }
+            ]
+        }))
+        .await;
+    inflight.assert_ok();
+    assert_eq!(inflight.json()["results"][0]["duplicate"].as_bool(), Some(true));
+    assert_eq!(inflight.json()["results"][0]["applied"].as_bool(), Some(false));
+
+    let stats = app
+        .get("/api/v1/stats/overview?year=all")
+        .header("X-API-Key", &key)
+        .await;
+    stats.assert_ok();
+    assert_eq!(stats.json()["total_seconds"].as_i64(), Some(30));
 }
 
 #[laravel::test(app = app_with_private_urls)]

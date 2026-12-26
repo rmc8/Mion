@@ -5,7 +5,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { messages, translateError } from '$lib/i18n/index.svelte';
 	import { ApiClientError, apiRequest, authStore } from '$lib/api/client.svelte';
-	import { createPasskeyCredential, isPasskeySupported } from '$lib/webauthn';
+	import { createPasskeyCredential, isPasskeySupported, PasskeyError } from '$lib/webauthn';
 	import KeyRoundIcon from '@lucide/svelte/icons/key-round';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
 	import SettingsConfirmDialog from './SettingsConfirmDialog.svelte';
@@ -58,10 +58,12 @@
 				})
 			});
 			passkeyName = '';
-			toast('Passkey registered');
+			toast(t.settings.passkeyRegistered);
 			await loadPasskeys();
 		} catch (err) {
 			if (err instanceof ApiClientError) {
+				passkeyError = translateError(err.code);
+			} else if (err instanceof PasskeyError) {
 				passkeyError = translateError(err.code);
 			} else if (err instanceof Error && err.message) {
 				passkeyError = err.message;
@@ -98,20 +100,20 @@
 	<div class="flex flex-col gap-0.5">
 		<span class="flex items-center gap-1.5 text-sm font-medium">
 			<KeyRoundIcon class="size-3.5" />
-			Passkeys (WebAuthn)
+			{t.settings.passkeysTitle}
 		</span>
 		<span class="text-xs text-muted-foreground">
-			Sign in without a password using a hardware key or platform authenticator.
+			{t.settings.passkeysDescription}
 		</span>
 	</div>
 	{#if passkeySupported}
 		<form class="flex max-w-md flex-col gap-2 sm:flex-row" onsubmit={registerPasskey}>
-			<Input bind:value={passkeyName} placeholder="Device name (e.g. MacBook)" />
-			<Button type="submit" variant="outline" disabled={passkeyBusy}>Register Passkey</Button>
+			<Input bind:value={passkeyName} placeholder={t.settings.passkeyNamePlaceholder} />
+			<Button type="submit" variant="outline" disabled={passkeyBusy}>{t.settings.registerPasskey}</Button>
 		</form>
 	{:else}
 		<p class="text-xs text-muted-foreground">
-			Passkeys require HTTPS or localhost in a WebAuthn-capable browser.
+			{t.settings.passkeysUnsupported}
 		</p>
 	{/if}
 	{#if passkeys.length > 0}
@@ -121,14 +123,14 @@
 					<div class="min-w-0">
 						<p class="truncate font-medium">{item.name}</p>
 						<p class="truncate font-mono text-[11px] text-muted-foreground">
-							ID: {item.credential_id.slice(0, 18)}… · count {item.sign_count}
+							ID: {item.credential_id.slice(0, 18)}… · {item.sign_count} {t.settings.passkeyUsage}
 						</p>
 					</div>
 					<Button
 						size="icon"
 						variant="ghost"
 						disabled={passkeyBusy}
-						aria-label="Delete passkey"
+						aria-label={t.settings.deletePasskey}
 						onclick={() => (confirmDeleteId = item.id)}
 					>
 						<Trash2Icon class="size-4" />

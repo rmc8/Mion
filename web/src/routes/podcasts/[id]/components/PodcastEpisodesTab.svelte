@@ -344,7 +344,7 @@
 					void fetchEpisodes();
 				}}
 			>
-				<Select.Trigger class="w-28" aria-label="Filter status">
+				<Select.Trigger class="w-28" aria-label={t.podcasts.filterStatus}>
 					{statusLabel}
 				</Select.Trigger>
 				<Select.Content>
@@ -363,7 +363,7 @@
 					handleSortChange();
 				}}
 			>
-				<Select.Trigger class="w-36" aria-label="Sort episodes">
+				<Select.Trigger class="w-36" aria-label={t.podcasts.sortEpisodes}>
 					{sortLabel}
 				</Select.Trigger>
 				<Select.Content>

@@ -23,6 +23,7 @@ fn device_json(device: &GpodderDevice, subscriptions: usize) -> Value {
         "caption": device.caption,
         "type": device.device_type,
         "subscriptions": subscriptions,
+        "last_sync_at": device.last_sync_at.map(laravel::time::Timestamp::as_second),
     })
 }
 
@@ -42,6 +43,20 @@ pub(super) async fn ensure_device(user_id: u64, raw_device: &str) -> laravel::Re
     .await
 }
 
+/// Ensures the device exists and records the current time as its last successful sync.
+pub(super) async fn touch_device(user_id: u64, raw_device: &str) -> laravel::Result<()> {
+    let device_id = normalize_device(raw_device);
+    if device_id.is_empty() {
+        return Ok(());
+    }
+    let mut device = ensure_device(user_id, &device_id).await?;
+    update!(device {
+        last_sync_at: Some(laravel::now())
+    })
+    .await?;
+    Ok(())
+}
+
 async fn active_subscription_count(user_id: u64) -> laravel::Result<usize> {
     Ok(Subscription::query()
         .filter(Subscription::user_id.eq(user_id) & Subscription::deleted_at.is_null())
@@ -50,6 +65,11 @@ async fn active_subscription_count(user_id: u64) -> laravel::Result<usize> {
         .len())
 }
 
+/// `GET /api/2/devices/{username}` — list sync devices.
+///
+/// # Errors
+///
+/// Returns a database or request-handling error when the request cannot be processed.
 pub async fn get_devices(Params(_username): Params<String>, request: Request) -> laravel::Result<Response> {
     let Some(user) = authenticate_gpodder(&request).await? else {
         return Ok(unauthorized());
@@ -69,6 +89,11 @@ pub async fn get_devices(Params(_username): Params<String>, request: Request) ->
     Ok(Json(json!(list)).into_response())
 }
 
+/// `POST /api/2/devices/{username}/{device}` — register or update a sync device.
+///
+/// # Errors
+///
+/// Returns a database or request-handling error when the request cannot be processed.
 pub async fn post_device(
     Params((_username, device)): Params<(String, String)>,
     request: Request,
@@ -113,6 +138,11 @@ pub async fn post_device(
     Ok(Json(device_json(&saved, subscriptions)).into_response())
 }
 
+/// `PATCH /api/2/devices/{username}/{device}` — update a sync device.
+///
+/// # Errors
+///
+/// Returns a database or request-handling error when the request cannot be processed.
 pub async fn patch_device(
     Params((_username, device)): Params<(String, String)>,
     request: Request,

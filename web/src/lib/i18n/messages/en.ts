@@ -29,7 +29,10 @@ export const en = {
 		retry: 'Retry',
 		unknown: 'Unknown',
 		episodes: 'episodes',
-		minutes: 'min'
+		minutes: 'min',
+		close: 'Close',
+		seek: 'Seek',
+		copy: 'Copy'
 	},
 	auth: {
 		setupTitle: 'Initial setup',
@@ -46,6 +49,7 @@ export const en = {
 		signedInAs: 'Signed in as',
 		notSignedIn: 'Not signed in',
 		mfaCode: 'Authentication code',
+		passkeySignIn: 'Sign in with passkey'
 	},
 	home: {
 		subtitle: 'Self-hosted podcast server',
@@ -60,7 +64,11 @@ export const en = {
 		downloaded: 'Downloaded',
 		playToday: "Play today's episodes",
 		playLatest: 'Play latest episodes',
-		queuedTodayToast: 'episodes queued and playing'
+		queuedTodayToast: 'episodes queued and playing',
+		continueListening: 'Continue listening',
+		newEpisodes: 'New episodes',
+		playbackQueue: 'Playback queue',
+		nothingInProgress: 'Nothing in progress'
 	},
 	podcasts: {
 		backfillTitle: 'YouTube history backfill',
@@ -158,6 +166,22 @@ export const en = {
 		excludeKeywordsPlaceholder: 'comma separated',
 		autoCleanupDays: 'Auto-cleanup (days)',
 		keepLatest: 'Keep latest',
+		hasUnplayed: 'Has unplayed episodes',
+		filterStatus: 'Filter status',
+		sortEpisodes: 'Sort episodes',
+		top: 'Top',
+		processingTitle: 'Feed processing',
+		processingMode: 'Processing mode',
+		processingPassThrough: 'Pass through',
+		processingMarkChapters: 'Mark as ad chapters',
+		processingCut: 'Cut ads',
+		processingProcessedOnly: 'Include only processed episodes in the feed',
+		processingSkipSegments: 'Use ad/jingle skip segments',
+		processingTitleRegex: 'Title include regex',
+		processingDescriptionRegex: 'Description include regex',
+		processingMinAge: 'Min age (days)',
+		processingMaxAge: 'Max age (days)',
+		processingSaved: 'Processing settings saved',
 	},
 	episode: {
 		backToShow: 'Back to show',
@@ -204,7 +228,17 @@ export const en = {
 		transcribe: 'Transcribe',
 		transcribing: 'Transcribing…',
 		noTranscript: 'No transcript available',
-		transcriptReadyToast: 'Transcript created'
+		transcriptReadyToast: 'Transcript created',
+		detectAds: 'Detect ads',
+		generateCut: 'Generate cut version',
+		adSegmentsUpdated: 'Skip segments updated',
+		cutReady: 'Cut version created',
+		processingFailed: 'Processing failed',
+		summaryTitle: 'Episode summary',
+		summaryGenerate: 'Generate summary',
+		summaryGenerating: 'Generating…',
+		summaryEmpty: 'No summary yet. Generate one from the episode transcript.',
+		summaryFailed: 'Could not generate the summary'
 	},
 	queue: {
 		title: 'Queue',
@@ -319,7 +353,21 @@ export const en = {
 		reviewPrev: 'Previous',
 		reviewNext: 'Next',
 		reviewClose: 'Close',
-		reviewNoData: 'No listening data for this year'
+		reviewNoData: 'No listening data for this year',
+		downloadTitle: 'Download history & analytics',
+		downloadTotal: 'Total',
+		downloadCompleted: 'Completed',
+		downloadFailed: 'Failed',
+		downloadBytes: 'Bytes',
+		downloadTopShows: 'By show',
+		downloadClients: 'By client',
+		downloadRecent: 'Recent downloads',
+		downloadStatus: 'Status',
+		downloadEmpty: 'No download history yet',
+		monthOverMonth: 'MoM',
+		year: 'Year',
+		slides: 'Slides',
+		slide: 'Slide'
 	},
 	settings: {
 		title: 'Settings',
@@ -515,6 +563,78 @@ export const en = {
 		profileIconInvalid: 'Select a PNG, JPEG, WebP, or GIF image',
 		profileUpdated: 'Profile updated',
 		mfaDisablePassword: 'Confirm password to disable',
+		accentYellow: 'Yellow',
+		accentLime: 'Lime',
+		accentTeal: 'Teal',
+		accentIndigo: 'Indigo',
+		clear: 'Clear',
+		secretSetPlaceholder: '•••••••• (set)',
+		smtpTitle: 'SMTP email (password reset & alerts)',
+		smtpHostPort: 'SMTP host / port',
+		smtpUsername: 'SMTP username',
+		smtpPassword: 'SMTP password',
+		smtpPasswordOptional: 'Optional SMTP password',
+		fromAddress: 'From address',
+		publicAppUrl: 'Public app URL',
+		testSmtp: 'Test SMTP',
+		smtpTestSucceeded: 'SMTP test succeeded',
+		webhookSecret: 'Webhook secret (HMAC-SHA256)',
+		webhookSecretOptional: 'Optional signing secret',
+		webhookEvents: 'Webhook events',
+		webhookEventNewEpisode: 'New episode',
+		webhookEventFeedError: 'Feed error',
+		webhookEventDownloadFailed: 'Download failed',
+		webhookPayloadTemplate: 'Webhook payload template',
+		webhookPayloadHint: 'Optional JSON/text template using {{event}}, {{message}}, {{timestamp}}, {{source}}',
+		appriseUrls: 'Apprise / additional webhook URLs',
+		appriseUrlsHint: 'One URL per line (Discord, Slack, ntfy, Gotify, Telegram).',
+		excludeKeywordsPlaceholder: 'trailer, preview, ad',
+		passkeysTitle: 'Passkeys (WebAuthn)',
+		passkeysDescription: 'Sign in without a password using a hardware key or platform authenticator.',
+		passkeysUnsupported: 'Passkeys require HTTPS or localhost in a WebAuthn-capable browser.',
+		passkeyNamePlaceholder: 'Device name (e.g. MacBook)',
+		registerPasskey: 'Register passkey',
+		passkeyRegistered: 'Passkey registered',
+		deletePasskey: 'Delete passkey',
+		passkeyUsage: 'uses',
+		featureStatus: 'Feature status',
+		featureDatabase: 'Database',
+		featureAppKey: 'Secret encryption (APP_KEY)',
+		featureRssSync: 'RSS feed sync',
+		featureWebhook: 'Webhook notifications',
+		featureWebPush: 'Web push',
+		featureSmtp: 'SMTP email',
+		featureHealthCheckFailed: 'Health check failed',
+		featureNotConfigured: 'Not configured',
+		featureConfigured: 'Configured',
+		featureAppKeyMissing: 'APP_KEY is not set; secrets cannot be encrypted',
+		featureReusesEmbedding: 'Reuses embedding provider',
+		featureFeeds: 'feeds',
+		featureEvents: 'events',
+		featureActiveSubscriptions: 'active subscriptions',
+		featureRegisteredCredentials: 'registered credentials',
+		prometheusMetrics: 'Prometheus metrics',
+		featureUnavailable: 'Unavailable',
+		featureTest: 'Test',
+		featureTotal: 'total',
+		featureFailing: 'failing',
+		statusOk: 'OK',
+		statusDegraded: 'Degraded',
+		statusError: 'Error',
+		statusOn: 'On',
+		statusOff: 'Off',
+		fetchModels: 'Fetch models',
+		filterModels: 'Filter models…',
+		noMatchingModels: 'No matching models',
+		noModelsReturned: 'No models returned by provider.',
+		failedToFetchModels: 'Failed to fetch models',
+		skipSilence: 'Skip silence',
+		opmlSummarySkipped: 'skipped',
+		opmlSummaryErrors: 'errors',
+		maintenanceShows: 'shows',
+		maintenanceNewEpisodes: 'new episodes',
+		maintenanceDownloads: 'downloads',
+		maintenanceCleaned: 'cleaned',
 	},
 	player: {
 		ready: 'Player ready',
@@ -619,7 +739,26 @@ export const en = {
 		historyEmpty: 'No notifications yet',
 		delivered: 'Delivered',
 		failed: 'Failed',
-		preferencesSaved: 'Notification preferences saved'
+		preferencesSaved: 'Notification preferences saved',
+		enableFailed: 'Could not enable notifications',
+		testNotification: 'Test notification',
+		newEpisodes: 'new episodes'
+	},
+	stash: {
+		title: 'Listen later (Stash)',
+		subtitle: 'Save a URL, fetch the audio, and publish it in the personal RSS feed.',
+		urlPlaceholder: 'Audio or page URL',
+		titlePlaceholder: 'Title (optional)',
+		adding: 'Fetching…',
+		empty: 'No stashed links yet.',
+		completed: 'Completed',
+		failed: 'Failed',
+		pending: 'Pending',
+		bookmarklet: 'Bookmarklet',
+		bookmarkletHint: 'Save this link as a browser bookmark to stash the current page in one click.',
+		copied: 'Copied',
+		added: 'Saved',
+		deleted: 'Deleted'
 	},
 	bookmarks: {
 		title: 'Bookmarks',
@@ -722,7 +861,9 @@ export const en = {
 		empty: 'No download jobs yet',
 		running: 'Downloading',
 		completed: 'Completed',
-		failed: 'Failed'
+		failed: 'Failed',
+		cancelled: 'Cancelled',
+		clearFinished: 'Clear finished'
 	},
 	notesSearch: {
 		tab: 'Show notes',
@@ -787,6 +928,8 @@ export const en = {
 		NETWORK_ERROR: 'Network error',
 		MFA_REQUIRED: 'Authentication code required',
 		INVALID_MFA_CODE: 'Invalid authentication code',
+		PASSKEY_CANCELLED: 'Passkey operation was cancelled',
+		PASSKEY_UNSUPPORTED: 'This browser does not support the required passkey key type',
 	}
 } as const;
 
@@ -795,3 +938,9 @@ type DeepString<T> = {
 };
 
 export type Messages = DeepString<typeof en>;
+
+type DeepPartial<T> = {
+	[K in keyof T]?: T[K] extends string ? string : DeepPartial<T[K]>;
+};
+
+export type LocaleMessages = DeepPartial<Messages>;

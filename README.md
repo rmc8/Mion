@@ -28,7 +28,7 @@ Mion is a self-hosted podcast server for subscriptions, playback, downloads, and
 - Shared library: mark podcasts as shared so every active user can browse, listen, and keep progress
 - RSS subscriptions with scheduled refresh (ETag / Last-Modified, feed move tracking) and OPML import/export
 - Apple Podcasts directory search and charts
-- Optional Podcast Index directory search, and subscriptions from YouTube channel, playlist, or video URLs
+- Optional Podcast Index directory search, subscriptions from Apple Podcasts show URLs, YouTube channel / playlist / video URLs, and (with `YTDLP_ENABLED=true`) Twitch and Dailymotion channel URLs
 - Streaming playback with HTTP Range / If-Range / HEAD support, plus local downloads
 - Video podcast episodes (video enclosure playback in a small overlay player; YouTube episodes open externally)
 - Playback position save and restore, play queue, continuous playback, playlists, favorites with custom categories, tags
@@ -50,12 +50,13 @@ Mion is a self-hosted podcast server for subscriptions, playback, downloads, and
 - Podcasting 2.0 extensions: persons (hosts/guests), funding links, value/recipients, seekable soundbites, and live items, plus host following across shows with a dedicated `/hosts` page
 - TOTP two-factor authentication with recovery codes and httpOnly session cookie auth
 - Optional transcription via OpenAI, Groq, Google AI, OpenRouter, Bifrost, OpenCodeGo, OpenAI-compatible endpoints, Ollama, or local whisper.cpp
-- Subscription and playback-position sync with AntennaPod / Kasts via the gPodder API v2
+- Subscription and playback-position sync with AntennaPod / Kasts via the gPodder API v2 (including settings, favorites, chapters, lists, combined updates, and a Nextcloud gPodder Sync alias)
+- Mobile sync API for MionMobile: idempotent `/api/v1/progress` updates, resumable `/api/v1/sync/events` SSE (`Last-Event-ID`), API key rotation, and per-podcast/tag downloaded-feed filters
 - Installable as a PWA with offline playback
 - OpenAPI schema and MCP (HTTP JSON-RPC 2.0) for external agents (including `semantic_search` and `ask_library`)
 
 - Webhook notifications (generic JSON, ntfy, Gotify, Telegram Bot)
-- SQLite backup API and admin screen
+- SQLite backup download/restore API and admin screen
 
 ## Quick start (Docker)
 
@@ -150,7 +151,7 @@ The main environment variables are listed below. See `.env.example` for every va
 
 | Integration | Endpoint / setting |
 | --- | --- |
-| gPodder | Server URL `https://<host>/api/2/`, username is the login email, password is an API key or the account password |
+| gPodder | Server URL `https://<host>/api/2/`, username is the login email, password is an API key or the account password; Nextcloud gPodder Sync clients can use `https://<host>/index.php/apps/gpoddersync/` |
 | REST API | `/api/v1/*`, authenticated with `Authorization: Bearer <API_KEY>` or `X-API-Key` |
 | OpenAPI | `/api/v1/openapi.json` |
 | MCP | `POST /api/v1/mcp` (JSON-RPC 2.0). Tools for subscriptions, search, queue, playlists, hosts, bookmarks, and stats |
@@ -158,6 +159,7 @@ The main environment variables are listed below. See `.env.example` for every va
 | Podcast Index | `GET /api/v1/podcasts/podcastindex/config` and `/search` when API keys are configured |
 | SponsorBlock | `GET /api/v1/episodes/{id}/skip-segments` merges chapter ads with SponsorBlock segments |
 | YouTube | Paste a channel, `@handle`, playlist, or video URL into the RSS subscription field or `POST /api/v1/podcasts` |
+| Apple Podcasts / Twitch / Dailymotion | Paste an Apple Podcasts show URL to resolve its RSS feed; Twitch and Dailymotion channel URLs subscribe when `YTDLP_ENABLED=true` |
 | Chromecast | The cast button in the player bar creates a 12-hour signed token via `POST /api/v1/cast/sessions?episode_id=...` |
 | M3U (Mopidy / Kodi) | `GET /api/v1/library/m3u`, `/podcasts/{id}/m3u`, `/playlists/{id}/m3u`, and `/queue/m3u` (rotates a dedicated player token) |
 | Mopidy plugin | `mopidy-mion/` installs a Mopidy extension that browses podcasts, queue, and playlists over the API and resolves streams via `GET /api/v1/episodes/{id}/stream-url` |
@@ -217,7 +219,16 @@ curl -H "Authorization: Bearer <API_KEY>" \
 
 Offline copies from the volume are still supported. Save the media directory separately with `tar` or a volume snapshot.
 
-To restore, stop the service, move `mion.sqlite` (plus `-wal` / `-shm`) aside, and place the backup in its spot. The schema is migrated on startup, so do not move a database from a newer version back to an older binary.
+Restore through the admin API with the downloaded snapshot; Mion validates the SQLite file, snapshots the current database to `<database directory>/backups/pre-restore-*.sqlite`, and swaps the restored database in:
+
+```sh
+curl -X POST -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/octet-stream" \
+  --data-binary @mion-backup.sqlite \
+  https://podcast.example.com/api/v1/system/backup/restore
+```
+
+You can also restore offline: stop the service, move `mion.sqlite` (plus `-wal` / `-shm`) aside, and place the backup in its spot. The schema is migrated on startup, so do not move a database from a newer version back to an older binary.
 
 ## Database
 

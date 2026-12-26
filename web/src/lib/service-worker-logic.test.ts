@@ -46,8 +46,13 @@ class FakeScope implements PushNotificationScope {
 		else this.clickListener = listener as NotificationClickListener;
 	}
 
-	windowClient(): PushWindowClient & { navigate: ReturnType<typeof vi.fn>; focus: ReturnType<typeof vi.fn> } {
+	windowClient(
+		url = SCOPE,
+		focused?: boolean
+	): PushWindowClient & { navigate: ReturnType<typeof vi.fn>; focus: ReturnType<typeof vi.fn> } {
 		const client = {
+			url,
+			focused,
 			navigate: vi.fn(async (url: string) => {
 				this.navigated.push(url);
 			}),
@@ -184,5 +189,34 @@ describe('registerPushNotificationHandlers', () => {
 		await done;
 
 		expect(scope.opened).toEqual([SCOPE]);
+	});
+});
+
+describe('registerPushNotificationHandlers mobile click', () => {
+	it('skips unrelated origins and opens the app window instead', async () => {
+		const scope = new FakeScope();
+		scope.windowClient('https://example.com/other');
+		registerPushNotificationHandlers(scope);
+
+		const { done } = dispatchClick(scope, { url: 'episodes/42?play=1' });
+		await done;
+
+		expect(scope.navigated).toHaveLength(0);
+		expect(scope.focused).toBe(0);
+		expect(scope.opened).toEqual(['https://example.com/podcast/episodes/42?play=1']);
+	});
+
+	it('prefers a focused in-scope window over earlier tabs', async () => {
+		const scope = new FakeScope();
+		const background = scope.windowClient('https://example.com/podcast/');
+		const active = scope.windowClient('https://example.com/podcast/episodes', true);
+		registerPushNotificationHandlers(scope);
+
+		const { done } = dispatchClick(scope, { url: 'episodes/7?play=1' });
+		await done;
+
+		expect(background.navigate).not.toHaveBeenCalled();
+		expect(active.navigate).toHaveBeenCalledWith('https://example.com/podcast/episodes/7?play=1');
+		expect(active.focus).toHaveBeenCalled();
 	});
 });

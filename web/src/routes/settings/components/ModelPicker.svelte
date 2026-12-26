@@ -4,7 +4,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import * as Popover from '$lib/components/ui/popover';
 	import { ApiClientError, apiRequest } from '$lib/api/client.svelte';
-	import { translateError } from '$lib/i18n/index.svelte';
+	import { messages, translateError } from '$lib/i18n/index.svelte';
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
 
 	let {
@@ -17,6 +17,7 @@
 		placeholder?: string;
 	} = $props();
 
+	const t = $derived(messages());
 	let open = $state(false);
 	let loading = $state(false);
 	let filter = $state('');
@@ -36,11 +37,11 @@
 			filter = '';
 			open = true;
 			if (models.length === 0) {
-				toast('No models returned by provider.');
+				toast(t.settings.noModelsReturned);
 			}
 		} catch (err) {
 			toast.error(
-				err instanceof ApiClientError ? translateError(err.code) : 'Failed to fetch models'
+				err instanceof ApiClientError ? translateError(err.code) : t.settings.failedToFetchModels
 			);
 		} finally {
 			loading = false;
@@ -64,8 +65,8 @@
 					variant="outline"
 					size="icon"
 					disabled={loading}
-					aria-label="Fetch models"
-					title="Fetch models"
+					aria-label={t.settings.fetchModels}
+					title={t.settings.fetchModels}
 					onclick={() => void fetchModels()}
 				>
 					<RefreshCwIcon class={loading ? 'animate-spin' : undefined} />
@@ -76,11 +77,11 @@
 			<div class="flex flex-col gap-2">
 				<Input
 					bind:value={filter}
-					placeholder="Filter models..."
+					placeholder={t.settings.filterModels}
 					class="h-8 text-xs"
 				/>
 				{#if filtered.length === 0}
-					<p class="px-2 py-3 text-center text-xs text-muted-foreground">No matching models</p>
+					<p class="px-2 py-3 text-center text-xs text-muted-foreground">{t.settings.noMatchingModels}</p>
 				{:else}
 					<ul class="max-h-60 overflow-y-auto">
 						{#each filtered as model (model)}

@@ -3,7 +3,8 @@ use laravel::container::singleton;
 use laravel::model::update;
 use laravel::prelude::*;
 
-use crate::models::{ApiKey, User};
+use crate::models::{API_KEY_SCOPE_FULL, API_KEY_SCOPE_MOBILE, ApiKey, ROLE_USER, User};
+use crate::support::api_error::ApiError;
 use crate::support::auth::hash_token;
 
 const API_KEY_HEADER: &str = "x-api-key";
@@ -11,6 +12,37 @@ const AUTH_COOKIE: &str = "mion_auth";
 
 #[singleton]
 pub struct ApiKeyGuard;
+
+/// Authentication context attached to requests that presented an API key.
+#[derive(Clone, Debug)]
+pub struct ApiKeyContext {
+    pub key_id: u64,
+    pub scope: String,
+}
+
+struct ResolvedKey {
+    user: User,
+    key_id: u64,
+    scope: String,
+}
+
+/// Returns the API key presented in the Authorization / X-API-Key header, if any.
+pub(crate) fn presented_api_key(request: &Request) -> Option<&str> {
+    extract_api_key(request)
+}
+
+/// Rejects scoped (mobile) keys on endpoints that manage API keys.
+pub(crate) fn require_full_api_scope(request: &Request) -> Result<(), ApiError> {
+    if request
+        .extension::<ApiKeyContext>()
+        .is_some_and(|context| context.scope != API_KEY_SCOPE_FULL)
+    {
+        return Err(ApiError::forbidden(
+            "This API key scope does not allow managing API keys.",
+        ));
+    }
+    Ok(())
+}
 
 fn cookie_api_key(request: &Request) -> Option<&str> {
     let header = request.header("cookie")?;
@@ -20,19 +52,26 @@ fn cookie_api_key(request: &Request) -> Option<&str> {
     })
 }
 
-async fn user_for_key(raw_key: &str) -> laravel::Result<Option<User>> {
+async fn user_for_key(raw_key: &str) -> laravel::Result<Option<ResolvedKey>> {
     let key_hash = hash_token(raw_key);
     let Some(mut api_key) = ApiKey::first_where(ApiKey::key_hash.eq(key_hash) & ApiKey::revoked_at.is_null()).await?
     else {
         return Ok(None);
     };
+    let key_id = api_key.id;
+    let scope = api_key.scope.clone();
 
-    let Some(user) = User::find(api_key.user_id).await? else {
+    let Some(mut user) = User::find(api_key.user_id).await? else {
         return Ok(None);
     };
 
     if user.is_disabled() {
         return Ok(None);
+    }
+
+    // Mobile-scoped keys act as a regular user even when the account has a manager/admin role.
+    if scope == API_KEY_SCOPE_MOBILE && user.can_manage_library() {
+        user.role = ROLE_USER.to_string();
     }
 
     // Best-effort audit timestamp; don't block auth on a metadata update failure.
@@ -41,10 +80,10 @@ async fn user_for_key(raw_key: &str) -> laravel::Result<Option<User>> {
     })
     .await
     {
-        tracing::warn!(?error, api_key_id = api_key.id, "failed to update api key last_used_at");
+        tracing::warn!(?error, api_key_id = key_id, "failed to update api key last_used_at");
     }
 
-    Ok(Some(user))
+    Ok(Some(ResolvedKey { user, key_id, scope }))
 }
 
 /// Resolves a user from a reverse-proxy auth header when `PROXY_AUTH_ENABLED=true`.
@@ -52,8 +91,7 @@ async fn user_for_key(raw_key: &str) -> laravel::Result<Option<User>> {
 /// Only enable this behind a trusted reverse proxy that strips client-supplied identity headers.
 async fn user_for_proxy_header(request: &Request) -> laravel::Result<Option<User>> {
     let enabled = std::env::var("PROXY_AUTH_ENABLED")
-        .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
-        .unwrap_or(false);
+        .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"));
     if !enabled {
         return Ok(None);
     }
@@ -80,8 +118,12 @@ impl RequestGuard for ApiKeyGuard {
         let header_key = extract_api_key(request).map(ToOwned::to_owned);
         let cookie_key = cookie_api_key(request).map(ToOwned::to_owned);
         for key in [header_key, cookie_key].into_iter().flatten() {
-            if let Some(user) = user_for_key(&key).await? {
-                return Ok(Some(user));
+            if let Some(resolved) = user_for_key(&key).await? {
+                request.extensions_mut().insert(ApiKeyContext {
+                    key_id: resolved.key_id,
+                    scope: resolved.scope,
+                });
+                return Ok(Some(resolved.user));
             }
         }
         user_for_proxy_header(request).await

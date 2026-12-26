@@ -59,11 +59,13 @@
 	let error = $state<string | null>(null);
 	let downloadJob = $state<DownloadJob | null>(null);
 
-	const downloadLabels = $derived(
-		i18n.locale === 'ja'
-			? { running: 'ダウンロード中', completed: 'ダウンロード完了', failed: 'ダウンロード失敗', cancelled: 'キャンセル済み', retry: '再試行' }
-			: { running: 'Downloading', completed: 'Download complete', failed: 'Download failed', cancelled: 'Cancelled', retry: 'Retry' }
-	);
+	const downloadLabels = $derived({
+		running: t.jobs.running,
+		completed: t.jobs.completed,
+		failed: t.jobs.failed,
+		cancelled: t.jobs.cancelled,
+		retry: t.common.retry
+	});
 
 	async function loadDownloadJob() {
 		if (!authStore.token) return;
@@ -194,23 +196,13 @@
 	}
 
 	let processingBusy = $state<'detect' | 'cut' | null>(null);
-	const processingLabels = $derived(
-		i18n.locale === 'ja'
-			? {
-					detect: '広告を検出',
-					cut: 'カット版を生成',
-					detected: 'スキップ区間を更新しました',
-					cutReady: 'カット版を生成しました',
-					failed: '処理に失敗しました'
-				}
-			: {
-					detect: 'Detect ads',
-					cut: 'Generate cut',
-					detected: 'Skip segments updated',
-					cutReady: 'Cut audio generated',
-					failed: 'Processing failed'
-				}
-	);
+	const processingLabels = $derived({
+		detect: t.episode.detectAds,
+		cut: t.episode.generateCut,
+		detected: t.episode.adSegmentsUpdated,
+		cutReady: t.episode.cutReady,
+		failed: t.episode.processingFailed
+	});
 
 	async function detectAds() {
 		if (!episode || processingBusy) return;

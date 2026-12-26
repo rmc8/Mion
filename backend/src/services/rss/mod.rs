@@ -43,6 +43,8 @@ pub enum FeedError {
     ResponseTooLarge,
     #[error("failed to parse feed XML: {0}")]
     Parse(String),
+    #[error("{0}")]
+    Source(String),
 }
 
 #[derive(Debug, Clone)]

@@ -7,16 +7,38 @@ use crate::http::guards::ApiKeyGuard;
 use crate::http::handlers::{
     api_keys, auth, cast, ecosystem, episode_bookmarks, episode_summary, episodes, external_player,
     favorite_categories, favorites, feeds, history, inbox, invites, jobs, library, listening_events, local, mcp, media,
-    metrics, nfo, oidc, onboarding, opml, passkeys, person_follows, playlists, podcast_covers, podcast_index, podcasts,
-    progress, push, queue, saved_searches, search, semantic, server_settings, setup, shares, smart_playlists, stash,
-    stats, sync, tags, transcripts, users,
+    metrics, nfo, oidc, onboarding, opml, pairing, passkeys, person_follows, playlists, podcast_covers, podcast_index,
+    podcasts, progress, push, queue, saved_searches, search, semantic, server_settings, setup, shares, smart_playlists,
+    stash, stats, sync, tags, transcripts, users,
 };
 use crate::services::scheduler;
 use crate::support::api_error::ApiError;
 
 pub fn routes(route: &mut Router) {
     route.get("/version", async || {
-        Json(json!({ "mion": env!("CARGO_PKG_VERSION"), "laravel": laravel::VERSION }))
+        let config = laravel::config();
+        let mion = config.section::<crate::config::mion::Mion>();
+        Json(json!({
+            "mion": env!("CARGO_PKG_VERSION"),
+            "laravel": laravel::VERSION,
+            "api_version": "v1",
+            "capabilities": {
+                "sync_events": true,
+                "sync_event_replay": true,
+                "progress_update_id": true,
+                "backup_download": true,
+                "backup_restore": true,
+                "api_key_rotation": true,
+                "api_key_scopes": ["full", "mobile"],
+                "pairing_codes": true,
+                "gpodder_nextcloud": true,
+                "downloaded_feed_filters": true,
+                "apple_podcasts_url": true,
+                "ytdlp_sources": mion.ytdlp_enabled,
+                "media_proxy": mion.media_proxy_enabled,
+                "transcode": mion.audio_transcode_enabled,
+            },
+        }))
     });
     route.get("/openapi.json", async || {
         (
@@ -33,6 +55,7 @@ pub fn routes(route: &mut Router) {
     route.post("/auth/password/reset", auth::reset_password);
     route.post("/auth/passkeys/login/start", passkeys::login_start);
     route.post("/auth/passkeys/login/finish", passkeys::login_finish);
+    route.post("/pairing/exchange", pairing::exchange);
     route.get("/auth/oidc/config", oidc::config);
     route.get("/auth/oidc/login", oidc::login);
     route.get("/auth/oidc/callback", oidc::callback);
@@ -86,6 +109,9 @@ pub fn routes(route: &mut Router) {
         route.get("/api-keys", api_keys::index);
         route.post("/api-keys", api_keys::store);
         route.delete("/api-keys/{id}", api_keys::destroy);
+        route.post("/api-keys/{id}/rotate", api_keys::rotate);
+        route.post("/auth/api-key/rotate", api_keys::rotate_current);
+        route.post("/pairing/codes", pairing::create_code);
 
         route.post("/invites", invites::store);
 
@@ -237,6 +263,7 @@ pub fn routes(route: &mut Router) {
         route.get("/system/info", server_settings::system_info);
         route.get("/system/features", metrics::features);
         route.get("/system/backup", server_settings::backup);
+        route.post("/system/backup/restore", server_settings::restore_backup);
 
         route.get("/mcp", mcp::info);
         route.post("/mcp", mcp::handle);

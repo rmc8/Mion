@@ -36,12 +36,8 @@ pub async fn create_session(
     let Some(episode) = crate::services::access::accessible_episode(user.id, query.episode_id).await? else {
         return Ok(ApiError::not_found("Episode not found.").into_response());
     };
-    if episode
-        .media_type
-        .as_deref()
-        .is_some_and(|mime| mime.eq_ignore_ascii_case("video/youtube"))
-    {
-        return Ok(ApiError::bad_request("YouTube episodes cannot be cast directly.").into_response());
+    if crate::services::episode_download::is_ytdlp_episode(&episode) {
+        return Ok(ApiError::bad_request("yt-dlp episodes cannot be cast directly.").into_response());
     }
     let Some(secret) = app_secret() else {
         return Ok(ApiError::new(
@@ -75,7 +71,7 @@ pub async fn create_session(
         .media_type
         .as_deref()
         .map(str::trim)
-        .filter(|mime| !mime.is_empty() && !mime.eq_ignore_ascii_case("video/youtube"))
+        .filter(|mime| !mime.is_empty() && !crate::services::episode_download::is_ytdlp_media_type(Some(mime)))
         .unwrap_or("audio/mpeg");
 
     Ok(Json(json!({

@@ -66,11 +66,7 @@ pub(crate) async fn refresh_stale_podcast(mion: &Mion, podcast: &mut Podcast) ->
         return Ok(StaleRefreshOutcome::InProgress);
     }
 
-    let outcome = tokio::time::timeout(
-        STALE_REFRESH_TIMEOUT,
-        refresh_podcast_record(podcast, mion.allow_private_urls, false),
-    )
-    .await;
+    let outcome = tokio::time::timeout(STALE_REFRESH_TIMEOUT, refresh_podcast_record(podcast, mion, false)).await;
     match outcome {
         Ok(Ok(RefreshResult::Updated { added_episode_ids, .. })) => {
             release_refresh_lock(&lock_key).await;
@@ -91,7 +87,7 @@ pub(crate) async fn refresh_stale_podcast(mion: &Mion, podcast: &mut Podcast) ->
             let podcast_id = podcast.id;
             tokio::spawn(async move {
                 if let Ok(Some(mut podcast)) = Podcast::find(podcast_id).await {
-                    let _ = refresh_podcast_record(&mut podcast, mion.allow_private_urls, false).await;
+                    let _ = refresh_podcast_record(&mut podcast, &mion, false).await;
                 }
                 release_refresh_lock(&lock_key).await;
             });
@@ -196,8 +192,19 @@ pub(crate) enum RefreshResult {
 pub(crate) async fn subscribe_url_for_user(
     user_id: u64,
     rss_url: &str,
-    allow_private_urls: bool,
+    mion: &Mion,
 ) -> laravel::Result<Result<(Podcast, bool), FeedError>> {
+    let allow_private_urls = mion.allow_private_urls;
+    let resolved = match crate::services::apple_podcasts::resolve_url(rss_url, allow_private_urls).await {
+        Ok(url) => url,
+        Err(message) => return Ok(Err(FeedError::Source(message))),
+    };
+    if let Some(source_url) = crate::services::ytdlp_sources::normalize_source_url(&resolved) {
+        return Ok(subscribe_source_for_user(user_id, &source_url, mion)
+            .await?
+            .map_err(FeedError::Source));
+    }
+    let rss_url = resolved.as_str();
     let existing = Podcast::first_where(Podcast::rss_url.eq(rss_url)).await?;
     let (podcast, created) = if let Some(podcast) = existing {
         (podcast, false)
@@ -235,14 +242,136 @@ pub(crate) async fn subscribe_url_for_user(
     Ok(Ok((podcast, created)))
 }
 
+async fn sync_source_episodes(
+    podcast_id: u64,
+    episodes: &[crate::services::ytdlp_sources::SourceEpisode],
+) -> laravel::Result<Vec<u64>> {
+    let mut added = Vec::new();
+    for episode in episodes {
+        let guid = format!("ytdlp:{}", episode.id);
+        if Episode::first_where(Episode::podcast_id.eq(podcast_id) & Episode::guid.eq(&guid))
+            .await?
+            .is_some()
+        {
+            continue;
+        }
+        let saved = create!(Episode {
+            podcast_id,
+            guid: &guid,
+            title: &episode.title,
+            audio_url: &episode.url,
+            media_type: Some(crate::services::ytdlp_sources::MEDIA_TYPE),
+            duration_seconds: episode.duration_seconds,
+            published_at: episode.published_at,
+        })
+        .await?;
+        added.push(saved.id);
+    }
+    Ok(added)
+}
+
+pub(crate) async fn subscribe_source_for_user(
+    user_id: u64,
+    source_url: &str,
+    mion: &Mion,
+) -> laravel::Result<Result<(Podcast, bool), String>> {
+    if !mion.ytdlp_enabled {
+        return Ok(Err(
+            "Twitch/Dailymotion subscriptions require YTDLP_ENABLED=true and yt-dlp on the host.".to_string(),
+        ));
+    }
+    let existing = Podcast::first_where(Podcast::rss_url.eq(source_url)).await?;
+    let (podcast, created) = if let Some(podcast) = existing {
+        (podcast, false)
+    } else {
+        let episodes = match crate::services::ytdlp_sources::fetch_source_episodes(
+            source_url,
+            &mion.ytdlp_binary,
+            &mion.ytdlp_cookies_file,
+            &mion.ytdlp_extra_args,
+            50,
+            Duration::from_secs(120),
+        )
+        .await
+        {
+            Ok(episodes) => episodes,
+            Err(message) => return Ok(Err(message)),
+        };
+        let (provider, channel) = crate::services::ytdlp_sources::describe_source(source_url);
+        let title = format!("{provider} · {channel}");
+        let mut podcast = create!(Podcast {
+            rss_url: source_url,
+            title: &title,
+            website_url: Some(source_url),
+            last_fetched_at: Some(laravel::now()),
+        })
+        .await?;
+        sync_source_episodes(podcast.id, &episodes).await?;
+        update_fetch_schedule(&mut podcast).await?;
+        (podcast, true)
+    };
+    ensure_subscription(user_id, podcast.id).await?;
+    ensure_podcast_setting(user_id, podcast.id).await?;
+    Ok(Ok((podcast, created)))
+}
+
+async fn refresh_source_podcast(
+    podcast: &mut Podcast,
+    mion: &Mion,
+    source_url: &str,
+) -> laravel::Result<RefreshResult> {
+    if !mion.ytdlp_enabled {
+        return Ok(RefreshResult::Failed(FeedError::Source(
+            "Twitch/Dailymotion subscriptions require YTDLP_ENABLED=true and yt-dlp on the host.".to_string(),
+        )));
+    }
+    let episodes = match crate::services::ytdlp_sources::fetch_source_episodes(
+        source_url,
+        &mion.ytdlp_binary,
+        &mion.ytdlp_cookies_file,
+        &mion.ytdlp_extra_args,
+        50,
+        Duration::from_secs(120),
+    )
+    .await
+    {
+        Ok(episodes) => episodes,
+        Err(message) => {
+            let error = FeedError::Source(message);
+            update!(podcast {
+                consecutive_failures: podcast.consecutive_failures.saturating_add(1),
+                last_error: Some(error.to_string()),
+            })
+            .await?;
+            return Ok(RefreshResult::Failed(error));
+        }
+    };
+    let added_episode_ids = sync_source_episodes(podcast.id, &episodes).await?;
+    update!(podcast {
+        last_fetched_at: laravel::now(),
+        consecutive_failures: 0_i64,
+        last_error: None::<String>,
+    })
+    .await?;
+    update_fetch_schedule(podcast).await?;
+    Ok(RefreshResult::Updated {
+        added_episodes: added_episode_ids.len(),
+        added_episode_ids,
+    })
+}
+
 pub(crate) async fn refresh_podcast_record(
     podcast: &mut Podcast,
-    allow_private_urls: bool,
+    mion: &Mion,
     force: bool,
 ) -> laravel::Result<RefreshResult> {
     if podcast.youtube_single_video_id.is_some() {
         return Ok(RefreshResult::NotModified);
     }
+    if let Some(source_url) = crate::services::ytdlp_sources::normalize_source_url(&podcast.rss_url) {
+        return refresh_source_podcast(podcast, mion, &source_url).await;
+    }
+    let allow_private_urls = mion.allow_private_urls;
     let outcome = rss::fetch_feed(
         &podcast.rss_url,
         if force { None } else { podcast.etag.as_deref() },

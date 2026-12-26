@@ -69,12 +69,12 @@ pub async fn download(
     if !user.can_use_media_tools() {
         return Ok(ApiError::forbidden("Guest accounts cannot download media.").into_response());
     }
-    let is_youtube = episode_download::is_youtube_episode(&episode);
-    if is_youtube && !mion.ytdlp_enabled {
+    let is_ytdlp = episode_download::is_ytdlp_episode(&episode);
+    if is_ytdlp && !mion.ytdlp_enabled {
         return Ok(ApiError::new(
             StatusCode::BAD_REQUEST,
             "YTDLP_DISABLED",
-            "YouTube episodes require YTDLP_ENABLED=true and yt-dlp on the host.",
+            "yt-dlp episodes require YTDLP_ENABLED=true and yt-dlp on the host.",
         )
         .into_response());
     }
@@ -97,7 +97,7 @@ pub async fn download(
     let tmp_dir = media_dir.join(".tmp");
     let scratch_dir = episode_download::scratch_dir(&tmp_dir, "download", episode.id);
 
-    let ext = if is_youtube {
+    let ext = if is_ytdlp {
         "mp3"
     } else {
         extension_from_media_type_or_url(episode.media_type.as_deref(), &episode.audio_url)
@@ -147,7 +147,7 @@ pub async fn download(
             crate::events::publish_sync(user.id, "jobs");
             let _ = fs::remove_dir_all(&scratch_dir).await;
             record_download_event(&episode, user.id, &client, feed_key, "failed", 0, Some(&reason)).await;
-            if !is_youtube {
+            if !is_ytdlp {
                 let settings = crate::http::handlers::server_settings::load_settings(&mion).await;
                 let msg = format!("Download failed for {}: {}", episode.title, reason);
                 crate::http::handlers::server_settings::notify_webhook(&mion, &settings, "download_failed", &msg).await;

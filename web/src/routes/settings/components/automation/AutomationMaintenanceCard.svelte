@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { Input } from '$lib/components/ui/input';
+	import * as Card from '$lib/components/ui/card';
+	import { Separator } from '$lib/components/ui/separator';
 	import { Switch } from '$lib/components/ui/switch';
 	import { messages } from '$lib/i18n/index.svelte';
 	import { serverSettings } from '../../server-settings.svelte';
@@ -7,12 +9,13 @@
 	const t = $derived(messages());
 </script>
 
-<div class="rounded-xl border border-border bg-card">
-	<div class="border-b border-border px-4 py-3">
-		<h3 class="text-sm font-medium">{t.settings.maintenance}</h3>
-	</div>
-	<div class="divide-y divide-border">
-		<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+<Card.Root class="gap-0 py-0">
+	<Card.Header class="px-4 py-4">
+		<Card.Title>{t.settings.maintenance}</Card.Title>
+	</Card.Header>
+	<Separator />
+	<Card.Content class="divide-y divide-border py-0">
+		<div class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
 			<span class="text-sm font-medium">{t.settings.refreshInterval}</span>
 			<Input
 				type="number"
@@ -22,7 +25,7 @@
 				bind:value={serverSettings.settings.refresh_interval_minutes}
 			/>
 		</div>
-		<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+		<div class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
 			<span class="text-sm font-medium">{t.settings.autoCleanupDays}</span>
 			<Input
 				type="number"
@@ -32,7 +35,7 @@
 				bind:value={serverSettings.settings.auto_cleanup_days}
 			/>
 		</div>
-		<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+		<div class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
 			<span class="text-sm font-medium">{t.settings.keepLatest}</span>
 			<Input
 				type="number"
@@ -42,19 +45,19 @@
 				bind:value={serverSettings.settings.keep_latest_per_podcast}
 			/>
 		</div>
-		<div class="flex items-center justify-between gap-4 px-4 py-3">
+		<div class="flex items-center justify-between gap-4 py-4">
 			<span class="text-sm font-medium">{t.settings.deleteAfterPlayed}</span>
 			<Switch bind:checked={serverSettings.settings.delete_after_played} />
 		</div>
-		<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+		<div class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
 			<span class="text-sm font-medium">{t.settings.excludeKeywords}</span>
 			<Input
 				class="w-full sm:w-80"
 				bind:value={serverSettings.settings.exclude_keywords}
-				placeholder="trailer, 予告, 広告"
+				placeholder={t.settings.excludeKeywordsPlaceholder}
 			/>
 		</div>
-		<div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+		<div class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
 			<div class="flex flex-col gap-0.5">
 				<span class="text-sm font-medium">{t.settings.downloadFilenameTemplate}</span>
 				<span class="font-mono text-xs text-muted-foreground">
@@ -67,5 +70,5 @@
 				placeholder={'ep-{episode_id}'}
 			/>
 		</div>
-	</div>
-</div>
+	</Card.Content>
+</Card.Root>

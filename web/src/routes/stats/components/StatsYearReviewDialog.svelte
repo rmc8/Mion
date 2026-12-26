@@ -273,14 +273,14 @@
 		{/if}
 
 		<Dialog.Footer class="min-w-0 flex-row items-center justify-between gap-2 sm:justify-between">
-			<div class="flex items-center gap-1.5" role="tablist" aria-label="Slides">
+			<div class="flex items-center gap-1.5" role="tablist" aria-label={t.stats.slides}>
 				{#each [0, 1, 2, 3] as idx (idx)}
 					<button
 						type="button"
 						class="h-1.5 rounded-full transition-[width,background-color] duration-200 {reviewSlide === idx
 							? 'w-5 bg-primary'
 							: 'w-1.5 bg-muted-foreground/30'}"
-						aria-label={`Slide ${idx + 1}`}
+						aria-label={`${t.stats.slide} ${idx + 1}`}
 						onclick={() => (reviewSlide = idx)}
 					></button>
 				{/each}

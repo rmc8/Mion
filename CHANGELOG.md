@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
 ### Added
 
 - Media proxy for un-downloaded episodes: `/media/episodes/{id}` now relays upstream audio with `Range` / `HEAD` / `If-Range` passthrough, SSRF/DNS filtering, redirect validation, read/connect timeouts, and an optional `MEDIA_PROXY_REFERER`; `MEDIA_PROXY_ENABLED=false` restores the old 302 redirect
@@ -32,6 +34,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - yt-dlp scheduling: `YTDLP_REDOWNLOAD_DAYS` re-downloads stale YouTube media and refreshes SponsorBlock skip segments; `YTDLP_RETRY_MAX` retries failed yt-dlp downloads and sends one failure digest webhook per maintenance cycle; `YTDLP_EXTRA_ARGS` passes custom yt-dlp options
 - Mobile/publication polish: YouTube history backfill button in podcast settings, cover-art accent tint on podcast hero and Now Playing sheet, collapsible desktop sidebar rail, sticky compact header on scroll, and phone landscape layout (two-column Now Playing, compact bottom nav)
 - Skip-silence playback effect: Web Audio RMS analysis boosts playback rate up to 4x while sustained silence plays; toggle in Playback settings (per-browser preference)
+- gPodder API completion for MionMobile / AntennaPod: JSON settings per account/device/podcast/episode scope (`/api/2/settings/{user}/{scope}.json`), favorites (`/api/2/favorites/{user}.json`), chapters (`/api/2/chapters/{user}.json`), podcast lists (`/api/2/lists/{user}/...`), combined device updates (`/api/2/updates/{user}/{device}.json`), `aggregated=true` episode actions, persisted `download`/`delete` actions, device `last_sync_at`, and Nextcloud gPodder Sync aliases under `/index.php/apps/gpoddersync/...`
+- Apple Podcasts show URLs (`podcasts.apple.com/.../id...`) now resolve through the iTunes lookup to their RSS feed when subscribing or previewing; the lookup base URL is configurable with `ITUNES_API_URL`
+- Downloaded RSS feed filters: `?podcast_id=` and `?tag_id=` on `/api/v1/feeds/downloaded/{token}.xml`
+- Progress update idempotency: `/api/v1/progress` accepts `update_id` (aliases `id`, `client_event_id`) and returns the stored result with `duplicate: true` instead of counting `listened` twice on retries
+- Sync SSE resume: `/api/v1/sync/events` assigns event ids and replays missed events from an in-memory buffer when the client reconnects with `Last-Event-ID` (or `?last_event_id=`)
+- API key rotation for mobile token renewal: `POST /api/v1/api-keys/{id}/rotate` issues a replacement key and revokes the old one
+- Mobile Web Push notification clicks now reuse a focused in-scope window and leave unrelated browser tabs untouched, opening a new app window when none matches
+- Server-side backup restore: admin-only `POST /api/v1/system/backup/restore` accepts a raw SQLite backup body, validates the SQLite header, `PRAGMA integrity_check`, and required tables, snapshots the current database under `<db dir>/backups/pre-restore-*.sqlite`, then swaps the upload in and reopens connections
+- Twitch and Dailymotion channel subscriptions via yt-dlp (`YTDLP_ENABLED=true`): channel URLs normalize to `/videos` yt-dlp playlist sources, episodes are stored as `video/ytdlp` (live broadcasts skipped), refresh re-lists through yt-dlp, and downloads reuse the yt-dlp pipeline; gPodder/OPML subscriptions resolve the same sources
+
+- Server capability discovery: `GET /api/v1/version` now returns `api_version` and a `capabilities` object (`sync_events`, `sync_event_replay`, `progress_update_id`, `backup_restore`, `api_key_rotation`, `api_key_scopes`, `pairing_codes`, `gpodder_nextcloud`, `downloaded_feed_filters`, `apple_podcasts_url`, `ytdlp_sources`, `media_proxy`, `transcode`) so mobile clients do not need to parse version strings
+- One-time pairing codes: `POST /api/v1/pairing/codes` issues a 10-minute single-use code for MionMobile, and `POST /api/v1/pairing/exchange` (unauthenticated, rate-limited) exchanges it for an API key
+- API key scopes: `full` (default) and `mobile`; mobile-scoped keys act as regular users even when their account is admin/manager and are blocked from managing API keys, while `POST /api/v1/api-keys` accepts an explicit `scope`
+- Current-key rotation: `POST /api/v1/auth/api-key/rotate` rotates the key presented in `Authorization: Bearer` or `X-API-Key`, returns a replacement plaintext key, preserves the scope, and revokes the old key
 
 ## [0.1.14] - 2026-12-26
 

@@ -267,7 +267,7 @@ pub async fn preview(
     if rss_url.is_empty() {
         return ApiError::bad_request("Query parameter 'rss_url' must not be empty.").into_response();
     }
-    let resolved_url = match crate::services::youtube::resolve_feed_url(rss_url, mion.allow_private_urls).await {
+    let resolved_url = match crate::services::apple_podcasts::resolve_url(rss_url, mion.allow_private_urls).await {
         Ok(url) => url,
         Err(message) => return ApiError::bad_request(message).into_response(),
     };

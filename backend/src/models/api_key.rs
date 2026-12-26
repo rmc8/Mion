@@ -1,11 +1,17 @@
 use laravel::model::model;
 use laravel::time::Timestamp;
 
+pub const API_KEY_SCOPE_FULL: &str = "full";
+pub const API_KEY_SCOPE_MOBILE: &str = "mobile";
+pub const API_KEY_SCOPES: [&str; 2] = [API_KEY_SCOPE_FULL, API_KEY_SCOPE_MOBILE];
+
 #[model]
 pub struct ApiKey {
     pub id: u64,
     pub user_id: u64,
     pub name: String,
+    #[default]
+    pub scope: String,
     pub key_prefix: String,
     #[serde(skip)]
     pub key_hash: String,

@@ -374,3 +374,35 @@ async fn profile_avatar_should_update_and_clear_with_validation(app: Application
     assert!(cleared.json()["avatar"].is_null());
     app.get(&avatar_url).header("X-API-Key", &key).await.assert_status(404);
 }
+
+#[laravel::test]
+async fn api_key_rotation_should_issue_a_replacement_and_revoke_the_old_key(app: Application) {
+    let (key_id, key) = run_initial_setup(&app).await;
+
+    let rotated = app
+        .post(format!("/api/v1/api-keys/{key_id}/rotate"))
+        .header("X-API-Key", &key)
+        .await;
+    rotated.assert_ok();
+    let replacement = rotated.json()["plaintext_key"]
+        .as_str()
+        .expect("replacement plaintext_key")
+        .to_string();
+    assert_ne!(replacement, key);
+
+    app.get("/api/v1/auth/me")
+        .header("X-API-Key", &key)
+        .await
+        .assert_status(401);
+    app.get("/api/v1/auth/me")
+        .header("X-API-Key", &replacement)
+        .await
+        .assert_ok();
+
+    let rotate_revoked = app
+        .post(format!("/api/v1/api-keys/{key_id}/rotate"))
+        .header("X-API-Key", &replacement)
+        .await;
+    rotate_revoked.assert_status(400);
+    assert_eq!(rotate_revoked.json()["error_code"], json!("CANNOT_ROTATE_REVOKED_KEY"));
+}

@@ -28,7 +28,7 @@ Mionは購読・再生・ダウンロード・同期をひとつにまとめた�
 - 共有ライブラリ（番組を共有指定すると全ユーザーが閲覧・再生・進捗保存可能）
 - RSS購読と定期更新（ETag / Last-Modified、フィード移転の追従）、OPMLのインポート / エクスポート
 - Apple Podcastsのディレクトリ検索とチャート取得
-- 任意のPodcast Indexディレクトリ検索と、YouTubeのチャンネル・プレイリスト・動画URLからの購読
+- 任意のPodcast Indexディレクトリ検索、Apple Podcastsの番組URL、YouTubeのチャンネル・プレイリスト・動画URL、さらに`YTDLP_ENABLED=true`時にTwitch・DailymotionのチャンネルURLからの購読
 - HTTP Range / If-Range / HEADに対応したストリーミング再生とローカルダウンロード
 - 動画ポッドキャストの再生（動画エピソードは小窓プレイヤーで再生、YouTubeエピソードは外部で開く）
 - 再生位置の保存・復元、再生キュー、連続再生、プレイリスト、カテゴリ付きのお気に入り、タグ
@@ -49,12 +49,13 @@ Mionは購読・再生・ダウンロード・同期をひとつにまとめた�
 - Podcasting 2.0拡張：出演者（person）、支援リンク（funding）、value/受取人、シーク可能なサウンドバイト、ライブアイテム、番組横断の出演者フォローと`/hosts`画面
 - TOTP二段階認証（リカバリコード付き）とhttpOnlyセッションCookie認証
 - 任意の文字起こし（OpenAI、Groq、Google AI、OpenRouter、Bifrost、OpenCodeGo、OpenAI互換API、Ollama、ローカルwhisper.cpp）
-- gPodder API v2によるAntennaPod / Kastsとの購読・再生位置同期
+- gPodder API v2によるAntennaPod / Kastsとの購読・再生位置同期（設定・お気に入り・チャプター・リスト・結合アップデート、Nextcloud gPodder Syncエイリアスに対応）
+- MionMobile向けモバイル同期API: 更新IDによる`/api/v1/progress`の冪等更新、`Last-Event-ID`で再開できる`/api/v1/sync/events` SSE、APIキーのローテーション、ダウンロード済みフィードの番組・タグ別フィルタ
 - PWAとしてインストール可能。オフライン再生と多言語UI（日本語を含む）に対応
 - OpenAPIスキーマ公開、MCP (HTTP JSON-RPC 2.0)による外部エージェント連携（`semantic_search`・`ask_library`ツールを含む）
 - 外部プレイヤー・外部ツール連携: Mopidy / Kodi向けM3U出力、`/abs`配下の最小Audiobookshelf互換API（ブックマーク・コレクションを含む）
 - Webhook通知（汎用JSON、ntfy、Gotify、Telegram Bot）
-- SQLiteバックアップAPIと管理画面
+- SQLiteバックアップの取得・復元APIと管理画面
 
 ## クイックスタート（Docker）
 
@@ -147,7 +148,7 @@ pnpm dev
 
 | 連携 | エンドポイント / 設定 |
 | --- | --- |
-| gPodder | サーバーURL `https://<host>/api/2/`、ユーザー名はログインメール、パスワードはAPIキーまたはアカウントパスワード |
+| gPodder | サーバーURL `https://<host>/api/2/`、ユーザー名はログインメール、パスワードはAPIキーまたはアカウントパスワード。Nextcloud gPodder Syncクライアントは`https://<host>/index.php/apps/gpoddersync/`を利用可能 |
 | REST API | `/api/v1/*`。`Authorization: Bearer <API_KEY>`または`X-API-Key`で認証 |
 | OpenAPI | `/api/v1/openapi.json` |
 | MCP | `POST /api/v1/mcp`（JSON-RPC 2.0）。購読管理、検索、キュー操作、プレイリスト、出演者、ブックマーク、統計ツールを提供 |
@@ -214,7 +215,16 @@ curl -H "Authorization: Bearer <API_KEY>" \
 
 サービス停止中のボリュームコピーも引き続き利用できます。メディアディレクトリは`tar`やボリュームスナップショットで別途保存します。
 
-復元時はサービスを停止し、`mion.sqlite`（と`-wal` / `-shm`）を退避してからバックアップを配置します。DBスキーマは起動時にマイグレーションされるため、より新しいバージョンのDBを古いバイナリへ戻さないでください。
+管理APIからも復元できます。アップロードされたSQLiteファイルを検証し、現在のDBを`<DBディレクトリ>/backups/pre-restore-*.sqlite`へスナップショットしてから差し替えます。
+
+```sh
+curl -X POST -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/octet-stream" \
+  --data-binary @mion-backup.sqlite \
+  https://podcast.example.com/api/v1/system/backup/restore
+```
+
+オフライン復元も可能です。サービスを停止し、`mion.sqlite`（と`-wal` / `-shm`）を退避してからバックアップを配置します。DBスキーマは起動時にマイグレーションされるため、より新しいバージョンのDBを古いバイナリへ戻さないでください。
 
 ## データベース
 

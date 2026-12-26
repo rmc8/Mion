@@ -38,21 +38,12 @@
 	let continueEpisode = $state<Episode | null>(null);
 	let queueCount = $state(0);
 
-	const priorityLabels = $derived(
-		i18n.locale === 'ja'
-			? {
-					continue: '続きから',
-					newEpisodes: '新着エピソード',
-					queue: '再生キュー',
-					nothing: '再生中のエピソードはありません'
-				}
-			: {
-					continue: 'Continue listening',
-					newEpisodes: 'New episodes',
-					queue: 'Playback queue',
-					nothing: 'Nothing in progress'
-				}
-	);
+	const priorityLabels = $derived({
+		continue: t.home.continueListening,
+		newEpisodes: t.home.newEpisodes,
+		queue: t.home.playbackQueue,
+		nothing: t.home.nothingInProgress
+	});
 
 	async function loadPriority() {
 		if (!authStore.token) return;

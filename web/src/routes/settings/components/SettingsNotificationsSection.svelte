@@ -2,6 +2,8 @@
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
+	import * as Card from '$lib/components/ui/card';
+	import { Separator } from '$lib/components/ui/separator';
 	import { Switch } from '$lib/components/ui/switch';
 	import {
 		ApiClientError,
@@ -77,6 +79,8 @@
 			await loadHistory();
 		} else if (pushState.permission === 'denied') {
 			toast.error(t.notifications.blocked);
+		} else {
+			toast.error(t.notifications.enableFailed);
 		}
 	}
 
@@ -96,13 +100,11 @@
 	}
 </script>
 
-<section class="divide-y divide-border rounded-xl border border-border bg-card">
-	<div class="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-		<div class="flex flex-col gap-1">
-			<span class="text-sm font-medium">{t.notifications.title}</span>
-			<span class="text-xs text-muted-foreground">{t.notifications.description}</span>
-		</div>
-		<div class="flex flex-wrap items-center gap-2">
+<Card.Root class="gap-0 py-0">
+	<Card.Header class="px-4 py-4">
+		<Card.Title>{t.notifications.title}</Card.Title>
+		<Card.Description class="text-xs">{t.notifications.description}</Card.Description>
+		<Card.Action class="flex flex-wrap items-center gap-2">
 			{#if pushState.supported}
 				{#if pushState.subscribed}
 					<Button size="sm" variant="outline" onclick={() => void test()}>
@@ -122,11 +124,12 @@
 			{:else}
 				<span class="text-xs text-muted-foreground">{t.notifications.unsupported}</span>
 			{/if}
-		</div>
-	</div>
+		</Card.Action>
+	</Card.Header>
+	<Separator />
 
 	{#if authStore.token}
-		<div class="flex flex-col gap-3 px-4 py-4">
+		<Card.Content class="flex flex-col gap-3 px-4 py-4">
 			<span class="text-sm font-medium">{t.notifications.preferences}</span>
 			<label class="flex items-center justify-between gap-4">
 				<span class="text-sm text-muted-foreground">{t.notifications.subscribedShows}</span>
@@ -144,10 +147,10 @@
 					onCheckedChange={(checked) => void savePreferences({ followed_hosts: checked })}
 				/>
 			</label>
-		</div>
+		</Card.Content>
+		<Separator />
+		<Card.Content class="px-4 py-4">
+			<NotificationHistoryList history={history} loading={historyLoading} />
+		</Card.Content>
 	{/if}
-
-	{#if authStore.token}
-		<NotificationHistoryList history={history} loading={historyLoading} />
-	{/if}
-</section>
+</Card.Root>

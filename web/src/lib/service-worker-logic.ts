@@ -26,6 +26,8 @@ export interface NotificationClickEventLike {
 export interface PushWindowClient {
 	focus: () => Promise<unknown>;
 	navigate?: (url: string) => Promise<unknown>;
+	url: string;
+	focused?: boolean;
 }
 
 export type PushEventListener = (event: PushEventLike) => void;
@@ -109,12 +111,13 @@ export function registerPushNotificationHandlers(sw: PushNotificationScope): voi
 		event.waitUntil(
 			(async () => {
 				const windows = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true });
-				for (const client of windows) {
-					if ('focus' in client) {
-						// Navigating to episodes/{id}?play=1 loads the episode into the player directly.
-						await client.navigate?.(url);
-						return client.focus();
-					}
+				// Prefer a tab already running this app; leave unrelated tabs alone and open a new window.
+				const inScope = windows.filter((client) => client.url.startsWith(sw.registration.scope));
+				const existing = inScope.find((client) => client.focused === true) ?? inScope[0];
+				if (existing) {
+					// Navigating to episodes/{id}?play=1 loads the episode into the player directly.
+					await existing.navigate?.(url);
+					return existing.focus();
 				}
 				return sw.clients.openWindow(url);
 			})()

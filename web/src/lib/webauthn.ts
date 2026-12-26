@@ -1,3 +1,15 @@
+export type PasskeyErrorCode = 'PASSKEY_CANCELLED' | 'PASSKEY_UNSUPPORTED';
+
+export class PasskeyError extends Error {
+	readonly code: PasskeyErrorCode;
+
+	constructor(code: PasskeyErrorCode) {
+		super(code);
+		this.name = 'PasskeyError';
+		this.code = code;
+	}
+}
+
 export function isPasskeySupported(): boolean {
 	return (
 		typeof window !== 'undefined' &&
@@ -65,12 +77,12 @@ export async function createPasskeyCredential(
 		publicKey: creationOptions
 	})) as PublicKeyCredential | null;
 	if (!credential) {
-		throw new Error('Passkey creation was cancelled.');
+		throw new PasskeyError('PASSKEY_CANCELLED');
 	}
 	const response = credential.response as AuthenticatorAttestationResponse;
 	const spki = response.getPublicKey?.();
 	if (!spki) {
-		throw new Error('This browser does not expose the passkey public key (ES256 SPKI).');
+		throw new PasskeyError('PASSKEY_UNSUPPORTED');
 	}
 	return {
 		credential_id: bytesToBase64Url(credential.rawId),
@@ -99,7 +111,7 @@ export async function getPasskeyAssertion(
 		publicKey: requestOptions
 	})) as PublicKeyCredential | null;
 	if (!credential) {
-		throw new Error('Passkey sign-in was cancelled.');
+		throw new PasskeyError('PASSKEY_CANCELLED');
 	}
 	const response = credential.response as AuthenticatorAssertionResponse;
 	return {

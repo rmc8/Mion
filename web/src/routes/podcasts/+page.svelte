@@ -417,8 +417,8 @@
 							{#if podcast.has_unplayed}
 								<span
 									class="absolute end-2 top-2 size-2.5 rounded-full bg-primary ring-2 ring-background"
-									title={i18n.locale === 'ja' ? '未再生のエピソードがあります' : 'Has unplayed episodes'}
-									aria-label={i18n.locale === 'ja' ? '未再生のエピソードがあります' : 'Has unplayed episodes'}
+									title={t.podcasts.hasUnplayed}
+									aria-label={t.podcasts.hasUnplayed}
 								></span>
 							{/if}
 						</div>

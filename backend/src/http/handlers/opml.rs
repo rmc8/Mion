@@ -109,7 +109,7 @@ pub async fn import(
             continue;
         }
 
-        match podcasts::subscribe_url_for_user(user.id, url, mion.allow_private_urls).await? {
+        match podcasts::subscribe_url_for_user(user.id, url, &mion).await? {
             Ok(_) => imported += 1,
             Err(err) => failed.push(json!({
                 "rss_url": url,
