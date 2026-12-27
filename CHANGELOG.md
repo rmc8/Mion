@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Web logo no longer stays black and disappears in dark mode (dark-mode inversion is now a global rule in `app.css`)
+- Podcast feeds larger than 10 MB (e.g. long-running Omny shows) can now be added: the feed size limit is raised to 64 MB with a 30 s timeout, and oversized responses report a fetch error instead of a parse error
+- Stats hourly distribution converts timestamps to JST and excludes imported history without a clock time (naive or offset-midnight placeholders) from the 0:00 bucket, returning it separately as `hourly_unknown_seconds`
 
 ## [0.2.1] - 2026-12-26
 

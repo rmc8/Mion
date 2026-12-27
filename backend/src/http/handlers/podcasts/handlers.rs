@@ -536,12 +536,13 @@ pub async fn unsubscribe(
 fn map_feed_error(err: FeedError) -> ApiError {
     match err {
         FeedError::Ssrf(_) => ApiError::bad_request(err.to_string()),
-        FeedError::Parse(_) | FeedError::ResponseTooLarge | FeedError::TooManyRedirects => {
+        FeedError::Parse(_) | FeedError::TooManyRedirects => {
             ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "INVALID_FEED", err.to_string())
         }
-        FeedError::HttpStatus(_) | FeedError::Request(_) | FeedError::MissingRedirectLocation => {
-            ApiError::new(StatusCode::BAD_GATEWAY, "FEED_FETCH_FAILED", err.to_string())
-        }
+        FeedError::HttpStatus(_)
+        | FeedError::Request(_)
+        | FeedError::MissingRedirectLocation
+        | FeedError::ResponseTooLarge => ApiError::new(StatusCode::BAD_GATEWAY, "FEED_FETCH_FAILED", err.to_string()),
         FeedError::Source(_) => ApiError::new(StatusCode::BAD_GATEWAY, "SOURCE_FETCH_FAILED", err.to_string()),
         FeedError::ClientBuild(_) => {
             ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", err.to_string())

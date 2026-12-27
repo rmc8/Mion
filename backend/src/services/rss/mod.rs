@@ -19,9 +19,9 @@ use extensions::{extract_chapters_map, extract_transcript_map};
 use normalize::normalize_feed;
 use podcast2::extract_podcast2_meta;
 
-pub(super) const FEED_TIMEOUT: Duration = Duration::from_secs(15);
+pub(super) const FEED_TIMEOUT: Duration = Duration::from_secs(30);
 pub(super) const MAX_REDIRECTS: usize = 5;
-pub(super) const MAX_FEED_BYTES: usize = 10 * 1024 * 1024;
+pub(super) const MAX_FEED_BYTES: usize = 64 * 1024 * 1024;
 pub(super) const MAX_DURATION_SECONDS: i64 = 7 * 24 * 3600;
 pub(super) const USER_AGENT: &str = "Mion/0.1 (+https://github.com/mion)";
 
