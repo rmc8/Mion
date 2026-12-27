@@ -1,7 +1,7 @@
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap};
 
-use chrono::{DateTime, Datelike, Duration, FixedOffset, NaiveDate, Timelike, Utc, Weekday};
+use chrono::{DateTime, Datelike, Duration, FixedOffset, NaiveDate, NaiveTime, Timelike, Utc, Weekday};
 use laravel::db;
 use laravel::prelude::*;
 use laravel::time::Timestamp;
@@ -610,9 +610,15 @@ fn parse_event_time(raw: &str) -> Option<DateTime<FixedOffset>> {
     if trimmed.is_empty() {
         return None;
     }
-    DateTime::parse_from_rfc3339(trimmed)
+    let parsed = DateTime::parse_from_rfc3339(trimmed)
         .ok()
-        .or_else(|| DateTime::parse_from_str(trimmed, "%Y-%m-%d %H:%M:%S%.f%#z").ok())
+        .or_else(|| DateTime::parse_from_str(trimmed, "%Y-%m-%d %H:%M:%S%.f%#z").ok())?;
+    // Imported rows may carry a midnight placeholder with an explicit offset
+    // (e.g. `2026-08-14T00:00:00+00:00`); treat any exact-midnight clock as unknown.
+    if parsed.time() == NaiveTime::default() {
+        return None;
+    }
+    Some(parsed)
 }
 
 fn compute_year_metrics(
@@ -678,6 +684,7 @@ mod tests {
     #[test]
     fn naive_timestamps_have_unknown_clock_time() {
         assert_eq!(jst_hour("2026-08-10T00:00:00"), None);
+        assert_eq!(jst_hour("2026-08-10T00:00:00+00:00"), None);
         assert_eq!(jst_hour(""), None);
     }
 }
