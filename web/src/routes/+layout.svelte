@@ -389,9 +389,3 @@
 <PlaybackErrorDialog />
 
 <Toaster />
-
-<style>
-	:global(.dark) .brand-logo {
-		filter: invert(1);
-	}
-</style>

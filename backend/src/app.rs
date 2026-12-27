@@ -9,7 +9,7 @@ use laravel::{Application, model};
 use crate::config::mion::Mion;
 use crate::http::guards::ApiKeyGuard;
 use crate::http::handlers::{audiobookshelf, gpodder, health, media, server_settings};
-use crate::http::middleware::example_middleware;
+use crate::http::middleware::{example_middleware, sync_origin_middleware};
 use crate::models::User;
 use crate::routes;
 use crate::services::scheduler;
@@ -212,6 +212,9 @@ pub fn configure() -> ApplicationBuilder {
         .with_middleware(|middleware, _| {
             middleware.web(|web| {
                 web.append(example_middleware);
+            });
+            middleware.api(|api| {
+                api.append(sync_origin_middleware);
             });
         })
 }

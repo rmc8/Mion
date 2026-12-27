@@ -22,7 +22,11 @@ fn parse_last_event_id(request: &Request, query: &SyncEventsQuery) -> Option<u64
 }
 
 fn sync_event(event: &SyncEvent) -> Event {
-    let payload = serde_json::to_string(&json!({ "id": event.id, "kind": event.kind })).unwrap_or_default();
+    let mut payload = json!({ "id": event.id, "kind": event.kind });
+    if let Some(origin) = &event.origin {
+        payload["origin"] = json!(origin);
+    }
+    let payload = serde_json::to_string(&payload).unwrap_or_default();
     Event::default().id(event.id.to_string()).event("sync").data(payload)
 }
 

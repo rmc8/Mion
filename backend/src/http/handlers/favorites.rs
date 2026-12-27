@@ -26,6 +26,7 @@ pub async fn favorite_podcast(
         .await?;
     }
 
+    crate::events::publish_sync(user.id, "podcasts");
     Ok(Json(json!({ "favorited": true })).into_response())
 }
 
@@ -40,6 +41,7 @@ pub async fn unfavorite_podcast(
     }
     crate::http::handlers::favorite_categories::purge_item(user.id, "podcast", id).await?;
 
+    crate::events::publish_sync(user.id, "podcasts");
     Ok(Json(json!({ "favorited": false })).into_response())
 }
 
@@ -68,6 +70,7 @@ pub async fn favorite_episode(
         .await?;
     }
 
+    crate::events::publish_sync(user.id, "podcasts");
     Ok(Json(json!({ "favorited": true })).into_response())
 }
 
@@ -82,5 +85,6 @@ pub async fn unfavorite_episode(
     }
     crate::http::handlers::favorite_categories::purge_item(user.id, "episode", id).await?;
 
+    crate::events::publish_sync(user.id, "podcasts");
     Ok(Json(json!({ "favorited": false })).into_response())
 }

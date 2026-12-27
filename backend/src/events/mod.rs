@@ -15,11 +15,18 @@ pub struct ExampleEvent {
     pub id: u64,
 }
 
+tokio::task_local! {
+    /// Device/client that issued the HTTP request currently being handled, if it identified itself.
+    pub(crate) static SYNC_ORIGIN: Option<String>;
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct SyncEvent {
     pub id: u64,
     pub user_id: u64,
     pub kind: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub origin: Option<String>,
 }
 
 /// Result of looking up buffered events for a reconnecting client.
@@ -56,10 +63,12 @@ pub fn publish_sync(user_id: u64, kind: &str) {
         tracing::warn!("sync history lock poisoned; dropping sync event");
         return;
     };
+    let origin = SYNC_ORIGIN.try_with(Clone::clone).ok().flatten();
     let event = SyncEvent {
         id: NEXT_SYNC_ID.fetch_add(1, Ordering::SeqCst),
         user_id,
         kind: kind.to_string(),
+        origin,
     };
     let SyncHistory { events, evicted_max } = &mut *history;
     let queue = events.entry(user_id).or_default();
@@ -102,7 +111,7 @@ pub fn subscribe_sync() -> broadcast::Receiver<SyncEvent> {
 
 #[cfg(test)]
 mod tests {
-    use super::{SYNC_HISTORY_LIMIT, publish_sync, replay_sync_events};
+    use super::{SYNC_HISTORY_LIMIT, SYNC_ORIGIN, publish_sync, replay_sync_events};
 
     #[test]
     fn sync_events_have_monotonic_ids_and_replay_only_newer_events_for_the_user() {
@@ -129,6 +138,30 @@ mod tests {
         let other_events = replay_sync_events(other, 0);
         assert!(other_events.events.iter().all(|event| event.user_id == other));
         assert!(other_events.events.iter().any(|event| event.kind == "bookmarks"));
+    }
+
+    #[tokio::test]
+    async fn published_sync_events_inherit_request_origin_from_task_local() {
+        let user = 9_000_009_u64;
+        let plain = replay_sync_events(user, 0);
+        publish_sync(user, "plain");
+        let baseline = plain.events.last().map_or(0, |event| event.id);
+        let plain_events = replay_sync_events(user, baseline);
+        assert_eq!(
+            plain_events.events.last().and_then(|event| event.origin.as_deref()),
+            None
+        );
+
+        SYNC_ORIGIN
+            .scope(Some("device-123".to_string()), async {
+                publish_sync(user, "progress");
+            })
+            .await;
+        let with_origin = replay_sync_events(user, baseline);
+        assert_eq!(
+            with_origin.events.last().and_then(|event| event.origin.as_deref()),
+            Some("device-123")
+        );
     }
 
     #[test]
