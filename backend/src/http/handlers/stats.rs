@@ -1,7 +1,7 @@
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap};
 
-use chrono::{DateTime, Datelike, Duration, NaiveDate, Utc, Weekday};
+use chrono::{DateTime, Datelike, Duration, FixedOffset, NaiveDate, Timelike, Utc, Weekday};
 use laravel::db;
 use laravel::prelude::*;
 use laravel::time::Timestamp;
@@ -202,7 +202,7 @@ struct ClientAggregate {
 
 #[derive(db::FromRow)]
 struct HourAggregate {
-    hour: i64,
+    listened_at: String,
     seconds: i64,
 }
 
@@ -318,22 +318,34 @@ pub async fn overview(
     .await?;
     let by_client: BTreeMap<String, i64> = client_rows.into_iter().map(|r| (r.client, r.seconds)).collect();
 
+    // Bucket by clock hour in JST. Imported history rows have no clock time (naive
+    // midnight placeholders), so they are counted in `hourly_unknown_seconds` instead
+    // of creating a fake spike at 0:00.
     let hour_rows: Vec<HourAggregate> = db::query!(
-        "SELECT CAST(SUBSTR(CAST(listened_at AS TEXT), 12, 2) AS INTEGER) AS hour,
+        "SELECT CAST(listened_at AS TEXT) AS listened_at,
                 COALESCE(SUM(delta_seconds), 0) AS seconds
          FROM listening_events
          WHERE user_id = {user_id}
            AND SUBSTR(CAST(listened_at AS TEXT), 1, 4) = COALESCE({year_bind}, SUBSTR(CAST(listened_at AS TEXT), 1, 4))
-         GROUP BY CAST(SUBSTR(CAST(listened_at AS TEXT), 12, 2) AS INTEGER)"
+         GROUP BY CAST(listened_at AS TEXT)"
     )
     .select_as()
     .await?;
+    let jst = FixedOffset::east_opt(9 * 3600).expect("valid JST offset");
     let mut by_hour = [0_i64; 24];
+    let mut hourly_unknown_seconds: i64 = 0;
     for row in hour_rows {
-        if let Ok(hour) = usize::try_from(row.hour)
-            && hour < by_hour.len()
-        {
-            by_hour[hour] = by_hour[hour].saturating_add(row.seconds);
+        match parse_event_time(&row.listened_at) {
+            Some(dt) => {
+                if let Ok(hour) = usize::try_from(dt.with_timezone(&jst).hour())
+                    && hour < by_hour.len()
+                {
+                    by_hour[hour] = by_hour[hour].saturating_add(row.seconds);
+                }
+            }
+            None => {
+                hourly_unknown_seconds = hourly_unknown_seconds.saturating_add(row.seconds);
+            }
         }
     }
 
@@ -582,11 +594,25 @@ pub async fn overview(
         "daily_activity": daily_activity,
         "monthly_seconds": monthly_seconds,
         "hourly_seconds": by_hour,
+        "hourly_unknown_seconds": hourly_unknown_seconds,
         "top_podcasts": top_podcasts,
         "weekday_seconds": by_weekday,
         "clients": by_client,
         "recent_sessions": recent_sessions,
     })))
+}
+
+/// Parse a `listened_at` value that carries a timezone offset into an absolute instant.
+/// Timestamps without an offset (legacy imports stored as naive midnight placeholders)
+/// return `None` because their clock time is unknown.
+fn parse_event_time(raw: &str) -> Option<DateTime<FixedOffset>> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    DateTime::parse_from_rfc3339(trimmed)
+        .ok()
+        .or_else(|| DateTime::parse_from_str(trimmed, "%Y-%m-%d %H:%M:%S%.f%#z").ok())
 }
 
 fn compute_year_metrics(
@@ -630,4 +656,28 @@ fn compute_year_metrics(
         .map(|(idx, _)| u32::try_from(idx + 1).unwrap_or(1));
 
     (seconds, active_days, longest_streak, best_month, by_month)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn jst_hour(raw: &str) -> Option<u32> {
+        let jst = FixedOffset::east_opt(9 * 3600).unwrap();
+        parse_event_time(raw).map(|dt| dt.with_timezone(&jst).hour())
+    }
+
+    #[test]
+    fn offsets_are_converted_to_jst_hours() {
+        assert_eq!(jst_hour("2026-12-27T08:18:10.903423+00:00"), Some(17));
+        assert_eq!(jst_hour("2026-12-27T16:30:00+00:00"), Some(1));
+        assert_eq!(jst_hour("2026-12-27 08:18:10.903423+00"), Some(17));
+        assert_eq!(jst_hour("2026-12-27T17:00:00+09:00"), Some(17));
+    }
+
+    #[test]
+    fn naive_timestamps_have_unknown_clock_time() {
+        assert_eq!(jst_hour("2026-08-10T00:00:00"), None);
+        assert_eq!(jst_hour(""), None);
+    }
 }
