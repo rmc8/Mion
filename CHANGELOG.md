@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.2] - 2026-12-27
+
+### Added
+
+- Home screen "Refresh" button next to Recent episodes that refreshes all subscribed podcast feeds and reloads the episode list
+- Favorite/unfavorite endpoints for podcasts and episodes publish a `podcasts` sync event so connected clients refresh favorites
+- Sync events carry the originating client's `X-Mion-Device-Id` as `origin` in SSE payloads, and a task-local `SYNC_ORIGIN` captures it from request middleware so clients can ignore their own echoes without changing individual `publish_sync` call sites
+
+### Fixed
+
+- Web logo no longer stays black and disappears in dark mode (dark-mode inversion is now a global rule in `app.css`)
+
 ## [0.2.1] - 2026-12-26
 
 ### Added

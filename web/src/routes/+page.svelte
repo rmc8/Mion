@@ -6,8 +6,15 @@
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { Button } from '$lib/components/ui/button';
 	import { Skeleton } from '$lib/components/ui/skeleton';
+	import { Spinner } from '$lib/components/ui/spinner';
 	import { i18n, messages } from '$lib/i18n/index.svelte';
-	import { apiRequest, authStore, type Episode, type OnboardingStatus } from '$lib/api/client.svelte';
+	import {
+		apiRequest,
+		authStore,
+		type Episode,
+		type OnboardingStatus,
+		type Podcast
+	} from '$lib/api/client.svelte';
 	import HomeAuthPanel from './components/HomeAuthPanel.svelte';
 	import { player, playEpisode } from '$lib/stores/player.svelte';
 	import { formatDuration } from '$lib/utils/format';
@@ -17,6 +24,7 @@
 	import ListStartIcon from '@lucide/svelte/icons/list-start';
 	import HeartIcon from '@lucide/svelte/icons/heart';
 	import MoreHorizontalIcon from '@lucide/svelte/icons/more-horizontal';
+	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
 	import InfoIcon from '@lucide/svelte/icons/info';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import OnboardingChecklist from './components/OnboardingChecklist.svelte';
@@ -38,6 +46,37 @@
 	let onboardingDismissed = $state(false);
 	let continueEpisode = $state<Episode | null>(null);
 	let queueCount = $state(0);
+	let refreshingFeeds = $state(false);
+
+	async function refreshFeeds() {
+		if (refreshingFeeds || !authStore.token) return;
+		refreshingFeeds = true;
+		try {
+			const podcasts = await apiRequest<Podcast[]>('/api/v1/podcasts');
+			const targets = podcasts.filter((podcast) => podcast.subscribed !== false && !podcast.is_local);
+			let next = 0;
+			let failed = false;
+			const worker = async () => {
+				while (next < targets.length) {
+					const podcast = targets[next];
+					next += 1;
+					if (!podcast) continue;
+					try {
+						await apiRequest(`/api/v1/podcasts/${podcast.id}/refresh`, { method: 'POST' });
+					} catch {
+						failed = true;
+					}
+				}
+			};
+			await Promise.all(Array.from({ length: Math.min(4, targets.length) }, worker));
+			await Promise.all([loadEpisodes(), loadPriority()]);
+			if (failed) toast.error(t.errors.NETWORK_ERROR);
+		} catch {
+			toast.error(t.errors.NETWORK_ERROR);
+		} finally {
+			refreshingFeeds = false;
+		}
+	}
 
 	const priorityLabels = $derived({
 		continue: t.home.continueListening,
@@ -330,12 +369,27 @@
 		<section class="flex flex-col gap-3">
 			<div class="flex flex-wrap items-center justify-between gap-2">
 				<h2 class="text-sm font-medium text-muted-foreground">{t.home.recentEpisodes}</h2>
-				{#if batchEpisodes.length > 0}
-					<Button size="sm" variant="outline" disabled={startingBatch} onclick={() => void playBatch()}>
-						<PlayIcon data-icon="inline-start" />
-						{todayEpisodes.length > 0 ? t.home.playToday : t.home.playLatest}
+				<div class="flex items-center gap-2">
+					<Button
+						size="sm"
+						variant="outline"
+						disabled={refreshingFeeds}
+						onclick={() => void refreshFeeds()}
+					>
+						{#if refreshingFeeds}
+							<Spinner data-icon="inline-start" />
+						{:else}
+							<RefreshCwIcon data-icon="inline-start" />
+						{/if}
+						{t.common.refresh}
 					</Button>
-				{/if}
+					{#if batchEpisodes.length > 0}
+						<Button size="sm" variant="outline" disabled={startingBatch} onclick={() => void playBatch()}>
+							<PlayIcon data-icon="inline-start" />
+							{todayEpisodes.length > 0 ? t.home.playToday : t.home.playLatest}
+						</Button>
+					{/if}
+				</div>
 			</div>
 
 			{#if episodesLoading}

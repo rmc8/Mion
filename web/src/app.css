@@ -303,6 +303,10 @@
 	transform: scaleX(-1);
 }
 
+.dark .brand-logo {
+	filter: invert(1);
+}
+
 @media (orientation: landscape) and (max-height: 540px) {
 	.player-sheet-grid {
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
